@@ -1,14 +1,25 @@
-"icons": [
-  {
-    "src": "amora-icon-192.png",
-    "sizes": "192x192",
-    "type": "image/png",
-    "purpose": "any"
-  },
-  {
-    "src": "amora-icon-512.png",
-    "sizes": "512x512",
-    "type": "image/png",
-    "purpose": "any"
-  }
-]
+
+{
+  "name": "Amora — Connect • Date • Belong",
+  "short_name": "Amora",
+  "description": "Meet people and build meaningful connections.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100c1b",
+  "theme_color": "#171126",
+  "icons": [
+    {
+      "src": "amora-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "amora-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
