@@ -310,14 +310,6 @@ signupForm.addEventListener("submit", async event => {
 
   try {
     
-const selectedPlan = localStorage.getItem("amoraSelectedPlan") || "free";
-
-const validPlans = ["free", "plus", "vip", "premium"];
-
-const membershipPlan = validPlans.includes(selectedPlan)
-  ? selectedPlan
-  : "free";
-
 
 const selectedPlan = localStorage.getItem("amoraSelectedPlan") || "free";
 
