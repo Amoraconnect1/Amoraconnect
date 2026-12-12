@@ -960,6 +960,36 @@ async function loadMoments(user) {
           }
 
           await loadMoments(user);
+          const whoLikedButton = document.createElement("button");
+whoLikedButton.type = "button";
+whoLikedButton.className = "moment-like-button";
+whoLikedButton.textContent = `Who liked (${likes.length})`;
+
+whoLikedButton.addEventListener("click", async () => {
+  const ids = [...new Set(likes.map(item => item.user_id))];
+
+  if (!ids.length) {
+    openMomentMemberList([], "People who liked this Moment");
+    return;
+  }
+
+  const { data: profiles, error } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_url, bio, country")
+    .in("id", ids);
+
+  if (error) {
+    showToast(error.message || "Could not load members.");
+    return;
+  }
+
+  openMomentMemberList(
+    profiles || [],
+    "People who liked this Moment"
+  );
+});
+
+actions.append(whoLikedButton);
         } catch (error) {
           console.error("Like error:", error);
           showToast(error.message || "Could not update like.");
