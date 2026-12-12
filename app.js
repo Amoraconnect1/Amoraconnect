@@ -23,12 +23,22 @@ function navigate(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+
 document.addEventListener("click", event => {
   const control = event.target.closest("[data-page]");
   if (!control) return;
+
   event.preventDefault();
+
+  const selectedPlan = control.dataset.plan;
+
+  if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
+    localStorage.setItem("amoraSelectedPlan", selectedPlan);
+  }
+
   navigate(control.dataset.page);
 });
+
 
 menuToggle.addEventListener("click", () => {
   const open = nav.classList.toggle("open");
