@@ -762,6 +762,7 @@ async function startAuth() {
       if (event === "SIGNED_IN" && sessionNow?.user) {
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
+        loadProfileSkins(null);
         loadMyProfile(sessionNow.user);
         loadMemberDashboard(sessionNow.user);
         loadProfileSkins(sessionNow.user);
