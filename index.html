@@ -94,6 +94,23 @@
     <article class="feature-card">
       <h3>My Messages</h3>
       <p id="dashboardMessages">No new messages</p>
+      <div id="conversationsList"></div>
+
+<div id="chatWindow" hidden>
+  <h3 id="chatMemberName">Conversation</h3>
+  <div id="chatMessages"></div>
+
+  <form id="sendMessageForm">
+    <input
+      type="text"
+      id="messageInput"
+      placeholder="Write a message..."
+      maxlength="5000"
+      required
+    >
+    <button type="submit" class="btn">Send</button>
+  </form>
+</div>
     </article>
 
     <article class="feature-card">
