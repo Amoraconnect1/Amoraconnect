@@ -492,6 +492,36 @@ async function loadMemberDashboard(user) {
     const profileStatus = document.getElementById("dashboardProfileStatus");
 
     if (!data) return;
+    const { data: subscription, error: subscriptionError } = await supabase
+  .from("membership_subscriptions")
+  .select("plan, status")
+  .eq("user_id", user.id)
+  .eq("status", "active")
+  .order("created_at", { ascending: false })
+  .limit(1)
+  .maybeSingle();
+
+if (subscriptionError) throw subscriptionError;
+
+const currentPlan = subscription?.plan || "free";
+
+const planNames = {
+  free: "Free Member",
+  plus: "Plus Member",
+  vip: "VIP Member",
+  premium: "Premium Member"
+};
+
+const planElement = document.getElementById("dashboardPlan");
+const badgeElement = document.getElementById("dashboardBadge");
+
+if (planElement) {
+  planElement.textContent = planNames[currentPlan] || "Free Member";
+}
+
+if (badgeElement) {
+  badgeElement.textContent = currentPlan.toUpperCase();
+}
 
     if (welcome) {
       welcome.textContent =
