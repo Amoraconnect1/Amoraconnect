@@ -903,7 +903,40 @@ const yearElement = document.getElementById("year");
 if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
+// AMORA INSTALL BUTTON
+let deferredInstallPrompt = null;
 
+const installButton = document.getElementById("installAppButton");
+
+if (installButton) {
+  installButton.hidden = true;
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+
+    deferredInstallPrompt.prompt();
+
+    const choice = await deferredInstallPrompt.userChoice;
+
+    if (choice.outcome === "accepted") {
+      showToast("Amora installation started!");
+    }
+
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    showToast("Amora has been installed!");
+  });
+                                 }
 // SERVICE WORKER
 if (
   "serviceWorker" in navigator &&
