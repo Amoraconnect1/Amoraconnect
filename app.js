@@ -5,6 +5,7 @@ const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 
 function showToast(message) {
+  if (!toast) return;
   toast.textContent = message;
   toast.classList.add("show");
   window.clearTimeout(showToast.timer);
@@ -14,43 +15,37 @@ function showToast(message) {
 function navigate(pageId) {
   const target = document.getElementById(pageId);
   if (!target) return;
-  pages.forEach(page => page.classList.toggle("active", page.id === pageId));
-  document.querySelectorAll("[data-page]").forEach(control => {
-    control.classList.toggle("active", control.classList.contains("nav-link") && control.dataset.page === pageId);
+
+  pages.forEach(page => {
+    page.classList.toggle("active", page.id === pageId);
   });
-  nav.classList.remove("open");
-  menuToggle.setAttribute("aria-expanded", "false");
+
+  document.querySelectorAll("[data-page]").forEach(control => {
+    control.classList.toggle(
+      "active",
+      control.classList.contains("nav-link") &&
+      control.dataset.page === pageId
+    );
+  });
+
+  nav?.classList.remove("open");
+  menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-
-document.addEventListener("click", event => {
-  const control = event.target.closest("[data-page]");
-  if (!control) return;
-
-  event.preventDefault();
-
-  const selectedPlan = control.dataset.plan;
-
-  if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
-    localStorage.setItem("amoraSelectedPlan", selectedPlan);
-  }
-updateSelectedPlanNotice();
-  navigate(control.dataset.page);
-});
-
-
-menuToggle.addEventListener("click", () => {
-  const open = nav.classList.toggle("open");
-  menuToggle.setAttribute("aria-expanded", String(open));
-});
-
 const signupForm = document.getElementById("signupForm");
 const loginForm = document.getElementById("loginForm");
+
+if (!signupForm || !loginForm) {
+  throw new Error("Amora signup or login form was not found.");
+}
+
 const signupCard = signupForm.closest(".auth-card");
 const loginCard = loginForm.closest(".auth-card");
-const signupIntro = signupCard.querySelector(":scope > .muted");
-const loginIntro = loginCard.querySelector(":scope > .muted");
+
+const signupIntro = signupCard?.querySelector(":scope > .muted");
+const loginIntro = loginCard?.querySelector(":scope > .muted");
+
 const signupButton = signupForm.querySelector('button[type="submit"]');
 const loginButton = loginForm.querySelector('button[type="submit"]');
 
@@ -72,10 +67,32 @@ function updateSelectedPlanNotice() {
   }
 }
 
+document.addEventListener("click", event => {
+  const control = event.target.closest("[data-page]");
+  if (!control) return;
+
+  event.preventDefault();
+
+  const selectedPlan = control.dataset.plan;
+
+  if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
+    localStorage.setItem("amoraSelectedPlan", selectedPlan);
+    updateSelectedPlanNotice();
+  }
+
+  navigate(control.dataset.page);
+});
+
+menuToggle?.addEventListener("click", () => {
+  const open = nav.classList.toggle("open");
+  menuToggle.setAttribute("aria-expanded", String(open));
+});
+
 updateSelectedPlanNotice();
 
-// Add username field
+// Add username field.
 const displayNameLabel = signupForm.querySelector("label");
+
 const usernameLabel = document.createElement("label");
 usernameLabel.append("Username");
 
@@ -89,10 +106,11 @@ usernameInput.maxLength = 20;
 usernameInput.pattern = "[A-Za-z0-9_]{3,20}";
 usernameInput.title = "Use 3–20 letters, numbers or underscores.";
 usernameInput.required = true;
+
 usernameLabel.append(usernameInput);
 signupForm.insertBefore(usernameLabel, displayNameLabel);
 
-// Add date of birth field
+// Add date of birth and enforce the 18+ minimum.
 const dobLabel = document.createElement("label");
 dobLabel.append("Date of birth");
 
@@ -103,7 +121,13 @@ dobInput.autocomplete = "bday";
 dobInput.required = true;
 
 const today = new Date();
-const latestDob = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+
+const latestDob = new Date(
+  today.getFullYear() - 18,
+  today.getMonth(),
+  today.getDate()
+);
+
 dobInput.max = [
   latestDob.getFullYear(),
   String(latestDob.getMonth() + 1).padStart(2, "0"),
@@ -111,24 +135,67 @@ dobInput.max = [
 ].join("-");
 
 dobLabel.append(dobInput);
+
 signupForm.insertBefore(
   dobLabel,
   signupForm.querySelector('label input[name="email"]').closest("label")
 );
 
 const displayNameInput = signupForm.querySelector('input[name="name"]');
-displayNameInput.name = "display_name";
-displayNameInput.autocomplete = "name";
 
-signupIntro.textContent = "Create your secure Amora account. You must be 18 or older and verify your email address.";
-loginIntro.textContent = "Sign in securely with the email address and password you registered with.";
-signupButton.textContent = "Create account";
+if (displayNameInput) {
+  displayNameInput.name = "display_name";
+  displayNameInput.autocomplete = "name";
+}
+
+if (signupIntro) {
+  signupIntro.textContent =
+    "Create your secure Amora account. You must be 18 or older and verify your email address.";
+}
+
+if (loginIntro) {
+  loginIntro.textContent =
+    "Sign in securely with the email address and password you registered with.";
+}
+
+if (signupButton) {
+  signupButton.textContent = "Create account";
+}
 
 function setBusy(button, busy, label) {
+  if (!button) return;
+
   button.disabled = busy;
   button.textContent = busy ? "Please wait…" : label;
 }
 
+function isAtLeast18(dateString) {
+  if (!dateString) return false;
+
+  const dob = new Date(`${dateString}T00:00:00`);
+
+  if (Number.isNaN(dob.getTime())) return false;
+
+  const now = new Date();
+
+  let age = now.getFullYear() - dob.getFullYear();
+
+  const monthDifference = now.getMonth() - dob.getMonth();
+
+  if (
+    monthDifference < 0 ||
+    (monthDifference === 0 && now.getDate() < dob.getDate())
+  ) {
+    age--;
+  }
+
+  return age >= 18;
+}
+
+let supabase;
+let authReady = false;
+
+// MEMBERSHIP PAYMENT CHECKOUT
 async function beginMembershipCheckout(plan) {
   if (plan === "free") {
     navigate("home");
@@ -138,7 +205,9 @@ async function beginMembershipCheckout(plan) {
 
   const { data, error } = await supabase.functions.invoke(
     "initialize-paystack-payment",
-    { body: { plan } }
+    {
+      body: { plan }
+    }
   );
 
   if (error) throw error;
@@ -151,8 +220,10 @@ async function beginMembershipCheckout(plan) {
 
   if (
     checkoutUrl.protocol !== "https:" ||
-    !(checkoutUrl.hostname === "paystack.com" ||
-      checkoutUrl.hostname.endsWith(".paystack.com"))
+    !(
+      checkoutUrl.hostname === "paystack.com" ||
+      checkoutUrl.hostname.endsWith(".paystack.com")
+    )
   ) {
     throw new Error("Invalid payment checkout address.");
   }
@@ -160,25 +231,71 @@ async function beginMembershipCheckout(plan) {
   window.location.assign(checkoutUrl.toString());
 }
 
-function isAtLeast18(dateString) {
-  if (!dateString) return false;
-  const dob = new Date(`${dateString}T00:00:00`);
-  if (Number.isNaN(dob.getTime())) return false;
+// VERIFY MEMBERSHIP PAYMENT
+async function verifyMembershipPayment() {
+  const params = new URLSearchParams(window.location.search);
 
-  const now = new Date();
-  let age = now.getFullYear() - dob.getFullYear();
-  const monthDifference = now.getMonth() - dob.getMonth();
+  if (params.get("payment") !== "callback") return;
 
-  if (monthDifference < 0 || (monthDifference === 0 && now.getDate() < dob.getDate())) {
-    age--;
+  const reference =
+    params.get("reference") || params.get("trxref");
+
+  if (!reference) {
+    showToast("Payment reference is missing. Please contact support.");
+    return;
   }
-  return age >= 18;
+
+  const {
+    data: { session }
+  } = await supabase.auth.getSession();
+
+  if (!session?.user) {
+    showToast(
+      "Payment returned. Please log in with the account used to pay so we can verify it."
+    );
+    return;
+  }
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data, error } = await supabase
+      .from("membership_payments")
+      .select("plan, status")
+      .eq("reference", reference)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data?.status === "successful") {
+      const planName =
+        data.plan.charAt(0).toUpperCase() + data.plan.slice(1);
+
+      showToast(`${planName} membership payment confirmed!`);
+
+      const cleanUrl = new URL(window.location.href);
+
+      cleanUrl.searchParams.delete("payment");
+      cleanUrl.searchParams.delete("reference");
+      cleanUrl.searchParams.delete("trxref");
+
+      window.history.replaceState({}, "", cleanUrl);
+
+      return;
+    }
+
+    if (data?.status === "failed") {
+      showToast("Payment was not successful. Please try again.");
+      return;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1500));
+  }
+
+  showToast(
+    "Payment is still being verified. Please check again shortly."
+  );
 }
 
-
-let supabase;
-let authReady = false;
-
+// DISCOVER MEMBERS
 async function loadDiscover(user) {
   const status = document.getElementById("discoverStatus");
   const grid = document.getElementById("profileGrid");
@@ -190,6 +307,7 @@ async function loadDiscover(user) {
   if (!user) {
     status.innerHTML =
       "<strong>Log in to discover members</strong><p>Create an account or log in to see discoverable profiles.</p>";
+
     return;
   }
 
@@ -199,7 +317,9 @@ async function loadDiscover(user) {
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, country")
+      .select(
+        "id, username, display_name, bio, avatar_url, country"
+      )
       .eq("is_discoverable", true)
       .in("visibility", ["public", "members"])
       .neq("id", user.id)
@@ -211,6 +331,7 @@ async function loadDiscover(user) {
     if (!data || data.length === 0) {
       status.innerHTML =
         "<strong>No other members yet</strong><p>You're among the first on Amora. Invite someone to join!</p>";
+
       return;
     }
 
@@ -223,37 +344,52 @@ async function loadDiscover(user) {
 
       if (profile.avatar_url) {
         const avatar = document.createElement("img");
+
         avatar.className = "avatar";
         avatar.src = profile.avatar_url;
         avatar.alt = "Member profile photo";
         avatar.loading = "lazy";
+
         card.append(avatar);
       } else {
         const avatar = document.createElement("div");
+
         avatar.className = "avatar avatar-a";
+
         avatar.textContent = (
-          profile.display_name || profile.username || "?"
+          profile.display_name ||
+          profile.username ||
+          "?"
         ).charAt(0).toUpperCase();
+
         card.append(avatar);
       }
 
       const name = document.createElement("h3");
-      name.textContent = profile.display_name || profile.username;
+
+      name.textContent =
+        profile.display_name || profile.username;
+
       card.append(name);
 
       if (profile.country) {
         const country = document.createElement("p");
+
         country.textContent = profile.country;
         card.append(country);
       }
 
       const bio = document.createElement("p");
+
       bio.textContent = profile.bio || "No bio added yet.";
+
       card.append(bio);
 
       const tag = document.createElement("span");
+
       tag.className = "tag";
       tag.textContent = "Amora member";
+
       card.append(tag);
 
       grid.append(card);
@@ -261,13 +397,18 @@ async function loadDiscover(user) {
 
   } catch (error) {
     console.error("Discover error:", error);
+
     status.innerHTML =
       "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
   }
 }
+
+// SUPABASE AUTHENTICATION
 async function startAuth() {
   try {
-    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.57.0");
+    const { createClient } = await import(
+      "https://esm.sh/@supabase/supabase-js@2.57.0"
+    );
 
     supabase = createClient(
       "https://jxhisqoyacqxpgcadsom.supabase.co",
@@ -283,51 +424,86 @@ async function startAuth() {
 
     authReady = true;
 
-    const { data: { session } } = await supabase.auth.getSession();
-if (session?.user) showToast("You're signed in to Amora.");
-await loadDiscover(session?.user || null);
+    const {
+      data: { session }
+    } = await supabase.auth.getSession();
+
+    if (session?.user) {
+      showToast("You're signed in to Amora.");
+    }
+
+    await loadDiscover(session?.user || null);
+    await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
-  if (event === "SIGNED_OUT") {
-    showToast("You have been signed out.");
-    loadDiscover(null);
-  }
+      if (event === "SIGNED_OUT") {
+        showToast("You have been signed out.");
+        loadDiscover(null);
+      }
 
-  if (event === "SIGNED_IN" && sessionNow?.user) {
-    showToast("Welcome to Amora.");
-    loadDiscover(sessionNow.user);
-  }
-});
-    
+      if (event === "SIGNED_IN" && sessionNow?.user) {
+        showToast("Welcome to Amora.");
+        loadDiscover(sessionNow.user);
+      }
+    });
+
   } catch (error) {
-    console.error("Amora authentication could not initialise:", error);
-    showToast("Amora sign-in could not load. Check your internet connection and refresh.");
+    console.error(
+      "Amora authentication could not initialise:",
+      error
+    );
+
+    showToast(
+      "Amora sign-in could not load. Check your internet connection and refresh."
+    );
   }
 }
 
+// SIGNUP
 signupForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   if (!authReady) {
-    showToast("Secure sign-up is still loading. Please wait a moment and try again.");
+    showToast(
+      "Secure sign-up is still loading. Please wait a moment and try again."
+    );
     return;
   }
 
   const formData = new FormData(signupForm);
-  const username = String(formData.get("username") || "").trim().toLowerCase();
-  const displayName = String(formData.get("display_name") || "").trim();
-  const email = String(formData.get("email") || "").trim();
-  const password = String(formData.get("password") || "");
-  const dateOfBirth = String(formData.get("date_of_birth") || "");
+
+  const username = String(
+    formData.get("username") || ""
+  ).trim().toLowerCase();
+
+  const displayName = String(
+    formData.get("display_name") || ""
+  ).trim();
+
+  const email = String(
+    formData.get("email") || ""
+  ).trim();
+
+  const password = String(
+    formData.get("password") || ""
+  );
+
+  const dateOfBirth = String(
+    formData.get("date_of_birth") || ""
+  );
 
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-    showToast("Username must be 3–20 characters using letters, numbers or underscores.");
+    showToast(
+      "Username must be 3–20 characters using letters, numbers or underscores."
+    );
+
     usernameInput.focus();
     return;
   }
 
   if (!isAtLeast18(dateOfBirth)) {
     showToast("Amora is for adults aged 18 and above.");
+
     dobInput.focus();
     return;
   }
@@ -340,66 +516,146 @@ signupForm.addEventListener("submit", async event => {
   setBusy(signupButton, true, "Create account");
 
   try {
-    
+    const selectedPlan =
+      localStorage.getItem("amoraSelectedPlan") || "free";
 
-const selectedPlan = localStorage.getItem("amoraSelectedPlan") || "free";
+    const validPlans = [
+      "free",
+      "plus",
+      "vip",
+      "premium"
+    ];
 
-const validPlans = ["free", "plus", "vip", "premium"];
+    const membershipPlan = validPlans.includes(selectedPlan)
+      ? selectedPlan
+      : "free";
 
-const membershipPlan = validPlans.includes(selectedPlan)
-  ? selectedPlan
-  : "free";
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
 
-const { data, error } = await supabase.auth.signUp({
-  email,
-  password,
-  options: {
-    data: {
-      username,
-      display_name: displayName,
-      date_of_birth: dateOfBirth,
-      selected_plan: membershipPlan
-    }
-  }
-});
-
+      options: {
+        data: {
+          username,
+          display_name: displayName,
+          date_of_birth: dateOfBirth,
+          selected_plan: membershipPlan
+        }
+      }
+    });
 
     if (error) throw error;
 
-if (data.session) {
-  signupForm.reset();
-  await beginMembershipCheckout(membershipPlan);
-} else {
-  if (membershipPlan !== "free") {
-    localStorage.setItem("amoraCheckoutAfterLogin", membershipPlan);
+    if (data.session) {
+      signupForm.reset();
+
+      await beginMembershipCheckout(membershipPlan);
+
+    } else {
+      if (membershipPlan !== "free") {
+        localStorage.setItem(
+          "amoraCheckoutAfterLogin",
+          membershipPlan
+        );
+      }
+
+      showToast(
+        "Account created. Check your email and tap the confirmation link before logging in."
+      );
+
+      signupForm.reset();
+      navigate("login");
+    }
+
+  } catch (error) {
+    console.error("Amora signup error:", error);
+
+    const message = error.message || "Please try again.";
+
+    if (
+      /already registered|already exists|user already/i.test(message)
+    ) {
+      showToast(
+        "That email may already be registered. Try logging in instead."
+      );
+
+    } else if (/username/i.test(message)) {
+      showToast(
+        "That username may already be taken or invalid. Choose another one."
+      );
+
+    } else {
+      showToast(message);
+    }
+
+  } finally {
+    setBusy(signupButton, false, "Create account");
+  }
+});
+
+// LOGIN
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!authReady) {
+    showToast(
+      "Secure login is still loading. Please wait a moment and try again."
+    );
+    return;
   }
 
-  showToast("Account created. Check your email and tap the confirmation link before logging in.");
-  signupForm.reset();
-  navigate("login");
-}
+  const formData = new FormData(loginForm);
+
+  const email = String(
+    formData.get("email") || ""
+  ).trim();
+
+  const password = String(
+    formData.get("password") || ""
+  );
+
+  setBusy(loginButton, true, "Continue");
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
     if (error) throw error;
 
     loginForm.reset();
 
-const pendingPlan = localStorage.getItem("amoraCheckoutAfterLogin");
+    const pendingPlan = localStorage.getItem(
+      "amoraCheckoutAfterLogin"
+    );
 
-if (pendingPlan) {
-  localStorage.removeItem("amoraCheckoutAfterLogin");
-  await beginMembershipCheckout(pendingPlan);
-} else {
-  showToast("You're logged in to Amora.");
-  navigate("home");
-}
+    if (pendingPlan) {
+      localStorage.removeItem("amoraCheckoutAfterLogin");
+
+      await beginMembershipCheckout(pendingPlan);
+
+    } else {
+      showToast("You're logged in to Amora.");
+      navigate("home");
+    }
 
   } catch (error) {
     console.error("Amora login error:", error);
-    const message = error.message || "Please check your details and try again.";
+
+    const message =
+      error.message || "Please check your details and try again.";
 
     if (/email not confirmed/i.test(message)) {
-      showToast("Please confirm your email using the link we sent you, then log in.");
+      showToast(
+        "Please confirm your email using the link we sent you, then log in."
+      );
+
     } else if (/invalid login credentials/i.test(message)) {
-      showToast("Email or password is incorrect. Check your details and try again.");
+      showToast(
+        "Email or password is incorrect. Check your details and try again."
+      );
+
     } else {
       showToast(message);
     }
@@ -409,12 +665,24 @@ if (pendingPlan) {
   }
 });
 
-document.getElementById("year").textContent = new Date().getFullYear();
+// FOOTER YEAR
+const yearElement = document.getElementById("year");
 
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
+
+// SERVICE WORKER
+if (
+  "serviceWorker" in navigator &&
+  location.protocol.startsWith("http")
+) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    navigator.serviceWorker
+      .register("./service-worker.js")
+      .catch(() => {});
   });
 }
 
+// START APPLICATION
 startAuth();
