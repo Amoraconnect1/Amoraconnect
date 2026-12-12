@@ -309,17 +309,37 @@ signupForm.addEventListener("submit", async event => {
   setBusy(signupButton, true, "Create account");
 
   try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          username,
-          display_name: displayName,
-          date_of_birth: dateOfBirth
-        }
-      }
-    });
+    
+const selectedPlan = localStorage.getItem("amoraSelectedPlan") || "free";
+
+const validPlans = ["free", "plus", "vip", "premium"];
+
+const membershipPlan = validPlans.includes(selectedPlan)
+  ? selectedPlan
+  : "free";
+
+
+const selectedPlan = localStorage.getItem("amoraSelectedPlan") || "free";
+
+const validPlans = ["free", "plus", "vip", "premium"];
+
+const membershipPlan = validPlans.includes(selectedPlan)
+  ? selectedPlan
+  : "free";
+
+const { data, error } = await supabase.auth.signUp({
+  email,
+  password,
+  options: {
+    data: {
+      username,
+      display_name: displayName,
+      date_of_birth: dateOfBirth,
+      selected_plan: membershipPlan
+    }
+  }
+});
+
 
     if (error) throw error;
 
