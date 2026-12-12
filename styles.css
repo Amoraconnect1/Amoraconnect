@@ -325,3 +325,14 @@
 .moment-member-list-item small {
   color: #c7b9d8;
 }
+.moment-member-list-item {
+  align-items: center;
+}
+
+.moment-member-list-item .moment-member-avatar {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin: 0;
+  font-size: 16px;
+}
