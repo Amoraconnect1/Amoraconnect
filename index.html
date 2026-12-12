@@ -290,6 +290,31 @@
         <p class="fine">This is an initial draft, not the final legal terms. Have the final terms and privacy notice reviewed before launch.</p>
       </div>
     </section>
+    <section class="page section-wrap" id="moments">
+  <div class="section-heading">
+    <span class="eyebrow">Share your world</span>
+    <h1>Amora Moments</h1>
+    <p>Share special moments with the Amora community.</p>
+  </div>
+
+  <div class="feature-card">
+    <h2>Create a Moment</h2>
+    <label for="momentMedia">Choose a photo or video</label>
+    <input type="file" id="momentMedia" accept="image/*,video/*">
+    <label for="momentCaption">Write a caption</label>
+    <textarea id="momentCaption" placeholder="What's happening?"></textarea>
+    <button class="btn primary full" id="momentPostButton" type="button">
+      Share Moment
+    </button>
+  </div>
+
+  <div class="section-heading">
+    <h2>Community Moments</h2>
+    <p id="momentsStatus">Your community feed will appear here.</p>
+  </div>
+
+  <div id="momentsFeed"></div>
+    </section>
   </main>
 
   <footer class="footer">
