@@ -929,7 +929,42 @@ const liked = likes.some(item => item.user_id === user.id);
 
 const actions = document.createElement("div");
 actions.className = "moment-actions";
+// DELETE OWN MOMENT
+if (moment.user_id === user.id) {
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.className = "moment-like-button";
+  deleteButton.textContent = "🗑️ Delete post";
 
+  deleteButton.addEventListener("click", async () => {
+    if (!confirm("Are you sure you want to delete this post?")) return;
+
+    deleteButton.disabled = true;
+
+    try {
+      const { error } = await supabase
+        .from("moments")
+        .delete()
+        .eq("id", moment.id)
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      await supabase.storage
+        .from("moments")
+        .remove([moment.media_path]);
+
+      showToast("Post deleted.");
+      await loadMoments(user);
+    } catch (error) {
+      console.error("Delete Moment error:", error);
+      showToast(error.message || "Could not delete post.");
+      deleteButton.disabled = false;
+    }
+  });
+
+  actions.append(deleteButton);
+                 }
 const likeButton = document.createElement("button");
 likeButton.className = "moment-like-button";
 likeButton.textContent = `${liked ? "❤️ Liked" : "🤍 Like"} (${likes.length})`;
