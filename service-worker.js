@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "amora-preview-v2";
+const CACHE_NAME = "amora-auth-v3";
 
 const FILES = [
   "./",
@@ -39,3 +39,4 @@ self.addEventListener("fetch", event => {
     )
   );
 });
+
