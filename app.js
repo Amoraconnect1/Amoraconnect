@@ -700,8 +700,14 @@ async function loadConversationMessages(conversationId, user) {
     const body = document.createElement("p");
     body.textContent = message.body;
 
-    const date = document.createElement("small");
-    date.textContent = new Date(message.created_at).toLocaleString();
+ const messageDate = new Date(message.created_at);
+
+date.textContent = messageDate.toLocaleDateString() +
+  " • " +
+  messageDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 
     item.append(body, date);
     messagesBox.append(item);
