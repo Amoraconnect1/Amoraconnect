@@ -1932,7 +1932,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=13") 
+     .register("./service-worker.js?v=14") 
       .catch(() => {});
   });
 }
