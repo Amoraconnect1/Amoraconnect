@@ -1,3 +1,4 @@
+
 const pages = [...document.querySelectorAll(".page")];
 const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
@@ -7,7 +8,7 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
   window.clearTimeout(showToast.timer);
-  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 3200);
+  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 4200);
 }
 
 function navigate(pageId) {
@@ -34,14 +35,237 @@ menuToggle.addEventListener("click", () => {
   menuToggle.setAttribute("aria-expanded", String(open));
 });
 
-document.getElementById("signupForm").addEventListener("submit", event => {
+const signupForm = document.getElementById("signupForm");
+const loginForm = document.getElementById("loginForm");
+const signupCard = signupForm.closest(".auth-card");
+const loginCard = loginForm.closest(".auth-card");
+const signupIntro = signupCard.querySelector(":scope > .muted");
+const loginIntro = loginCard.querySelector(":scope > .muted");
+const signupButton = signupForm.querySelector('button[type="submit"]');
+const loginButton = loginForm.querySelector('button[type="submit"]');
+
+// Add username field
+const displayNameLabel = signupForm.querySelector("label");
+const usernameLabel = document.createElement("label");
+usernameLabel.append("Username");
+
+const usernameInput = document.createElement("input");
+usernameInput.name = "username";
+usernameInput.type = "text";
+usernameInput.placeholder = "Choose a username";
+usernameInput.autocomplete = "username";
+usernameInput.minLength = 3;
+usernameInput.maxLength = 20;
+usernameInput.pattern = "[A-Za-z0-9_]{3,20}";
+usernameInput.title = "Use 3–20 letters, numbers or underscores.";
+usernameInput.required = true;
+usernameLabel.append(usernameInput);
+signupForm.insertBefore(usernameLabel, displayNameLabel);
+
+// Add date of birth field
+const dobLabel = document.createElement("label");
+dobLabel.append("Date of birth");
+
+const dobInput = document.createElement("input");
+dobInput.name = "date_of_birth";
+dobInput.type = "date";
+dobInput.autocomplete = "bday";
+dobInput.required = true;
+
+const today = new Date();
+const latestDob = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+dobInput.max = [
+  latestDob.getFullYear(),
+  String(latestDob.getMonth() + 1).padStart(2, "0"),
+  String(latestDob.getDate()).padStart(2, "0")
+].join("-");
+
+dobLabel.append(dobInput);
+signupForm.insertBefore(
+  dobLabel,
+  signupForm.querySelector('label input[name="email"]').closest("label")
+);
+
+const displayNameInput = signupForm.querySelector('input[name="name"]');
+displayNameInput.name = "display_name";
+displayNameInput.autocomplete = "name";
+
+signupIntro.textContent = "Create your secure Amora account. You must be 18 or older and verify your email address.";
+loginIntro.textContent = "Sign in securely with the email address and password you registered with.";
+signupButton.textContent = "Create account";
+
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+  button.textContent = busy ? "Please wait…" : label;
+}
+
+function isAtLeast18(dateString) {
+  if (!dateString) return false;
+  const dob = new Date(`${dateString}T00:00:00`);
+  if (Number.isNaN(dob.getTime())) return false;
+
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDifference = now.getMonth() - dob.getMonth();
+
+  if (monthDifference < 0 || (monthDifference === 0 && now.getDate() < dob.getDate())) {
+    age--;
+  }
+  return age >= 18;
+}
+
+let supabase;
+let authReady = false;
+
+async function startAuth() {
+  try {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.57.0");
+
+    supabase = createClient(
+      "https://jxhisqoyacqxpgcadsom.supabase.co",
+      "sb_publishable_hPM8mdZQtjcGOGecYbu6PA_QEfFuqws",
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      }
+    );
+
+    authReady = true;
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) showToast("You're signed in to Amora.");
+
+    supabase.auth.onAuthStateChange((event, sessionNow) => {
+      if (event === "SIGNED_OUT") showToast("You have been signed out.");
+      if (event === "SIGNED_IN" && sessionNow?.user) showToast("Welcome to Amora.");
+    });
+
+  } catch (error) {
+    console.error("Amora authentication could not initialise:", error);
+    showToast("Amora sign-in could not load. Check your internet connection and refresh.");
+  }
+}
+
+signupForm.addEventListener("submit", async event => {
   event.preventDefault();
-  showToast("Preview only: secure sign-up will be enabled after authentication is connected.");
+
+  if (!authReady) {
+    showToast("Secure sign-up is still loading. Please wait a moment and try again.");
+    return;
+  }
+
+  const formData = new FormData(signupForm);
+  const username = String(formData.get("username") || "").trim().toLowerCase();
+  const displayName = String(formData.get("display_name") || "").trim();
+  const email = String(formData.get("email") || "").trim();
+  const password = String(formData.get("password") || "");
+  const dateOfBirth = String(formData.get("date_of_birth") || "");
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    showToast("Username must be 3–20 characters using letters, numbers or underscores.");
+    usernameInput.focus();
+    return;
+  }
+
+  if (!isAtLeast18(dateOfBirth)) {
+    showToast("Amora is for adults aged 18 and above.");
+    dobInput.focus();
+    return;
+  }
+
+  if (password.length < 8) {
+    showToast("Your password must contain at least 8 characters.");
+    return;
+  }
+
+  setBusy(signupButton, true, "Create account");
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          username,
+          display_name: displayName,
+          date_of_birth: dateOfBirth
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (data.session) {
+      showToast("Your Amora account is created. Welcome!");
+      signupForm.reset();
+      navigate("home");
+    } else {
+      showToast("Account created. Check your email and tap the confirmation link before logging in.");
+      signupForm.reset();
+      navigate("login");
+    }
+
+  } catch (error) {
+    console.error("Amora signup error:", error);
+    const message = error.message || "Please try again.";
+
+    if (/already registered|already exists|user already/i.test(message)) {
+      showToast("That email may already be registered. Try logging in instead.");
+    } else if (/username/i.test(message)) {
+      showToast("That username may already be taken or invalid. Choose another one.");
+    } else {
+      showToast(message);
+    }
+
+  } finally {
+    setBusy(signupButton, false, "Create account");
+  }
 });
 
-document.getElementById("loginForm").addEventListener("submit", event => {
+loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-  showToast("Preview only: login is not connected yet.");
+
+  if (!authReady) {
+    showToast("Secure login is still loading. Please wait a moment and try again.");
+    return;
+  }
+
+  const formData = new FormData(loginForm);
+  const email = String(formData.get("email") || "").trim();
+  const password = String(formData.get("password") || "");
+
+  setBusy(loginButton, true, "Continue");
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    loginForm.reset();
+    showToast("You're logged in to Amora.");
+    navigate("home");
+
+  } catch (error) {
+    console.error("Amora login error:", error);
+    const message = error.message || "Please check your details and try again.";
+
+    if (/email not confirmed/i.test(message)) {
+      showToast("Please confirm your email using the link we sent you, then log in.");
+    } else if (/invalid login credentials/i.test(message)) {
+      showToast("Email or password is incorrect. Check your details and try again.");
+    } else {
+      showToast(message);
+    }
+
+  } finally {
+    setBusy(loginButton, false, "Continue");
+  }
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -51,3 +275,5 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./service-worker.js").catch(() => {});
   });
 }
+
+startAuth();
