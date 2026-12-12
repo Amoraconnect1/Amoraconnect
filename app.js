@@ -917,50 +917,59 @@ async function loadMoments(user) {
       date.textContent = new Date(moment.created_at).toLocaleString();
       card.append(date);
 
-      // LOAD LIKES
-      const { data: likes, error: likesError } = await supabase
+// LOAD LIKES
+const { data: likes, error: likesError } = await supabase
+  .from("moment_likes")
+  .select("user_id")
+  .eq("moment_id", moment.id);
+
+if (likesError) throw likesError;
+
+const liked = likes.some(item => item.user_id === user.id);
+
+const actions = document.createElement("div");
+actions.className = "moment-actions";
+
+const likeButton = document.createElement("button");
+likeButton.className = "moment-like-button";
+likeButton.textContent = `${liked ? "❤️ Liked" : "🤍 Like"} (${likes.length})`;
+
+if (liked) likeButton.classList.add("liked");
+
+likeButton.addEventListener("click", async () => {
+  likeButton.disabled = true;
+
+  try {
+    if (liked) {
+      const { error } = await supabase
         .from("moment_likes")
-        .select("user_id")
-        .eq("moment_id", moment.id);
+        .delete()
+        .eq("moment_id", moment.id)
+        .eq("user_id", user.id);
 
-      if (likesError) throw likesError;
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("moment_likes")
+        .insert({
+          moment_id: moment.id,
+          user_id: user.id
+        });
 
-      const liked = likes.some(item => item.user_id === user.id);
+      if (error) throw error;
+    }
 
-      const actions = document.createElement("div");
-      actions.className = "moment-actions";
+    await loadMoments(user);
+  } catch (error) {
+    console.error("Like error:", error);
+    showToast(error.message || "Could not update like.");
+    likeButton.disabled = false;
+  }
+});
 
-      const likeButton = document.createElement("button");
-      likeButton.className = "moment-like-button";
-      likeButton.textContent = `${liked ? "❤️ Liked" : "🤍 Like"} (${likes.length})`;
+actions.append(likeButton);
 
-      if (liked) likeButton.classList.add("liked");
-
-      likeButton.addEventListener("click", async () => {
-        likeButton.disabled = true;
-
-        try {
-          if (liked) {
-            const { error } = await supabase
-              .from("moment_likes")
-              .delete()
-              .eq("moment_id", moment.id)
-              .eq("user_id", user.id);
-
-            if (error) throw error;
-          } else {
-            const { error } = await supabase
-              .from("moment_likes")
-              .insert({
-                moment_id: moment.id,
-                user_id: user.id
-              });
-
-            if (error) throw error;
-          }
-
-          await loadMoments(user);
-          const whoLikedButton = document.createElement("button");
+const whoLikedButton = document.createElement("button");
 whoLikedButton.type = "button";
 whoLikedButton.className = "moment-like-button";
 whoLikedButton.textContent = `Who liked (${likes.length})`;
@@ -990,16 +999,7 @@ whoLikedButton.addEventListener("click", async () => {
 });
 
 actions.append(whoLikedButton);
-        } catch (error) {
-          console.error("Like error:", error);
-          showToast(error.message || "Could not update like.");
-          likeButton.disabled = false;
-        }
-      });
-
-      actions.append(likeButton);
-      card.append(actions);
-
+card.append(actions);
       // LOAD COMMENTS
       const commentsBox = document.createElement("div");
       commentsBox.className = "moment-comments";
