@@ -66,7 +66,6 @@ function updateSelectedPlanNotice() {
       `Selected plan: ${planNames[plan] || planNames.free}`;
   }
 }
-
 document.addEventListener("click", event => {
   const control = event.target.closest("[data-page]");
   if (!control) return;
@@ -82,6 +81,7 @@ document.addEventListener("click", event => {
 
   navigate(control.dataset.page);
 });
+
 
 menuToggle?.addEventListener("click", () => {
   const open = nav.classList.toggle("open");
