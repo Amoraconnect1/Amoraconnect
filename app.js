@@ -733,7 +733,57 @@ momentPostButton?.addEventListener("click", async () => {
     momentPostButton.textContent = "Share Moment";
   }
 });
+// OPEN MEMBER PROFILE FROM MOMENT
+function openMomentMemberProfile(profile) {
+  document.querySelector(".moment-member-modal")?.remove();
 
+  const overlay = document.createElement("div");
+  overlay.className = "moment-member-modal";
+
+  const panel = document.createElement("section");
+  panel.className = "moment-member-modal-card";
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.className = "moment-member-modal-close";
+  close.onclick = () => overlay.remove();
+
+  const avatar = document.createElement(profile.avatar_url ? "img" : "div");
+  avatar.className = "moment-member-avatar";
+
+  if (profile.avatar_url) {
+    avatar.src = profile.avatar_url;
+    avatar.alt = "Member profile photo";
+  } else {
+    avatar.textContent = (profile.display_name || "A").charAt(0);
+  }
+
+  const name = document.createElement("h3");
+  name.textContent = profile.display_name || "Amora member";
+
+  const username = document.createElement("p");
+  username.textContent = profile.username ? "@" + profile.username : "";
+
+  const bio = document.createElement("p");
+  bio.textContent = profile.bio || "No bio added yet.";
+
+  panel.append(close, avatar, name, username, bio);
+
+  if (profile.country) {
+    const country = document.createElement("p");
+    country.textContent = profile.country;
+    panel.append(country);
+  }
+
+  overlay.append(panel);
+
+  overlay.onclick = event => {
+    if (event.target === overlay) overlay.remove();
+  };
+
+  document.body.append(overlay);
+}
 // LOAD AMORA MOMENTS WITH LIKES AND COMMENTS
 async function loadMoments(user) {
   const feed = document.getElementById("momentsFeed");
