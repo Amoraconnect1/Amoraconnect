@@ -1640,6 +1640,9 @@ async function startAuth() {
 
     await loadDiscover(session?.user || null);
     await loadMemberDashboard(session?.user || null);
+    if (session?.user) {
+  await loadMatchedConversations(session.user);
+    }
     await loadMyProfile(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
