@@ -419,8 +419,16 @@ loginForm.addEventListener("submit", async event => {
     if (error) throw error;
 
     loginForm.reset();
-    showToast("You're logged in to Amora.");
-    navigate("home");
+
+const pendingPlan = localStorage.getItem("amoraCheckoutAfterLogin");
+
+if (pendingPlan) {
+  localStorage.removeItem("amoraCheckoutAfterLogin");
+  await beginMembershipCheckout(pendingPlan);
+} else {
+  showToast("You're logged in to Amora.");
+  navigate("home");
+}
 
   } catch (error) {
     console.error("Amora login error:", error);
