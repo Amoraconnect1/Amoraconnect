@@ -66,21 +66,53 @@ function updateSelectedPlanNotice() {
       `Selected plan: ${planNames[plan] || planNames.free}`;
   }
 }
-document.addEventListener("click", event => {
+
+document.addEventListener("click", async event => {
   const control = event.target.closest("[data-page]");
   if (!control) return;
-
-  event.preventDefault();
 
   const selectedPlan = control.dataset.plan;
 
   if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
+    event.preventDefault();
+
     localStorage.setItem("amoraSelectedPlan", selectedPlan);
     updateSelectedPlanNotice();
+
+    if (!authReady) {
+      showToast("Please wait while Amora checks your login.");
+      return;
+    }
+
+    try {
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (session?.user) {
+        if (selectedPlan === "free") {
+          navigate("home");
+          showToast("Your Free membership is selected.");
+        } else {
+          showToast("Opening your membership checkout...");
+          await beginMembershipCheckout(selectedPlan);
+        }
+      } else {
+        navigate("signup");
+      }
+
+    } catch (error) {
+      console.error("Membership selection error:", error);
+      showToast(error.message || "Unable to continue. Please try again.");
+    }
+
+    return;
   }
 
+  event.preventDefault();
   navigate(control.dataset.page);
 });
+
 
 
 menuToggle?.addEventListener("click", () => {
@@ -102,8 +134,8 @@ usernameInput.type = "text";
 usernameInput.placeholder = "Choose a username";
 usernameInput.autocomplete = "username";
 usernameInput.minLength = 3;
-usernameInput.maxLength = 20;
-usernameInput.pattern = "[A-Za-z0-9_]{3,20}";
+usernameInput.max
+  nput.pattern = "[A-Za-z0-9_]{3,20}";
 usernameInput.title = "Use 3–20 letters, numbers or underscores.";
 usernameInput.required = true;
 
