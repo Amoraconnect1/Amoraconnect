@@ -2000,7 +2000,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=14") 
+     .register("./service-worker.js?v=15") 
       .catch(() => {});
   });
 }
