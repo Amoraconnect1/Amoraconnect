@@ -114,10 +114,97 @@ function isAtLeast18(dateString) {
   return age >= 18;
 }
 
+
 let supabase;
 let authReady = false;
 
-async function startAuth() {
+async function loadDiscover(user) {
+  const status = document.getElementById("discoverStatus");
+  const grid = document.getElementById("profileGrid");
+
+  if (!status || !grid) return;
+
+  grid.replaceChildren();
+
+  if (!user) {
+    status.innerHTML =
+      "<strong>Log in to discover members</strong><p>Create an account or log in to see discoverable profiles.</p>";
+    return;
+  }
+
+  status.innerHTML =
+    "<strong>Finding members…</strong><p>Loading profiles.</p>";
+
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, bio, avatar_url, country")
+      .eq("is_discoverable", true)
+      .in("visibility", ["public", "members"])
+      .neq("id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.innerHTML =
+        "<strong>No other members yet</strong><p>You're among the first on Amora. Invite someone to join!</p>";
+      return;
+    }
+
+    status.innerHTML =
+      "<strong>People on Amora</strong><p>Discover members who have chosen to be visible.</p>";
+
+    data.forEach(profile => {
+      const card = document.createElement("article");
+      card.className = "profile-card";
+
+      if (profile.avatar_url) {
+        const avatar = document.createElement("img");
+        avatar.className = "avatar";
+        avatar.src = profile.avatar_url;
+        avatar.alt = "Member profile photo";
+        avatar.loading = "lazy";
+        card.append(avatar);
+      } else {
+        const avatar = document.createElement("div");
+        avatar.className = "avatar avatar-a";
+        avatar.textContent = (
+          profile.display_name || profile.username || "?"
+        ).charAt(0).toUpperCase();
+        card.append(avatar);
+      }
+
+      const name = document.createElement("h3");
+      name.textContent = profile.display_name || profile.username;
+      card.append(name);
+
+      if (profile.country) {
+        const country = document.createElement("p");
+        country.textContent = profile.country;
+        card.append(country);
+      }
+
+      const bio = document.createElement("p");
+      bio.textContent = profile.bio || "No bio added yet.";
+      card.append(bio);
+
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "Amora member";
+      card.append(tag);
+
+      grid.append(card);
+    });
+
+  } catch (error) {
+    console.error("Discover error:", error);
+    status.innerHTML =
+      "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
+  }
+}
+
   try {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.57.0");
 
