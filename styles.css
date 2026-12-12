@@ -204,3 +204,56 @@
     grid-template-columns: 1fr;
   }
 }
+/* AMORA MOMENT LIKES AND COMMENTS */
+
+.moment-actions {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.moment-like-button {
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.moment-like-button.liked {
+  color: #ff5b91;
+  border-color: #ff5b91;
+}
+
+.moment-comments {
+  padding: 12px 16px 16px;
+}
+
+.moment-comments form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.moment-comments input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  color: white;
+  background: #100c1b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.moment-comments button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.moment-comment {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  }
