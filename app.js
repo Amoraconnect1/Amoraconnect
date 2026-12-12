@@ -475,7 +475,42 @@ async function loadMyProfile(user) {
     showToast("Could not load your profile.");
   }
 }
+// AMORA MEMBER DASHBOARD
+async function loadMemberDashboard(user) {
+  if (!user || !supabase) return;
 
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("display_name, username, bio, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const welcome = document.getElementById("dashboardWelcome");
+    const profileStatus = document.getElementById("dashboardProfileStatus");
+
+    if (!data) return;
+
+    if (welcome) {
+      welcome.textContent =
+        `Welcome back, ${data.display_name || data.username || "Member"}!`;
+    }
+
+    if (profileStatus) {
+      const complete =
+        data.display_name && data.username && data.bio && data.avatar_url;
+
+      profileStatus.textContent = complete
+        ? "Your profile is looking good!"
+        : "Your profile needs a little more information.";
+    }
+
+  } catch (error) {
+    console.error("Dashboard loading error:", error);
+  }
+}
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
