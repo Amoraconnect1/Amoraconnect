@@ -129,6 +129,37 @@ function setBusy(button, busy, label) {
   button.textContent = busy ? "Please wait…" : label;
 }
 
+async function beginMembershipCheckout(plan) {
+  if (plan === "free") {
+    navigate("home");
+    showToast("Your Free membership is selected.");
+    return;
+  }
+
+  const { data, error } = await supabase.functions.invoke(
+    "initialize-paystack-payment",
+    { body: { plan } }
+  );
+
+  if (error) throw error;
+
+  if (!data?.authorization_url) {
+    throw new Error("Could not open payment checkout.");
+  }
+
+  const checkoutUrl = new URL(data.authorization_url);
+
+  if (
+    checkoutUrl.protocol !== "https:" ||
+    !(checkoutUrl.hostname === "paystack.com" ||
+      checkoutUrl.hostname.endsWith(".paystack.com"))
+  ) {
+    throw new Error("Invalid payment checkout address.");
+  }
+
+  window.location.assign(checkoutUrl.toString());
+}
+
 function isAtLeast18(dateString) {
   if (!dateString) return false;
   const dob = new Date(`${dateString}T00:00:00`);
