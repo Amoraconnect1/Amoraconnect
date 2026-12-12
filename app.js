@@ -1536,7 +1536,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=8") 
+     .register("./service-worker.js?v=9") 
       .catch(() => {});
   });
 }
