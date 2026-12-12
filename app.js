@@ -633,6 +633,105 @@ if (profileBadge) {
     console.error("Dashboard loading error:", error);
   }
 }
+// AMORA MOMENTS - SHARE PHOTO OR VIDEO
+const momentPostButton = document.getElementById("momentPostButton");
+
+momentPostButton?.addEventListener("click", async () => {
+  if (!authReady) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+
+  const fileInput = document.getElementById("momentMedia");
+  const captionInput = document.getElementById("momentCaption");
+  const status = document.getElementById("momentsStatus");
+
+  const file = fileInput?.files?.[0];
+  const caption = captionInput?.value.trim() || "";
+
+  if (!file) {
+    showToast("Please choose a photo or video first.");
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "video/mp4",
+    "video/webm",
+    "video/quicktime"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    showToast("Choose a supported photo or video.");
+    return;
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    showToast("Your file must be smaller than 50 MB.");
+    return;
+  }
+
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      showToast("Please log in before sharing a Moment.");
+      navigate("login");
+      return;
+    }
+
+    momentPostButton.disabled = true;
+    momentPostButton.textContent = "Uploading…";
+
+    const extension = file.name.split(".").pop().toLowerCase();
+    const filePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("moments")
+      .upload(filePath, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { error: insertError } = await supabase
+      .from("moments")
+      .insert({
+        user_id: user.id,
+        media_path: filePath,
+        media_type: file.type.startsWith("video/") ? "video" : "image",
+        caption,
+        moderation_status: "pending"
+      });
+
+    if (insertError) {
+      await supabase.storage.from("moments").remove([filePath]);
+      throw insertError;
+    }
+
+    fileInput.value = "";
+    captionInput.value = "";
+
+    if (status) {
+      status.textContent =
+        "Your Moment was submitted and is awaiting moderation.";
+    }
+
+    showToast("Moment submitted successfully!");
+
+  } catch (error) {
+    console.error("Moment upload error:", error);
+    showToast(error.message || "Could not share your Moment.");
+
+  } finally {
+    momentPostButton.disabled = false;
+    momentPostButton.textContent = "Share Moment";
+  }
+});
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
