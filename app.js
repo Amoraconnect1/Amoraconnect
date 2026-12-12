@@ -204,7 +204,7 @@ async function loadDiscover(user) {
       "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
   }
 }
-
+async function startAuth() {
   try {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.57.0");
 
@@ -223,13 +223,21 @@ async function loadDiscover(user) {
     authReady = true;
 
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) showToast("You're signed in to Amora.");
+if (session?.user) showToast("You're signed in to Amora.");
+await loadDiscover(session?.user || null);
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
-      if (event === "SIGNED_OUT") showToast("You have been signed out.");
-      if (event === "SIGNED_IN" && sessionNow?.user) showToast("Welcome to Amora.");
-    });
+  if (event === "SIGNED_OUT") {
+    showToast("You have been signed out.");
+    loadDiscover(null);
+  }
 
+  if (event === "SIGNED_IN" && sessionNow?.user) {
+    showToast("Welcome to Amora.");
+    loadDiscover(sessionNow.user);
+  }
+});
+    
   } catch (error) {
     console.error("Amora authentication could not initialise:", error);
     showToast("Amora sign-in could not load. Check your internet connection and refresh.");
