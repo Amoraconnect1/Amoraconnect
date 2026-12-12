@@ -305,3 +305,23 @@
   justify-content: center;
   font-size: 32px;
 }
+/* MOMENT MEMBER LIST */
+
+.moment-member-list-item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #100c1b;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.moment-member-list-item small {
+  color: #c7b9d8;
+}
