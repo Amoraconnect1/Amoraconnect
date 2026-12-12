@@ -1654,6 +1654,20 @@ async function startAuth() {
         loadDiscover(null);
         loadProfileSkins(null);
         loadMoments(null);
+        activeConversationId = null;
+
+const conversationsList =
+  document.getElementById("conversationsList");
+
+const chatMessages =
+  document.getElementById("chatMessages");
+
+const chatWindow =
+  document.getElementById("chatWindow");
+
+if (conversationsList) conversationsList.replaceChildren();
+if (chatMessages) chatMessages.replaceChildren();
+if (chatWindow) chatWindow.hidden = true;
       }
 
       if (event === "SIGNED_IN" && sessionNow?.user) {
