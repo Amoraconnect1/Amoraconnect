@@ -929,6 +929,7 @@ async function startAuth() {
     await loadMemberDashboard(session?.user || null);
     await loadMyProfile(session?.user || null);
     await loadProfileSkins(session?.user || null);
+    await loadMoments(session?.user || null);
     await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
@@ -936,6 +937,7 @@ async function startAuth() {
         showToast("You have been signed out.");
         loadDiscover(null);
         loadProfileSkins(null);
+        loadMoments(null);
       }
 
       if (event === "SIGNED_IN" && sessionNow?.user) {
@@ -944,6 +946,7 @@ async function startAuth() {
         loadMyProfile(sessionNow.user);
         loadMemberDashboard(sessionNow.user);
         loadProfileSkins(sessionNow.user);
+        loadMoments(sessionNow.user);
       }
     });
 
