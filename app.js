@@ -627,6 +627,20 @@ if (profileBadge) {
       profileStatus.textContent = complete
         ? "Your profile is looking good!"
         : "Your profile needs a little more information.";
+      const matchesElement = document.getElementById("dashboardMatches");
+
+if (matchesElement) {
+  const { count, error: matchesError } = await supabase
+    .from("matches")
+    .select("id", { count: "exact", head: true })
+    .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
+
+  if (matchesError) throw matchesError;
+
+  const totalMatches = count || 0;
+  matchesElement.textContent =
+    `${totalMatches} ${totalMatches === 1 ? "match" : "matches"}`;
+}
     }
 
   } catch (error) {
