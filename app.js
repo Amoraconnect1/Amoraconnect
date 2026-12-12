@@ -70,7 +70,7 @@ function updateSelectedPlanNotice() {
 document.addEventListener("click", async event => {
   const control = event.target.closest("[data-page]");
   if (!control) return;
-
+showToast("Amora button click detected.");
   const selectedPlan = control.dataset.plan;
 
   if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
