@@ -732,6 +732,85 @@ momentPostButton?.addEventListener("click", async () => {
     momentPostButton.textContent = "Share Moment";
   }
 });
+// LOAD AMORA MOMENTS FEED
+async function loadMoments(user) {
+  const feed = document.getElementById("momentsFeed");
+  const status = document.getElementById("momentsStatus");
+
+  if (!feed || !status) return;
+
+  feed.replaceChildren();
+
+  if (!user) {
+    status.textContent = "Log in to view and share Moments.";
+    return;
+  }
+
+  status.textContent = "Loading Moments…";
+
+  try {
+    const { data, error } = await supabase
+      .from("moments")
+      .select("id, user_id, media_path, media_type, caption, created_at")
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      status.textContent = "No Moments yet. Be the first to share one!";
+      return;
+    }
+
+    for (const moment of data) {
+      const { data: signed, error: urlError } = await supabase.storage
+        .from("moments")
+        .createSignedUrl(moment.media_path, 3600);
+
+      if (urlError) {
+        console.error("Moment media error:", urlError);
+        continue;
+      }
+
+      const card = document.createElement("article");
+      card.className = "moment-card";
+
+      const media = moment.media_type === "video"
+        ? document.createElement("video")
+        : document.createElement("img");
+
+      media.src = signed.signedUrl;
+
+      if (moment.media_type === "video") {
+        media.controls = true;
+        media.playsInline = true;
+      } else {
+        media.alt = "Amora Moment";
+        media.loading = "lazy";
+      }
+
+      card.append(media);
+
+      if (moment.caption) {
+        const caption = document.createElement("p");
+        caption.textContent = moment.caption;
+        card.append(caption);
+      }
+
+      const date = document.createElement("small");
+      date.textContent = new Date(moment.created_at).toLocaleString();
+      card.append(date);
+
+      feed.append(card);
+    }
+
+    status.textContent = "Latest Amora Moments";
+
+  } catch (error) {
+    console.error("Moments feed error:", error);
+    status.textContent = "Could not load Moments. Please try again.";
+  }
+}
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
