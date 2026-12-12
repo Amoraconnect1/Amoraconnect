@@ -784,6 +784,60 @@ function openMomentMemberProfile(profile) {
 
   document.body.append(overlay);
 }
+function openMomentMemberList(profiles, heading) {
+  document.querySelector(".moment-member-modal")?.remove();
+
+  const overlay = document.createElement("div");
+  overlay.className = "moment-member-modal";
+
+  const panel = document.createElement("section");
+  panel.className = "moment-member-modal-card";
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.className = "moment-member-modal-close";
+  close.onclick = () => overlay.remove();
+
+  const title = document.createElement("h3");
+  title.textContent = heading;
+
+  panel.append(close, title);
+
+  if (!profiles.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No visible member profiles to show.";
+    panel.append(empty);
+  }
+
+  profiles.forEach(profile => {
+    const member = document.createElement("button");
+    member.type = "button";
+    member.className = "moment-member-list-item";
+
+    const name = document.createElement("span");
+    name.textContent = profile.display_name || "Amora member";
+
+    const username = document.createElement("small");
+    username.textContent = profile.username ? "@" + profile.username : "";
+
+    member.append(name, username);
+
+    member.onclick = () => {
+      overlay.remove();
+      openMomentMemberProfile(profile);
+    };
+
+    panel.append(member);
+  });
+
+  overlay.append(panel);
+  overlay.onclick = event => {
+    if (event.target === overlay) overlay.remove();
+  };
+
+  document.body.append(overlay);
+    }
 // LOAD AMORA MOMENTS WITH LIKES AND COMMENTS
 async function loadMoments(user) {
   const feed = document.getElementById("momentsFeed");
