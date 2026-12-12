@@ -1,5 +1,6 @@
+
 {
-  "name": "Amora \u2014 Connect \u2022 Date \u2022 Belong",
+  "name": "Amora — Connect • Date • Belong",
   "short_name": "Amora",
   "description": "Meet people and build meaningful connections.",
   "start_url": "./",
@@ -8,7 +9,7 @@
   "theme_color": "#171126",
   "icons": [
     {
-      "src": "assets/amora-mark.svg",
+      "src": "amora-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
