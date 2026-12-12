@@ -54,6 +54,26 @@ const loginIntro = loginCard.querySelector(":scope > .muted");
 const signupButton = signupForm.querySelector('button[type="submit"]');
 const loginButton = loginForm.querySelector('button[type="submit"]');
 
+const selectedPlanNotice = document.getElementById("selectedPlanNotice");
+
+function updateSelectedPlanNotice() {
+  const plan = localStorage.getItem("amoraSelectedPlan") || "free";
+
+  const planNames = {
+    free: "Free",
+    plus: "Plus — KSh 299/month",
+    vip: "VIP — KSh 499/month",
+    premium: "Premium — KSh 799/month"
+  };
+
+  if (selectedPlanNotice) {
+    selectedPlanNotice.textContent =
+      `Selected plan: ${planNames[plan] || planNames.free}`;
+  }
+}
+
+updateSelectedPlanNotice();
+
 // Add username field
 const displayNameLabel = signupForm.querySelector("label");
 const usernameLabel = document.createElement("label");
