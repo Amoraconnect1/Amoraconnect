@@ -734,6 +734,28 @@ async function loadNotifications(user) {
     list.append(item);
   });
 }
+// VIEW NOTIFICATIONS BUTTON
+const viewNotificationsButton =
+  document.getElementById("viewNotificationsButton");
+
+viewNotificationsButton?.addEventListener("click", async () => {
+  if (!authReady) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+
+  const {
+    data: { session },
+    error
+  } = await supabase.auth.getSession();
+
+  if (error || !session?.user) {
+    showToast("Please log in to view notifications.");
+    return;
+  }
+
+  await loadNotifications(session.user);
+});
 // AMORA MOMENTS - SHARE PHOTO OR VIDEO
 const momentPostButton = document.getElementById("momentPostButton");
 
