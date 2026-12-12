@@ -663,6 +663,240 @@ if (notificationElement) {
     console.error("Dashboard loading error:", error);
   }
 }
+
+// AMORA PRIVATE MESSAGING
+let activeConversationId = null;
+
+async function loadConversationMessages(conversationId, user) {
+  const messagesBox = document.getElementById("chatMessages");
+
+  if (!messagesBox) return;
+
+  messagesBox.replaceChildren();
+
+  const { data: messages, error } = await supabase
+    .from("messages")
+    .select("id, sender_id, body, created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    showToast("Could not load messages.");
+    console.error("Messages error:", error);
+    return;
+  }
+
+  if (!messages || messages.length === 0) {
+    messagesBox.textContent = "No messages yet. Say hello!";
+    return;
+  }
+
+  messages.forEach(message => {
+    const item = document.createElement("div");
+    item.className = message.sender_id === user.id
+      ? "chat-message sent"
+      : "chat-message received";
+
+    const body = document.createElement("p");
+    body.textContent = message.body;
+
+    const date = document.createElement("small");
+    date.textContent = new Date(message.created_at).toLocaleString();
+
+    item.append(body, date);
+    messagesBox.append(item);
+  });
+
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+async function openConversation(conversationId, memberName, user) {
+  activeConversationId = conversationId;
+
+  const chatWindow = document.getElementById("chatWindow");
+  const chatMemberName = document.getElementById("chatMemberName");
+
+  if (chatMemberName) {
+    chatMemberName.textContent = memberName;
+  }
+
+  if (chatWindow) {
+    chatWindow.hidden = false;
+  }
+
+  await loadConversationMessages(conversationId, user);
+}
+
+async function loadMatchedConversations(user) {
+  const list = document.getElementById("conversationsList");
+  const chatWindow = document.getElementById("chatWindow");
+
+  if (!list || !user || !supabase) return;
+
+  list.replaceChildren();
+
+  if (chatWindow) chatWindow.hidden = true;
+
+  activeConversationId = null;
+
+  try {
+    const { data: matches, error: matchesError } = await supabase
+      .from("matches")
+      .select("id, user_a, user_b")
+      .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
+
+    if (matchesError) throw matchesError;
+
+    if (!matches || matches.length === 0) {
+      list.textContent =
+        "You don't have any matches yet. Match with someone to start chatting.";
+      return;
+    }
+
+    const matchIds = matches.map(match => match.id);
+
+    const { data: existingConversations, error: conversationsError } =
+      await supabase
+        .from("conversations")
+        .select("id, match_id")
+        .in("match_id", matchIds);
+
+    if (conversationsError) throw conversationsError;
+
+    const conversationMap = new Map(
+      (existingConversations || []).map(item => [
+        item.match_id,
+        item.id
+      ])
+    );
+
+    for (const match of matches) {
+      if (conversationMap.has(match.id)) continue;
+
+      const { data: created, error: createError } = await supabase
+        .from("conversations")
+        .insert({ match_id: match.id })
+        .select("id, match_id")
+        .single();
+
+      if (createError) {
+        // Another device may have created it at the same time.
+        const { data: existing } = await supabase
+          .from("conversations")
+          .select("id, match_id")
+          .eq("match_id", match.id)
+          .maybeSingle();
+
+        if (!existing) throw createError;
+
+        conversationMap.set(existing.match_id, existing.id);
+      } else {
+        conversationMap.set(created.match_id, created.id);
+      }
+    }
+
+    const otherUserIds = matches.map(match =>
+      match.user_a === user.id ? match.user_b : match.user_a
+    );
+
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, display_name, username")
+      .in("id", otherUserIds);
+
+    if (profilesError) throw profilesError;
+
+    const profileMap = new Map(
+      (profiles || []).map(profile => [profile.id, profile])
+    );
+
+    matches.forEach(match => {
+      const otherUserId =
+        match.user_a === user.id ? match.user_b : match.user_a;
+
+      const profile = profileMap.get(otherUserId);
+      const conversationId = conversationMap.get(match.id);
+
+      if (!conversationId) return;
+
+      const memberName =
+        profile?.display_name ||
+        profile?.username ||
+        "Amora member";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation-button";
+      button.textContent = memberName;
+
+      button.addEventListener("click", () => {
+        openConversation(conversationId, memberName, user);
+      });
+
+      list.append(button);
+    });
+
+    if (!list.children.length) {
+      list.textContent = "Your matches could not be displayed.";
+    }
+
+  } catch (error) {
+    console.error("Conversations error:", error);
+    list.textContent = "Could not load your conversations.";
+  }
+}
+
+// SEND PRIVATE MESSAGE
+const sendMessageForm = document.getElementById("sendMessageForm");
+
+sendMessageForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!authReady || !activeConversationId) {
+    showToast("Open a conversation before sending a message.");
+    return;
+  }
+
+  const messageInput = document.getElementById("messageInput");
+  const message = messageInput?.value.trim();
+
+  if (!message) return;
+
+  const sendButton = sendMessageForm.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (sendButton) sendButton.disabled = true;
+
+  try {
+    const { data: { user }, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in again.");
+
+    const { error } = await supabase
+      .from("messages")
+      .insert({
+        conversation_id: activeConversationId,
+        sender_id: user.id,
+        body: message
+      });
+
+    if (error) throw error;
+
+    messageInput.value = "";
+
+    await loadConversationMessages(activeConversationId, user);
+
+  } catch (error) {
+    console.error("Send message error:", error);
+    showToast(error.message || "Could not send your message.");
+  } finally {
+    if (sendButton) sendButton.disabled = false;
+  }
+});
+
 // AMORA NOTIFICATIONS
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
