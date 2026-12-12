@@ -814,7 +814,17 @@ function openMomentMemberList(profiles, heading) {
     const member = document.createElement("button");
     member.type = "button";
     member.className = "moment-member-list-item";
+const avatar = document.createElement(
+  profile.avatar_url ? "img" : "div"
+);
+avatar.className = "moment-member-avatar";
 
+if (profile.avatar_url) {
+  avatar.src = profile.avatar_url;
+  avatar.alt = "Member profile photo";
+} else {
+  avatar.textContent = (profile.display_name || "A").charAt(0);
+}
     const name = document.createElement("span");
     name.textContent = profile.display_name || "Amora member";
 
