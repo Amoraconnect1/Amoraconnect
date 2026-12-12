@@ -336,3 +336,30 @@
   margin: 0;
   font-size: 16px;
 }
+/* MOMENT COMMENT MEMBER DETAILS */
+
+.moment-comment-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  text-align: left;
+  font-weight: 600;
+}
+
+.moment-comment-member .moment-member-avatar {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.moment-comment p {
+  margin: 5px 0 12px 44px;
+  overflow-wrap: anywhere;
+}
