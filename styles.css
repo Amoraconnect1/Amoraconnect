@@ -46,3 +46,97 @@
 #dashboardBadge:empty {
   display: none;
 }
+/* AMORA PROFILE SKIN COLLECTIONS */
+
+.skin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1050px;
+  margin: 0 auto 65px;
+}
+
+.skin-card {
+  background: linear-gradient(145deg, #211930, #171222);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 16px;
+  text-align: center;
+  transition: transform .2s, border-color .2s;
+}
+
+.skin-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--pink);
+}
+
+.skin-preview {
+  height: 145px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 55px;
+  color: white;
+  text-shadow: 0 4px 20px #0008;
+  border: 3px solid #ffffff55;
+  box-shadow: inset 0 0 25px #ffffff20;
+}
+
+.skin-card h3 {
+  margin: 14px 0 5px;
+  font-size: 1rem;
+}
+
+.skin-card span {
+  color: #ff9acb;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+/* FREE */
+.skin-silver { background: linear-gradient(135deg,#777d8c,#dce2ed,#777d8c); }
+.skin-pearl { background: linear-gradient(135deg,#b8a9a2,#fff3e8,#c4b8d4); }
+.skin-lavender { background: linear-gradient(135deg,#765cba,#d5b9ff); }
+.skin-blue { background: linear-gradient(135deg,#176caa,#9bdcff); }
+.skin-heartline { background: linear-gradient(135deg,#9c315d,#f58eb5); }
+.skin-sunset { background: linear-gradient(135deg,#e36b45,#f8c46b); }
+
+/* PLUS */
+.skin-pink { background: linear-gradient(135deg,#d52b83,#ffb1dc); }
+.skin-rose { background: linear-gradient(135deg,#87334d,#f2a0aa); }
+.skin-love { background: linear-gradient(135deg,#a82d65,#ff5caa); }
+.skin-neon { background: linear-gradient(135deg,#27105c,#e43cff); }
+.skin-galaxy { background: linear-gradient(135deg,#160d45,#6e43c8,#e17bcf); }
+.skin-velvet { background: linear-gradient(135deg,#4b183f,#c56a9d); }
+
+/* VIP */
+.skin-gold { background: linear-gradient(135deg,#76500b,#ffe18a,#b47b16); }
+.skin-queen { background: linear-gradient(135deg,#090812,#592d6e); }
+.skin-golden { background: linear-gradient(135deg,#a66b16,#ffe7a0); }
+.skin-crown { background: linear-gradient(135deg,#21104c,#a34dff); }
+.skin-fire { background: linear-gradient(135deg,#711b18,#ff6b26,#ffc15c); }
+.skin-black { background: linear-gradient(135deg,#080808,#48404d); }
+
+/* PREMIUM */
+.skin-crystal { background: linear-gradient(135deg,#6ac9d9,#f5eaff,#a68bff); }
+.skin-dream { background: linear-gradient(135deg,#100a38,#5144b8,#e2a0ff); }
+.skin-phoenix { background: linear-gradient(135deg,#60131a,#e34c24,#ffcf62); }
+.skin-wings { background: linear-gradient(135deg,#6576a9,#e5e8ff,#9d83c8); }
+.skin-diamond { background: linear-gradient(135deg,#174b76,#9be9ff,#eafaff); }
+.skin-aurora { background: linear-gradient(135deg,#075c61,#5f4ab0,#dc83ca); }
+
+@media(max-width:680px) {
+  .skin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .skin-preview {
+    height: 115px;
+    font-size: 45px;
+  }
+
+  .skin-card {
+    padding: 10px;
+  }
+}
