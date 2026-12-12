@@ -368,61 +368,20 @@ const { data, error } = await supabase.auth.signUp({
 
     if (data.session) {
   signupForm.reset();
+      if (data.session) {
+  signupForm.reset();
   await beginMembershipCheckout(membershipPlan);
-      async function verifyMembershipPayment() {
-  const params = new URLSearchParams(window.location.search);
-
-  if (params.get("payment") !== "callback") return;
-
-  const reference =
-    params.get("reference") || params.get("trxref");
-
-  if (!reference) {
-    showToast("Payment reference is missing. Please contact support.");
-    return;
+} else {
+  if (membershipPlan !== "free") {
+    localStorage.setItem("amoraCheckoutAfterLogin", membershipPlan);
   }
 
-  const { data: { session } } = await supabase.auth.getSession();
-
-  if (!session?.user) {
-    showToast("Please log in to verify your membership payment.");
-    return;
-  }
-
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const { data, error } = await supabase
-      .from("membership_payments")
-      .select("plan, status")
-      .eq("reference", reference)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (data?.status === "successful") {
-      const planName =
-        data.plan.charAt(0).toUpperCase() + data.plan.slice(1);
-
-      showToast(`${planName} membership payment confirmed!`);
-
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete("payment");
-      cleanUrl.searchParams.delete("reference");
-      cleanUrl.searchParams.delete("trxref");
-      window.history.replaceState({}, "", cleanUrl);
-
-      return;
-    }
-
-    if (data?.status === "failed") {
-      showToast("Payment was not successful. Please try again.");
-      return;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 1500));
-  }
-
-  showToast("Payment is still being verified. Please check again shortly.");
-}
+  showToast("Account created. Check your email and tap the confirmation link before logging in.");
+  signupForm.reset();
+  navigate("login");
+      }
+  await beginMembershipCheckout(membershipPlan);
+      
 } else {
   if (membershipPlan !== "free") {
     localStorage.setItem("amoraCheckoutAfterLogin", membershipPlan);
