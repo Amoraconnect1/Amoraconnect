@@ -1661,6 +1661,7 @@ async function startAuth() {
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
         loadMemberDashboard(sessionNow.user);
+        loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
       }
