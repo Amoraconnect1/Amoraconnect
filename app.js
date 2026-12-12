@@ -663,6 +663,77 @@ if (notificationElement) {
     console.error("Dashboard loading error:", error);
   }
 }
+// AMORA NOTIFICATIONS
+async function loadNotifications(user) {
+  const list = document.getElementById("notificationsList");
+
+  if (!list || !user || !supabase) return;
+
+  list.replaceChildren();
+
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, title, body, created_at, read_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (error) {
+    console.error("Notifications error:", error);
+    showToast("Could not load notifications.");
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = "You have no notifications yet.";
+    return;
+  }
+
+  data.forEach(notification => {
+    const item = document.createElement("article");
+    item.className = "notification-item";
+
+    const title = document.createElement("h4");
+    title.textContent = notification.title;
+
+    const body = document.createElement("p");
+    body.textContent = notification.body;
+
+    const date = document.createElement("small");
+    date.textContent = new Date(
+      notification.created_at
+    ).toLocaleString();
+
+    item.append(title, body, date);
+
+    if (!notification.read_at) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn secondary";
+      button.textContent = "Mark as read";
+
+      button.addEventListener("click", async () => {
+        const { error } = await supabase
+          .from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("id", notification.id)
+          .eq("user_id", user.id);
+
+        if (error) {
+          showToast("Could not mark notification as read.");
+          return;
+        }
+
+        await loadNotifications(user);
+        await loadMemberDashboard(user);
+      });
+
+      item.append(button);
+    }
+
+    list.append(item);
+  });
+}
 // AMORA MOMENTS - SHARE PHOTO OR VIDEO
 const momentPostButton = document.getElementById("momentPostButton");
 
