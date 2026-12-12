@@ -863,7 +863,17 @@ if (messagesSummary) {
     list.textContent = "Could not load your conversations.";
   }
 }
+// MESSAGE CHARACTER COUNTER
+const messageInput = document.getElementById("messageInput");
+const messageCharacterCount =
+  document.getElementById("messageCharacterCount");
 
+messageInput?.addEventListener("input", () => {
+  if (messageCharacterCount) {
+    messageCharacterCount.textContent =
+      `${messageInput.value.length} / 5000`;
+  }
+});
 // SEND PRIVATE MESSAGE
 const sendMessageForm = document.getElementById("sendMessageForm");
 
