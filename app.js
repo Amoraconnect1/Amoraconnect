@@ -591,6 +591,7 @@ async function startAuth() {
     }
 
     await loadDiscover(session?.user || null);
+    await loadMyProfile(session?.user || null);
     await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
