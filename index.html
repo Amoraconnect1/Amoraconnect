@@ -60,7 +60,52 @@
         </div>
       </section>
     </section>
+<section class="page section-wrap" id="profile">
+  <div class="section-heading">
+    <span class="eyebrow">Your space</span>
+    <h1>My Profile</h1>
+    <p>Make your Amora profile yours.</p>
+  </div>
 
+  <div class="auth-card">
+    <form id="profileForm">
+      <label>Profile picture
+        <input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp">
+      </label>
+
+      <label>Display name
+        <input id="profileDisplayName" type="text" maxlength="40" required>
+      </label>
+
+      <label>Username
+        <input id="profileUsername" type="text" maxlength="30">
+      </label>
+
+      <label>About me
+        <textarea id="profileBio" maxlength="500" placeholder="Tell people about yourself"></textarea>
+      </label>
+
+      <label>Country
+        <input id="profileCountry" type="text" placeholder="e.g. Kenya">
+      </label>
+
+      <label>Profile visibility
+        <select id="profileVisibility">
+          <option value="public">Public</option>
+          <option value="members">Members only</option>
+          <option value="private">Private</option>
+        </select>
+      </label>
+
+      <label>
+        <input type="checkbox" id="profileDiscoverable" checked>
+        Allow my profile to appear in Discover
+      </label>
+
+      <button type="submit" class="btn primary full">Save Profile</button>
+    </form>
+  </div>
+</section>
     <section class="page section-wrap" id="discover">
       <div class="section-heading"><span class="eyebrow">Explore</span><h1>Discover Amora</h1><p>A preview of the community experience.</p></div>
       <div class="notice"><strong>Preview mode</strong><p>Member discovery will become available after secure account registration and database setup. These sample cards are design previews, not real members.</p></div>
