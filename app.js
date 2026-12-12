@@ -366,22 +366,9 @@ const { data, error } = await supabase.auth.signUp({
 
     if (error) throw error;
 
-    if (data.session) {
-  signupForm.reset();
-      if (data.session) {
+if (data.session) {
   signupForm.reset();
   await beginMembershipCheckout(membershipPlan);
-} else {
-  if (membershipPlan !== "free") {
-    localStorage.setItem("amoraCheckoutAfterLogin", membershipPlan);
-  }
-
-  showToast("Account created. Check your email and tap the confirmation link before logging in.");
-  signupForm.reset();
-  navigate("login");
-      }
-  await beginMembershipCheckout(membershipPlan);
-      
 } else {
   if (membershipPlan !== "free") {
     localStorage.setItem("amoraCheckoutAfterLogin", membershipPlan);
@@ -391,44 +378,6 @@ const { data, error } = await supabase.auth.signUp({
   signupForm.reset();
   navigate("login");
 }
-
-  } catch (error) {
-    console.error("Amora signup error:", error);
-    const message = error.message || "Please try again.";
-
-    if (/already registered|already exists|user already/i.test(message)) {
-      showToast("That email may already be registered. Try logging in instead.");
-    } else if (/username/i.test(message)) {
-      showToast("That username may already be taken or invalid. Choose another one.");
-    } else {
-      showToast(message);
-    }
-
-  } finally {
-    setBusy(signupButton, false, "Create account");
-  }
-});
-
-loginForm.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  if (!authReady) {
-    showToast("Secure login is still loading. Please wait a moment and try again.");
-    return;
-  }
-
-  const formData = new FormData(loginForm);
-  const email = String(formData.get("email") || "").trim();
-  const password = String(formData.get("password") || "");
-
-  setBusy(loginButton, true, "Continue");
-
-  try {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
     if (error) throw error;
 
     loginForm.reset();
