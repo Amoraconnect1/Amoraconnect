@@ -908,7 +908,30 @@ sendMessageForm?.addEventListener("submit", async event => {
     if (sendButton) sendButton.disabled = false;
   }
 });
+// REFRESH PRIVATE MESSAGES
+const refreshMessagesButton =
+  document.getElementById("refreshMessagesButton");
 
+refreshMessagesButton?.addEventListener("click", async () => {
+  if (!authReady || !activeConversationId) {
+    showToast("Open a conversation first.");
+    return;
+  }
+
+  try {
+    const { data: { user }, error } =
+      await supabase.auth.getUser();
+
+    if (error) throw error;
+    if (!user) throw new Error("Please log in again.");
+
+    await loadConversationMessages(activeConversationId, user);
+    showToast("Messages refreshed.");
+  } catch (error) {
+    console.error("Refresh messages error:", error);
+    showToast(error.message || "Could not refresh messages.");
+  }
+});
 // AMORA NOTIFICATIONS
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
