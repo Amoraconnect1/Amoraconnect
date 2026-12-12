@@ -134,8 +134,7 @@ usernameInput.type = "text";
 usernameInput.placeholder = "Choose a username";
 usernameInput.autocomplete = "username";
 usernameInput.minLength = 3;
-usernameInput.max
-  nput.pattern = "[A-Za-z0-9_]{3,20}";
+usernameInput.pattern = "[A-Za-z0-9_]{3,20}";
 usernameInput.title = "Use 3–20 letters, numbers or underscores.";
 usernameInput.required = true;
 
