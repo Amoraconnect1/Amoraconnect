@@ -626,6 +626,7 @@ async function startAuth() {
     }
 
     await loadDiscover(session?.user || null);
+    await loadMemberDashboard(session?.user || null);
     await loadMyProfile(session?.user || null);
     await verifyMembershipPayment();
 
