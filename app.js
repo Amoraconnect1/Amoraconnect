@@ -722,6 +722,7 @@ momentPostButton?.addEventListener("click", async () => {
     }
 
     showToast("Moment submitted successfully!");
+    await loadMoments(user);
 
   } catch (error) {
     console.error("Moment upload error:", error);
