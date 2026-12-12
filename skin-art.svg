@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="display:none">
+<symbol id="classic-silver" viewBox="0 0 160 120">
+<defs><linearGradient id="g-classic-silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dce2ed"/><stop offset="1" stop-color="#858b9b"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-classic-silver)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-classic-silver)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#dce2ed" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#dce2ed" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#dce2ed"/><circle cx="136" cy="25" r="5" fill="#dce2ed"/><circle cx="24" cy="95" r="5" fill="#dce2ed"/><circle cx="136" cy="95" r="5" fill="#dce2ed"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#dce2ed">♡</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#dce2ed" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="soft-pearl" viewBox="0 0 160 120">
+<defs><linearGradient id="g-soft-pearl" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3e8"/><stop offset="1" stop-color="#b8a9a2"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-soft-pearl)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-soft-pearl)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#fff3e8" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#fff3e8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#fff3e8"/><circle cx="136" cy="25" r="5" fill="#fff3e8"/><circle cx="24" cy="95" r="5" fill="#fff3e8"/><circle cx="136" cy="95" r="5" fill="#fff3e8"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#fff3e8">✧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#fff3e8" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="lavender-mist" viewBox="0 0 160 120">
+<defs><linearGradient id="g-lavender-mist" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5b9ff"/><stop offset="1" stop-color="#765cba"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-lavender-mist)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-lavender-mist)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#d5b9ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#d5b9ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#d5b9ff"/><circle cx="136" cy="25" r="5" fill="#d5b9ff"/><circle cx="24" cy="95" r="5" fill="#d5b9ff"/><circle cx="136" cy="95" r="5" fill="#d5b9ff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#d5b9ff">✦</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#d5b9ff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="blue-aura" viewBox="0 0 160 120">
+<defs><linearGradient id="g-blue-aura" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9bdcff"/><stop offset="1" stop-color="#176caa"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-blue-aura)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-blue-aura)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#9bdcff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#9bdcff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#9bdcff"/><circle cx="136" cy="25" r="5" fill="#9bdcff"/><circle cx="24" cy="95" r="5" fill="#9bdcff"/><circle cx="136" cy="95" r="5" fill="#9bdcff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#9bdcff">✧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#9bdcff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="heartline" viewBox="0 0 160 120">
+<defs><linearGradient id="g-heartline" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f58eb5"/><stop offset="1" stop-color="#9c315d"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-heartline)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-heartline)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#f58eb5" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#f58eb5" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#f58eb5"/><circle cx="136" cy="25" r="5" fill="#f58eb5"/><circle cx="24" cy="95" r="5" fill="#f58eb5"/><circle cx="136" cy="95" r="5" fill="#f58eb5"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#f58eb5">♡</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#f58eb5" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="sunset-glow" viewBox="0 0 160 120">
+<defs><linearGradient id="g-sunset-glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8c46b"/><stop offset="1" stop-color="#e36b45"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-sunset-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-sunset-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#f8c46b" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#f8c46b" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#f8c46b"/><circle cx="136" cy="25" r="5" fill="#f8c46b"/><circle cx="24" cy="95" r="5" fill="#f8c46b"/><circle cx="136" cy="95" r="5" fill="#f8c46b"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#f8c46b">☼</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#f8c46b" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="pink-hearts" viewBox="0 0 160 120">
+<defs><linearGradient id="g-pink-hearts" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb1dc"/><stop offset="1" stop-color="#d52b83"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-pink-hearts)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-pink-hearts)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffb1dc" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffb1dc" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffb1dc"/><circle cx="136" cy="25" r="5" fill="#ffb1dc"/><circle cx="24" cy="95" r="5" fill="#ffb1dc"/><circle cx="136" cy="95" r="5" fill="#ffb1dc"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffb1dc">♡</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffb1dc" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="rose-dream" viewBox="0 0 160 120">
+<defs><linearGradient id="g-rose-dream" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2a0aa"/><stop offset="1" stop-color="#87334d"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-rose-dream)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-rose-dream)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#f2a0aa" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#f2a0aa" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#f2a0aa"/><circle cx="136" cy="25" r="5" fill="#f2a0aa"/><circle cx="24" cy="95" r="5" fill="#f2a0aa"/><circle cx="136" cy="95" r="5" fill="#f2a0aa"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#f2a0aa">❀</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#f2a0aa" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="love-glow" viewBox="0 0 160 120">
+<defs><linearGradient id="g-love-glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5caa"/><stop offset="1" stop-color="#a82d65"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-love-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-love-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ff5caa" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ff5caa" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ff5caa"/><circle cx="136" cy="25" r="5" fill="#ff5caa"/><circle cx="24" cy="95" r="5" fill="#ff5caa"/><circle cx="136" cy="95" r="5" fill="#ff5caa"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ff5caa">♥</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ff5caa" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="neon-heart" viewBox="0 0 160 120">
+<defs><linearGradient id="g-neon-heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e43cff"/><stop offset="1" stop-color="#27105c"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-neon-heart)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-neon-heart)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#e43cff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#e43cff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#e43cff"/><circle cx="136" cy="25" r="5" fill="#e43cff"/><circle cx="24" cy="95" r="5" fill="#e43cff"/><circle cx="136" cy="95" r="5" fill="#e43cff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#e43cff">✦</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#e43cff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="purple-galaxy" viewBox="0 0 160 120">
+<defs><linearGradient id="g-purple-galaxy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e17bcf"/><stop offset="1" stop-color="#6e43c8"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-purple-galaxy)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-purple-galaxy)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#e17bcf" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#e17bcf" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#e17bcf"/><circle cx="136" cy="25" r="5" fill="#e17bcf"/><circle cx="24" cy="95" r="5" fill="#e17bcf"/><circle cx="136" cy="95" r="5" fill="#e17bcf"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#e17bcf">✧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#e17bcf" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="velvet-bloom" viewBox="0 0 160 120">
+<defs><linearGradient id="g-velvet-bloom" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c56a9d"/><stop offset="1" stop-color="#4b183f"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-velvet-bloom)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-velvet-bloom)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#c56a9d" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#c56a9d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#c56a9d"/><circle cx="136" cy="25" r="5" fill="#c56a9d"/><circle cx="24" cy="95" r="5" fill="#c56a9d"/><circle cx="136" cy="95" r="5" fill="#c56a9d"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#c56a9d">❀</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#c56a9d" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="royal-gold" viewBox="0 0 160 120">
+<defs><linearGradient id="g-royal-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe18a"/><stop offset="1" stop-color="#76500b"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-royal-gold)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-royal-gold)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffe18a" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffe18a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffe18a"/><circle cx="136" cy="25" r="5" fill="#ffe18a"/><circle cx="24" cy="95" r="5" fill="#ffe18a"/><circle cx="136" cy="95" r="5" fill="#ffe18a"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffe18a">♛</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffe18a" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="dark-queen" viewBox="0 0 160 120">
+<defs><linearGradient id="g-dark-queen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b98bd5"/><stop offset="1" stop-color="#090812"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-dark-queen)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-dark-queen)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#b98bd5" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#b98bd5" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#b98bd5"/><circle cx="136" cy="25" r="5" fill="#b98bd5"/><circle cx="24" cy="95" r="5" fill="#b98bd5"/><circle cx="136" cy="95" r="5" fill="#b98bd5"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#b98bd5">♕</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#b98bd5" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="golden-heart" viewBox="0 0 160 120">
+<defs><linearGradient id="g-golden-heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe7a0"/><stop offset="1" stop-color="#a66b16"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-golden-heart)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-golden-heart)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffe7a0" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffe7a0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffe7a0"/><circle cx="136" cy="25" r="5" fill="#ffe7a0"/><circle cx="24" cy="95" r="5" fill="#ffe7a0"/><circle cx="136" cy="95" r="5" fill="#ffe7a0"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffe7a0">♥</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffe7a0" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="neon-crown" viewBox="0 0 160 120">
+<defs><linearGradient id="g-neon-crown" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a34dff"/><stop offset="1" stop-color="#21104c"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-neon-crown)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-neon-crown)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#a34dff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#a34dff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#a34dff"/><circle cx="136" cy="25" r="5" fill="#a34dff"/><circle cx="24" cy="95" r="5" fill="#a34dff"/><circle cx="136" cy="95" r="5" fill="#a34dff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#a34dff">♛</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#a34dff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="fire-glow" viewBox="0 0 160 120">
+<defs><linearGradient id="g-fire-glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc15c"/><stop offset="1" stop-color="#711b18"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-fire-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-fire-glow)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffc15c" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffc15c" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffc15c"/><circle cx="136" cy="25" r="5" fill="#ffc15c"/><circle cx="24" cy="95" r="5" fill="#ffc15c"/><circle cx="136" cy="95" r="5" fill="#ffc15c"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffc15c">✦</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffc15c" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="black-luxury" viewBox="0 0 160 120">
+<defs><linearGradient id="g-black-luxury" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9a9c7"/><stop offset="1" stop-color="#080808"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-black-luxury)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-black-luxury)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#b9a9c7" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#b9a9c7" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#b9a9c7"/><circle cx="136" cy="25" r="5" fill="#b9a9c7"/><circle cx="24" cy="95" r="5" fill="#b9a9c7"/><circle cx="136" cy="95" r="5" fill="#b9a9c7"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#b9a9c7">♛</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#b9a9c7" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="crystal-aura" viewBox="0 0 160 120">
+<defs><linearGradient id="g-crystal-aura" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5eaff"/><stop offset="1" stop-color="#6ac9d9"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-crystal-aura)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-crystal-aura)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#f5eaff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#f5eaff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#f5eaff"/><circle cx="136" cy="25" r="5" fill="#f5eaff"/><circle cx="24" cy="95" r="5" fill="#f5eaff"/><circle cx="136" cy="95" r="5" fill="#f5eaff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#f5eaff">✧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#f5eaff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="galaxy-dream" viewBox="0 0 160 120">
+<defs><linearGradient id="g-galaxy-dream" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2a0ff"/><stop offset="1" stop-color="#100a38"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-galaxy-dream)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-galaxy-dream)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#e2a0ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#e2a0ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#e2a0ff"/><circle cx="136" cy="25" r="5" fill="#e2a0ff"/><circle cx="24" cy="95" r="5" fill="#e2a0ff"/><circle cx="136" cy="95" r="5" fill="#e2a0ff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#e2a0ff">✦</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#e2a0ff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="fire-phoenix" viewBox="0 0 160 120">
+<defs><linearGradient id="g-fire-phoenix" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffcf62"/><stop offset="1" stop-color="#60131a"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-fire-phoenix)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-fire-phoenix)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffcf62" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffcf62" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffcf62"/><circle cx="136" cy="25" r="5" fill="#ffcf62"/><circle cx="24" cy="95" r="5" fill="#ffcf62"/><circle cx="136" cy="95" r="5" fill="#ffcf62"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffcf62">♨</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffcf62" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="angel-wings" viewBox="0 0 160 120">
+<defs><linearGradient id="g-angel-wings" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5e8ff"/><stop offset="1" stop-color="#6576a9"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-angel-wings)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-angel-wings)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#e5e8ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#e5e8ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#e5e8ff"/><circle cx="136" cy="25" r="5" fill="#e5e8ff"/><circle cx="24" cy="95" r="5" fill="#e5e8ff"/><circle cx="136" cy="95" r="5" fill="#e5e8ff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#e5e8ff">❧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#e5e8ff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="diamond-royale" viewBox="0 0 160 120">
+<defs><linearGradient id="g-diamond-royale" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eafaff"/><stop offset="1" stop-color="#174b76"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-diamond-royale)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-diamond-royale)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#eafaff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#eafaff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#eafaff"/><circle cx="136" cy="25" r="5" fill="#eafaff"/><circle cx="24" cy="95" r="5" fill="#eafaff"/><circle cx="136" cy="95" r="5" fill="#eafaff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#eafaff">◇</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#eafaff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="aurora" viewBox="0 0 160 120">
+<defs><linearGradient id="g-aurora" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dc83ca"/><stop offset="1" stop-color="#075c61"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-aurora)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-aurora)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#dc83ca" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#dc83ca" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#dc83ca"/><circle cx="136" cy="25" r="5" fill="#dc83ca"/><circle cx="24" cy="95" r="5" fill="#dc83ca"/><circle cx="136" cy="95" r="5" fill="#dc83ca"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#dc83ca">✧</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#dc83ca" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="silver-phantom" viewBox="0 0 160 120">
+<defs><linearGradient id="g-silver-phantom" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#7b7f9b"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-silver-phantom)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-silver-phantom)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffffff"/><circle cx="136" cy="25" r="5" fill="#ffffff"/><circle cx="24" cy="95" r="5" fill="#ffffff"/><circle cx="136" cy="95" r="5" fill="#ffffff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffffff">♛</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="pink-obsession" viewBox="0 0 160 120">
+<defs><linearGradient id="g-pink-obsession" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc5e7"/><stop offset="1" stop-color="#df2e91"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-pink-obsession)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-pink-obsession)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#ffc5e7" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#ffc5e7" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#ffc5e7"/><circle cx="136" cy="25" r="5" fill="#ffc5e7"/><circle cx="24" cy="95" r="5" fill="#ffc5e7"/><circle cx="136" cy="95" r="5" fill="#ffc5e7"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#ffc5e7">♥</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#ffc5e7" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="golden-emperor" viewBox="0 0 160 120">
+<defs><linearGradient id="g-golden-emperor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset="1" stop-color="#a66b16"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-golden-emperor)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-golden-emperor)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#fff0a8" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#fff0a8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#fff0a8"/><circle cx="136" cy="25" r="5" fill="#fff0a8"/><circle cx="24" cy="95" r="5" fill="#fff0a8"/><circle cx="136" cy="95" r="5" fill="#fff0a8"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#fff0a8">♛</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#fff0a8" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+<symbol id="celestial-diamond" viewBox="0 0 160 120">
+<defs><linearGradient id="g-celestial-diamond" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c7f6ff"/><stop offset="1" stop-color="#2477b7"/></linearGradient></defs>
+<rect x="5" y="5" width="150" height="110" rx="24" fill="#10091d" stroke="url(#g-celestial-diamond)" stroke-width="5"/>
+<circle cx="80" cy="60" r="39" fill="none" stroke="url(#g-celestial-diamond)" stroke-width="5"/>
+<circle cx="80" cy="60" r="32" fill="none" stroke="#c7f6ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M80 11 L87 25 L103 20 L99 36 M80 109 L73 95 L57 100 L61 84" fill="none" stroke="#c7f6ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="25" r="5" fill="#c7f6ff"/><circle cx="136" cy="25" r="5" fill="#c7f6ff"/><circle cx="24" cy="95" r="5" fill="#c7f6ff"/><circle cx="136" cy="95" r="5" fill="#c7f6ff"/>
+<text x="80" y="69" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#c7f6ff">◇</text>
+<path d="M42 13 Q80 30 118 13 M42 107 Q80 90 118 107" fill="none" stroke="#c7f6ff" stroke-opacity=".7" stroke-width="2"/>
+</symbol>
+</svg>
