@@ -1016,11 +1016,64 @@ actions.append(whoLikedButton);
 
       if (commentsError) throw commentsError;
 
-      comments.forEach(comment => {
-        const item = document.createElement("div");
-        item.className = "moment-comment";
-        item.textContent = comment.content;
-        commentsBox.append(item);
+      const commentUserIds = [...new Set(
+  comments.map(comment => comment.user_id)
+)];
+
+const { data: commentProfiles, error: profileError } = commentUserIds.length
+  ? await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url, bio, country")
+      .in("id", commentUserIds)
+  : { data: [], error: null };
+
+if (profileError) throw profileError;
+
+const commentProfileMap = new Map(
+  (commentProfiles || []).map(profile => [profile.id, profile])
+);
+
+comments.forEach(comment => {
+  const profile = commentProfileMap.get(comment.user_id);
+
+  const item = document.createElement("div");
+  item.className = "moment-comment";
+
+  const memberButton = document.createElement("button");
+  memberButton.type = "button";
+  memberButton.className = "moment-comment-member";
+
+  const avatar = document.createElement(
+    profile?.avatar_url ? "img" : "div"
+  );
+  avatar.className = "moment-member-avatar";
+
+  if (profile?.avatar_url) {
+    avatar.src = profile.avatar_url;
+    avatar.alt = "Member profile photo";
+  } else {
+    avatar.textContent = (profile?.display_name || "A").charAt(0);
+  }
+
+  const memberName = document.createElement("span");
+  memberName.textContent = profile
+    ? `${profile.display_name || "Amora member"}${profile.username ? " @" + profile.username : ""}`
+    : "Amora member";
+
+  memberButton.append(avatar, memberName);
+
+  if (profile) {
+    memberButton.addEventListener("click", () => {
+      openMomentMemberProfile(profile);
+    });
+  }
+
+  const content = document.createElement("p");
+  content.textContent = comment.content;
+
+  item.append(memberButton, content);
+  commentsBox.append(item);
+});
       });
 
       // ADD COMMENT FORM
