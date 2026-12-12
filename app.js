@@ -35,7 +35,7 @@ document.addEventListener("click", event => {
   if (["free", "plus", "vip", "premium"].includes(selectedPlan)) {
     localStorage.setItem("amoraSelectedPlan", selectedPlan);
   }
-
+updateSelectedPlanNotice();
   navigate(control.dataset.page);
 });
 
