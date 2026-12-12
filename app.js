@@ -1074,7 +1074,6 @@ comments.forEach(comment => {
   item.append(memberButton, content);
   commentsBox.append(item);
 });
-      });
 
       // ADD COMMENT FORM
       const commentForm = document.createElement("form");
