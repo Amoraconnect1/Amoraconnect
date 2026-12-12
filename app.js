@@ -603,6 +603,7 @@ async function startAuth() {
       if (event === "SIGNED_IN" && sessionNow?.user) {
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
+        loadMyProfile(sessionNow.user);
       }
     });
 
