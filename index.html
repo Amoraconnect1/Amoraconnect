@@ -1,15 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171126">
+  <meta name="description" content="Amora — Connect, Date, Belong. Meet people and build meaningful connections.">
+  <title>Amora — Connect • Date • Belong</title>
+  <link rel="icon" href="amora-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" data-page="home" aria-label="Amora home">
+      <img src="amora-mark.svg" alt="" class="brand-mark">
+      <span>Amora</span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <nav id="mainNav" class="nav">
+      <button data-page="home" class="nav-link active">Home</button>
+      <button data-page="discover" class="nav-link">Discover</button>
+      <button data-page="plans" class="nav-link">Membership</button>
+      <button data-page="login" class="nav-link">Log in</button>
+      <button data-page="signup" class="nav-cta">Join Amora</button>
+    </nav>
+  </header>
 
-<section class="page section-wrap" id="discover">
-  <div class="section-heading">
-    <span class="eyebrow">Explore</span>
-    <h1>Discover Amora</h1>
-    <p>Meet people and discover meaningful connections.</p>
-  </div>
+  <main>
+    <section class="page active" id="home">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">A place for real connection</span>
+          <h1>Make room for <span>something meaningful.</span></h1>
+          <p>Meet new people, share your world and discover connections that feel like you.</p>
+          <div class="hero-actions">
+            <button class="btn primary" data-page="signup">Create your account</button>
+            <button class="btn secondary" data-page="discover">Explore Amora</button>
+          </div>
+          <p class="fine">18+ only. Be yourself. Be respectful. Be safe.</p>
+        </div>
+        <div class="hero-art">
+          <div class="glow"></div>
+          <div class="heart-card">
+            <img src="amora-mark.svg" alt="Amora heart logo">
+            <strong>Connect</strong><span>•</span><strong>Date</strong><span>•</span><strong>Belong</strong>
+          </div>
+          <div class="float-chip chip-one">♡ Meaningful connections</div>
+          <div class="float-chip chip-two">✦ Your story starts here</div>
+        </div>
+      </div>
+      <section class="intro section-wrap">
+        <span class="eyebrow">Welcome to Amora</span>
+        <h2>More than a profile. A place to belong.</h2>
+        <div class="feature-grid">
+          <article class="feature"><div class="feature-icon">♡</div><h3>Meet people</h3><p>Discover profiles and find people who share your interests.</p></article>
+          <article class="feature"><div class="feature-icon">✧</div><h3>Show your style</h3><p>Personalise your profile and express what makes you, you.</p></article>
+          <article class="feature"><div class="feature-icon">⌁</div><h3>Connect safely</h3><p>Respect, privacy and clear community rules matter here.</p></article>
+        </div>
+      </section>
+    </section>
 
-  <div class="notice" id="discoverStatus">
-    <strong>Loading members…</strong>
-    <p>Finding people on Amora.</p>
-  </div>
+    <section class="page section-wrap" id="discover">
+      <div class="section-heading"><span class="eyebrow">Explore</span><h1>Discover Amora</h1><p>A preview of the community experience.</p></div>
+      <div class="notice"><strong>Preview mode</strong><p>Member discovery will become available after secure account registration and database setup. These sample cards are design previews, not real members.</p></div>
+      <div class="profile-grid">
+        <article class="profile-card sample"><div class="avatar avatar-a">A</div><h3>Alex, 26</h3><p>Music, travel and good conversations.</p><span class="tag">Sample profile</span></article>
+        <article class="profile-card sample"><div class="avatar avatar-b">S</div><h3>Sam, 24</h3><p>Creative soul who loves exploring new places.</p><span class="tag">Sample profile</span></article>
+        <article class="profile-card sample"><div class="avatar avatar-c">J</div><h3>Jordan, 28</h3><p>Here for genuine connections and laughter.</p><span class="tag">Sample profile</span></article>
+      </div>
+    </section>
 
-  <div class="profile-grid" id="profileGrid" aria-live="polite"></div>
-</section>
+    <section class="page section-wrap" id="plans">
+      <div class="section-heading"><span class="eyebrow">Choose your experience</span><h1>Membership plans</h1><p>Start free and choose an upgrade when you're ready.</p></div>
+      <div class="plans-grid">
+        <article class="plan-card"><h2>Free</h2><p class="plan-price">KSh 0 <small>/ forever</small></p><p>Get started and create your Amora profile.</p><ul><li>Create a profile</li><li>Browse the community when available</li><li>Basic profile customisation</li></ul><button class="btn secondary full" data-page="signup">Get started</button></article>
+        <article class="plan-card"><h2>Plus</h2><p class="plan-price">Coming soon</p><p>More ways to express yourself.</p><ul><li>Plus profile indicator</li><li>Additional profile styles</li><li>Future Plus features</li></ul><button class="btn secondary full" data-page="signup">Join Amora</button></article>
+        <article class="plan-card featured"><span class="popular">Popular choice</span><h2>VIP</h2><p class="plan-price">Coming soon</p><p>Extra ways to stand out.</p><ul><li>VIP profile indicator</li><li>Exclusive profile skins</li><li>Future VIP features</li></ul><button class="btn primary full" data-page="signup">Join Amora</button></article>
+        <article class="plan-card"><h2>Premium</h2><p class="plan-price">Coming soon</p><p>The most exclusive Amora experience.</p><ul><li>Premium profile indicator</li><li>Premium-only profile skins</li><li>Future Premium features</li></ul><button class="btn secondary full" data-page="signup">Join Amora</button></article>
+      </div>
+      <p class="fine center">Prices and paid benefits will be confirmed before payments are enabled. No payment is collected on this preview website.</p>
+    </section>
+
+    <section class="page auth-wrap" id="signup">
+      <div class="auth-card">
+        <span class="eyebrow">Your story starts here</span><h1>Create your account</h1>
+        <p class="muted">This is a front-end preview. Do not enter real passwords until secure authentication is connected.</p>
+        <form id="signupForm">
+          <label>Display name<input name="name" type="text" placeholder="What should we call you?" required maxlength="40"></label>
+          <label>Email address<input name="email" type="email" placeholder="you@example.com" required></label>
+          <label>Password<input name="password" type="password" placeholder="Create a password" minlength="8" required></label>
+          <label class="check"><input type="checkbox" required> I confirm that I am 18 or older.</label>
+          <label class="check"><input type="checkbox" required> I agree to the <a href="#" data-page="terms">Terms and Community Rules</a>.</label>
+          <button class="btn primary full" type="submit">Create preview account</button>
+        </form>
+        <p class="muted center">Already a member? <a href="#" data-page="login">Log in</a></p>
+      </div>
+    </section>
+
+    <section class="page auth-wrap" id="login">
+      <div class="auth-card">
+        <span class="eyebrow">Welcome back</span><h1>Log in to Amora</h1>
+        <p class="muted">Authentication is not connected yet. This form is a visual preview only.</p>
+        <form id="loginForm">
+          <label>Email address<input name="email" type="email" placeholder="you@example.com" required></label>
+          <label>Password<input name="password" type="password" placeholder="Your password" required></label>
+          <button class="btn primary full" type="submit">Continue</button>
+        </form>
+        <p class="muted center">New to Amora? <a href="#" data-page="signup">Create an account</a></p>
+      </div>
+    </section>
+
+    <section class="page section-wrap" id="terms">
+      <div class="section-heading"><span class="eyebrow">Community first</span><h1>Terms & community rules</h1><p>Short preview of the standards every member must follow.</p></div>
+      <div class="terms-card">
+        <h3>18+ community</h3><p>Amora is for adults aged 18 and above. Do not misrepresent your age or identity.</p>
+        <h3>Respect and consent</h3><p>Treat others respectfully. Harassment, threats, hate, coercion and unwanted sexual content are not allowed.</p>
+        <h3>Honest profiles</h3><p>Use accurate information and only share photos or content you have the right to use.</p>
+        <h3>Safety and reporting</h3><p>Members can report or block accounts. Serious or repeated violations may lead to content removal, suspension or account termination.</p>
+        <h3>Membership and payments</h3><p>Paid plans will be clearly described before purchase. The final cancellation and refund policy will be shown at checkout and in the full terms before paid memberships launch.</p>
+        <h3>Privacy</h3><p>Do not share another member's private information without permission. Full privacy details will be provided before launch.</p>
+        <p class="fine">This is an initial draft, not the final legal terms. Have the final terms and privacy notice reviewed before launch.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand footer-brand" href="#" data-page="home"><img src="amora-mark.svg" alt=""><span>Amora</span></a>
+    <p>Connect • Date • Belong.</p>
+    <div><button data-page="terms" class="text-link">Terms & Community Rules</button><span> · </span><a href="mailto:support@amora.example">Contact</a></div>
+    <small>© <span id="year"></span> Amora. All rights reserved.</small>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+                                                                                                </html>
