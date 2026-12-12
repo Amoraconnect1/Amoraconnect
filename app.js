@@ -1694,7 +1694,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=12") 
+     .register("./service-worker.js?v=13") 
       .catch(() => {});
   });
 }
