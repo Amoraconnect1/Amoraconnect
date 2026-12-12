@@ -433,7 +433,134 @@ async function loadDiscover(user) {
       "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
   }
 }
+// AMORA MEMBER PROFILE
+async function loadMyProfile(user) {
+  const form = document.getElementById("profileForm");
+  if (!form || !user || !supabase) return;
 
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("display_name, username, bio, country, visibility, is_discoverable")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      showToast("Your profile is being prepared. Please try again shortly.");
+      return;
+    }
+
+    document.getElementById("profileDisplayName").value =
+      data.display_name || "";
+
+    document.getElementById("profileUsername").value =
+      data.username || "";
+
+    document.getElementById("profileBio").value =
+      data.bio || "";
+
+    document.getElementById("profileCountry").value =
+      data.country || "";
+
+    document.getElementById("profileVisibility").value =
+      data.visibility || "public";
+
+    document.getElementById("profileDiscoverable").checked =
+      data.is_discoverable !== false;
+
+  } catch (error) {
+    console.error("Profile loading error:", error);
+    showToast("Could not load your profile.");
+  }
+}
+
+const profileForm = document.getElementById("profileForm");
+
+profileForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!authReady) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      showToast("Please log in before saving your profile.");
+      navigate("login");
+      return;
+    }
+
+    let avatarUrl = null;
+
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    avatarUrl = existing?.avatar_url || null;
+
+    const photo = document.getElementById("profilePhoto").files[0];
+
+    if (photo) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type)) {
+        throw new Error("Please choose a JPG, PNG or WEBP photo.");
+      }
+
+      if (photo.size > 5 * 1024 * 1024) {
+        throw new Error("Your photo must be smaller than 5 MB.");
+      }
+
+      const extension = photo.type.split("/")[1];
+      const filePath = `${user.id}/profile-${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, photo, {
+          upsert: true,
+          contentType: photo.type
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrl } = supabase.storage
+        .from("avatars")
+        .getPublicUrl(filePath);
+
+      avatarUrl = publicUrl.publicUrl;
+    }
+
+    const updates = {
+      display_name: document.getElementById("profileDisplayName").value.trim(),
+      username: document.getElementById("profileUsername").value.trim() || null,
+      bio: document.getElementById("profileBio").value.trim(),
+      country: document.getElementById("profileCountry").value.trim(),
+      visibility: document.getElementById("profileVisibility").value,
+      is_discoverable: document.getElementById("profileDiscoverable").checked,
+      avatar_url: avatarUrl
+    };
+
+    const { error } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", user.id);
+
+    if (error) throw error;
+
+    showToast("Your Amora profile has been saved!");
+
+    await loadDiscover(user);
+
+  } catch (error) {
+    console.error("Profile saving error:", error);
+    showToast(error.message || "Could not save your profile.");
+  }
+});
 // SUPABASE AUTHENTICATION
 async function startAuth() {
   try {
