@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "amora-auth-v5";
+const CACHE_NAME = "amora-auth-v6";
 
 const FILES = [
   "./",
@@ -7,7 +6,9 @@ const FILES = [
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./amora-mark.svg"
+  "./amora-icon-192.png",
+  "./amora-icon-512.png",
+  "./amora-logo.png"
 ];
 
 self.addEventListener("install", event => {
@@ -39,4 +40,3 @@ self.addEventListener("fetch", event => {
     )
   );
 });
-
