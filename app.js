@@ -641,6 +641,22 @@ if (matchesElement) {
   matchesElement.textContent =
     `${totalMatches} ${totalMatches === 1 ? "match" : "matches"}`;
 }
+      const notificationElement =
+  document.getElementById("dashboardNotifications");
+
+if (notificationElement) {
+  const { count, error: notificationError } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+
+  if (notificationError) throw notificationError;
+
+  notificationElement.textContent = count
+    ? `${count} unread notification${count === 1 ? "" : "s"}`
+    : "You're all caught up.";
+}
     }
 
   } catch (error) {
