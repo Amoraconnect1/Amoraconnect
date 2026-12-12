@@ -914,6 +914,9 @@ sendMessageForm?.addEventListener("submit", async event => {
     if (error) throw error;
 
     messageInput.value = "";
+    if (messageCharacterCount) {
+  messageCharacterCount.textContent = "0 / 5000";
+}
 
     await loadConversationMessages(activeConversationId, user);
 
