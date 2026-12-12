@@ -831,7 +831,7 @@ if (profile.avatar_url) {
     const username = document.createElement("small");
     username.textContent = profile.username ? "@" + profile.username : "";
 
-    member.append(name, username);
+    member.append(avatar, name, username);
 
     member.onclick = () => {
       overlay.remove();
