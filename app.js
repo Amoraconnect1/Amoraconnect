@@ -764,6 +764,7 @@ async function startAuth() {
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
         loadMemberDashboard(sessionNow.user);
+        loadProfileSkins(sessionNow.user);
       }
     });
 
