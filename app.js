@@ -640,6 +640,7 @@ async function startAuth() {
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
+        loadMemberDashboard(sessionNow.user);
       }
     });
 
