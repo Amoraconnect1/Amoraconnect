@@ -433,6 +433,93 @@ async function loadDiscover(user) {
       "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
   }
 }
+// AMORA PROFILE SKIN SELECTION
+async function loadProfileSkins(user) {
+  if (!supabase) return;
+
+  const planOrder = {
+    free: 1,
+    plus: 2,
+    vip: 3,
+    premium: 4
+  };
+
+  let currentPlan = "free";
+  let selectedSkin = "classic-silver";
+
+  if (user) {
+    const { data: subscription } = await supabase
+      .from("membership_subscriptions")
+      .select("plan")
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    currentPlan = subscription?.plan || "free";
+
+    const { data: selection } = await supabase
+      .from("profile_skin_selections")
+      .select("skin_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    selectedSkin = selection?.skin_id || selectedSkin;
+  }
+
+  document.querySelectorAll(".skin-card").forEach(card => {
+    const name = card.querySelector("h3")?.textContent.trim();
+    const label = card.querySelector("span")?.textContent.trim();
+
+    if (!name || !label) return;
+
+    const skinId = name.toLowerCase().replace(/\s+/g, "-");
+
+    const requiredPlan =
+      label === "Plus+" ? "plus" :
+      label === "VIP+" ? "vip" :
+      label === "Premium" ? "premium" : "free";
+
+    let button = card.querySelector(".skin-select-button");
+
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn secondary full skin-select-button";
+      card.append(button);
+    }
+
+    const allowed =
+      planOrder[currentPlan] >= planOrder[requiredPlan];
+
+    button.disabled = !user || !allowed;
+    button.textContent =
+      selectedSkin === skinId ? "Applied" :
+      !user ? "Log in to select" :
+      allowed ? "Use this skin" :
+      `Requires ${requiredPlan.toUpperCase()}`;
+
+    button.onclick = async () => {
+      try {
+        const { error } = await supabase
+          .from("profile_skin_selections")
+          .upsert({
+            user_id: user.id,
+            skin_id: skinId
+          });
+
+        if (error) throw error;
+
+        selectedSkin = skinId;
+        loadProfileSkins(user);
+        showToast(`${name} selected successfully!`);
+      } catch (error) {
+        showToast(error.message || "Could not select this skin.");
+      }
+    };
+  });
+}
 // AMORA MEMBER PROFILE
 async function loadMyProfile(user) {
   const form = document.getElementById("profileForm");
