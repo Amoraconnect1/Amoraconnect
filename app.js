@@ -730,6 +730,8 @@ async function openConversation(conversationId, memberName, user) {
 async function loadMatchedConversations(user) {
   const list = document.getElementById("conversationsList");
   const chatWindow = document.getElementById("chatWindow");
+  const messagesSummary =
+  document.getElementById("dashboardMessages");
 
   if (!list || !user || !supabase) return;
 
@@ -747,11 +749,21 @@ async function loadMatchedConversations(user) {
 
     if (matchesError) throw matchesError;
 
-    if (!matches || matches.length === 0) {
-      list.textContent =
-        "You don't have any matches yet. Match with someone to start chatting.";
-      return;
-    }
+if (!matches || matches.length === 0) {
+  list.textContent =
+    "You don't have any matches yet. Match with someone to start chatting.";
+
+  if (messagesSummary) {
+    messagesSummary.textContent = "No conversations yet";
+  }
+
+  return;
+}
+
+if (messagesSummary) {
+  messagesSummary.textContent =
+    `${matches.length} ${matches.length === 1 ? "conversation" : "conversations"}`;
+}
 
     const matchIds = matches.map(match => match.id);
 
