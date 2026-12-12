@@ -733,7 +733,8 @@ momentPostButton?.addEventListener("click", async () => {
     momentPostButton.textContent = "Share Moment";
   }
 });
-// LOAD AMORA MOMENTS FEED
+
+// LOAD AMORA MOMENTS WITH LIKES AND COMMENTS
 async function loadMoments(user) {
   const feed = document.getElementById("momentsFeed");
   const status = document.getElementById("momentsStatus");
@@ -750,7 +751,7 @@ async function loadMoments(user) {
   status.textContent = "Loading Moments…";
 
   try {
-    const { data, error } = await supabase
+    const { data: moments, error } = await supabase
       .from("moments")
       .select("id, user_id, media_path, media_type, caption, created_at")
       .order("created_at", { ascending: false })
@@ -758,12 +759,12 @@ async function loadMoments(user) {
 
     if (error) throw error;
 
-    if (!data || data.length === 0) {
+    if (!moments || moments.length === 0) {
       status.textContent = "No Moments yet. Be the first to share one!";
       return;
     }
 
-    for (const moment of data) {
+    for (const moment of moments) {
       const { data: signed, error: urlError } = await supabase.storage
         .from("moments")
         .createSignedUrl(moment.media_path, 3600);
@@ -802,6 +803,128 @@ async function loadMoments(user) {
       date.textContent = new Date(moment.created_at).toLocaleString();
       card.append(date);
 
+      // LOAD LIKES
+      const { data: likes, error: likesError } = await supabase
+        .from("moment_likes")
+        .select("user_id")
+        .eq("moment_id", moment.id);
+
+      if (likesError) throw likesError;
+
+      const liked = likes.some(item => item.user_id === user.id);
+
+      const actions = document.createElement("div");
+      actions.className = "moment-actions";
+
+      const likeButton = document.createElement("button");
+      likeButton.className = "moment-like-button";
+      likeButton.textContent = `${liked ? "❤️ Liked" : "🤍 Like"} (${likes.length})`;
+
+      if (liked) likeButton.classList.add("liked");
+
+      likeButton.addEventListener("click", async () => {
+        likeButton.disabled = true;
+
+        try {
+          if (liked) {
+            const { error } = await supabase
+              .from("moment_likes")
+              .delete()
+              .eq("moment_id", moment.id)
+              .eq("user_id", user.id);
+
+            if (error) throw error;
+          } else {
+            const { error } = await supabase
+              .from("moment_likes")
+              .insert({
+                moment_id: moment.id,
+                user_id: user.id
+              });
+
+            if (error) throw error;
+          }
+
+          await loadMoments(user);
+        } catch (error) {
+          console.error("Like error:", error);
+          showToast(error.message || "Could not update like.");
+          likeButton.disabled = false;
+        }
+      });
+
+      actions.append(likeButton);
+      card.append(actions);
+
+      // LOAD COMMENTS
+      const commentsBox = document.createElement("div");
+      commentsBox.className = "moment-comments";
+
+      const commentsTitle = document.createElement("strong");
+      commentsTitle.textContent = "Comments";
+      commentsBox.append(commentsTitle);
+
+      const { data: comments, error: commentsError } = await supabase
+        .from("moment_comments")
+        .select("id, user_id, content, created_at")
+        .eq("moment_id", moment.id)
+        .order("created_at", { ascending: true });
+
+      if (commentsError) throw commentsError;
+
+      comments.forEach(comment => {
+        const item = document.createElement("div");
+        item.className = "moment-comment";
+        item.textContent = comment.content;
+        commentsBox.append(item);
+      });
+
+      // ADD COMMENT FORM
+      const commentForm = document.createElement("form");
+
+      const commentInput = document.createElement("input");
+      commentInput.type = "text";
+      commentInput.maxLength = 500;
+      commentInput.placeholder = "Write a comment...";
+      commentInput.required = true;
+
+      const commentButton = document.createElement("button");
+      commentButton.type = "submit";
+      commentButton.textContent = "Send";
+
+      commentForm.append(commentInput, commentButton);
+
+      commentForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const content = commentInput.value.trim();
+        if (!content) return;
+
+        commentButton.disabled = true;
+
+        try {
+          const { error } = await supabase
+            .from("moment_comments")
+            .insert({
+              moment_id: moment.id,
+              user_id: user.id,
+              content,
+              moderation_status: "pending"
+            });
+
+          if (error) throw error;
+
+          showToast("Comment submitted for moderation.");
+          await loadMoments(user);
+        } catch (error) {
+          console.error("Comment error:", error);
+          showToast(error.message || "Could not submit comment.");
+          commentButton.disabled = false;
+        }
+      });
+
+      commentsBox.append(commentForm);
+      card.append(commentsBox);
       feed.append(card);
     }
 
@@ -812,6 +935,7 @@ async function loadMoments(user) {
     status.textContent = "Could not load Moments. Please try again.";
   }
 }
+
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
