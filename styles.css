@@ -363,3 +363,83 @@
   margin: 5px 0 12px 44px;
   overflow-wrap: anywhere;
 }
+/* AMORA PRIVATE MESSAGING */
+#conversationsList {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.conversation-button {
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.conversation-button:hover {
+  border-color: var(--pink);
+}
+
+#chatWindow {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+#chatMessages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.chat-message {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.chat-message p {
+  margin: 0 0 5px;
+}
+
+.chat-message small {
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+
+.chat-message.sent {
+  align-self: flex-end;
+  background: #56356f;
+}
+
+.chat-message.received {
+  align-self: flex-start;
+  background: var(--panel2);
+}
+
+#sendMessageForm {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#messageInput {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
