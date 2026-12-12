@@ -522,7 +522,12 @@ if (planElement) {
 if (badgeElement) {
   badgeElement.textContent = currentPlan.toUpperCase();
 }
+const profileBadge = document.getElementById("profileMembershipBadge");
 
+if (profileBadge) {
+  profileBadge.textContent = currentPlan.toUpperCase() + " MEMBER";
+  profileBadge.className = "membership-badge " + currentPlan + "-badge";
+}
     if (welcome) {
       welcome.textContent =
         `Welcome back, ${data.display_name || data.username || "Member"}!`;
