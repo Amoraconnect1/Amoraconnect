@@ -1903,6 +1903,7 @@ if (chatWindow) chatWindow.hidden = true;
       }
 
       if (event === "SIGNED_IN" && sessionNow?.user) {
+        startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
