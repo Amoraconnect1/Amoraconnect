@@ -1778,6 +1778,7 @@ profileForm?.addEventListener("submit", async event => {
     showToast(error.message || "Could not save your profile.");
   }
 });
+let presenceChannel = null;
 // SUPABASE AUTHENTICATION
 async function startAuth() {
   try {
