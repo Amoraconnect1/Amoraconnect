@@ -668,6 +668,62 @@ if (notificationElement) {
 let activeConversationId = null;
 let typingChannel = null;
 let typingTimeout = null;
+let activeChatUserId = null;
+
+function stopTypingIndicator() {
+  if (typingTimeout) {
+    clearTimeout(typingTimeout);
+    typingTimeout = null;
+  }
+
+  const indicator = document.getElementById("typingIndicator");
+
+  if (indicator) {
+    indicator.hidden = true;
+  }
+}
+
+async function setupTypingIndicator(conversationId, user) {
+  if (typingChannel) {
+    await supabase.removeChannel(typingChannel);
+    typingChannel = null;
+  }
+
+  stopTypingIndicator();
+  activeChatUserId = user.id;
+
+  typingChannel = supabase
+    .channel(`typing:${conversationId}`)
+    .on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (payload.userId === activeChatUserId) return;
+
+      const indicator = document.getElementById("typingIndicator");
+
+      if (indicator) {
+        indicator.hidden = !payload.isTyping;
+      }
+
+      if (typingTimeout) clearTimeout(typingTimeout);
+
+      typingTimeout = setTimeout(() => {
+        if (indicator) indicator.hidden = true;
+      }, 2500);
+    })
+    .subscribe();
+}
+
+async function sendTypingStatus(isTyping) {
+  if (!typingChannel || !activeChatUserId) return;
+
+  await typingChannel.send({
+    type: "broadcast",
+    event: "typing",
+    payload: {
+      userId: activeChatUserId,
+      isTyping: isTyping
+    }
+  });
+}
 
 async function loadConversationMessages(conversationId, user) {
   const messagesBox = document.getElementById("chatMessages");
