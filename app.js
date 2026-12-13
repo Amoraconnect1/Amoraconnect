@@ -1791,6 +1791,18 @@ async function startAuth() {
         loadProfileSkins(null);
         loadMoments(null);
         activeConversationId = null;
+        if (typingChannel) {
+  supabase.removeChannel(typingChannel);
+  typingChannel = null;
+}
+
+activeChatUserId = null;
+stopTypingIndicator();
+
+if (typingSendTimeout) {
+  clearTimeout(typingSendTimeout);
+  typingSendTimeout = null;
+}
 
 const conversationsList =
   document.getElementById("conversationsList");
