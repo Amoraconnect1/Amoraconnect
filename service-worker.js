@@ -3,6 +3,8 @@ const CACHE_NAME = "amora-auth-v26";
 const FILES = [
   "./",
   "./index.html",
+    "./amora-homepage.css",
+  "./amora-home-hero.jpg",
   "./styles.css",
   "./premium.css?v=26",
   "./app.js?v=26",
