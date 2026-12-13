@@ -666,6 +666,7 @@ if (notificationElement) {
 
 // AMORA PRIVATE MESSAGING
 let activeConversationId = null;
+let messageChannel = null;
 let typingChannel = null;
 let typingTimeout = null;
 let activeChatUserId = null;
@@ -722,6 +723,36 @@ async function sendTypingStatus(isTyping) {
       userId: activeChatUserId,
       isTyping: isTyping
     }
+    // LIVE PRIVATE MESSAGE UPDATES
+async function setupMessageUpdates(conversationId) {
+  if (messageChannel) {
+    await supabase.removeChannel(messageChannel);
+    messageChannel = null;
+  }
+
+  messageChannel = supabase
+    .channel(`messages:${conversationId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${conversationId}`
+      },
+      async payload => {
+        if (activeConversationId !== conversationId) return;
+
+        if (payload.new.sender_id === activeChatUserId) return;
+
+        await loadConversationMessages(
+          conversationId,
+          { id: activeChatUserId }
+        );
+      }
+    )
+    .subscribe();
+}
   });
 }
 
