@@ -1257,27 +1257,7 @@ if (messagesSummary) {
         profile?.username ||
         "Amora member";
 
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "conversation-button";
-      button.textContent = memberName;
 
-      button.addEventListener("click", () => {
-        openConversation(conversationId, memberName, user);
-      });
-
-      list.append(button);
-    });
-
-    if (!list.children.length) {
-      list.textContent = "Your matches could not be displayed.";
-    }
-
-  } catch (error) {
-    console.error("Conversations error:", error);
-    list.textContent = "Could not load your conversations.";
-  }
-}
 async function loadMatchedConversations(user) {
   const list = document.getElementById("conversationsList");
   const chatWindow = document.getElementById("chatWindow");
