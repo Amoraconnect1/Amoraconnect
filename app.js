@@ -1699,7 +1699,24 @@ comments.forEach(comment => {
     status.textContent = "Could not load Moments. Please try again.";
   }
 }
+// PROFILE PHOTO PREVIEW
+const profilePhotoInput = document.getElementById("profilePhoto");
+const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+let profilePhotoPreviewUrl = null;
 
+profilePhotoInput?.addEventListener("change", () => {
+  const file = profilePhotoInput.files?.[0];
+
+  if (!file || !profilePhotoPreview) return;
+
+  if (profilePhotoPreviewUrl) {
+    URL.revokeObjectURL(profilePhotoPreviewUrl);
+  }
+
+  profilePhotoPreviewUrl = URL.createObjectURL(file);
+  profilePhotoPreview.src = profilePhotoPreviewUrl;
+  profilePhotoPreview.style.display = "block";
+});
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
