@@ -1230,33 +1230,6 @@ if (messagesSummary) {
 
     const otherUserIds = matches.map(match =>
       match.user_a === user.id ? match.user_b : match.user_a
-    );
-
-    const { data: profiles, error: profilesError } = await supabase
-      .from("profiles")
-      .select("id, display_name, username")
-      .in("id", otherUserIds);
-
-    if (profilesError) throw profilesError;
-
-    const profileMap = new Map(
-      (profiles || []).map(profile => [profile.id, profile])
-    );
-
-    matches.forEach(match => {
-      const otherUserId =
-        match.user_a === user.id ? match.user_b : match.user_a;
-
-      const profile = profileMap.get(otherUserId);
-      const conversationId = conversationMap.get(match.id);
-
-      if (!conversationId) return;
-
-      const memberName =
-        profile?.display_name ||
-        profile?.username ||
-        "Amora member";
-
 
 async function loadMatchedConversations(user) {
   const list = document.getElementById("conversationsList");
