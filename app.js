@@ -582,9 +582,9 @@ async function loadProfileSkins(user) {
     `You need ${requiredPlan.toUpperCase()} membership to acquire this skin.\n\nWould you like to view membership plans?`
   );
 
-  if (upgrade) {
-    document.querySelector('[data-page="plans"]')?.click();
-  }
+if (upgrade) {
+  navigate("plans");
+}
 
   return;
 } 
