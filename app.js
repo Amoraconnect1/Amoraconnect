@@ -452,7 +452,7 @@ async function loadProfileSkins(user) {
   };
 
   let currentPlan = "free";
-  let selectedSkin = "classic-silver";
+  let selectedSkin = "classic-crown";
 
   if (user) {
     const { data: subscription } = await supabase
