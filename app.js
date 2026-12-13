@@ -535,7 +535,7 @@ async function loadMyProfile(user) {
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("display_name, username, bio, country, visibility, is_discoverable")
+      .select("display_name, username, bio, country, visibility, is_discoverable, avatar_url")
       .eq("id", user.id)
       .maybeSingle();
 
