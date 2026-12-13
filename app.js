@@ -545,7 +545,12 @@ async function loadMyProfile(user) {
       showToast("Your profile is being prepared. Please try again shortly.");
       return;
     }
+const savedPhotoPreview = document.getElementById("profilePhotoPreview");
 
+if (savedPhotoPreview && data.avatar_url) {
+  savedPhotoPreview.src = data.avatar_url;
+  savedPhotoPreview.style.display = "block";
+}
     document.getElementById("profileDisplayName").value =
       data.display_name || "";
 
