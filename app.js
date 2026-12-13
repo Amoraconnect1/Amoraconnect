@@ -576,32 +576,30 @@ async function loadProfileSkins(user) {
       allowed ? "Use this skin" :
       `Requires ${requiredPlan.toUpperCase()}`;
 
-    button.onclick = async () =>  
-if (!allowed) {
-  showToast(`This skin requires ${requiredPlan.toUpperCase()} membership.`);
-  navigate("plans");
-  return;
-}
+    button.onclick = async () => {
+  if (!allowed) {
+    showToast(`This skin requires ${requiredPlan.toUpperCase()} membership.`);
+    navigate("plans");
+    return;
+  }
 
   try {
-        const { error } = await supabase
-          .from("profile_skin_selections")
-          .upsert({
-            user_id: user.id,
-            skin_id: skinId
-          });
+    const { error } = await supabase
+      .from("profile_skin_selections")
+      .upsert({
+        user_id: user.id,
+        skin_id: skinId
+      });
 
-        if (error) throw error;
+    if (error) throw error;
 
-        selectedSkin = skinId;
-        loadProfileSkins(user);
-        showToast(`${name} selected successfully!`);
-      } catch (error) {
-        showToast(error.message || "Could not select this skin.");
-      }
-    };
-  });
-}
+    selectedSkin = skinId;
+    loadProfileSkins(user);
+    showToast(`${name} selected successfully!`);
+  } catch (error) {
+    showToast(error.message || "Could not select this skin.");
+  }
+};
 // AMORA MEMBER PROFILE
 async function loadMyProfile(user) {
   const form = document.getElementById("profileForm");
