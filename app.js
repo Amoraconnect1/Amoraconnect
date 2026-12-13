@@ -1866,6 +1866,12 @@ async function startAuth() {
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
+        if (presenceChannel) {
+  supabase.removeChannel(presenceChannel);
+  presenceChannel = null;
+}
+
+onlineUserIds = new Set();
         showToast("You have been signed out.");
         loadDiscover(null);
         loadProfileSkins(null);
