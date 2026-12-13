@@ -608,6 +608,22 @@ const alreadySeen = new Set([
             .maybeSingle();
 
           if (matchError) throw matchError;
+          const visibleMatches = [];
+
+for (const match of matches || []) {
+  const otherUserId =
+    match.user_a === user.id ? match.user_b : match.user_a;
+
+  const { data: isBlocked, error: blockError } =
+    await supabase.rpc("are_users_blocked", {
+      user_one: user.id,
+      user_two: otherUserId
+    });
+
+  if (blockError) throw blockError;
+
+  if (!isBlocked) visibleMatches.push(match);
+}
 
           card.remove();
 
