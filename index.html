@@ -24,7 +24,7 @@
       <button data-page="moments" class="nav-link">Moments</button>
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="dashboard" class="nav-link">Dashboard</button>
-      <button data-page="dashboard" class="nav-link">Messages</button>
+      <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
@@ -81,14 +81,6 @@
       <span id="dashboardBadge">Free</span>
     </article>
 
- <article class="feature-card">
-  <h3>My Messages</h3>
-  <p id="dashboardMessages">No new messages</p>
-  <button class="btn primary" data-page="messages">
-    Open Messages
-  </button>
-</article>
-
     <article class="feature-card">
       <h3>My Matches</h3>
       <p id="dashboardMatches">0 matches</p>
@@ -144,6 +136,40 @@
       <p>Make your profile stand out.</p>
       <button class="btn secondary" data-page="skins">Explore Skins</button>
     </article>
+  </div>
+    </section>
+    <section class="page section-wrap" id="messages">
+  <div class="section-heading">
+    <span class="eyebrow">Stay connected</span>
+    <h1>Messages</h1>
+    <p>Continue conversations with people you've matched with.</p>
+  </div>
+
+  <div class="messages-layout">
+    <div class="feature-card">
+      <h3>Your Conversations</h3>
+      <div id="conversationsList">
+        Loading conversations...
+      </div>
+    </div>
+
+    <div class="feature-card">
+      <div id="chatWindow" hidden>
+        <h3 id="chatMemberName">Conversation</h3>
+        <button type="button" class="btn secondary" id="refreshMessagesButton">
+          Refresh messages
+        </button>
+        <div id="chatMessages"></div>
+        <p id="typingIndicator" hidden>Typing...</p>
+        <form id="sendMessageForm">
+          <small id="messageCharacterCount">0 / 5000</small>
+          <input type="text" id="messageInput"
+            placeholder="Write a message..." maxlength="5000" required>
+          <button type="submit" class="btn">Send</button>
+        </form>
+      </div>
+      <p id="messagesEmptyState">Select a conversation to start chatting.</p>
+    </div>
   </div>
     </section>
     <section class="page section-wrap" id="skins">
