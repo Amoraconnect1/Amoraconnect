@@ -1,0 +1,57 @@
+/* AMORACONNECT REFERENCE HOMEPAGE */
+#home.page.active{display:block}
+.hc-hero{position:relative;isolation:isolate;min-height:520px;display:flex;align-items:center;padding:58px clamp(24px,5vw,64px);overflow:hidden;background:#100b1b}
+.hc-hero-photo{position:absolute;z-index:-2;inset:0 0 0 auto;width:72%;height:100%;object-fit:cover;object-position:center 35%}
+.hc-hero-shade{position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#0d0918 0%,#0d0918 30%,rgba(13,9,24,.84) 44%,rgba(13,9,24,.16) 78%,rgba(13,9,24,.08) 100%),linear-gradient(0deg,rgba(13,9,24,.28),transparent 45%)}
+.hc-hero-copy{width:min(48%,560px);position:relative;z-index:1}
+.hc-hero-copy h1{font-size:clamp(2.7rem,5.4vw,4.8rem);line-height:1.02;letter-spacing:-.055em;margin:18px 0}
+.hc-hero-copy h1 span{color:#b34cff}
+.hc-hero-copy>p:not(.fine){font-size:1.1rem;color:#d0c7df;max-width:430px}
+.hc-hero-copy .fine{margin-top:18px}
+.hc-benefits{position:relative;z-index:2;margin:-1px clamp(16px,2.2vw,28px) 0;padding:18px 12px;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(110deg,#1b152b,#21182f);border:1px solid #49305f;border-radius:20px;box-shadow:0 16px 45px #0005}
+.hc-benefits article{text-align:center;padding:0 12px;border-right:1px solid #58436d}
+.hc-benefits article:last-child{border:0}
+.hc-benefits article>span{display:block;color:#b34cff;font-size:2rem;line-height:1.2}
+.hc-benefits h3{font-size:1rem;margin:7px 0 2px}
+.hc-benefits p{font-size:.82rem;color:#c0b6cf;margin:0}
+.hc-how{display:grid;grid-template-columns:.9fr 1.5fr;align-items:center;gap:36px;padding:54px clamp(24px,4vw,54px) 48px}
+.hc-how-art{height:250px;position:relative;display:flex;align-items:center;justify-content:center}
+.hc-mini-photo{position:absolute;width:38%;height:190px;border:5px solid #f8f4ff;border-radius:14px;background:linear-gradient(145deg,#694a80,#24162e);box-shadow:0 15px 35px #0008}
+.hc-mini-one{left:7%;transform:rotate(-13deg);background:linear-gradient(145deg,#bc6d9b,#31203e)}
+.hc-mini-two{left:32%;z-index:1;transform:rotate(5deg);background:linear-gradient(145deg,#6d8ca5,#231a37)}
+.hc-mini-three{right:5%;transform:rotate(13deg);background:linear-gradient(145deg,#a77b94,#2a1c39)}
+.hc-heart-float{position:absolute;z-index:2;bottom:5px;left:40%;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#f04486;color:white;font-size:1.3rem}
+.hc-how-content{text-align:center}
+.hc-how-content h2{font-size:2.1rem;margin:8px 0 0}
+.hc-subtitle{color:#c0b6cf;margin:0 0 25px}
+.hc-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.hc-steps article{position:relative;text-align:center;padding:0 8px}
+.hc-steps article>b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#c22dff,#7437ff);color:white}
+.hc-step-icon{display:block;font-size:2.4rem;color:#eee4ff;line-height:1.5}
+.hc-steps h3{font-size:.95rem;margin:4px 0}
+.hc-steps p{font-size:.8rem;color:#bdb3cb;margin:0}
+.hc-cta{margin:0 clamp(16px,2.2vw,28px) 26px;min-height:122px;display:grid;grid-template-columns:1fr 1.5fr auto;align-items:center;gap:20px;padding:18px 24px;border:1px solid #713a91;border-radius:20px;overflow:hidden;background:linear-gradient(100deg,#29153e,#171126 75%)}
+.hc-cta-image{height:95px;border-radius:12px;background:linear-gradient(90deg,rgba(23,12,34,.08),rgba(23,12,34,.35)),url('./amora-home-hero.jpg') center 60%/cover}
+.hc-cta h2{font-size:1.45rem;margin:0 0 3px}
+.hc-cta p{color:#c9bfd6;margin:0;font-size:.9rem}
+.hc-cta .btn{white-space:nowrap}
+@media(max-width:760px){
+ .hc-hero{min-height:610px;align-items:flex-start;padding:44px 22px 260px}
+ .hc-hero-photo{width:100%;height:58%;top:auto;bottom:0;object-position:65% 35%}
+ .hc-hero-shade{background:linear-gradient(180deg,#0d0918 0%,#0d0918 34%,rgba(13,9,24,.78) 52%,rgba(13,9,24,.04) 100%)}
+ .hc-hero-copy{width:100%}
+ .hc-hero-copy h1{font-size:clamp(2.6rem,12vw,3.8rem)}
+ .hc-benefits{grid-template-columns:repeat(2,1fr);gap:18px 0;padding:18px 8px}
+ .hc-benefits article:nth-child(2){border-right:0}
+ .hc-benefits article:nth-child(-n+2){padding-bottom:14px;border-bottom:1px solid #58436d}
+ .hc-benefits article:nth-child(n+3){padding-top:12px}
+ .hc-how{grid-template-columns:1fr;gap:18px;padding:38px 20px}
+ .hc-how-art{height:205px;max-width:420px;width:100%;margin:auto}
+ .hc-mini-photo{height:160px}
+ .hc-steps{gap:8px}
+ .hc-steps h3{font-size:.82rem}
+ .hc-steps p{font-size:.72rem}
+ .hc-cta{grid-template-columns:1fr;gap:12px;padding:18px}
+ .hc-cta-image{height:105px}
+ .hc-cta .btn{width:100%}
+}
