@@ -440,7 +440,20 @@ async function loadDiscover(user) {
 
       return;
     }
+const memberIds = data.map(profile => profile.id);
 
+const { data: skinSelections, error: skinError } = await supabase
+  .from("profile_skin_selections")
+  .select("user_id, skin_id")
+  .in("user_id", memberIds);
+
+if (skinError) {
+  console.warn("Could not load member skins:", skinError);
+}
+
+const skinSelectionMap = new Map(
+  (skinSelections || []).map(item => [item.user_id, item.skin_id])
+);
     status.innerHTML =
       "<strong>People on Amora</strong><p>Discover members who have chosen to be visible.</p>";
 
