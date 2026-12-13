@@ -402,6 +402,13 @@ async function loadDiscover(user) {
         profile.display_name || profile.username;
 
       card.append(name);
+      const onlineStatus = document.createElement("span");
+onlineStatus.className = "online-status";
+onlineStatus.textContent = onlineUserIds.has(profile.id)
+  ? "🟢 Online"
+  : "⚫ Offline";
+
+card.append(onlineStatus);
 
       if (profile.country) {
         const country = document.createElement("p");
