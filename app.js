@@ -1852,6 +1852,9 @@ async function startAuth() {
     }
 
     await loadDiscover(session?.user || null);
+    if (session?.user) {
+  await startPresence(session.user);
+    }
     await loadMemberDashboard(session?.user || null);
     if (session?.user) {
   await loadMatchedConversations(session.user);
