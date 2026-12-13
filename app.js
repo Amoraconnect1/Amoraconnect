@@ -1278,6 +1278,154 @@ if (messagesSummary) {
     list.textContent = "Could not load your conversations.";
   }
 }
+async function loadMatchedConversations(user) {
+  const list = document.getElementById("conversationsList");
+  const chatWindow = document.getElementById("chatWindow");
+  const messagesSummary =
+    document.getElementById("dashboardMessages");
+
+  if (!list || !user || !supabase) return;
+
+  list.replaceChildren();
+
+  if (chatWindow) chatWindow.hidden = true;
+
+  activeConversationId = null;
+
+  try {
+    const { data: matches, error: matchesError } = await supabase
+      .from("matches")
+      .select("id, user_a, user_b")
+      .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
+
+    if (matchesError) throw matchesError;
+
+    const visibleMatches = [];
+
+    for (const match of matches || []) {
+      const otherUserId =
+        match.user_a === user.id ? match.user_b : match.user_a;
+
+      const { data: isBlocked, error: blockError } =
+        await supabase.rpc("are_users_blocked", {
+          user_one: user.id,
+          user_two: otherUserId
+        });
+
+      if (blockError) throw blockError;
+
+      if (!isBlocked) visibleMatches.push(match);
+    }
+
+    if (visibleMatches.length === 0) {
+      list.textContent =
+        "You don't have any available conversations yet.";
+
+      if (messagesSummary) {
+        messagesSummary.textContent = "No conversations yet";
+      }
+
+      return;
+    }
+
+    if (messagesSummary) {
+      messagesSummary.textContent =
+        `${visibleMatches.length} ${
+          visibleMatches.length === 1 ? "conversation" : "conversations"
+        }`;
+    }
+
+    const matchIds = visibleMatches.map(match => match.id);
+
+    const { data: existingConversations, error: conversationsError } =
+      await supabase
+        .from("conversations")
+        .select("id, match_id")
+        .in("match_id", matchIds);
+
+    if (conversationsError) throw conversationsError;
+
+    const conversationMap = new Map(
+      (existingConversations || []).map(item => [
+        item.match_id,
+        item.id
+      ])
+    );
+
+    for (const match of visibleMatches) {
+      if (conversationMap.has(match.id)) continue;
+
+      const { data: created, error: createError } = await supabase
+        .from("conversations")
+        .insert({ match_id: match.id })
+        .select("id, match_id")
+        .single();
+
+      if (createError) {
+        const { data: existing } = await supabase
+          .from("conversations")
+          .select("id, match_id")
+          .eq("match_id", match.id)
+          .maybeSingle();
+
+        if (!existing) throw createError;
+
+        conversationMap.set(existing.match_id, existing.id);
+      } else {
+        conversationMap.set(created.match_id, created.id);
+      }
+    }
+
+    const otherUserIds = visibleMatches.map(match =>
+      match.user_a === user.id ? match.user_b : match.user_a
+    );
+
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, display_name, username")
+      .in("id", otherUserIds);
+
+    if (profilesError) throw profilesError;
+
+    const profileMap = new Map(
+      (profiles || []).map(profile => [profile.id, profile])
+    );
+
+    visibleMatches.forEach(match => {
+      const otherUserId =
+        match.user_a === user.id ? match.user_b : match.user_a;
+
+      const profile = profileMap.get(otherUserId);
+      const conversationId = conversationMap.get(match.id);
+
+      if (!conversationId) return;
+
+      const memberName =
+        profile?.display_name ||
+        profile?.username ||
+        "Amora member";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation-button";
+      button.textContent = memberName;
+
+      button.addEventListener("click", () => {
+        openConversation(conversationId, memberName, user);
+      });
+
+      list.append(button);
+    });
+
+    if (!list.children.length) {
+      list.textContent = "Your matches could not be displayed.";
+    }
+
+  } catch (error) {
+    console.error("Conversations error:", error);
+    list.textContent = "Could not load your conversations.";
+  }
+  }
 // MESSAGE CHARACTER COUNTER
 const messageInput = document.getElementById("messageInput");
 const messageCharacterCount =
