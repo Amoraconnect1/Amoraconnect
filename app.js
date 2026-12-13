@@ -325,7 +325,82 @@ async function verifyMembershipPayment() {
     "Payment is still being verified. Please check again shortly."
   );
 }
+// AMORA PROFILE SKIN DISPLAY
+function createMemberAvatar(profile, skinId) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "avatar-skin-wrap";
 
+  let avatar;
+
+  if (profile.avatar_url) {
+    avatar = document.createElement("img");
+    avatar.src = profile.avatar_url;
+    avatar.alt = "Member profile photo";
+    avatar.loading = "lazy";
+  } else {
+    avatar = document.createElement("div");
+    avatar.textContent = (
+      profile.display_name ||
+      profile.username ||
+      "?"
+    ).charAt(0).toUpperCase();
+    avatar.classList.add("avatar-a");
+  }
+
+  avatar.classList.add("avatar");
+  wrapper.append(avatar);
+
+  const skinFiles = {
+    "classic-crown": "free-skins.svg",
+    "modern-edge": "free-skins.svg",
+    "star-glow": "free-skins.svg",
+    "cherry-blossom": "free-skins.svg",
+    "golden-star": "free-skins.svg",
+    "ice-crystal": "free-skins.svg",
+
+    "pink-hearts": "plus-skins.svg",
+    "rose-dream": "plus-skins.svg",
+    "love-glow": "plus-skins.svg",
+    "neon-heart": "plus-skins.svg",
+    "purple-galaxy": "plus-skins.svg",
+    "velvet-bloom": "plus-skins.svg",
+
+    "royal-gold": "vip-skins.svg",
+    "dark-queen": "vip-skins.svg",
+    "golden-heart": "vip-skins.svg",
+    "neon-crown": "vip-skins.svg",
+    "fire-glow": "vip-skins.svg",
+    "black-luxury": "vip-skins.svg",
+
+    "crystal-aura": "premium-skins.svg",
+    "galaxy-dream": "premium-skins.svg",
+    "fire-phoenix": "premium-skins.svg",
+    "angel-wings": "premium-skins.svg",
+    "diamond-royale": "premium-skins.svg",
+    "aurora": "premium-skins.svg"
+  };
+
+  const file = skinFiles[skinId];
+
+  if (file) {
+    const frame = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+
+    const use = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "use"
+    );
+
+    use.setAttribute("href", `./${file}#${skinId}`);
+    frame.classList.add("avatar-skin-overlay");
+    frame.append(use);
+    wrapper.append(frame);
+  }
+
+  return wrapper;
+}
 // DISCOVER MEMBERS
 async function loadDiscover(user) {
   const status = document.getElementById("discoverStatus");
