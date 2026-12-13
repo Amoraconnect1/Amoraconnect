@@ -808,6 +808,7 @@ date.textContent = messageDate.toLocaleDateString() +
 async function openConversation(conversationId, memberName, user) {
   activeConversationId = conversationId;
     await setupTypingIndicator(conversationId, user);
+    await setupMessageUpdates(conversationId);
 
   const chatWindow = document.getElementById("chatWindow");
   const chatMemberName = document.getElementById("chatMemberName");
