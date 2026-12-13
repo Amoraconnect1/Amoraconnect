@@ -578,16 +578,11 @@ async function loadProfileSkins(user) {
 
     button.onclick = async () => {
  if (!allowed) {
-  const upgrade = confirm(
-    `You need ${requiredPlan.toUpperCase()} membership to acquire this skin.\n\nWould you like to view membership plans?`
-  );
-
-if (upgrade) {
+if (!allowed) {
+  showToast(`This skin requires ${requiredPlan.toUpperCase()} membership.`);
   navigate("plans");
-}
-
   return;
-} 
+}
 
   try {
         const { error } = await supabase
