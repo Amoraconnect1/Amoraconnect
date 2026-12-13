@@ -1827,6 +1827,10 @@ async function startAuth() {
   supabase.removeChannel(typingChannel);
   typingChannel = null;
 }
+        if (messageChannel) {
+  supabase.removeChannel(messageChannel);
+  messageChannel = null;
+        }
 
 activeChatUserId = null;
 stopTypingIndicator();
