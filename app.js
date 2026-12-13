@@ -666,6 +666,8 @@ if (notificationElement) {
 
 // AMORA PRIVATE MESSAGING
 let activeConversationId = null;
+let typingChannel = null;
+let typingTimeout = null;
 
 async function loadConversationMessages(conversationId, user) {
   const messagesBox = document.getElementById("chatMessages");
