@@ -723,7 +723,10 @@ async function sendTypingStatus(isTyping) {
       userId: activeChatUserId,
       isTyping: isTyping
     }
-    // LIVE PRIVATE MESSAGE UPDATES
+  });
+}
+
+// LIVE PRIVATE MESSAGE UPDATES
 async function setupMessageUpdates(conversationId) {
   if (messageChannel) {
     await supabase.removeChannel(messageChannel);
@@ -752,8 +755,6 @@ async function setupMessageUpdates(conversationId) {
       }
     )
     .subscribe();
-}
-  });
 }
 
 async function loadConversationMessages(conversationId, user) {
