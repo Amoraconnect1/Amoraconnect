@@ -569,7 +569,7 @@ async function loadProfileSkins(user) {
     const allowed =
       planOrder[currentPlan] >= planOrder[requiredPlan];
 
-    button.disabled = !user || !allowed;
+    button.disabled = !user;
     button.textContent =
       selectedSkin === skinId ? "Applied" :
       !user ? "Log in to select" :
@@ -577,7 +577,12 @@ async function loadProfileSkins(user) {
       `Requires ${requiredPlan.toUpperCase()}`;
 
     button.onclick = async () => {
-      try {
+  if (!allowed) {
+    showToast(`You need ${requiredPlan.toUpperCase()} membership to acquire this skin.`);
+    return;
+  }
+
+  try {
         const { error } = await supabase
           .from("profile_skin_selections")
           .upsert({
