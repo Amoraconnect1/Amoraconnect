@@ -461,28 +461,9 @@ const skinSelectionMap = new Map(
       const card = document.createElement("article");
       card.className = "profile-card";
 
-      if (profile.avatar_url) {
-        const avatar = document.createElement("img");
-
-        avatar.className = "avatar";
-        avatar.src = profile.avatar_url;
-        avatar.alt = "Member profile photo";
-        avatar.loading = "lazy";
-
-        card.append(avatar);
-      } else {
-        const avatar = document.createElement("div");
-
-        avatar.className = "avatar avatar-a";
-
-        avatar.textContent = (
-          profile.display_name ||
-          profile.username ||
-          "?"
-        ).charAt(0).toUpperCase();
-
-        card.append(avatar);
-      }
+      const selectedSkin = skinSelectionMap.get(profile.id) || "classic-crown";
+const avatarDisplay = createMemberAvatar(profile, selectedSkin);
+card.append(avatarDisplay);
 
       const name = document.createElement("h3");
 
