@@ -629,7 +629,90 @@ const alreadySeen = new Set([
         }
       });
 
-      actions.append(passButton, likeButton);
+      
+const blockButton = document.createElement("button");
+blockButton.type = "button";
+blockButton.className = "btn secondary";
+blockButton.textContent = "🚫 Block";
+
+blockButton.addEventListener("click", async () => {
+  if (!confirm("Block this member? They will no longer appear in your Discover feed.")) return;
+
+  blockButton.disabled = true;
+
+  try {
+    const { error } = await supabase
+      .from("user_blocks")
+      .insert({
+        blocker_id: user.id,
+        blocked_user_id: profile.id
+      });
+
+    if (error) throw error;
+
+    card.remove();
+    showToast("Member blocked successfully.");
+
+    if (!grid.children.length) {
+      status.textContent = "You're all caught up!";
+    }
+  } catch (error) {
+    showToast(error.message || "Could not block this member.");
+    blockButton.disabled = false;
+  }
+});
+
+const reportButton = document.createElement("button");
+reportButton.type = "button";
+reportButton.className = "btn secondary";
+reportButton.textContent = "⚑ Report";
+
+reportButton.addEventListener("click", async () => {
+  const reason = prompt(
+    "Why are you reporting this member?\n\nEnter one:\nfake_profile\nharassment\ninappropriate_content\nspam\nunderage\nscam\nother"
+  );
+
+  const validReasons = [
+    "fake_profile",
+    "harassment",
+    "inappropriate_content",
+    "spam",
+    "underage",
+    "scam",
+    "other"
+  ];
+
+  if (!reason || !validReasons.includes(reason.trim().toLowerCase())) {
+    showToast("Please enter a valid report reason.");
+    return;
+  }
+
+  const details = prompt("Add any extra details (optional):") || "";
+
+  reportButton.disabled = true;
+
+  try {
+    const { error } = await supabase
+      .from("member_reports")
+      .insert({
+        reporter_id: user.id,
+        reported_user_id: profile.id,
+        reason: reason.trim().toLowerCase(),
+        details: details.trim().slice(0, 1000)
+      });
+
+    if (error) throw error;
+
+    showToast("Report submitted. Thank you for helping keep Amora safe.");
+  } catch (error) {
+    showToast(error.message || "Could not submit your report.");
+  } finally {
+    reportButton.disabled = false;
+  }
+});
+
+actions.append(passButton, likeButton, blockButton, reportButton);
+
       card.append(actions);
       grid.append(card);
     });
