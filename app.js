@@ -569,7 +569,7 @@ async function loadProfileSkins(user) {
     const allowed =
       planOrder[currentPlan] >= planOrder[requiredPlan];
 
-    button.disabled = !user;
+  button.disabled = false;
     button.textContent =
       selectedSkin === skinId ? "Applied" :
       !user ? "Log in to select" :
