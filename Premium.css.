@@ -1,0 +1,239 @@
+
+/* AMORACONNECT — PREMIUM DESIGN */
+
+:root {
+  --bg: #0d0717;
+  --panel: #191025;
+  --panel-light: #241532;
+  --pink: #ff168f;
+  --purple: #a65cff;
+  --text: #fffaff;
+  --muted: #c2b5ce;
+  --line: #493052;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 80% 0%, #411044 0, transparent 38%),
+    var(--bg);
+  color: var(--text);
+}
+
+.topbar {
+  background: rgba(13, 7, 23, .96);
+  border-bottom: 1px solid #ffffff18;
+  box-shadow: 0 8px 30px #0005;
+}
+
+.brand {
+  font-size: 1.5rem;
+  letter-spacing: -.04em;
+}
+
+.brand-mark {
+  object-fit: contain;
+}
+
+.nav button {
+  transition: .2s ease;
+}
+
+.nav button:hover,
+.nav .active {
+  color: var(--pink);
+}
+
+.nav .nav-cta,
+.btn.primary,
+.btn:not(.secondary) {
+  background: linear-gradient(110deg, #ff168f, #a65cff);
+  color: white;
+  border: 0;
+  box-shadow: 0 8px 25px #ff168f30;
+}
+
+.hero {
+  min-height: 620px;
+  position: relative;
+}
+
+.hero h1 {
+  font-weight: 850;
+  letter-spacing: -.06em;
+}
+
+.hero h1 span {
+  background: linear-gradient(100deg, #ff168f, #c18aff);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.hero-copy > p {
+  color: var(--muted);
+}
+
+.heart-card {
+  background: linear-gradient(145deg, #35143f, #160d24);
+  border: 1px solid #ff70b855;
+  box-shadow: 0 25px 80px #0008;
+}
+
+.section-wrap {
+  padding-top: 75px;
+  padding-bottom: 75px;
+}
+
+.feature,
+.feature-card,
+.profile-card,
+.plan-card,
+.terms-card,
+.auth-card {
+  background: linear-gradient(145deg, #241630, #160f20);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 14px 40px #0003;
+}
+
+.feature:hover,
+.profile-card:hover,
+.plan-card:hover {
+  border-color: #ff70b8;
+  transform: translateY(-4px);
+  transition: .2s ease;
+}
+
+.feature-card {
+  padding: 25px;
+}
+
+.profile-card {
+  overflow: hidden;
+}
+
+.avatar {
+  border: 3px solid #ff70b8;
+  box-shadow: 0 0 25px #ff168f35;
+}
+
+.btn {
+  transition: transform .2s ease, filter .2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+
+.secondary {
+  background: #ffffff0b;
+  border: 1px solid #ffffff35;
+  color: white;
+}
+
+.auth-card input:not([type=checkbox]) {
+  background: #100a19;
+  border: 1px solid #51385d;
+}
+
+.auth-card input:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px #ff168f25;
+}
+
+.messages-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, .8fr) minmax(0, 1.5fr);
+  gap: 20px;
+  max-width: 1100px;
+  margin: auto;
+}
+
+#conversationsList,
+#chatMessages {
+  color: var(--text);
+}
+
+#chatMessages {
+  min-height: 220px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 15px;
+  background: #100a19;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin: 15px 0;
+}
+
+.chat-message {
+  max-width: 82%;
+  width: fit-content;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+
+.chat-message.sent {
+  margin-left: auto;
+  background: linear-gradient(110deg, #b52b9b, #753fd0);
+}
+
+.chat-message.received {
+  background: #30213c;
+  border: 1px solid #ffffff15;
+}
+
+.chat-message p {
+  margin: 0 0 5px;
+}
+
+.chat-message small {
+  color: #e0cce9;
+  font-size: .7rem;
+}
+
+#sendMessageForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+#messageInput {
+  flex: 1;
+  min-width: 0;
+  background: #100a19;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px;
+}
+
+#sendMessageForm button {
+  border-radius: 14px;
+  padding: 12px 22px;
+}
+
+.footer {
+  background: #0a0611;
+  border-top: 1px solid #ffffff18;
+}
+
+@media (max-width: 680px) {
+  .messages-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    min-height: auto;
+  }
+
+  .section-wrap {
+    padding: 48px 18px;
+  }
+
+  .chat-message {
+    max-width: 90%;
+  }
+}
