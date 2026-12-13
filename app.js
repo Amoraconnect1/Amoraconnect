@@ -1779,6 +1779,42 @@ profileForm?.addEventListener("submit", async event => {
   }
 });
 let presenceChannel = null;
+let onlineUserIds = new Set();
+
+async function startPresence(user) {
+  if (!user || !supabase) return;
+
+  if (presenceChannel) {
+    await supabase.removeChannel(presenceChannel);
+    presenceChannel = null;
+  }
+
+  presenceChannel = supabase.channel("amora:online", {
+    config: {
+      private: true,
+      presence: {
+        key: user.id
+      }
+    }
+  });
+
+  presenceChannel
+    .on("presence", { event: "sync" }, () => {
+      onlineUserIds = new Set(
+        Object.keys(presenceChannel.presenceState())
+      );
+
+      loadDiscover(user);
+    })
+    .subscribe(async status => {
+      if (status === "SUBSCRIBED") {
+        await presenceChannel.track({
+          user_id: user.id,
+          online_at: new Date().toISOString()
+        });
+      }
+    });
+}
 // SUPABASE AUTHENTICATION
 async function startAuth() {
   try {
