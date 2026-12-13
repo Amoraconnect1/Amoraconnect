@@ -443,3 +443,16 @@
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+/* AMORA ONLINE STATUS */
+
+.online-status {
+  display: inline-block;
+  margin: 8px auto;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #ffffff12;
+  border: 1px solid #ffffff25;
+  color: #a8f0b5;
+  font-size: 0.78rem;
+  font-weight: 800;
+  }
