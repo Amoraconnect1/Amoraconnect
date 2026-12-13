@@ -435,25 +435,34 @@ async function loadDiscover(user) {
       return;
     }
 
-    const [likesResult, passesResult] = await Promise.all([
-      supabase
-        .from("profile_likes")
-        .select("to_user_id")
-        .eq("from_user_id", user.id),
 
-      supabase
-        .from("profile_passes")
-        .select("to_user_id")
-        .eq("from_user_id", user.id)
-    ]);
+const [likesResult, passesResult, blocksResult] = await Promise.all([
+  supabase
+    .from("profile_likes")
+    .select("to_user_id")
+    .eq("from_user_id", user.id),
 
-    if (likesResult.error) throw likesResult.error;
-    if (passesResult.error) throw passesResult.error;
+  supabase
+    .from("profile_passes")
+    .select("to_user_id")
+    .eq("from_user_id", user.id),
 
-    const alreadySeen = new Set([
-      ...(likesResult.data || []).map(item => item.to_user_id),
-      ...(passesResult.data || []).map(item => item.to_user_id)
-    ]);
+  supabase
+    .from("user_blocks")
+    .select("blocked_user_id")
+    .eq("blocker_id", user.id)
+]);
+
+if (likesResult.error) throw likesResult.error;
+if (passesResult.error) throw passesResult.error;
+if (blocksResult.error) throw blocksResult.error;
+
+const alreadySeen = new Set([
+  ...(likesResult.data || []).map(item => item.to_user_id),
+  ...(passesResult.data || []).map(item => item.to_user_id),
+  ...(blocksResult.data || []).map(item => item.blocked_user_id)
+]);
+
 
     const profiles = data.filter(
       profile => !alreadySeen.has(profile.id)
