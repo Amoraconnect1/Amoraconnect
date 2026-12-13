@@ -402,6 +402,7 @@ function createMemberAvatar(profile, skinId) {
   return wrapper;
 }
 // DISCOVER MEMBERS
+
 async function loadDiscover(user) {
   const status = document.getElementById("discoverStatus");
   const grid = document.getElementById("profileGrid");
@@ -411,21 +412,16 @@ async function loadDiscover(user) {
   grid.replaceChildren();
 
   if (!user) {
-    status.innerHTML =
-      "<strong>Log in to discover members</strong><p>Create an account or log in to see discoverable profiles.</p>";
-
+    status.textContent = "Log in to discover Amora members.";
     return;
   }
 
-  status.innerHTML =
-    "<strong>Finding members…</strong><p>Loading profiles.</p>";
+  status.textContent = "Finding members...";
 
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select(
-        "id, username, display_name, bio, avatar_url, country"
-      )
+      .select("id, username, display_name, bio, avatar_url, country")
       .eq("is_discoverable", true)
       .in("visibility", ["public", "members"])
       .neq("id", user.id)
@@ -435,80 +431,207 @@ async function loadDiscover(user) {
     if (error) throw error;
 
     if (!data || data.length === 0) {
-      status.innerHTML =
-        "<strong>No other members yet</strong><p>You're among the first on Amora. Invite someone to join!</p>";
-
+      status.textContent = "No other members yet. Invite someone to join Amora!";
       return;
     }
-const memberIds = data.map(profile => profile.id);
 
-const { data: skinSelections, error: skinError } = await supabase
-  .from("profile_skin_selections")
-  .select("user_id, skin_id")
-  .in("user_id", memberIds);
+    const [likesResult, passesResult] = await Promise.all([
+      supabase
+        .from("profile_likes")
+        .select("to_user_id")
+        .eq("from_user_id", user.id),
 
-if (skinError) {
-  console.warn("Could not load member skins:", skinError);
-}
+      supabase
+        .from("profile_passes")
+        .select("to_user_id")
+        .eq("from_user_id", user.id)
+    ]);
 
-const skinSelectionMap = new Map(
-  (skinSelections || []).map(item => [item.user_id, item.skin_id])
-);
-    status.innerHTML =
-      "<strong>People on Amora</strong><p>Discover members who have chosen to be visible.</p>";
+    if (likesResult.error) throw likesResult.error;
+    if (passesResult.error) throw passesResult.error;
 
-    data.forEach(profile => {
+    const alreadySeen = new Set([
+      ...(likesResult.data || []).map(item => item.to_user_id),
+      ...(passesResult.data || []).map(item => item.to_user_id)
+    ]);
+
+    const profiles = data.filter(
+      profile => !alreadySeen.has(profile.id)
+    );
+
+    if (profiles.length === 0) {
+      status.textContent = "You're all caught up! Check back for new members.";
+      return;
+    }
+
+    const memberIds = profiles.map(profile => profile.id);
+
+    const { data: skinSelections, error: skinError } = await supabase
+      .from("profile_skin_selections")
+      .select("user_id, skin_id")
+      .in("user_id", memberIds);
+
+    if (skinError) console.warn(skinError);
+
+    const skinMap = new Map(
+      (skinSelections || []).map(item => [item.user_id, item.skin_id])
+    );
+
+    status.textContent = "Discover members and find your connection.";
+
+    profiles.forEach(profile => {
       const card = document.createElement("article");
       card.className = "profile-card";
 
-      const selectedSkin = skinSelectionMap.get(profile.id) || "classic-crown";
-const avatarDisplay = createMemberAvatar(profile, selectedSkin);
-card.append(avatarDisplay);
+      const skin = skinMap.get(profile.id) || "classic-crown";
+      card.append(createMemberAvatar(profile, skin));
 
       const name = document.createElement("h3");
-
-      name.textContent =
-        profile.display_name || profile.username;
-
+      name.textContent = profile.display_name || profile.username;
       card.append(name);
-      const onlineStatus = document.createElement("span");
-onlineStatus.className = "online-status";
-onlineStatus.textContent = onlineUserIds.has(profile.id)
-  ? "🟢 Online"
-  : "⚫ Offline";
 
-card.append(onlineStatus);
+      const online = document.createElement("span");
+      online.className = "online-status";
+      online.textContent = onlineUserIds.has(profile.id)
+        ? "🟢 Online"
+        : "⚫ Offline";
+      card.append(online);
 
       if (profile.country) {
         const country = document.createElement("p");
-
         country.textContent = profile.country;
         card.append(country);
       }
 
       const bio = document.createElement("p");
-
       bio.textContent = profile.bio || "No bio added yet.";
-
       card.append(bio);
 
       const tag = document.createElement("span");
-
       tag.className = "tag";
       tag.textContent = "Amora member";
-
       card.append(tag);
 
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "10px";
+      actions.style.justifyContent = "center";
+      actions.style.flexWrap = "wrap";
+      actions.style.marginTop = "18px";
+
+      const passButton = document.createElement("button");
+      passButton.type = "button";
+      passButton.className = "btn secondary";
+      passButton.textContent = "✕ Pass";
+
+      const likeButton = document.createElement("button");
+      likeButton.type = "button";
+      likeButton.className = "btn primary";
+      likeButton.textContent = "♡ Like";
+
+      passButton.addEventListener("click", async () => {
+        passButton.disabled = true;
+        likeButton.disabled = true;
+
+        try {
+          const { error } = await supabase
+            .from("profile_passes")
+            .upsert(
+              {
+                from_user_id: user.id,
+                to_user_id: profile.id
+              },
+              {
+                onConflict: "from_user_id,to_user_id",
+                ignoreDuplicates: true
+              }
+            );
+
+          if (error) throw error;
+
+          card.remove();
+          showToast("Profile passed.");
+
+          if (!grid.children.length) {
+            status.textContent = "You're all caught up!";
+          }
+        } catch (error) {
+          console.error("Pass error:", error);
+          showToast(error.message || "Could not pass this profile.");
+          passButton.disabled = false;
+          likeButton.disabled = false;
+        }
+      });
+
+      likeButton.addEventListener("click", async () => {
+        passButton.disabled = true;
+        likeButton.disabled = true;
+
+        try {
+          const { error } = await supabase
+            .from("profile_likes")
+            .upsert(
+              {
+                from_user_id: user.id,
+                to_user_id: profile.id
+              },
+              {
+                onConflict: "from_user_id,to_user_id",
+                ignoreDuplicates: true
+              }
+            );
+
+          if (error) throw error;
+
+          const firstUser = user.id < profile.id
+            ? user.id
+            : profile.id;
+
+          const secondUser = user.id < profile.id
+            ? profile.id
+            : user.id;
+
+          const { data: match, error: matchError } = await supabase
+            .from("matches")
+            .select("id")
+            .eq("user_a", firstUser)
+            .eq("user_b", secondUser)
+            .maybeSingle();
+
+          if (matchError) throw matchError;
+
+          card.remove();
+
+          if (match) {
+            showToast("It's a match! You can now start chatting.");
+            await loadMatchedConversations(user);
+          } else {
+            showToast("Like sent successfully!");
+          }
+
+          if (!grid.children.length) {
+            status.textContent = "You're all caught up!";
+          }
+        } catch (error) {
+          console.error("Like error:", error);
+          showToast(error.message || "Could not send your like.");
+          passButton.disabled = false;
+          likeButton.disabled = false;
+        }
+      });
+
+      actions.append(passButton, likeButton);
+      card.append(actions);
       grid.append(card);
     });
 
   } catch (error) {
     console.error("Discover error:", error);
-
-    status.innerHTML =
-      "<strong>Unable to load members</strong><p>Please refresh and try again.</p>";
+    status.textContent = "Unable to load members. Please refresh.";
+    showToast(error.message || "Discover could not load.");
   }
 }
+
 // AMORA PROFILE SKIN SELECTION
 async function loadProfileSkins(user) {
   if (!supabase) return;
