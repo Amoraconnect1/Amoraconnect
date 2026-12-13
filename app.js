@@ -1004,7 +1004,7 @@ async function loadConversationMessages(conversationId, user) {
 
     const body = document.createElement("p");
     body.textContent = message.body;
-
+const date = document.createElement("small");
  const messageDate = new Date(message.created_at);
 
 date.textContent = messageDate.toLocaleDateString() +
