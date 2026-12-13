@@ -576,8 +576,7 @@ async function loadProfileSkins(user) {
       allowed ? "Use this skin" :
       `Requires ${requiredPlan.toUpperCase()}`;
 
-    button.onclick = async () => {
- if (!allowed) {
+    button.onclick = async () =>  
 if (!allowed) {
   showToast(`This skin requires ${requiredPlan.toUpperCase()} membership.`);
   navigate("plans");
