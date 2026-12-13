@@ -933,6 +933,22 @@ messageInput?.addEventListener("input", () => {
       `${messageInput.value.length} / 5000`;
   }
 });
+// SEND TYPING STATUS
+let typingSendTimeout = null;
+
+messageInput?.addEventListener("input", async () => {
+  if (!activeConversationId) return;
+
+  await sendTypingStatus(true);
+
+  if (typingSendTimeout) {
+    clearTimeout(typingSendTimeout);
+  }
+
+  typingSendTimeout = setTimeout(() => {
+    sendTypingStatus(false);
+  }, 1200);
+});
 // SEND PRIVATE MESSAGE
 const sendMessageForm = document.getElementById("sendMessageForm");
 
