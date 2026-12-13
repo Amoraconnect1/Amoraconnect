@@ -989,6 +989,13 @@ sendMessageForm?.addEventListener("submit", async event => {
     if (error) throw error;
 
     messageInput.value = "";
+    if (typingSendTimeout) {
+  clearTimeout(typingSendTimeout);
+  typingSendTimeout = null;
+}
+
+await sendTypingStatus(false);
+stopTypingIndicator();
     if (messageCharacterCount) {
   messageCharacterCount.textContent = "0 / 5000";
 }
