@@ -2410,7 +2410,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=23") 
+     .register("./service-worker.js?v=24") 
       .catch(() => {});
   });
 }
