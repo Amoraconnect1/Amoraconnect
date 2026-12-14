@@ -1429,3 +1429,11 @@
 .amora-theme-preview-light{background:#fff;color:#9b2876;border:1px solid #e4dbea}
 .amora-theme-preview-dark{background:#1b1529;color:#ff9acb;border:1px solid #493858}
 @media(max-width:420px){.amora-theme-options{grid-template-columns:1fr}}
+
+
+/* Amora Settings page */
+.amora-settings-page{min-height:65vh}
+.amora-settings-content{width:min(100%,760px);margin:0 auto}
+.amora-settings-content .amora-appearance-panel{padding:26px}
+.amora-settings-content .amora-appearance-panel h2{margin:6px 0}
+.amora-settings-content .amora-appearance-panel p{color:var(--muted)}
