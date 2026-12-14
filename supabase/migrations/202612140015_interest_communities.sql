@@ -8,7 +8,7 @@ create table if not exists public.amora_communities (
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   topic text not null check (topic in ('Music','Movies & Anime','Food & Cooking','Travel','Fitness & Wellness','Books & Learning','Gaming','Photography & Art','Faith & Values','Other')),
   description text not null check (char_length(trim(description)) between 10 and 300),
-  created_by uuid not null references auth.users(id) on delete cascade,
+  created_by uuid references auth.users(id) on delete set null,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -110,14 +110,14 @@ grant execute on function public.get_amora_community_member_counts(uuid[]) to au
 grant select on public.amora_communities,public.amora_community_members,public.amora_community_posts to authenticated;
 
 insert into public.amora_communities(name,slug,topic,description,created_by) values
-('Anime & Movie Fans','anime-movie-fans','Movies & Anime','Share favourite anime, films, characters and recommendations.','00000000-0000-0000-0000-000000000000'),
-('Music Lovers','music-lovers','Music','Discover songs, artists, playlists and music from around the world.','00000000-0000-0000-0000-000000000000'),
-('Travel & Adventure','travel-adventure','Travel','Share destinations, travel dreams and memorable adventures.','00000000-0000-0000-0000-000000000000'),
-('Foodies Corner','foodies-corner','Food & Cooking','Talk recipes, restaurants, favourite meals and food culture.','00000000-0000-0000-0000-000000000000'),
-('Fitness & Healthy Living','fitness-healthy-living','Fitness & Wellness','Encourage each other with movement, wellbeing and healthy habits.','00000000-0000-0000-0000-000000000000'),
-('Gaming Lounge','gaming-lounge','Gaming','Meet gamers, discuss games and share gaming experiences.','00000000-0000-0000-0000-000000000000'),
-('Books & Big Ideas','books-big-ideas','Books & Learning','Share books, learning goals and interesting ideas.','00000000-0000-0000-0000-000000000000'),
-('Art & Photography','art-photography','Photography & Art','Celebrate creativity, photography, design and visual art.','00000000-0000-0000-0000-000000000000')
+('Anime & Movie Fans','anime-movie-fans','Movies & Anime','Share favourite anime, films, characters and recommendations.',null),
+('Music Lovers','music-lovers','Music','Discover songs, artists, playlists and music from around the world.',null),
+('Travel & Adventure','travel-adventure','Travel','Share destinations, travel dreams and memorable adventures.',null),
+('Foodies Corner','foodies-corner','Food & Cooking','Talk recipes, restaurants, favourite meals and food culture.',null),
+('Fitness & Healthy Living','fitness-healthy-living','Fitness & Wellness','Encourage each other with movement, wellbeing and healthy habits.',null),
+('Gaming Lounge','gaming-lounge','Gaming','Meet gamers, discuss games and share gaming experiences.',null),
+('Books & Big Ideas','books-big-ideas','Books & Learning','Share books, learning goals and interesting ideas.',null),
+('Art & Photography','art-photography','Photography & Art','Celebrate creativity, photography, design and visual art.',null)
 on conflict(slug) do nothing;
 
 commit;
