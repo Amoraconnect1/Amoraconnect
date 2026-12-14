@@ -124,3 +124,73 @@ using (
 );
 
 commit;
+
+
+-- GIFs, built-in stickers and optional read receipts.
+alter table public.messages add column if not exists read_at timestamptz;
+alter table public.messages drop constraint if exists messages_message_type_check;
+alter table public.messages add constraint messages_message_type_check
+  check (message_type in ('text','image','video','voice','sticker'));
+alter table public.messages drop constraint if exists messages_media_path_type_check;
+alter table public.messages add constraint messages_media_path_type_check
+  check (
+    (message_type in ('text','sticker') and media_path is null and duration_seconds is null)
+    or
+    (message_type in ('image','video','voice') and media_path is not null
+      and (duration_seconds is null or duration_seconds between 1 and 120))
+  );
+
+create table if not exists public.member_message_preferences (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  share_read_receipts boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.member_message_preferences enable row level security;
+revoke all on public.member_message_preferences from anon;
+grant select, insert, update on public.member_message_preferences to authenticated;
+
+drop policy if exists "Members manage their own message preferences" on public.member_message_preferences;
+create policy "Members manage their own message preferences"
+on public.member_message_preferences for all to authenticated
+using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
+
+create or replace function public.mark_amora_conversation_read(p_conversation_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  changed_count integer := 0;
+  member_a uuid;
+  member_b uuid;
+begin
+  select m.user_a,m.user_b into member_a,member_b
+  from public.conversations c
+  join public.matches m on m.id = c.match_id
+  where c.id = p_conversation_id;
+
+  if member_a is null or not ((select auth.uid()) = member_a or (select auth.uid()) = member_b)
+     or public.are_users_blocked(member_a,member_b) then
+    raise exception 'Conversation not available';
+  end if;
+
+  if coalesce((
+    select pref.share_read_receipts
+    from public.member_message_preferences pref
+    where pref.user_id = (select auth.uid())
+  ),true) then
+    update public.messages
+    set read_at = now()
+    where conversation_id = p_conversation_id
+      and sender_id <> (select auth.uid())
+      and read_at is null;
+    get diagnostics changed_count = row_count;
+  end if;
+
+  return changed_count;
+end;
+$$;
+revoke all on function public.mark_amora_conversation_read(uuid) from public,anon;
+grant execute on function public.mark_amora_conversation_read(uuid) to authenticated;
