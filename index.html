@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=49">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
@@ -40,7 +40,7 @@
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
-    <button type="button" class="notification-icon" data-page="dashboard" aria-label="Notifications" title="Notifications">🔕</button>
+    <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
   </nav>
 
   <main>
@@ -144,7 +144,7 @@
   View Notifications
 </button>
 
-<div id="notificationsList"></div>
+
     </article>
 
     <article class="feature-card">
@@ -154,7 +154,15 @@
     </article>
   </div>
     </section>
-    <section class="page section-wrap amora-messages-page" id="messages">
+    <section class="page section-wrap amora-notifications-page" id="notifications">
+  <div class="section-heading">
+    <span class="eyebrow">Your activity</span>
+    <h1>Notifications</h1>
+    <p>Updates and activity for your account.</p>
+  </div>
+  <div id="notificationsList" class="notifications-list"></div>
+</section>
+<section class="page section-wrap amora-messages-page" id="messages">
   <div class="amora-chat-app" id="amoraChatApp">
     <aside class="amora-chat-sidebar">
       <div id="likedMembersHighlights" class="liked-members-highlights" aria-label="Profiles you liked and their latest posts" hidden></div>
@@ -650,6 +658,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=38"></script>
+  <script src="app.js?v=39"></script>
 </body>
                                                                                                 </html>
