@@ -5233,7 +5233,7 @@ async function loadAmoraCommunities(searchTerm = "") {
   const countMap = new Map((counts.data || []).map(item => [item.community_id, item.member_count]));
   const icons = {"Music":"🎵","Movies & Anime":"🎬","Food & Cooking":"🍜","Travel":"✈️","Fitness & Wellness":"💪","Books & Learning":"📚","Gaming":"🎮","Photography & Art":"🎨","Faith & Values":"🤝","Other":"💬"};
   for (const community of filtered) {
-    const card = document.createElement("article"); card.className = "amora-community-card";
+    const card = document.createElement("article"); card.className = "amora-community-card"; card.dataset.communityId = community.id;
     const icon = document.createElement("div"); icon.className = "community-topic-icon"; icon.textContent = icons[community.topic] || "♡";
     const title = document.createElement("h3"); title.textContent = community.name;
     const topic = document.createElement("span"); topic.className = "community-topic-tag"; topic.textContent = community.topic;
@@ -5422,7 +5422,7 @@ async function loadAmoraEvents() {
   );
   if (!filtered.length) { list.textContent = events?.length ? "No events match those filters." : "No upcoming events yet. Be the first to host one!"; return; }
   for (const event of filtered) {
-    const card = document.createElement("article"); card.className = "amora-event-card";
+    const card = document.createElement("article"); card.className = "amora-event-card"; card.dataset.eventId = event.id;
     const categoryTag = document.createElement("span"); categoryTag.className = "event-category-tag"; categoryTag.textContent = event.category;
     const title = document.createElement("h3"); title.textContent = event.title;
     const venue = document.createElement("p"); venue.textContent = "📍 " + event.venue;
