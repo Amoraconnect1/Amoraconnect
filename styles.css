@@ -2013,3 +2013,17 @@
 .amora-admin-support-ticket h3,.amora-admin-support-ticket p{margin:0;}
 .amora-admin-support-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:var(--surface-soft,rgba(128,128,128,.08));}
 .amora-admin-support-ticket textarea{resize:vertical;min-height:88px;}
+
+
+/* Admin activity log and platform diagnostics */
+.amora-admin-activity-list,.amora-admin-health-list{display:grid;gap:10px;margin:14px 0}
+.amora-admin-activity-item,.amora-admin-health-item{display:flex;gap:12px;align-items:flex-start;padding:13px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;background:var(--surface,rgba(255,255,255,.035));min-width:0}
+.amora-admin-activity-item{display:grid;gap:4px}
+.amora-admin-activity-item p,.amora-admin-activity-item small{margin:0;overflow-wrap:anywhere}
+.amora-admin-activity-item small,.amora-admin-activity-item time{font-size:.78rem;opacity:.72}
+.amora-admin-health-item{align-items:center}
+.amora-admin-health-item>div{display:grid;gap:3px;min-width:0}
+.amora-admin-health-item small{opacity:.75;overflow-wrap:anywhere}
+.health-ok,.health-warn{font-size:.7rem;font-weight:900;letter-spacing:.04em;padding:5px 8px;border-radius:7px;flex:0 0 auto}
+.health-ok{color:#8de0aa;background:#1d744033}
+.health-warn{color:#ffd58a;background:#9b6a1d33}
