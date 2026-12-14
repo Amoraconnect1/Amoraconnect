@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=81">
+  <link rel="stylesheet" href="styles.css?v=82">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1116,6 +1116,27 @@
     <p id="amoraAdminActivityStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and activity-log migration.</p>
     <div id="amoraAdminActivityList" class="amora-admin-activity-list" aria-live="polite"></div>
   </div>
+  <div class="profile-panel amora-admin-staff-panel">
+    <div class="admin-verification-toolbar"><div><h2>Staff permissions & admin settings</h2><p class="fine">Owner-only staff access control. Staff grants do not automatically unlock owner-only tools.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminStaff">Refresh staff</button></div>
+    <form id="amoraAdminStaffForm" class="amora-admin-staff-form">
+      <label for="amoraAdminStaffUserId">Staff member's Supabase user ID</label>
+      <input id="amoraAdminStaffUserId" type="text" inputmode="text" autocomplete="off" maxlength="36" placeholder="Paste the exact account UUID" required>
+      <label for="amoraAdminStaffRole">Staff role</label>
+      <select id="amoraAdminStaffRole" required><option value="moderator">Moderator</option><option value="support">Support agent</option><option value="trust_safety">Trust & safety</option></select>
+      <fieldset><legend>Requested access scopes</legend>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="support" checked> Support tickets</label>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="moderation"> Reports & moderation</label>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="verification"> Identity reviews</label>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="member_lookup"> Member lookup</label>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="payments_view"> Payment reports (read-only)</label>
+        <label class="amora-admin-scope"><input type="checkbox" name="amoraStaffScope" value="health_view"> Platform health</label>
+      </fieldset>
+      <button class="btn primary" type="submit">Save staff permissions</button>
+    </form>
+    <p id="amoraAdminStaffStatus" class="verification-status" role="status" aria-live="polite">Only the owner account can manage staff grants.</p>
+    <div id="amoraAdminStaffList" class="amora-admin-staff-list" aria-live="polite"></div>
+    <p class="fine">Security note: staff assignments are recorded separately from owner accounts. Existing sensitive admin operations remain owner-only until each tool is explicitly upgraded to enforce its matching scope.</p>
+  </div>
   <div class="profile-panel amora-admin-health-panel">
     <div class="admin-verification-toolbar"><div><h2>Platform health</h2><p class="fine">Basic checks of this app session, backend connection and installed PWA worker.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminHealth">Run checks</button></div>
     <p id="amoraAdminHealthStatus" class="verification-status" role="status" aria-live="polite">Run a health check when ready.</p>
@@ -1150,6 +1171,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=88"></script>
+  <script src="app.js?v=89"></script>
 </body>
                                                                                                 </html>
