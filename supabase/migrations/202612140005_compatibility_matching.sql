@@ -49,8 +49,16 @@ with me as (
     and not exists (select 1 from public.profile_likes l where l.from_user_id = (select auth.uid()) and l.to_user_id = p.id)
     and not exists (select 1 from public.profile_passes x where x.from_user_id = (select auth.uid()) and x.to_user_id = p.id)
     and not exists (select 1 from public.user_blocks b where (b.blocker_id = (select auth.uid()) and b.blocked_user_id = p.id) or (b.blocker_id = p.id and b.blocked_user_id = (select auth.uid())))
-    and (m.relationship_intention is null or m.relationship_intention = 'both' or m.relationship_intention = any(me.preferred_intentions))
-    and (me.relationship_intention is null or me.relationship_intention = 'both' or m.preferred_intentions is null or me.relationship_intention = any(m.preferred_intentions))
+    and (
+      m.relationship_intention is null
+      or (m.relationship_intention = 'both' and (m.preferred_intentions is null or m.preferred_intentions && me.preferred_intentions))
+      or (m.relationship_intention <> 'both' and m.relationship_intention = any(me.preferred_intentions))
+    )
+    and (
+      me.relationship_intention is null
+      or (me.relationship_intention = 'both' and (m.preferred_intentions is null or me.preferred_intentions && m.preferred_intentions))
+      or (me.relationship_intention <> 'both' and (m.preferred_intentions is null or me.relationship_intention = any(m.preferred_intentions)))
+    )
 ), metrics as (
   select c.*,
     (select count(*)::numeric from (select unnest(c.interests) intersect select unnest(me.interests)) s) as shared_count,
