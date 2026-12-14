@@ -504,3 +504,258 @@
   width: 100%;
   height: 100%;
 }
+/* AMORA MOMENTS - NEW RESPONSIVE DESIGN */
+
+.moments-page {
+  max-width: 1050px;
+  margin: auto;
+  padding: 28px 16px 100px;
+}
+
+.moments-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.moments-heading h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.moments-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+
+.moments-camera {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 19px;
+  background: linear-gradient(135deg,#ff80c2,#9955e9);
+  font-size: 1.8rem;
+}
+
+.moments-composer {
+  display: grid;
+  grid-template-columns: .9fr 1.1fr;
+  gap: 25px;
+  padding: 24px;
+  border: 1px solid #ff8bc744;
+  border-radius: 24px;
+  background: linear-gradient(135deg,#291632,#191020);
+  box-shadow: 0 16px 45px #0003;
+}
+
+.moments-upload-area {
+  min-height: 230px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #d77bbd88;
+  border-radius: 19px;
+  background: #ffffff06;
+}
+
+.moments-file-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 20px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.upload-cloud {
+  font-size: 3rem;
+  color: #ff91c9;
+}
+
+.moments-file-label strong {
+  color: #ff9bcf;
+  font-size: 1.05rem;
+}
+
+.moments-file-label span,
+.moments-file-label small {
+  color: var(--muted);
+}
+
+.moments-compose-fields h2 {
+  margin: 3px 0 8px;
+}
+
+.moments-compose-fields p {
+  color: var(--muted);
+}
+
+.moments-compose-fields textarea {
+  width: 100%;
+  min-height: 105px;
+  resize: vertical;
+  padding: 14px;
+  border: 1px solid #ffffff25;
+  border-radius: 14px;
+  background: #ffffff09;
+  color: white;
+  font: inherit;
+}
+
+.moments-compose-fields textarea:focus {
+  outline: 1px solid #ff83c3;
+}
+
+.moments-compose-fields .full {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.moment-file-name {
+  overflow-wrap: anywhere;
+  font-size: .85rem;
+}
+
+.moments-filters {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 25px 0 15px;
+}
+
+.moment-filter {
+  flex: 0 0 auto;
+  padding: 11px 17px;
+  border: 1px solid #ffffff25;
+  border-radius: 999px;
+  background: #ffffff09;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.moment-filter.active {
+  border-color: #ff83c3;
+  background: linear-gradient(120deg,#a84491,#693a9c);
+  color: white;
+}
+
+.moments-status {
+  color: var(--muted);
+  margin: 12px 0 20px;
+}
+
+#momentsFeed {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 20px;
+}
+
+#momentsFeed .moment-card {
+  overflow: hidden;
+  border: 1px solid #ffffff20;
+  border-radius: 21px;
+  background: linear-gradient(145deg,#24152f,#171020);
+  box-shadow: 0 12px 35px #0003;
+}
+
+#momentsFeed .moment-card img,
+#momentsFeed .moment-card video {
+  width: 100%;
+  max-height: 520px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: #080610;
+}
+
+#momentsFeed .moment-card p {
+  padding: 0 17px;
+  line-height: 1.5;
+}
+
+#momentsFeed .moment-card small {
+  padding: 0 17px 15px;
+  color: var(--muted);
+}
+
+#momentsFeed .moment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 12px 15px 17px;
+}
+
+.moments-mobile-nav {
+  display: none;
+}
+
+@media(max-width:650px) {
+  .moments-page {
+    padding: 22px 13px 100px;
+  }
+
+  .moments-heading h1 {
+    font-size: 1.65rem;
+  }
+
+  .moments-composer {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .moments-upload-area {
+    min-height: 165px;
+  }
+
+  .moments-filters {
+    margin-right: -5px;
+    padding-top: 20px;
+  }
+
+  #momentsFeed {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  #momentsFeed .moment-card img,
+  #momentsFeed .moment-card video {
+    max-height: 480px;
+  }
+
+  .moments-mobile-nav {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 3px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid #ffffff20;
+    background: #170f20f5;
+    backdrop-filter: blur(16px);
+  }
+
+  .moments-mobile-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    color: #c9bdd3;
+    font-size: 1.2rem;
+  }
+
+  .moments-mobile-nav button span {
+    font-size: .68rem;
+  }
+
+  .moments-mobile-nav button.active {
+    color: #ff91c9;
+  }
+}
