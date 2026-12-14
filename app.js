@@ -42,11 +42,15 @@ function navigate(pageId) {
   });
 
   document.querySelectorAll("[data-page]").forEach(control => {
+    const isCurrentPage = control.dataset.page === pageId;
     control.classList.toggle(
       "active",
-      control.classList.contains("nav-link") &&
-      control.dataset.page === pageId
+      control.classList.contains("nav-link") && isCurrentPage
     );
+    if (control.closest(".global-feature-nav")) {
+      control.classList.toggle("selected", isCurrentPage);
+      control.setAttribute("aria-current", isCurrentPage ? "page" : "false");
+    }
   });
 
   nav?.classList.remove("open");
