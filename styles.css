@@ -1639,3 +1639,10 @@
 .amora-starter-options button:hover{border-color:var(--pink);background:#e45ca51c}
 :root[data-amora-theme="light"] .amora-conversation-starters{background:#fff;border-bottom-color:#e5dbea}
 :root[data-amora-theme="light"] .amora-starter-options button{background:#f8f2fa;color:#382d43;border-color:#e5dbea}
+
+
+.amora-better-profile-section{display:grid;gap:14px;margin:20px 0;padding:16px;border:1px solid var(--border,#ffffff22);border-radius:18px;background:var(--surface,transparent)}
+.amora-profile-gallery-preview{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;min-height:30px}
+.amora-profile-gallery-preview figure{width:104px;margin:0;overflow:hidden;border-radius:12px;background:#ffffff0d}
+.amora-profile-gallery-preview img{display:block;width:104px;height:112px;object-fit:cover}
+.amora-profile-gallery-preview figcaption{padding:5px;font-size:.75rem;overflow-wrap:anywhere}
