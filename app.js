@@ -565,7 +565,9 @@ async function loadDiscover(user) {
       (skinSelections || []).map(item => [item.user_id, item.skin_id])
     );
 
-    if (matchingReady) status.textContent = "Your most compatible matches, ranked using the details you chose to share.";
+    status.textContent = matchingReady
+      ? "Your most compatible matches, ranked using the details you chose to share."
+      : "Standard Discover is available. Personalised matching will activate after the matching database setup.";
 
     profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
