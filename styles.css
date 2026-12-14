@@ -2005,3 +2005,11 @@
 .amora-admin-payments-table th,.amora-admin-payments-table td { padding:11px 10px; text-align:left; border-bottom:1px solid var(--border,rgba(128,128,128,.25)); }
 .amora-admin-payments-table th { font-size:.82rem; opacity:.75; }
 @media(max-width:720px){.amora-admin-payment-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Admin support inbox */
+.amora-admin-support-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;}
+.amora-admin-support-filters select,.amora-admin-support-ticket select,.amora-admin-support-ticket textarea{max-width:100%;width:100%;padding:11px;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:10px;background:var(--surface,#fff);color:inherit;}
+.amora-admin-support-ticket{display:grid;gap:10px;}
+.amora-admin-support-ticket h3,.amora-admin-support-ticket p{margin:0;}
+.amora-admin-support-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:var(--surface-soft,rgba(128,128,128,.08));}
+.amora-admin-support-ticket textarea{resize:vertical;min-height:88px;}
