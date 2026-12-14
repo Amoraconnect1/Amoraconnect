@@ -1355,7 +1355,6 @@ async function loadProfileSkins(user) {
   if (user) {
     const { data: subscription } = await supabase.from("membership_subscriptions")
       .select("plan").eq("user_id", user.id).eq("status", "active")
-      .or("current_period_start.is.null,current_period_start.lte." + new Date().toISOString())
       .or("current_period_end.is.null,current_period_end.gt." + new Date().toISOString())
       .order("current_period_end", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(1).maybeSingle();
     currentPlan = subscription?.plan || "free";
