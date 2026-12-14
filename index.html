@@ -39,7 +39,20 @@
     
 <section class="page active" id="home">
   <section class="hc-hero">
-    <img class="hc-hero-photo" src="./amora-home-hero.jpg" alt="A happy couple sharing a romantic moment">
+    <div class="hc-hero-gallery" aria-label="Amora community photos">
+    <img class="hc-hero-photo is-active" src="./amora-home-hero.jpg" alt="A happy couple sharing a romantic moment">
+    <img class="hc-hero-photo" src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" alt="A couple enjoying a romantic moment" loading="lazy">
+    <img class="hc-hero-photo" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" alt="A couple sharing a warm embrace" loading="lazy">
+    <img class="hc-hero-photo" src="https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" alt="Friends enjoying time together" loading="lazy">
+    <img class="hc-hero-photo" src="https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" alt="People connecting and smiling" loading="lazy">
+  </div>
+  <div class="hc-hero-pagination" aria-label="Photo slide controls">
+    <button class="active" type="button" aria-label="Show photo 1" data-hero-slide="0"></button>
+    <button type="button" aria-label="Show photo 2" data-hero-slide="1"></button>
+    <button type="button" aria-label="Show photo 3" data-hero-slide="2"></button>
+    <button type="button" aria-label="Show photo 4" data-hero-slide="3"></button>
+    <button type="button" aria-label="Show photo 5" data-hero-slide="4"></button>
+  </div>
     <div class="hc-hero-shade"></div>
     <div class="hc-hero-copy">
       <span class="eyebrow">WELCOME TO AMORACONNECT</span>
@@ -133,40 +146,61 @@
     </article>
   </div>
     </section>
-    <section class="page section-wrap" id="messages">
-  <div class="section-heading">
-    <span class="eyebrow">Stay connected</span>
-    <h1>Messages</h1>
-    <p>Continue conversations with people you've matched with.</p>
+    <section class="page section-wrap amora-messages-page" id="messages">
+  <div class="messages-heading">
+    <div>
+      <span class="eyebrow">YOUR PRIVATE SPACE</span>
+      <h1>Messages</h1>
+      <p>Good conversations start here.</p>
+    </div>
+    <span class="messages-secure-label">♡ Private chats</span>
   </div>
 
-  <div class="messages-layout">
-    <div class="feature-card">
-      <h3>Your Conversations</h3>
-      <div id="conversationsList">
-        Loading conversations...
+  <div class="amora-chat-app" id="amoraChatApp">
+    <aside class="amora-chat-sidebar">
+      <div class="amora-chat-sidebar-head">
+        <div>
+          <h2>Chats</h2>
+          <p>Your matches and conversations</p>
+        </div>
+        <span class="chat-head-heart">♥</span>
       </div>
-    </div>
+      <label class="chat-search">
+        <span>⌕</span>
+        <input id="conversationSearch" type="search" placeholder="Search conversations" autocomplete="off">
+      </label>
+      <div id="conversationsList" class="amora-conversation-list">
+        <p class="chat-list-loading">Loading conversations...</p>
+      </div>
+    </aside>
 
-    <div class="feature-card">
-      <div id="chatWindow" hidden>
-        <h3 id="chatMemberName">Conversation</h3>
-        <button type="button" class="btn secondary" id="refreshMessagesButton">
-          Refresh messages
-        </button>
-        <div id="chatMessages"></div>
-        <p id="typingIndicator" hidden>Typing...</p>
-        <form id="sendMessageForm">
-          <small id="messageCharacterCount">0 / 5000</small>
-          <input type="text" id="messageInput"
-            placeholder="Write a message..." maxlength="5000" required>
-          <button type="submit" class="btn">Send</button>
+    <section class="amora-chat-panel">
+      <div id="chatWindow" class="amora-chat-window" hidden>
+        <header class="amora-chat-header">
+          <button type="button" id="backToConversations" class="chat-back-button" aria-label="Back to conversations">‹</button>
+          <div class="chat-header-avatar" id="chatMemberAvatar">♡</div>
+          <div class="chat-header-details">
+            <h2 id="chatMemberName">Conversation</h2>
+            <p id="chatMemberStatus">Amora member</p>
+          </div>
+          <button type="button" class="chat-refresh-button" id="refreshMessagesButton" aria-label="Refresh messages" title="Refresh messages">↻</button>
+        </header>
+        <div id="chatMessages" class="amora-chat-messages"></div>
+        <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
+        <form id="sendMessageForm" class="amora-message-composer">
+          <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
+          <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
+          <button type="submit" aria-label="Send message" title="Send message">➤</button>
         </form>
       </div>
-      <p id="messagesEmptyState">Select a conversation to start chatting.</p>
-    </div>
-  </div>
+      <div id="messagesEmptyState" class="amora-chat-welcome">
+        <div class="chat-welcome-icon">♡</div>
+        <h2>Your conversations belong here</h2>
+        <p>Choose someone from your chats to start a conversation.</p>
+      </div>
     </section>
+  </div>
+</section>
     <section class="page section-wrap" id="skins">
   <div class="section-heading">
     <span class="eyebrow">Personalise your look</span>
