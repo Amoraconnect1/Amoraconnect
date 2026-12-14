@@ -2125,8 +2125,19 @@ let profilePhotoPreviewUrl = null;
 
 profilePhotoInput?.addEventListener("change", () => {
   const file = profilePhotoInput.files?.[0];
-
   if (!file || !profilePhotoPreview) return;
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    profilePhotoInput.value = "";
+    showToast("Please choose a JPG, PNG or WEBP photo.");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    profilePhotoInput.value = "";
+    showToast("Your photo must be smaller than 5 MB.");
+    return;
+  }
 
   if (profilePhotoPreviewUrl) {
     URL.revokeObjectURL(profilePhotoPreviewUrl);
@@ -2139,6 +2150,7 @@ profilePhotoInput?.addEventListener("change", () => {
   const placeholder = document.querySelector(".profile-avatar-placeholder");
   if (placeholder) placeholder.style.display = "none";
 });
+
 const profileForm = document.getElementById("profileForm");
 
 profileForm?.addEventListener("submit", async event => {
@@ -2147,6 +2159,14 @@ profileForm?.addEventListener("submit", async event => {
   if (!authReady) {
     showToast("Please wait while Amora connects.");
     return;
+  }
+
+  const saveButton = profileForm.querySelector('button[type="submit"]');
+  const originalButtonText = saveButton?.textContent || "Save Profile";
+
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
   }
 
   try {
@@ -2158,34 +2178,43 @@ profileForm?.addEventListener("submit", async event => {
       return;
     }
 
-    let avatarUrl = null;
+    const displayName = document.getElementById("profileDisplayName").value.trim();
+    const username = document.getElementById("profileUsername").value.trim().toLowerCase();
+    const bio = document.getElementById("profileBio").value.trim();
 
-    const { data: existing } = await supabase
+    if (!displayName || displayName.length > 40) {
+      throw new Error("Display name is required and must be 40 characters or fewer.");
+    }
+
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+      throw new Error("Username must be 3–20 characters using lowercase letters, numbers or underscores.");
+    }
+
+    if (bio.length > 300) {
+      throw new Error("Your bio must be 300 characters or fewer.");
+    }
+
+    document.getElementById("profileUsername").value = username;
+
+    const { data: existing, error: existingError } = await supabase
       .from("profiles")
       .select("avatar_url")
       .eq("id", user.id)
       .maybeSingle();
 
-    avatarUrl = existing?.avatar_url || null;
+    if (existingError) throw existingError;
 
-    const photo = document.getElementById("profilePhoto").files[0];
+    let avatarUrl = existing?.avatar_url || null;
+    const photo = profilePhotoInput?.files?.[0];
 
     if (photo) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type)) {
-        throw new Error("Please choose a JPG, PNG or WEBP photo.");
-      }
-
-      if (photo.size > 5 * 1024 * 1024) {
-        throw new Error("Your photo must be smaller than 5 MB.");
-      }
-
-      const extension = photo.type.split("/")[1];
+      const extension = photo.type === "image/jpeg" ? "jpg" : photo.type.split("/")[1];
       const filePath = `${user.id}/profile-${Date.now()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(filePath, photo, {
-          upsert: true,
+          upsert: false,
           contentType: photo.type
         });
 
@@ -2199,29 +2228,48 @@ profileForm?.addEventListener("submit", async event => {
     }
 
     const updates = {
-      display_name: document.getElementById("profileDisplayName").value.trim(),
-      username: document.getElementById("profileUsername").value.trim() || null,
-      bio: document.getElementById("profileBio").value.trim(),
+      display_name: displayName,
+      username,
+      bio,
       country: document.getElementById("profileCountry").value.trim(),
       visibility: document.getElementById("profileVisibility").value,
       is_discoverable: document.getElementById("profileDiscoverable").checked,
       avatar_url: avatarUrl
     };
 
-    const { error } = await supabase
+    const { data: savedProfile, error: saveError } = await supabase
       .from("profiles")
       .update(updates)
-      .eq("id", user.id);
+      .eq("id", user.id)
+      .select("display_name, username, bio, country, visibility, is_discoverable, avatar_url")
+      .single();
 
-    if (error) throw error;
+    if (saveError) {
+      if (saveError.code === "23505") {
+        throw new Error("That username is already taken. Please choose another.");
+      }
+      throw saveError;
+    }
 
-    showToast("Your Amora profile has been saved!");
+    if (!savedProfile) {
+      throw new Error("Amora could not confirm the saved profile. Please try again.");
+    }
 
+    await loadMyProfile(user);
+    await loadMemberDashboard(user);
     await loadDiscover(user);
 
+    if (photo && profilePhotoInput) profilePhotoInput.value = "";
+
+    showToast("Your Amora profile has been saved!");
   } catch (error) {
     console.error("Profile saving error:", error);
     showToast(error.message || "Could not save your profile.");
+  } finally {
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = originalButtonText;
+    }
   }
 });
 let presenceChannel = null;
