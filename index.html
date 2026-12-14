@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=82">
+  <link rel="stylesheet" href="styles.css?v=83">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1116,6 +1116,23 @@
     <p id="amoraAdminActivityStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and activity-log migration.</p>
     <div id="amoraAdminActivityList" class="amora-admin-activity-list" aria-live="polite"></div>
   </div>
+  <div class="profile-panel amora-admin-global-settings">
+    <div class="admin-verification-toolbar"><div><h2>Global platform settings</h2><p class="fine">Owner-only feature controls. Changes are stored centrally for the app to read after the settings migration is installed.</p></div><button type="button" class="btn secondary" id="refreshAmoraGlobalSettings">Reload settings</button></div>
+    <p id="amoraGlobalSettingsStatus" class="verification-status" role="status" aria-live="polite">Waiting for owner verification and settings migration.</p>
+    <form id="amoraGlobalSettingsForm" class="amora-global-settings-form">
+      <fieldset><legend>Platform feature switches</legend>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="discover_enabled" checked> Discover</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="moments_enabled" checked> Moments</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="communities_enabled" checked> Communities</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="group_dates_enabled" checked> Group dating</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="events_enabled" checked> Events</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="music_enabled" checked> Music discovery</label>
+        <label><input type="checkbox" name="amoraGlobalFeature" value="premium_memberships_enabled" checked> Paid memberships</label>
+      </fieldset>
+      <button class="btn primary" type="submit">Save global settings</button>
+    </form>
+    <p class="fine">Safety: switches are centrally saved but do not yet hide or block features across every client route. Full enforcement must be connected to each feature and its server policies before launch. Maintenance mode and payment prices are intentionally not editable here until their enforcement and checkout integration are verified.</p>
+  </div>
   <div class="profile-panel amora-admin-staff-panel">
     <div class="admin-verification-toolbar"><div><h2>Staff permissions & admin settings</h2><p class="fine">Owner-only staff access control. Staff grants do not automatically unlock owner-only tools.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminStaff">Refresh staff</button></div>
     <form id="amoraAdminStaffForm" class="amora-admin-staff-form">
@@ -1171,6 +1188,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=89"></script>
+  <script src="app.js?v=90"></script>
 </body>
                                                                                                 </html>
