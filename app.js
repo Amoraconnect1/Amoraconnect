@@ -930,7 +930,7 @@ document.getElementById("discoverUndo")?.addEventListener("click", async () => {
   if (error) { showToast(error.message || "Undo is not available yet."); return; }
   if (!data) { showToast("There is no recent pass to undo."); return; }
   showToast("Last pass undone.");
-  await loadDiscover(currentUser);
+  await supabase.auth.getSession().then(({data}) => loadDiscover(data.session?.user || null));
 });
 document.getElementById("discoverWhoLiked")?.addEventListener("click", async () => {
   const panel = document.getElementById("discoverLikesPanel");
@@ -939,11 +939,14 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
   if (panel.hidden) return;
   panel.textContent = "Loading people who liked you...";
   try {
-    const { data: likes, error } = await supabase.from("profile_likes").select("from_user_id, created_at").eq("to_user_id", currentUser.id).order("created_at", {ascending:false}).limit(50);
+    const { data: { session: likesSession } } = await supabase.auth.getSession();
+    const likesUser = likesSession?.user;
+    if (!likesUser) { panel.textContent = "Please sign in again."; return; }
+    const { data: likes, error } = await supabase.from("profile_likes").select("from_user_id, created_at").eq("to_user_id", likesUser.id).order("created_at", {ascending:false}).limit(50);
     if (error) throw error;
     const ids = [...new Set((likes || []).map(x => x.from_user_id))];
     if (!ids.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
-    const { data: blocked } = await supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", currentUser.id);
+    const { data: blocked } = await supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", likesUser.id);
     const blockedIds = new Set((blocked || []).map(x => x.blocked_user_id));
     const { data: profiles, error: profileError } = await supabase.from("profiles").select("id, display_name, username, avatar_url, country").in("id", ids);
     if (profileError) throw profileError;
@@ -967,14 +970,14 @@ document.getElementById("discoverSaveTravel")?.addEventListener("click", () => {
   if (!value) { showToast("Enter a destination first."); return; }
   localStorage.setItem("amoraTravelDestination", value);
   showToast("Travel Mode destination saved on this device.");
-  loadDiscover(currentUser);
+  supabase.auth.getSession().then(({data}) => loadDiscover(data.session?.user || null));
 });
 document.getElementById("discoverClearTravel")?.addEventListener("click", () => {
   localStorage.removeItem("amoraTravelDestination");
   const input = document.getElementById("discoverTravelDestination");
   if (input) input.value = "";
   showToast("Travel Mode turned off.");
-  loadDiscover(currentUser);
+  supabase.auth.getSession().then(({data}) => loadDiscover(data.session?.user || null));
 });
 document.getElementById("discoverBoost")?.addEventListener("click", () => {
   showToast("Profile Boost will unlock when paid membership benefits are connected. No payment has been taken.");
