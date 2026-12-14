@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=76">
+  <link rel="stylesheet" href="styles.css?v=77">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1073,18 +1073,26 @@
   
 <section class="page section-wrap amora-admin-page" id="admin-dashboard">
   <div class="section-heading"><span class="eyebrow">PRIVATE OWNER CONTROL CENTRE</span><h1>AmoraConnect Admin Dashboard</h1><p>Manage the platform from one private workspace. Administrative access is verified by Amora's database permissions.</p></div>
-  <div class="admin-verification-panel profile-panel">
-    <h2>Platform management</h2>
-    <p>Use these secure areas to review activity and manage the service.</p>
+  <div class="profile-panel amora-admin-overview">
+    <div class="admin-verification-toolbar"><div><h2>Platform overview</h2><p class="fine">Live queue counts are loaded from administrator-only database functions.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminOverview">Refresh overview</button></div>
+    <p id="amoraAdminOverviewStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification…</p>
+    <div class="amora-admin-metric-grid">
+      <article class="amora-admin-metric"><span>Member reports</span><strong id="amoraAdminReportCount">—</strong><small>Awaiting moderation</small></article>
+      <article class="amora-admin-metric"><span>Identity reviews</span><strong id="amoraAdminIdentityCount">—</strong><small>Pending verification</small></article>
+      <article class="amora-admin-metric"><span>Risk signals</span><strong id="amoraAdminRiskCount">—</strong><small>Requiring review</small></article>
+    </div>
+  </div>
+  <div class="profile-panel">
+    <h2>Management areas</h2>
     <div class="amora-admin-dashboard-grid">
       <button type="button" class="btn secondary" data-page="admin-verification">Safety, reports & identity reviews</button>
-      <button type="button" class="btn secondary" data-page="settings">Account, membership & notification settings</button>
-      <button type="button" class="btn secondary" data-page="help">Help centre</button>
+      <button type="button" class="btn secondary" data-page="settings">Account & notification settings</button>
+      <button type="button" class="btn secondary" data-page="help">Help centre & support information</button>
       <button type="button" class="btn secondary" data-page="discover">Preview member experience</button>
       <button type="button" class="btn secondary" data-page="moments">Preview Moments</button>
       <button type="button" class="btn secondary" data-page="plans">Preview membership plans</button>
     </div>
-    <p class="fine">This dashboard does not grant access by itself. Each administrative action remains protected by server-side role checks. Revenue, member totals and support-ticket controls will appear after their secure data services are connected and tested.</p>
+    <p class="fine">Payment reporting, member account actions and support-ticket replies are not shown as active controls until their protected server-side services are implemented and verified.</p>
   </div>
 </section>
 
