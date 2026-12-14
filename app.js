@@ -1144,6 +1144,47 @@ document.getElementById("phoneVerificationForm")?.addEventListener("submit", asy
   } finally { button.disabled = false; }
 });
 
+// ADMIN RISK REVIEW — risk signals are review prompts, never automatic bans.
+async function loadAdminRiskQueue(user) {
+  const status = document.getElementById("adminRiskStatus");
+  const queue = document.getElementById("adminRiskQueue");
+  if (!status || !queue) return;
+  if (!user || !amoraVerificationAdmin) { status.textContent = "Administrator access required."; queue.replaceChildren(); return; }
+  try {
+    const { data, error } = await supabase.rpc("admin_list_risk_flags");
+    if (error) throw error;
+    queue.replaceChildren();
+    status.textContent = data?.length ? data.length + " account signal(s) need review." : "No suspicious-account signals are waiting for review.";
+    for (const item of (data || [])) {
+      const card = document.createElement("article"); card.className = "admin-verification-card";
+      const title = document.createElement("h3"); title.textContent = item.display_name || item.username || "Amora member";
+      const signal = document.createElement("p"); signal.textContent = item.signal_label + " · " + item.severity + " priority";
+      const count = document.createElement("p"); count.textContent = "Related reports: " + item.report_count;
+      const when = document.createElement("small"); when.textContent = "Flagged " + new Date(item.created_at).toLocaleString();
+      const note = document.createElement("p"); note.textContent = item.signal_summary;
+      const actions = document.createElement("div"); actions.className = "admin-verification-actions";
+      for (const [decision,label] of [["reviewed","Mark reviewed"],["action_required","Escalate"]]) {
+        const button = document.createElement("button"); button.type = "button"; button.className = "btn " + (decision === "action_required" ? "primary" : "secondary"); button.textContent = label;
+        button.addEventListener("click", async () => {
+          const reviewNote = window.prompt("Add an internal review note (optional, max 500 characters):");
+          if (reviewNote === null) return;
+          if (reviewNote.length > 500) { showToast("The note must be 500 characters or fewer."); return; }
+          button.disabled = true;
+          try {
+            const { error: reviewError } = await supabase.rpc("admin_review_risk_flag", { p_flag_id: item.flag_id, p_decision: decision, p_review_note: reviewNote || null });
+            if (reviewError) throw reviewError;
+            showToast(decision === "reviewed" ? "Signal marked as reviewed." : "Signal escalated for moderator action.");
+            await loadAdminRiskQueue(user);
+          } catch (error) { showToast(error.message || "Could not update the risk signal."); button.disabled = false; }
+        });
+        actions.append(button);
+      }
+      card.append(title,signal,count,when,note,actions); queue.append(card);
+    }
+  } catch (error) { console.error("Risk review queue:", error); status.textContent = "Risk review is unavailable until the development database migrations are applied."; queue.replaceChildren(); }
+}
+document.getElementById("refreshRiskQueue")?.addEventListener("click", async () => { const { data: { user } } = await supabase.auth.getUser(); await loadAdminRiskQueue(user); });
+
 // ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
 let amoraVerificationAdmin = false;
 async function loadAdminVerification(user) {
