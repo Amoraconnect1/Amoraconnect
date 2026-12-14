@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css?v=51">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
-  <link rel="stylesheet" href="discover.css?v=3">
+  <link rel="stylesheet" href="discover.css?v=3">\n  <link rel="stylesheet" href="verification.css?v=1">
 </head>
 <body>
   <header class="topbar">
@@ -368,6 +368,20 @@
           data-page="skins">Explore Profile Skins</button>
       </div>
 
+      <div class="profile-panel amora-verification-panel" id="identityVerificationPanel">
+        <span class="eyebrow">TRUST &amp; SAFETY</span>
+        <h2>Identity verification</h2>
+        <p>Request a verified badge by submitting a clear selfie. Your original profile photo will not be changed.</p>
+        <div id="verificationStatus" class="verification-status" role="status" aria-live="polite">Checking your verification status…</div>
+        <form id="verificationForm" class="verification-form">
+          <label>Verification selfie
+            <input id="verificationSelfie" type="file" accept="image/jpeg,image/png,image/webp" required>
+          </label>
+          <small>Use a recent, clear photo of your face. JPG, PNG or WEBP, maximum 5 MB. Do not upload an ID document.</small>
+          <label class="verification-consent"><input id="verificationConsent" type="checkbox" required> I confirm this is a photo of me and agree to its use for identity review.</label>
+          <button class="btn primary full" id="verificationSubmit" type="submit">Submit for verification</button>
+        </form>
+      </div>
       <div class="profile-panel profile-safety-panel">
         <span class="eyebrow">STAY IN CONTROL</span>
         <h2>Privacy & Safety</h2>
