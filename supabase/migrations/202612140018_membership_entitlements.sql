@@ -320,7 +320,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_plan text;
   v_allowed boolean := false;
@@ -358,7 +358,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   with active_plans as (
     select distinct on (s.user_id) s.user_id, s.plan
     from public.membership_subscriptions s
