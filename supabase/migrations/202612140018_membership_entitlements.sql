@@ -348,7 +348,7 @@ begin
   values ((select auth.uid()),p_skin_id,now())
   on conflict (user_id) do update set skin_id = excluded.skin_id, updated_at = now();
 end;
-$;
+$$;
 revoke all on function public.select_amora_profile_skin(text) from public, anon;
 grant execute on function public.select_amora_profile_skin(text) to authenticated;
 
@@ -380,7 +380,7 @@ as $
         where p.user_id = sel.user_id and p.skin_id = 'obsidian-diamond' and p.status = 'successful'
       ))
     );
-$;
+$$;
 revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
 
