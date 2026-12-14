@@ -1646,3 +1646,9 @@
 .amora-profile-gallery-preview figure{width:104px;margin:0;overflow:hidden;border-radius:12px;background:#ffffff0d}
 .amora-profile-gallery-preview img{display:block;width:104px;height:112px;object-fit:cover}
 .amora-profile-gallery-preview figcaption{padding:5px;font-size:.75rem;overflow-wrap:anywhere}
+
+.amora-discover-gallery{display:flex;gap:7px;overflow-x:auto;margin:10px 0;padding-bottom:4px}
+.amora-discover-gallery img{width:88px;height:104px;flex:0 0 88px;object-fit:cover;border-radius:12px}
+.amora-profile-voice{display:block;width:100%;max-width:320px;margin:8px 0}
+.amora-profile-prompt{padding:9px 11px;border-left:3px solid var(--pink,#d85b9d);background:#ffffff0b;border-radius:8px;font-size:.9rem}
+.amora-profile-details{font-size:.82rem;opacity:.85;line-height:1.5}
