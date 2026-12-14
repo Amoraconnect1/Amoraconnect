@@ -1376,3 +1376,15 @@
   #messages.chat-view-active .message-character-count{display:none!important}
   #messages.chat-view-active .amora-chat-welcome{display:none!important}
 }
+
+
+/* Anchor the message composer to the physical bottom of the active chat viewport */
+@media(max-width:700px){
+  #messages.chat-view-active .amora-chat-app.chat-open{display:flex!important;flex-direction:column!important}
+  #messages.chat-view-active .amora-chat-panel{position:absolute!important;inset:0!important;display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;height:100%!important;min-height:0!important;padding:0!important}
+  #messages.chat-view-active .amora-chat-window{position:absolute!important;inset:0!important;display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important}
+  #messages.chat-view-active .amora-chat-header{flex:0 0 66px!important}
+  #messages.chat-view-active .amora-chat-messages{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important}
+  #messages.chat-view-active #typingIndicator{flex:0 0 auto!important;margin:0!important}
+  #messages.chat-view-active .amora-message-composer{position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;flex:0 0 auto!important;width:100%!important;margin-top:auto!important;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+}
