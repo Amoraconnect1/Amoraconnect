@@ -56,17 +56,17 @@ set search_path = ''
 as $function$
 begin
   insert into public.notifications(user_id,type,title,body,community_id)
-  select member.user_id,
+  select cm.user_id,
     'community_post',
     'New community activity',
     'A member shared a new post in a community you joined.',
     new.community_id
-  from public.amora_community_members member
+  from public.amora_community_members cm
   join public.amora_communities community
-    on community.id = member.community_id and community.is_active
-  where member.community_id = new.community_id
-    and member.user_id <> new.user_id
-    and private.amora_notification_allowed(member.user_id, 'community_post')
+    on community.id = cm.community_id and community.is_active
+  where cm.community_id = new.community_id
+    and cm.user_id <> new.user_id
+    and private.amora_notification_allowed(cm.user_id, 'community_post')
   on conflict (user_id,community_id,type) where community_id is not null
   do update set title=excluded.title, body=excluded.body,
     created_at=now(), read_at=null;
@@ -96,12 +96,12 @@ begin
     return new;
   end if;
 
-  select event.host_user_id, event.title
+  select ev.host_user_id, ev.title
   into v_host, v_title
-  from public.amora_events event
-  where event.id = new.event_id
-    and event.status = 'planned'
-    and event.starts_at > now();
+  from public.amora_events ev
+  where ev.id = new.event_id
+    and ev.status = 'planned'
+    and ev.starts_at > now();
 
   if v_host is null or v_host = new.user_id then
     return new;
