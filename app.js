@@ -1111,7 +1111,7 @@ async function loadPhoneVerification() {
 document.getElementById("sendPhoneVerificationCode")?.addEventListener("click", async () => {
   if (!supabase || !authReady) { showToast("Please wait while Amora connects."); return; }
   const phone = document.getElementById("verificationPhoneNumber")?.value.trim();
-  if (!/^\\+[1-9]\\d{7,14}$/.test(phone || "")) { showToast("Enter a valid international number, including + and country code."); return; }
+  if (!/^\+[1-9]\d{7,14}$/.test(phone || "")) { showToast("Enter a valid international number, including + and country code."); return; }
   const button = document.getElementById("sendPhoneVerificationCode");
   button.disabled = true;
   try {
@@ -1129,7 +1129,7 @@ document.getElementById("phoneVerificationForm")?.addEventListener("submit", asy
   event.preventDefault();
   const phone = document.getElementById("verificationPhoneNumber")?.value.trim();
   const token = document.getElementById("verificationPhoneCode")?.value.trim();
-  if (!/^\\+[1-9]\\d{7,14}$/.test(phone || "") || !/^\\d{6}$/.test(token || "")) { showToast("Enter your international phone number and the 6-digit SMS code."); return; }
+  if (!/^\+[1-9]\d{7,14}$/.test(phone || "") || !/^\d{6}$/.test(token || "")) { showToast("Enter your international phone number and the 6-digit SMS code."); return; }
   const button = event.currentTarget.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
