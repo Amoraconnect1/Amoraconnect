@@ -1939,6 +1939,7 @@ let activeChatPartnerId = null;
 let amoraCallChannel = null, amoraCallPeer = null, amoraLocalStream = null, amoraRemoteStream = null;
 let amoraCallMode = null, amoraCallRole = null, amoraPendingOffer = null, amoraPendingCandidates = [];
 let amoraCallTimer = null, amoraCallChannelReady = false, amoraCallUserId = null;
+let amoraCallRecoveryTimer = null;
 
 function ensureAmoraCallUi() {
   const actions = document.querySelector(".amora-chat-header .chat-header-actions");
@@ -2041,10 +2042,22 @@ function createAmoraCallPeer() {
     else if(audio){audio.srcObject=amoraRemoteStream;if(video)video.hidden=true;}
   };
   peer.onconnectionstatechange=()=>{
-    if(peer.connectionState==="connected"){clearTimeout(amoraCallTimer);showAmoraCallStage("Call connected",false,true);}
-    else if(peer.connectionState==="disconnected"||peer.connectionState==="failed"){
-      setAmoraCallStatus("Connection interrupted. Trying to reconnect…");
-      if(peer.connectionState==="failed")showToast("Network connection failed. This network may require a TURN relay.");
+    if(peer.connectionState==="connected"){
+      clearTimeout(amoraCallTimer);amoraCallTimer=null;
+      clearTimeout(amoraCallRecoveryTimer);amoraCallRecoveryTimer=null;
+      showAmoraCallStage("Call connected",false,true);
+    } else if(peer.connectionState==="disconnected"){
+      setAmoraCallStatus("Connection interrupted. Checking the network…");
+      clearTimeout(amoraCallRecoveryTimer);
+      amoraCallRecoveryTimer=setTimeout(()=>{
+        if(amoraCallPeer===peer&&peer.connectionState==="disconnected"){
+          setAmoraCallStatus("Still reconnecting. Check your internet connection; if the call does not recover, end it and try again.");
+        }
+      },12000);
+    } else if(peer.connectionState==="failed"){
+      clearTimeout(amoraCallRecoveryTimer);amoraCallRecoveryTimer=null;
+      setAmoraCallStatus("Call connection failed. End the call and try again on a different network.");
+      showToast("Call connection failed. Some networks require a TURN relay, which is not configured yet.");
     }
   };
   return peer;
@@ -2093,7 +2106,8 @@ async function acceptAmoraCall() {
 async function declineAmoraCall(){try{await sendAmoraCallSignal("reject");}catch(error){console.warn(error);}await finishAmoraCallLocal();}
 async function finishAmoraCallLocal() {
   clearTimeout(amoraCallTimer);amoraCallTimer=null;
-  if(amoraCallPeer){amoraCallPeer.ontrack=null;amoraCallPeer.onicecandidate=null;amoraCallPeer.close();amoraCallPeer=null;}
+  clearTimeout(amoraCallRecoveryTimer);amoraCallRecoveryTimer=null;
+  if(amoraCallPeer){amoraCallPeer.ontrack=null;amoraCallPeer.onicecandidate=null;amoraCallPeer.onconnectionstatechange=null;amoraCallPeer.close();amoraCallPeer=null;}
   if(amoraLocalStream){amoraLocalStream.getTracks().forEach(track=>track.stop());amoraLocalStream=null;}
   amoraRemoteStream=null;amoraCallMode=null;amoraCallRole=null;amoraPendingOffer=null;amoraPendingCandidates=[];
   hideAmoraCallStage();
