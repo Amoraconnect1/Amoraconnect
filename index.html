@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="stylesheet" href="styles.css?v=58">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -514,6 +514,11 @@
         <div class="amora-settings-row"><div><strong>Online status and location</strong><small>Control which presence and location details are shown.</small></div><span class="amora-settings-status">More controls to be added</span></div>
         <div class="amora-settings-row"><div><strong>Who can message you</strong><small>Manage message access.</small></div><span class="amora-settings-status">More controls to be added</span></div>
         <div class="amora-settings-row"><div><strong>Blocked members</strong><small>Review members you have blocked.</small></div><span class="amora-settings-status">Blocked list to be added</span></div>
+        <div class="amora-blocked-manager">
+          <div class="amora-blocked-manager-heading"><strong>Blocked members</strong><button type="button" class="btn secondary" id="refreshAmoraBlockedMembers">Refresh</button></div>
+          <p id="amoraBlockedMembersStatus" class="amora-safety-status" role="status" aria-live="polite">Open Settings to view your blocked members.</p>
+          <div id="amoraBlockedMembersList" class="amora-blocked-members-list"></div>
+        </div>
         <label class="amora-settings-row amora-settings-toggle-row" for="shareReadReceipts">
           <span><strong>Share read receipts</strong><small>Let matched members know when you've read their messages. Turning this off also hides your read receipts from them.</small></span>
           <input type="checkbox" id="shareReadReceipts" checked>
@@ -791,6 +796,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=57"></script>
+  <script src="app.js?v=58"></script>
 </body>
                                                                                                 </html>
