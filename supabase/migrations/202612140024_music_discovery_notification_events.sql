@@ -66,15 +66,15 @@ begin
 
   insert into public.notifications(user_id,type,title,body,music_share_id)
   select
-    case when match.user_a = new.user_id then match.user_b else match.user_a end,
+    case when mt.user_a = new.user_id then mt.user_b else mt.user_a end,
     'music_share',
     'New music from your match',
     'Your match shared "' || left(new.title, 80) || '" by ' || left(new.artist, 80) || '.',
     new.id
-  from public.matches match
-  where (match.user_a = new.user_id or match.user_b = new.user_id)
+  from public.matches mt
+  where (mt.user_a = new.user_id or mt.user_b = new.user_id)
     and private.amora_notification_allowed(
-      case when match.user_a = new.user_id then match.user_b else match.user_a end,
+      case when mt.user_a = new.user_id then mt.user_b else mt.user_a end,
       'music_share'
     )
     and not exists (
@@ -82,9 +82,9 @@ begin
       from public.user_blocks block_record
       where (block_record.blocker_id = new.user_id
              and block_record.blocked_user_id =
-               case when match.user_a = new.user_id then match.user_b else match.user_a end)
+               case when mt.user_a = new.user_id then mt.user_b else mt.user_a end)
          or (block_record.blocker_id =
-               case when match.user_a = new.user_id then match.user_b else match.user_a end
+               case when mt.user_a = new.user_id then mt.user_b else mt.user_a end
              and block_record.blocked_user_id = new.user_id)
     )
   on conflict (user_id,music_share_id,type) where music_share_id is not null
