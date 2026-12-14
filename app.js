@@ -675,6 +675,7 @@ async function loadDiscover(user) {
   grid.replaceChildren();
 
   if (!user) {
+    await refreshAmoraEntitlements(null);
     status.textContent = "Log in to discover Amora members.";
     return;
   }
@@ -1393,8 +1394,8 @@ async function loadProfileSkins(user) {
     if (isObsidian && !ownsObsidian) button.dataset.amoraSkinPriceKes = "70";
     else delete button.dataset.amoraSkinPriceKes;
     button.disabled = false;
-    button.textContent = selectedSkin === skinId ? "Applied" :
-      !user ? "Log in to continue" :
+    button.textContent = !user ? "Log in to continue" :
+      selectedSkin === skinId && allowed ? "Applied" :
       isObsidian && !ownsObsidian ? `Buy once · ${formatAmoraPrice(70)}` :
       allowed ? "Use this skin" : `Included with ${minimumPlan.charAt(0).toUpperCase() + minimumPlan.slice(1)}`;
 
