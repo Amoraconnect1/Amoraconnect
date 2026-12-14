@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=68">
+  <link rel="stylesheet" href="styles.css?v=69">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -32,6 +32,7 @@
       <button data-page="events" class="nav-link">Events</button>
       <button data-page="music-discovery" class="nav-link">Music</button>
       <button data-page="plans" class="nav-link">Membership</button>
+      <button data-page="help" class="nav-link">Help</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
       <button id="installAppButton" class="nav-link" hidden>
@@ -49,6 +50,7 @@
     <button type="button" data-page="music-discovery">🎵 <span>Music</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
+    <button type="button" data-page="help">ⓘ <span>Help</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
   </nav>
 
@@ -893,6 +895,57 @@
     <p class="muted center">New to Amora? <a href="#" data-page="signup">Create an account</a></p>
   </div>
 </section>
+
+<section class="page section-wrap amora-help-page" id="help">
+  <div class="section-heading">
+    <span class="eyebrow">WE’RE HERE TO HELP</span>
+    <h1>Amora Help Centre</h1>
+    <p>Find answers, learn how to use Amora, and keep your connections safe.</p>
+  </div>
+  <div class="amora-help-grid">
+    <article class="amora-help-card">
+      <span class="amora-help-icon" aria-hidden="true">♡</span>
+      <h2>Getting started</h2>
+      <p>Create an account, complete your profile and discover people who share your interests.</p>
+      <button type="button" class="btn secondary" data-page="profile">Open my profile</button>
+    </article>
+    <article class="amora-help-card">
+      <span class="amora-help-icon" aria-hidden="true">♛</span>
+      <h2>Membership & payments</h2>
+      <p>Compare Free, Plus, VIP and Premium benefits. Check your current plan and payment history in Settings.</p>
+      <button type="button" class="btn secondary" data-page="plans">View membership plans</button>
+    </article>
+    <article class="amora-help-card">
+      <span class="amora-help-icon" aria-hidden="true">☏</span>
+      <h2>Messages & connections</h2>
+      <p>Use your conversations to communicate with your matches. Never share passwords, payment codes or sensitive details.</p>
+      <button type="button" class="btn secondary" data-page="messages">Open messages</button>
+    </article>
+    <article class="amora-help-card">
+      <span class="amora-help-icon" aria-hidden="true">⚙</span>
+      <h2>Account & privacy</h2>
+      <p>Review your account controls, password options and profile visibility settings.</p>
+      <button type="button" class="btn secondary" data-page="settings">Open settings</button>
+    </article>
+  </div>
+  <div class="amora-help-faq">
+    <h2>Frequently asked questions</h2>
+    <details><summary>How do I get started on Amora?</summary><p>Create an account, confirm that you are at least 18, add an honest profile and use Discover to find people. You can start with the Free plan.</p></details>
+    <details><summary>Do I need to pay to use Amora?</summary><p>No. The Free plan lets you create a profile and begin discovering people. Plus, VIP and Premium are optional paid plans with additional features.</p></details>
+    <details><summary>How do I change or check my membership?</summary><p>Open Settings and find Membership Management to view your plan and available account information. Visit Membership Plans to compare the available tiers.</p></details>
+    <details><summary>How do I block or report someone?</summary><p>Use the Block or Report action on a member’s Discover profile. Choose the most accurate report reason. Blocking helps prevent further unwanted contact; reports are sent to the moderation workflow.</p></details>
+    <details><summary>What should I do if someone asks me for money?</summary><p>Do not send money, gift cards, passwords, one-time codes or financial information to someone you have met online. Stop communicating and report the account if you feel pressured or suspicious activity occurs.</p></details>
+    <details><summary>How can I stay safe when meeting in person?</summary><p>Meet in a busy public place, arrange your own transport, tell someone you trust where you are going, and keep your phone charged. Do not feel pressured to continue a date if you are uncomfortable.</p></details>
+    <details><summary>What if a feature is not working?</summary><p>Check your internet connection, update or refresh the app, and sign out and back in if needed. If the problem continues, note the page, what you were doing and any error message. A dedicated support contact and technical ticket workflow must be configured before public launch.</p></details>
+    <details><summary>Can I delete my account?</summary><p>Account deletion must be completed through a secure process that handles your profile, messages, media and payment records correctly. The self-service deletion workflow is still being prepared and will be available only after it is safely tested.</p></details>
+  </div>
+  <div class="amora-help-safety">
+    <div><span class="eyebrow">YOUR SAFETY MATTERS</span><h2>Trust your instincts.</h2><p>Never share your login credentials or verification codes. Keep conversations respectful, use Block and Report when needed, and contact local emergency services if you are in immediate danger.</p></div>
+    <button type="button" class="btn primary" data-page="terms">Read community rules</button>
+  </div>
+  <p class="fine amora-help-launch-note">Support email, technical ticket submission and account-deletion requests are not yet connected. These will be configured and tested before Amora opens to members.</p>
+</section>
+
 <section class="page section-wrap" id="terms">
       <div class="section-heading"><span class="eyebrow">Community first</span><h1>Terms & community rules</h1><p>Short preview of the standards every member must follow.</p></div>
       <div class="terms-card">
@@ -961,7 +1014,7 @@
   <footer class="footer">
     <a class="brand footer-brand" href="#" data-page="home"><span>Amora</span></a>
     <p>Connect • Date • Belong.</p>
-    <div><button data-page="terms" class="text-link">Terms & Community Rules</button><span> · </span><a href="mailto:support@amora.example">Contact</a></div>
+    <div><button data-page="terms" class="text-link">Terms & Community Rules</button><span> · </span><button data-page="help" class="text-link">Help & Support</button></div>
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
