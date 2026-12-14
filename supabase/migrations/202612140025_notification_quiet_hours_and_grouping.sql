@@ -87,7 +87,13 @@ as $$
          where pref.user_id = p_user_id), true)
       else true
     end)
-    and not private.amora_notification_quiet_hours(p_user_id);
+    and case
+      when p_type in (
+        'new_match','new_message','moment_like','moment_comment',
+        'community_post','event_rsvp','event_cancelled','music_share'
+      ) then not private.amora_notification_quiet_hours(p_user_id)
+      else true
+    end;
 $$;
 
 revoke all on function private.amora_notification_allowed(uuid, text)
