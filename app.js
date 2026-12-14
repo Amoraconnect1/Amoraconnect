@@ -65,8 +65,11 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {\n    loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
-    loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));\n  }\n  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {
+    loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
+    loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));
+  }
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
   if (pageId === "group-dates" && amoraAuthenticated && typeof loadAmoraGroupDates === "function") {
