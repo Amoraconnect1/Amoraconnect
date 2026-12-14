@@ -114,7 +114,7 @@ for each row execute function private.notify_amora_moment_like();
 
 drop trigger if exists amora_moment_comment_notification_after_approval on public.moment_comments;
 create trigger amora_moment_comment_notification_after_approval
-after insert or update of moderation_status on public.moment_comments
+after insert or update on public.moment_comments
 for each row
 when (new.moderation_status = 'approved')
 execute function private.notify_amora_moment_comment();
