@@ -18,7 +18,9 @@ Configure a database webhook on `public.notifications` for INSERT only, targetin
 2. Configure server secrets in the **development** Supabase project: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a valid `mailto:` or HTTPS contact URI).
 3. Add and test the server-side sender that signs Web Push requests with VAPID, sends generic notification payloads, and removes expired endpoints on HTTP 404/410. Trigger it from trusted notification creation events only.
 4. Configure the public VAPID key in the client constant `AMORA_VAPID_PUBLIC_KEY`. The public key is not secret; never put the private key or service-role key in browser code.
-5. Test permission grant/deny, subscribe/unsubscribe, logged-out behavior, two separate accounts, and real delivery on two devices.
+5. Confirm notification preference checks are enforced before delivery; test permission grant/deny, subscribe/unsubscribe, logged-out behavior, two separate accounts, and real delivery on two devices.
+6. The service worker precache must be kept in sync with the asset versions in index.html; this branch now uses cache v99 and the current styles/app script versions.
+7. Transient push provider failures return HTTP 502 so the webhook caller can detect a failed delivery attempt rather than receiving a false success.
 
 ## Deployment safety
 - Do not deploy this function or apply this migration to production during pre-launch.
