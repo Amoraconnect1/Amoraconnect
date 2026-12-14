@@ -81,6 +81,6 @@ self.addEventListener("notificationclick", event => {
         return;
       }
     }
-    await self.clients.openWindow("./");
+    await self.clients.openWindow("./?amoraPushPage=" + encodeURIComponent(targetPage));
   })());
 });
