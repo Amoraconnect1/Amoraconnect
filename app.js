@@ -1666,7 +1666,9 @@ async function acquireAmoraCallMedia(mode) {
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser does not support voice/video calling.");
   amoraLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==="video"?{facingMode:"user",width:{ideal:640},height:{ideal:480}}:false});
   const local=document.getElementById("amoraLocalVideo");
+  const remote=document.getElementById("amoraRemoteVideo");
   if(local){local.srcObject=mode==="video"?amoraLocalStream:null;local.hidden=mode!=="video";}
+  if(remote)remote.hidden=mode!=="video";
 }
 async function flushAmoraIceCandidates() {
   if(!amoraCallPeer?.remoteDescription)return;
@@ -2281,7 +2283,10 @@ messageSearchHeader?.addEventListener("input", () => {
   filterAmoraConversations(messageSearchHeader.value);
 });
 
-document.getElementById("backToConversations")?.addEventListener("click", () => {
+document.getElementById("backToConversations")?.addEventListener("click", async () => {
+  await endAmoraCall(false);
+  if (amoraCallChannel) { await supabase.removeChannel(amoraCallChannel); amoraCallChannel = null; amoraCallChannelReady = false; }
+  activeChatPartnerId = null;
   document.getElementById("amoraChatApp")?.classList.remove("chat-open");
   document.getElementById("messages")?.classList.remove("chat-view-active");
   const chatWindow = document.getElementById("chatWindow");
@@ -3590,6 +3595,9 @@ onlineUserIds = new Set();
         loadMoments(null);
         loadReadReceiptPreference(null);
         activeConversationId = null;
+        activeChatPartnerId = null;
+        endAmoraCall(false);
+        if (amoraCallChannel) { supabase.removeChannel(amoraCallChannel); amoraCallChannel = null; amoraCallChannelReady = false; }
         if (typingChannel) {
   supabase.removeChannel(typingChannel);
   typingChannel = null;
