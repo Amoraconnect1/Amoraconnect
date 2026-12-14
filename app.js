@@ -1986,6 +1986,7 @@ async function openConversation(conversationId, memberName, user, avatarUrl = ""
   }
 
   if (chatWindow) chatWindow.hidden = false;
+  renderAmoraConversationStarters();
   chatApp?.classList.add("chat-open");
   document.getElementById("messages")?.classList.add("chat-view-active");
   await loadConversationMessages(conversationId, user);
@@ -4011,3 +4012,23 @@ startAuth();
   });
   updateVisibleViewport();
 })();
+
+
+// AMORA CONVERSATION STARTERS — suggestions never send automatically.
+function renderAmoraConversationStarters() {
+  const panel = document.getElementById("amoraConversationStarters");
+  const input = document.getElementById("messageInput");
+  if (!panel || !input) return;
+  panel.hidden = input.value.trim().length > 0;
+}
+document.getElementById("amoraConversationStarters")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-amora-starter]");
+  if (!button) return;
+  const input = document.getElementById("messageInput");
+  if (!input || !activeConversationId) return;
+  input.value = button.dataset.amoraStarter || "";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  renderAmoraConversationStarters();
+  input.focus();
+});
+document.getElementById("messageInput")?.addEventListener("input", renderAmoraConversationStarters);
