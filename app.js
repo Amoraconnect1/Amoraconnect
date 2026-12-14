@@ -2914,36 +2914,41 @@ if (
 startAuth();
 
 
-/* Keep the active chat fitted to Android's visible viewport while the keyboard is open. */
+/* Resize the entire active conversation to Android's visible viewport. */
 (function setupAmoraKeyboardLayout(){
   const root=document.documentElement;
+  let frame=0;
   const updateVisibleViewport=()=>{
-    const vv=window.visualViewport;
-    const height=vv?vv.height:window.innerHeight;
-    const top=vv?vv.offsetTop:0;
-    root.style.setProperty("--amora-visible-height",Math.round(height)+"px");
-    root.style.setProperty("--amora-visible-top",Math.round(top)+"px");
-    if(document.activeElement?.id==="messageInput"){
-      const composer=document.querySelector("#messages.chat-view-active .amora-message-composer");
-      composer?.scrollIntoView({block:"end",behavior:"auto"});
-    }
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      const vv=window.visualViewport;
+      const height=Math.round(vv ? vv.height : window.innerHeight);
+      const top=Math.round(vv ? vv.offsetTop : 0);
+      root.style.setProperty("--amora-visible-height",height+"px");
+      root.style.setProperty("--amora-visible-top",top+"px");
+      const chat=document.querySelector("#messages.chat-view-active");
+      if(chat){
+        chat.style.height=height+"px";
+        chat.style.top=top+"px";
+      }
+      if(document.activeElement?.id==="messageInput"){
+        const messages=document.getElementById("chatMessages");
+        if(messages) messages.scrollTop=messages.scrollHeight;
+      }
+    });
   };
-  window.visualViewport?.addEventListener("resize",updateVisibleViewport);
-  window.visualViewport?.addEventListener("scroll",updateVisibleViewport);
-  window.addEventListener("resize",updateVisibleViewport);
+  window.visualViewport?.addEventListener("resize",updateVisibleViewport,{passive:true});
+  window.visualViewport?.addEventListener("scroll",updateVisibleViewport,{passive:true});
+  window.addEventListener("resize",updateVisibleViewport,{passive:true});
   document.addEventListener("focusin",event=>{
     if(event.target?.id!=="messageInput")return;
     updateVisibleViewport();
-    requestAnimationFrame(()=>{
-      updateVisibleViewport();
-      const messages=document.getElementById("chatMessages");
-      if(messages)messages.scrollTop=messages.scrollHeight;
-      event.target.scrollIntoView({block:"nearest",behavior:"auto"});
-    });
+    setTimeout(updateVisibleViewport,80);
+    setTimeout(updateVisibleViewport,220);
   });
   document.addEventListener("focusout",event=>{
     if(event.target?.id!=="messageInput")return;
-    requestAnimationFrame(updateVisibleViewport);
+    setTimeout(updateVisibleViewport,80);
   });
   updateVisibleViewport();
 })();
