@@ -150,7 +150,11 @@ let amoraKesRates = { KES: 1 };
 const amoraCurrencyNames = Object.fromEntries(AMORA_CURRENCY_OPTIONS);
 
 function formatAmoraPrice(amountKes, currency = amoraDisplayCurrency) {
-  const rate = Number(amoraKesRates[currency] || 1);
+  const availableRate = Number(amoraKesRates[currency]);
+  if (currency !== "KES" && (!Number.isFinite(availableRate) || availableRate <= 0)) {
+    return `KSh ${new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(amountKes)}`;
+  }
+  const rate = currency === "KES" ? 1 : availableRate;
   const amount = amountKes * rate;
   try {
     return new Intl.NumberFormat(navigator.language || "en", {
@@ -167,15 +171,20 @@ function renderAmoraCurrencyPrices() {
     if (!Number.isFinite(kes)) return;
     node.textContent = formatAmoraPrice(kes);
   });
+  document.querySelectorAll(".skin-select-button[data-amora-skin-price-kes]").forEach(button => {
+    button.textContent = `Buy once · ${formatAmoraPrice(Number(button.dataset.amoraSkinPriceKes))}`;
+  });
   const currencyLabel = document.getElementById("amoraCurrencyStatus");
-  if (currencyLabel) currencyLabel.textContent =
-    `Prices shown in ${amoraCurrencyNames[amoraDisplayCurrency] || amoraDisplayCurrency}. Local conversions are estimates; checkout currently charges in KES.`;
+  const hasRate = amoraDisplayCurrency === "KES" || Number.isFinite(Number(amoraKesRates[amoraDisplayCurrency]));
+  if (currencyLabel) currencyLabel.textContent = hasRate
+    ? `Prices shown in ${amoraCurrencyNames[amoraDisplayCurrency] || amoraDisplayCurrency}. Local conversions are estimates; checkout currently charges in KES.`
+    : "Live exchange rate unavailable; showing the base KES price until rates load. Checkout currently charges in KES.";
   updateSelectedPlanNotice();
-initializeAmoraCurrency().catch(error => console.warn("Currency display setup failed:", error));
 }
 
 async function initializeAmoraCurrency() {
   const selector = document.getElementById("amoraCurrencySelect");
+  const savedCurrency = (() => { try { return localStorage.getItem("amoraDisplayCurrency"); } catch { return null; } })();
   const cached = (() => {
     try { return JSON.parse(localStorage.getItem("amoraCurrencyRates") || "null"); }
     catch { return null; }
@@ -190,7 +199,7 @@ async function initializeAmoraCurrency() {
     const locationResponse = await fetch("https://ipapi.co/json/", { headers: { Accept: "application/json" } });
     if (locationResponse.ok) {
       const locationData = await locationResponse.json();
-      if (locationData?.currency && AMORA_CURRENCY_OPTIONS.some(([code]) => code === locationData.currency)) {
+      if (typeof locationData?.currency === "string" && /^[A-Z]{3}$/.test(locationData.currency)) {
         detectedCurrency = locationData.currency;
       }
     }
@@ -209,12 +218,23 @@ async function initializeAmoraCurrency() {
     detectedCurrency = regionCurrency[localeRegion] || "KES";
   }
 
-  if (amoraDisplayCurrency === "KES") amoraDisplayCurrency = detectedCurrency;
+  const currencyNames = (() => {
+    try { return new Intl.DisplayNames([navigator.language || "en"], { type: "currency" }); }
+    catch { return null; }
+  })();
+  if (savedCurrency && /^[A-Z]{3}$/.test(savedCurrency)) amoraDisplayCurrency = savedCurrency;
+  else amoraDisplayCurrency = detectedCurrency;
   if (selector) {
+    if (!Array.from(selector.options).some(option => option.value === amoraDisplayCurrency)) {
+      const option = document.createElement("option");
+      option.value = amoraDisplayCurrency;
+      option.textContent = `${amoraDisplayCurrency} — ${currencyNames?.of(amoraDisplayCurrency) || "Local currency"}`;
+      selector.append(option);
+    }
     selector.value = amoraDisplayCurrency;
     selector.addEventListener("change", () => {
-      amoraDisplayCurrency = AMORA_CURRENCY_OPTIONS.some(([code]) => code === selector.value)
-        ? selector.value : "KES";
+      amoraDisplayCurrency = /^[A-Z]{3}$/.test(selector.value) ? selector.value : "KES";
+      try { localStorage.setItem("amoraDisplayCurrency", amoraDisplayCurrency); } catch {}
       renderAmoraCurrencyPrices();
     });
   }
@@ -302,6 +322,7 @@ menuToggle?.addEventListener("click", () => {
 });
 
 updateSelectedPlanNotice();
+initializeAmoraCurrency().catch(error => console.warn("Currency display setup failed:", error));
 
 // Add username field.
 const displayNameLabel = signupForm.querySelector("label");
@@ -1309,6 +1330,8 @@ async function loadProfileSkins(user) {
     }
     const isObsidian = skinId === "obsidian-diamond";
     const allowed = isObsidian ? ownsObsidian : currentPlan === "premium";
+    if (isObsidian && !ownsObsidian) button.dataset.amoraSkinPriceKes = "70";
+    else delete button.dataset.amoraSkinPriceKes;
     button.disabled = false;
     button.textContent = selectedSkin === skinId ? "Applied" :
       !user ? "Log in to continue" :
