@@ -127,6 +127,7 @@ commit;
 
 
 -- GIFs, built-in stickers and optional read receipts.
+begin;
 alter table public.messages add column if not exists read_at timestamptz;
 alter table public.messages drop constraint if exists messages_message_type_check;
 alter table public.messages add constraint messages_message_type_check
@@ -194,3 +195,5 @@ end;
 $$;
 revoke all on function public.mark_amora_conversation_read(uuid) from public,anon;
 grant execute on function public.mark_amora_conversation_read(uuid) to authenticated;
+
+commit;
