@@ -9,7 +9,7 @@ const FILES = [
   "./styles.css?v=72",
   "./luxury-skins.svg",
   "./premium.css?v=28",
-  "./app.js?v=80",
+  "./app.js?v=81",
   "./verification.css?v=3",
   "./manifest.webmanifest",
   "./amora-launch.svg",
@@ -46,4 +46,41 @@ self.addEventListener("fetch", event => {
       cached => cached || fetch(event.request)
     )
   );
+});
+
+
+// Web Push display handler. The server must send a valid Web Push payload.
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch { payload = { body: event.data?.text() || "" }; }
+  const title = typeof payload.title === "string" ? payload.title.slice(0, 90) : "Amora update";
+  const body = typeof payload.body === "string" ? payload.body.slice(0, 220) : "You have a new notification.";
+  const page = ["notifications","discover","messages","moments","communities","events","music-discovery"].includes(payload.page)
+    ? payload.page : "notifications";
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "./amora-icon-192.png",
+    badge: "./amora-icon-192.png",
+    tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "amora-notification",
+    data: { page }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const page = event.notification.data?.page;
+  const allowed = ["notifications","discover","messages","moments","communities","events","music-discovery"];
+  const targetPage = allowed.includes(page) ? page : "notifications";
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        client.postMessage({ type: "AMORA_NOTIFICATION_NAVIGATE", page: targetPage });
+        return;
+      }
+    }
+    await self.clients.openWindow("./");
+  })());
 });
