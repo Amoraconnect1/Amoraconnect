@@ -3196,7 +3196,13 @@ async function uploadChatMedia(file, messageType, durationSeconds = null, conver
 
 const chatMediaInput = document.getElementById("chatMediaInput");
 const attachChatMediaButton = document.getElementById("attachChatMediaButton");
-attachChatMediaButton?.addEventListener("click", () => chatMediaInput?.click());
+attachChatMediaButton?.addEventListener("click", () => {
+  if (!activeConversationId) { showToast("Open a conversation first."); return; }
+  if (chatMediaInput) {
+    chatMediaInput.accept = "image/*,video/*";
+    chatMediaInput.click();
+  }
+});
 chatMediaInput?.addEventListener("change", async () => {
   const file = chatMediaInput.files?.[0];
   const conversationId = activeConversationId;
@@ -3257,9 +3263,7 @@ gifPickerButton?.addEventListener("click", () => {
   if (chatMediaInput) chatMediaInput.accept = "image/gif";
   chatMediaInput?.click();
 });
-attachChatMediaButton?.addEventListener("click", () => {
-  if (chatMediaInput) chatMediaInput.accept = "image/*,video/*";
-});
+
 
 let amoraVoiceRecorder = null;
 let amoraVoiceChunks = [];
