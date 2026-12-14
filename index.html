@@ -29,6 +29,7 @@
       <button data-page="group-dates" class="nav-link">Group Dates</button>
       <button data-page="communities" class="nav-link">Communities</button>
       <button data-page="events" class="nav-link">Events</button>
+      <button data-page="music-discovery" class="nav-link">Music</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
@@ -44,6 +45,7 @@
     <button type="button" data-page="group-dates">♡ <span>Group Dates</span></button>
     <button type="button" data-page="communities">◎ <span>Communities</span></button>
     <button type="button" data-page="events">📅 <span>Events</span></button>
+    <button type="button" data-page="music-discovery">🎵 <span>Music</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
@@ -225,6 +227,16 @@
     </div>
   </div>
   <div id="amoraEventsList" class="amora-events-grid"><p class="fine">Loading events…</p></div>
+</section>
+
+
+<section class="page section-wrap amora-music-page" id="music-discovery">
+  <div class="section-heading"><span class="eyebrow">SOUNDTRACK YOUR CONNECTIONS</span><h1>Music Discovery</h1><p>Meet members who share your taste, and share the songs that mean something to you.</p></div>
+  <section class="music-share-panel"><div><h2>Share a song</h2><p class="fine">Tell the community what you're listening to. You can add a link from your preferred music service.</p></div>
+    <form id="amoraMusicShareForm" class="music-share-form"><label>Song title<input id="amoraMusicTitle" maxlength="100" required placeholder="Song name"></label><label>Artist<input id="amoraMusicArtist" maxlength="100" required placeholder="Artist name"></label><label>Music link (optional)<input id="amoraMusicUrl" type="url" maxlength="500" placeholder="https://…"></label><label>Why you love it (optional)<textarea id="amoraMusicNote" maxlength="240" rows="2" placeholder="A song for a good mood…"></textarea></label><button type="submit" class="btn primary" id="amoraMusicShareButton">Share song</button></form>
+  </section>
+  <section class="music-feed-section"><div class="music-section-heading"><div><h2>Community soundtrack</h2><p class="fine">Recent songs shared by Amora members.</p></div><button type="button" class="btn secondary" id="amoraMusicRefresh">Refresh</button></div><div id="amoraMusicFeed" class="amora-music-feed"><p class="fine">Loading songs…</p></div></section>
+  <section class="music-match-section"><h2>Members with similar taste</h2><p class="fine">Based on the favourite music members choose to display on their profiles.</p><div id="amoraMusicMatches" class="amora-music-matches"><p class="fine">Loading music matches…</p></div></section>
 </section>
 
 <section class="page section-wrap amora-communities-page" id="communities">
