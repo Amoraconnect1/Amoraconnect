@@ -732,9 +732,27 @@
           <div><strong>Download my account data</strong><small>Download a copy of your basic profile and profile details.</small></div>
           <button type="button" class="btn secondary" id="amoraExportAccountData">Download data</button>
         </div>
-        <div class="amora-settings-row">
-          <div><strong>Deactivate or delete account</strong><small>Permanent deletion requires a secure server-side process so private media, messages and billing records are handled correctly.</small></div>
-          <span class="amora-settings-status">Secure deletion workflow is being prepared</span>
+        <div class="amora-account-form amora-danger-zone" id="amoraDeleteAccountPanel">
+          <h3>Delete my Amora account</h3>
+          <p>This permanently removes your account and owned uploads. It cannot be undone. Related account data is deleted where database relationships permit it.</p>
+          <p><strong>Payments:</strong> Completed purchases are non-refundable. Transaction references and payment details needed for audit purposes may be retained without your account link.</p>
+          <form id="amoraDeleteAccountForm" novalidate>
+            <label for="amoraDeleteAccountEmail">Confirm your account email
+              <input id="amoraDeleteAccountEmail" type="email" autocomplete="username" required placeholder="you@example.com">
+            </label>
+            <label for="amoraDeleteAccountPassword">Current password
+              <input id="amoraDeleteAccountPassword" type="password" autocomplete="current-password" required minlength="1">
+            </label>
+            <label for="amoraDeleteAccountPhrase">Type DELETE MY AMORA ACCOUNT
+              <input id="amoraDeleteAccountPhrase" type="text" autocomplete="off" required>
+            </label>
+            <label class="amora-delete-acknowledgement">
+              <input id="amoraDeleteAccountNoRefund" type="checkbox" required>
+              I understand that deleting my account does not refund completed purchases.
+            </label>
+            <p id="amoraDeleteAccountStatus" class="amora-safety-status" role="status" aria-live="polite">For security, your password will be checked again before deletion.</p>
+            <button type="submit" class="btn danger" id="amoraDeleteAccountButton">Permanently delete account</button>
+          </form>
         </div>
       </div>
     </details>
@@ -1026,6 +1044,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=78"></script>
+  <script src="app.js?v=79"></script>
 </body>
                                                                                                 </html>
