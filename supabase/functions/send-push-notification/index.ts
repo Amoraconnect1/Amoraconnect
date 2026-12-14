@@ -58,6 +58,57 @@ Deno.serve(async (req: Request) => {
   if (notificationError) return json({ error: "Could not load notification." }, 500);
   if (!notification?.user_id) return json({ ok: true, skipped: "notification_not_found" }, 200);
 
+  // Respect each member's notification categories and quiet hours before sending push.
+  const { data: preferences, error: preferencesError } = await admin
+    .from("member_notification_preferences")
+    .select("likes_matches,messages,moments,community_activity,music_discovery,product_updates,group_notifications,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,quiet_hours_timezone")
+    .eq("user_id", notification.user_id)
+    .maybeSingle();
+  if (preferencesError) return json({ error: "Could not load notification preferences." }, 500);
+
+  const type = String(notification.type || "");
+  let preferenceKey = "product_updates";
+  if (type === "new_match") preferenceKey = "likes_matches";
+  else if (type === "new_message") preferenceKey = "messages";
+  else if (type === "moment_like" || type === "moment_comment") preferenceKey = "moments";
+  else if (["community_post","community_join","event_rsvp","event_cancelled"].includes(type)) preferenceKey = "community_activity";
+  else if (type === "music_share") preferenceKey = "music_discovery";
+  else if (type.startsWith("group_") || type.startsWith("group_date")) preferenceKey = "group_notifications";
+
+  // Match the settings UI defaults: all social categories on, product updates off.
+  const defaultEnabled = preferenceKey !== "product_updates";
+  if (preferences?.[preferenceKey] === false || (!preferences && !defaultEnabled)) {
+    return json({ ok: true, sent: 0, skipped: "category_disabled" }, 200);
+  }
+
+  if (preferences?.quiet_hours_enabled === true) {
+    const start = typeof preferences.quiet_hours_start === "string" ? preferences.quiet_hours_start : "22:00";
+    const end = typeof preferences.quiet_hours_end === "string" ? preferences.quiet_hours_end : "08:00";
+    const timezone = typeof preferences.quiet_hours_timezone === "string" ? preferences.quiet_hours_timezone : "UTC";
+    const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+    if (validTime(start) && validTime(end) && start !== end) {
+      let localMinutes = 0;
+      try {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date());
+        const hour = Number(parts.find(part => part.type === "hour")?.value || 0);
+        const minute = Number(parts.find(part => part.type === "minute")?.value || 0);
+        localMinutes = hour * 60 + minute;
+      } catch {
+        return json({ error: "Member quiet-hours timezone is invalid." }, 500);
+      }
+      const [startHour,startMinute] = start.split(":").map(Number);
+      const [endHour,endMinute] = end.split(":").map(Number);
+      const startMinutes = startHour * 60 + startMinute;
+      const endMinutes = endHour * 60 + endMinute;
+      const inQuietHours = startMinutes < endMinutes
+        ? localMinutes >= startMinutes && localMinutes < endMinutes
+        : localMinutes >= startMinutes || localMinutes < endMinutes;
+      if (inQuietHours) return json({ ok: true, sent: 0, skipped: "quiet_hours" }, 200);
+    }
+  }
+
   const { data: subscriptions, error: subscriptionsError } = await admin
     .from("amora_push_subscriptions")
     .select("id,endpoint,p256dh,auth_key")
