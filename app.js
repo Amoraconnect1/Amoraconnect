@@ -4753,7 +4753,7 @@ function showAmoraActiveDatePlan(plan, contact = null) {
   const overdue = new Date(plan.checkin_due_at).getTime() <= Date.now();
   const alert = document.getElementById("amoraOverdueDateAlert");
   if (alert) alert.hidden = !overdue;
-  const safePhone = /^\\+[1-9]\\d{7,14}$/.test(contact?.emergency_contact_phone || "");
+  const safePhone = /^\+[1-9]\d{7,14}$/.test(contact?.emergency_contact_phone || "");
   const callLink = document.getElementById("amoraCallTrustedContact");
   const textLink = document.getElementById("amoraTextTrustedContact");
   if (callLink) {
