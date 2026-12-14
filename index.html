@@ -147,8 +147,24 @@
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
           <button type="button" id="attachChatMediaButton" class="chat-tool-button" aria-label="Attach photo or video" title="Attach photo or video">＋</button>
+          <button type="button" id="chatGifButton" class="chat-tool-button chat-gif-button" aria-label="Send a GIF from your device" title="Choose a GIF from your device">GIF</button>
+          <button type="button" id="chatStickerButton" class="chat-tool-button" aria-label="Choose a sticker" title="Choose a sticker">☺</button>
           <input type="file" id="chatMediaInput" accept="image/*,video/*" hidden>
           <button type="button" id="voiceMessageButton" class="chat-tool-button" aria-label="Record voice message" title="Record voice message">🎙</button>
+          <div id="chatStickerPicker" class="chat-sticker-picker" hidden aria-label="Sticker picker">
+            <button type="button" data-amora-sticker="🥰" aria-label="Smiling hearts">🥰</button>
+            <button type="button" data-amora-sticker="😘" aria-label="Kiss">😘</button>
+            <button type="button" data-amora-sticker="❤️" aria-label="Heart">❤️</button>
+            <button type="button" data-amora-sticker="😍" aria-label="Heart eyes">😍</button>
+            <button type="button" data-amora-sticker="😂" aria-label="Laughing">😂</button>
+            <button type="button" data-amora-sticker="🌹" aria-label="Rose">🌹</button>
+            <button type="button" data-amora-sticker="💐" aria-label="Flowers">💐</button>
+            <button type="button" data-amora-sticker="🫶" aria-label="Heart hands">🫶</button>
+            <button type="button" data-amora-sticker="✨" aria-label="Sparkles">✨</button>
+            <button type="button" data-amora-sticker="🎉" aria-label="Celebration">🎉</button>
+            <button type="button" data-amora-sticker="☕" aria-label="Coffee">☕</button>
+            <button type="button" data-amora-sticker="💖" aria-label="Sparkling heart">💖</button>
+          </div>
           <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
           <button type="submit" aria-label="Send message" title="Send message">➤</button>
         </form>
@@ -471,6 +487,10 @@
         <div class="amora-settings-row"><div><strong>Online status and location</strong><small>Control which presence and location details are shown.</small></div><span class="amora-settings-status">More controls to be added</span></div>
         <div class="amora-settings-row"><div><strong>Who can message you</strong><small>Manage message access.</small></div><span class="amora-settings-status">More controls to be added</span></div>
         <div class="amora-settings-row"><div><strong>Blocked members</strong><small>Review members you have blocked.</small></div><span class="amora-settings-status">Blocked list to be added</span></div>
+        <label class="amora-settings-row amora-settings-toggle-row" for="shareReadReceipts">
+          <span><strong>Share read receipts</strong><small>Let matched members know when you've read their messages. Turning this off also hides your read receipts from them.</small></span>
+          <input type="checkbox" id="shareReadReceipts" checked>
+        </label>
       </div>
     </details>
 
