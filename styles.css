@@ -2049,3 +2049,7 @@
 .amora-global-settings-form label{display:flex;gap:9px;align-items:center;min-width:0}
 .amora-global-settings-form input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent,#d9468f)}
 @media(max-width:560px){.amora-global-settings-form fieldset{grid-template-columns:1fr}}
+
+
+/* Staff access audit trail */
+.amora-admin-staff-audit-panel .amora-admin-staff-list{display:grid;gap:10px}
