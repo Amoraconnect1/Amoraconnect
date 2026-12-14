@@ -3145,21 +3145,74 @@ async function loadMoments(user) {
   try {
     const { data: moments, error } = await supabase
       .from("moments")
-      .select("id, user_id, media_path, media_type, caption, created_at")
+      .select("id, user_id, media_path, media_type, caption, created_at, expires_at")
+      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
-      .limit(30);
+      .limit(60);
 
     if (error) throw error;
 
     if (!moments || moments.length === 0) {
-      status.textContent = "No Moments yet. Be the first to share one!";
+      if (document.getElementById("momentsStoriesBar")) document.getElementById("momentsStoriesBar").replaceChildren();
+      status.textContent = "No active Moments right now. Be the first to share one!";
       return;
+    }
+
+    const storiesBar = document.getElementById("momentsStoriesBar");
+    if (storiesBar) {
+      storiesBar.replaceChildren();
+      const ownerIds = [...new Set(moments.map(item => item.user_id))];
+      const { data: storyProfiles, error: storyProfilesError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", ownerIds);
+      if (storyProfilesError) throw storyProfilesError;
+      const storyProfileMap = new Map((storyProfiles || []).map(profile => [profile.id, profile]));
+      const storyGroups = new Map();
+      for (const item of moments) {
+        if (!storyGroups.has(item.user_id)) storyGroups.set(item.user_id, []);
+        storyGroups.get(item.user_id).push(item);
+      }
+      for (const [ownerId, ownerStories] of storyGroups) {
+        const profile = storyProfileMap.get(ownerId);
+        const storyButton = document.createElement("button");
+        storyButton.type = "button";
+        storyButton.className = "moment-story-chip" + (ownerId === user.id ? " own-story" : "");
+        storyButton.setAttribute("aria-label", (ownerId === user.id ? "Your story" : (profile?.display_name || "Member") + " story") + ", " + ownerStories.length + " active Moments");
+        const ring = document.createElement("span");
+        ring.className = "moment-story-ring";
+        const avatar = profile?.avatar_url ? document.createElement("img") : document.createElement("span");
+        avatar.className = "moment-story-avatar";
+        if (profile?.avatar_url) {
+          avatar.src = profile.avatar_url;
+          avatar.alt = "";
+          avatar.loading = "lazy";
+        } else {
+          avatar.textContent = (profile?.display_name || profile?.username || "A").charAt(0).toUpperCase();
+        }
+        ring.append(avatar);
+        const label = document.createElement("span");
+        label.className = "moment-story-label";
+        label.textContent = ownerId === user.id ? "Your story" : (profile?.display_name || (profile?.username ? "@" + profile.username : "Member"));
+        const count = document.createElement("small");
+        count.textContent = ownerStories.length + (ownerStories.length === 1 ? " Moment" : " Moments");
+        storyButton.append(ring, label, count);
+        storyButton.addEventListener("click", () => {
+          const firstCard = feed.querySelector('.moment-card[data-moment-id="' + ownerStories[0].id + '"]');
+          firstCard?.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (firstCard) {
+            firstCard.classList.add("moment-story-focused");
+            window.setTimeout(() => firstCard.classList.remove("moment-story-focused"), 1400);
+          }
+        });
+        storiesBar.append(storyButton);
+      }
     }
 
     for (const moment of moments) {
       const { data: signed, error: urlError } = await supabase.storage
         .from("moments")
-        .createSignedUrl(moment.media_path, 3600);
+        .createSignedUrl(moment.media_path, 86400);
 
       if (urlError) {
         console.error("Moment media error:", urlError);
@@ -3170,6 +3223,7 @@ async function loadMoments(user) {
       card.className = "moment-card";
 card.dataset.mediaType = moment.media_type;
 card.dataset.userId = moment.user_id;
+card.dataset.momentId = moment.id;
       const media = moment.media_type === "video"
         ? document.createElement("video")
         : document.createElement("img");
@@ -3194,7 +3248,12 @@ card.dataset.userId = moment.user_id;
 
       const date = document.createElement("small");
       date.textContent = new Date(moment.created_at).toLocaleString();
-      card.append(date);
+      const expiry = document.createElement("small");
+      const remainingMs = new Date(moment.expires_at).getTime() - Date.now();
+      const remainingHours = Math.max(0, Math.ceil(remainingMs / 3600000));
+      expiry.className = "moment-expiry-label";
+      expiry.textContent = remainingHours <= 1 ? "Expires in less than 1 hour" : "Expires in " + remainingHours + " hours";
+      card.append(date, expiry);
 
 // LOAD LIKES
 const { data: likes, error: likesError } = await supabase
