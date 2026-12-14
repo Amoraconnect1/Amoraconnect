@@ -1610,3 +1610,21 @@
   background:#fff;border-color:#e5dbea;box-shadow:0 12px 34px #30203d22;
 }
 :root[data-amora-theme="light"] .amora-message-composer .chat-sticker-picker button{background:#f7f3fa}
+
+
+/* Peer-to-peer calling overlay; it does not alter the chat composer or keyboard layout. */
+.amora-call-header-button{width:38px!important;height:38px!important;flex:0 0 38px!important;border:1px solid #ffffff20!important;border-radius:50%!important;background:#30213e!important;color:#fff!important;font-size:1rem!important;cursor:pointer}
+.amora-call-stage{position:absolute;inset:72px 0 0;z-index:40;display:flex;flex-direction:column;gap:14px;padding:16px;background:linear-gradient(145deg,#1b1028,#321b40);color:#fff}
+.amora-call-stage[hidden]{display:none!important}
+.amora-call-stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.amora-call-stage-head button{width:38px;height:38px;border:0;border-radius:50%;background:#56334e;color:#fff;font-size:1.5rem}
+.amora-call-video-area{position:relative;display:flex;flex:1;min-height:180px;align-items:center;justify-content:center;overflow:hidden;border-radius:18px;background:#0b0710}
+#amoraRemoteVideo{width:100%;height:100%;max-height:100%;object-fit:contain}
+#amoraLocalVideo{position:absolute;right:12px;bottom:12px;width:clamp(88px,24%,150px);max-height:35%;aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;border-radius:12px;background:#21172c}
+#amoraRemoteAudio{display:none}
+.amora-call-controls{display:flex;justify-content:center;gap:12px;padding-bottom:env(safe-area-inset-bottom)}
+.amora-call-controls[hidden]{display:none!important}
+.amora-call-controls button{min-width:112px;padding:12px 18px;border:0;border-radius:999px;color:#fff;font-weight:700}
+.amora-call-accept{background:#159b62}
+.amora-call-decline{background:#d83c62}
+:root[data-amora-theme="light"] .amora-call-header-button{background:#f2eaf6!important;color:#392546!important;border-color:#e6d9ed!important}
