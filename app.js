@@ -2647,7 +2647,8 @@ async function startAuth() {
     if (session?.user) {
   await loadMatchedConversations(session.user);
     }
-    await loadMyProfile(session?.user || null);\n    await loadIdentityVerification(session?.user || null);
+    await loadMyProfile(session?.user || null);
+    await loadIdentityVerification(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
     await verifyMembershipPayment();
@@ -2704,7 +2705,8 @@ if (chatWindow) chatWindow.hidden = true;
         startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
-        loadMyProfile(sessionNow.user);\n        loadIdentityVerification(sessionNow.user);
+        loadMyProfile(sessionNow.user);
+        loadIdentityVerification(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
