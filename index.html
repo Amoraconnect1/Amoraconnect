@@ -119,9 +119,14 @@
   <div class="section-heading">
     <span class="eyebrow">Your activity</span>
     <h1>Notifications</h1>
-    <p>Updates and activity for your account.</p>
+    <p>Stay up to date with matches, messages and account activity.</p>
   </div>
-  <div id="notificationsList" class="notifications-list"></div>
+  <div class="amora-notification-toolbar">
+    <span id="amoraNotificationCount" role="status" aria-live="polite">Loading your notifications…</span>
+    <div><button type="button" class="btn secondary" id="amoraRefreshNotifications">Refresh</button>
+    <button type="button" class="btn secondary" id="amoraMarkAllNotificationsRead">Mark all as read</button></div>
+  </div>
+  <div id="notificationsList" class="notifications-list" aria-live="polite"></div>
 </section>
 <section class="page section-wrap amora-messages-page" id="messages">
   <div class="amora-chat-app" id="amoraChatApp">
@@ -942,6 +947,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=69"></script>
+  <script src="app.js?v=70"></script>
 </body>
                                                                                                 </html>
