@@ -2040,3 +2040,12 @@
 .amora-admin-staff-item p,.amora-admin-staff-item small{margin:0}
 .amora-admin-staff-item small{opacity:.7}
 @media(max-width:560px){.amora-admin-staff-form fieldset{grid-template-columns:1fr}}
+
+
+/* Owner-only global platform settings */
+.amora-global-settings-form{display:grid;gap:14px;margin:16px 0}
+.amora-global-settings-form fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:14px}
+.amora-global-settings-form legend{font-weight:800;padding:0 5px}
+.amora-global-settings-form label{display:flex;gap:9px;align-items:center;min-width:0}
+.amora-global-settings-form input[type="checkbox"]{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent,#d9468f)}
+@media(max-width:560px){.amora-global-settings-form fieldset{grid-template-columns:1fr}}
