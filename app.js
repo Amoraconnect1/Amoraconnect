@@ -942,23 +942,6 @@ async function loadDiscover(user) {
             .maybeSingle();
 
           if (matchError) throw matchError;
-          const visibleMatches = [];
-
-for (const match of matches || []) {
-  const otherUserId =
-    match.user_a === user.id ? match.user_b : match.user_a;
-
-  const { data: isBlocked, error: blockError } =
-    await supabase.rpc("are_users_blocked", {
-      user_one: user.id,
-      user_two: otherUserId
-    });
-
-  if (blockError) throw blockError;
-
-  if (!isBlocked) visibleMatches.push(match);
-}
-
           card.remove();
 
           if (match) {
@@ -1094,23 +1077,28 @@ superLikeButton.addEventListener("click", async () => {
 actions.append(passButton, likeButton, superLikeButton, blockButton, reportButton);
 
       card.append(actions);
-      let swipeStartX = 0;
-      let swipeStartY = 0;
+      let swipeStart = null;
       card.addEventListener("pointerdown", event => {
-        if (event.target.closest("button, a, input, select, textarea")) return;
-        swipeStartX = event.clientX;
-        swipeStartY = event.clientY;
+        if (!event.isPrimary || event.target.closest("button, a, input, select, textarea, audio")) return;
+        swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
       });
       card.addEventListener("pointerup", event => {
-        if (!swipeStartX || event.target.closest("button, a, input, select, textarea")) return;
-        const dx = event.clientX - swipeStartX;
-        const dy = event.clientY - swipeStartY;
-        swipeStartX = 0;
-        if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-        card.classList.add(dx > 0 ? "swipe-liked" : "swipe-passed");
+        if (!swipeStart || event.pointerId !== swipeStart.pointerId ||
+            event.target.closest("button, a, input, select, textarea, audio")) {
+          swipeStart = null;
+          return;
+        }
+        const dx = event.clientX - swipeStart.x;
+        const dy = event.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
         const action = dx > 0 ? likeButton : passButton;
-        setTimeout(() => action.click(), 100);
+        if (action.disabled) return;
+        card.classList.add(dx > 0 ? "swipe-liked" : "swipe-passed");
+        action.click();
       });
+      card.addEventListener("pointercancel", () => { swipeStart = null; });
+      card.addEventListener("lostpointercapture", () => { swipeStart = null; });
       grid.append(card);
     });
 
