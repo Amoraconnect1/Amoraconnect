@@ -2221,8 +2221,10 @@ chatMediaInput?.addEventListener("change", async () => {
   const conversationId = activeConversationId;
   chatMediaInput.value = "";
   if (!file) return;
-  const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "";
-  if (!kind) { showToast("Choose an image or video file."); return; }
+  const imageTypes = ["image/jpeg","image/png","image/webp","image/gif"];
+  const videoTypes = ["video/mp4","video/webm","video/quicktime"];
+  const kind = imageTypes.includes(file.type) ? "image" : videoTypes.includes(file.type) ? "video" : "";
+  if (!kind) { showToast("Use a JPG, PNG, WEBP, GIF, MP4, WEBM or MOV file."); return; }
   const limit = kind === "image" ? 12 * 1024 * 1024 : 20 * 1024 * 1024;
   if (file.size > limit) { showToast(kind === "image" ? "Photos must be 12 MB or smaller." : "Videos must be 20 MB or smaller."); return; }
   try {
