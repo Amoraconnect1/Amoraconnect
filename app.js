@@ -528,7 +528,7 @@ async function loadDiscover(user) {
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, country")
+      .select("id, username, display_name, bio, avatar_url, country, is_verified")
       .eq("is_discoverable", true)
       .in("visibility", ["public", "members"])
       .neq("id", user.id)
@@ -625,7 +625,8 @@ const alreadySeen = new Set([
 
       const tag = document.createElement("span");
       tag.className = "tag";
-      tag.textContent = "Amora member";
+      tag.textContent = profile.is_verified ? "✓ Verified member" : "Amora member";
+      if (profile.is_verified) tag.classList.add("verified-member-tag");
       card.append(tag);
 
       const actions = document.createElement("div");
