@@ -1947,3 +1947,18 @@
 .amora-support-ticket-form button{justify-self:start}
 .amora-support-ticket-form .amora-safety-status{margin:2px 0 0;font-size:.82rem;line-height:1.5}
 @media(max-width:520px){.amora-support-ticket-form button{width:100%}}
+
+
+/* Private Amora owner dashboard */
+.amora-admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.amora-admin-dashboard-grid .btn {
+  min-height: 58px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
