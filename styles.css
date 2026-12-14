@@ -1912,3 +1912,25 @@
 .amora-notification-quiet-hours input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text)}
 .amora-notification-quiet-hours small{grid-column:1/-1;color:var(--muted);font-size:.78rem}
 @media(max-width:520px){.amora-notification-quiet-hours{gap:8px}}
+
+
+/* Web Push device controls */
+.amora-push-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  border: 1px solid var(--border-color, rgba(255,255,255,.12));
+  border-radius: 14px;
+  background: var(--surface-soft, rgba(255,255,255,.035));
+}
+.amora-push-control > div { display: grid; gap: 5px; }
+.amora-push-control small { opacity: .76; line-height: 1.45; }
+.amora-push-control > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 680px) {
+  .amora-push-control { grid-template-columns: 1fr 1fr; }
+  .amora-push-control > div, .amora-push-control > p { grid-column: 1 / -1; }
+  .amora-push-control button { width: 100%; }
+}
