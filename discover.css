@@ -69,3 +69,24 @@
 .global-feature-nav .notification-icon{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #ffffff2b;border-radius:50%;background:#ffffff0b;color:white;font-size:1.3rem;line-height:1}
 .global-feature-nav .notification-icon:hover{background:#ff70b822}
 @media(max-width:620px){.global-feature-nav .notification-icon{margin-left:auto;flex:0 0 38px;width:38px;height:38px;padding:0}}
+
+
+/* Discover page light appearance */
+:root[data-amora-theme="light"] #discover.discover-page{background:#f7f5fb}
+:root[data-amora-theme="light"] .discover-topline{background:#fff;border-bottom-color:#e5dbea}
+:root[data-amora-theme="light"] .discover-brandline{color:#2b2035}
+:root[data-amora-theme="light"] .discover-quicknav button{color:#62566d}
+:root[data-amora-theme="light"] .discover-heading-row p{color:#6d6278}
+:root[data-amora-theme="light"] .discover-advanced-button{background:#fff0fa;color:#8f2675}
+:root[data-amora-theme="light"] .discover-filter-panel{background:#fff;border-color:#e5dbea;box-shadow:0 8px 24px #30203d0b}
+:root[data-amora-theme="light"] .discover-filter-panel h2{color:#382d43}
+:root[data-amora-theme="light"] .discover-filter-panel>label:not(.discover-switch-row),:root[data-amora-theme="light"] .discover-switch-row{color:#62566d}
+:root[data-amora-theme="light"] .discover-age-labels{color:#62566d}
+:root[data-amora-theme="light"] .discover-filter-panel select{background:#fff;color:#382d43;border-color:#d9cfe2}
+:root[data-amora-theme="light"] .discover-search{background:#fff;border-color:#e0d5e8}
+:root[data-amora-theme="light"] .discover-search input{color:#382d43}
+:root[data-amora-theme="light"] .discover-status,:root[data-amora-theme="light"] .discover-filter-note,:root[data-amora-theme="light"] .discover-suggestion-note{color:#756980}
+:root[data-amora-theme="light"] .discover-grid .profile-card{background:#fff;border-color:#e5dbea;box-shadow:0 8px 22px #30203d0c}
+:root[data-amora-theme="light"] .discover-grid .profile-card h3{color:#2b2035}
+:root[data-amora-theme="light"] .discover-grid .profile-card p{color:#6d6278}
+:root[data-amora-theme="light"] .discover-suggestions-heading h2{color:#2b2035}
