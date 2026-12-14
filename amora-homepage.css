@@ -106,7 +106,7 @@
 
 /* AMORA HOMEPAGE 5-PHOTO ROTATING HERO */
 .hc-hero-gallery{position:absolute;z-index:-2;inset:0;overflow:hidden}
-.hc-hero-photo{position:absolute;inset:0;width:72%;height:100%;margin-left:auto;object-fit:cover;object-position:center 35%;opacity:0;transform:scale(1.025);transition:opacity 1.2s ease,transform 7s ease}
+.hc-hero-photo{position:absolute;inset:0 0 0 auto;width:72%;height:100%;margin-left:auto;object-fit:cover;object-position:center 35%;opacity:0;transform:scale(1.025);transition:opacity 1.2s ease,transform 7s ease}
 .hc-hero-photo.is-active{opacity:1;transform:scale(1)}
 .hc-hero-pagination{position:absolute;z-index:3;right:clamp(24px,5vw,64px);bottom:24px;display:flex;gap:9px}
 .hc-hero-pagination button{width:9px;height:9px;padding:0;border:1px solid #fff;background:#ffffff70;border-radius:99px;cursor:pointer;transition:width .25s ease,background .25s ease}
