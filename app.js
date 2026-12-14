@@ -1746,7 +1746,7 @@ async function setupTypingIndicator(conversationId, user) {
   activeChatUserId = user.id;
 
   typingChannel = supabase
-    .channel(`typing:${conversationId}`)
+    .channel(`typing:${conversationId}`, { config: { private: true } })
     .on("broadcast", { event: "typing" }, ({ payload }) => {
       if (payload.userId === activeChatUserId) return;
 
@@ -1786,7 +1786,7 @@ async function setupMessageUpdates(conversationId) {
   }
 
   messageChannel = supabase
-    .channel(`messages:${conversationId}`)
+    .channel(`messages:${conversationId}`, { config: { private: true } })
     .on(
       "postgres_changes",
       {
