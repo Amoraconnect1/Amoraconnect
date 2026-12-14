@@ -1388,42 +1388,25 @@ async function loadLikedMemberHighlights(user) {
         avatarWrap.textContent = (memberName.trim()[0] || "♡").toUpperCase();
       }
 
+      const onlineDot = document.createElement("span");
+      onlineDot.className = "liked-highlight-online";
+      onlineDot.setAttribute("aria-label", "Online");
+      onlineDot.hidden = !onlineUserIds.has(userId);
+      avatarWrap.append(onlineDot);
+
+      const moment = latestMomentByUser.get(userId);
+      if (moment) {
+        const postDot = document.createElement("span");
+        postDot.className = "liked-highlight-new-post";
+        postDot.title = moment.caption || "New post";
+        postDot.textContent = moment.media_type === "video" ? "▶" : "✦";
+        avatarWrap.append(postDot);
+      }
+
       const name = document.createElement("strong");
       name.textContent = memberName;
       name.title = memberName;
       card.append(avatarWrap, name);
-
-      const moment = latestMomentByUser.get(userId);
-      if (moment) {
-        const postWrap = document.createElement("div");
-        postWrap.className = "liked-highlight-post";
-        const { data: signed, error: signedError } = await supabase.storage
-          .from("moments")
-          .createSignedUrl(moment.media_path, 3600);
-        if (!signedError && signed?.signedUrl) {
-          if (moment.media_type === "video") {
-            const videoLabel = document.createElement("span");
-            videoLabel.className = "liked-highlight-video";
-            videoLabel.textContent = "▶ New video";
-            postWrap.append(videoLabel);
-          } else {
-            const postImage = document.createElement("img");
-            postImage.src = signed.signedUrl;
-            postImage.alt = "Latest post";
-            postImage.loading = "lazy";
-            postWrap.append(postImage);
-          }
-        }
-        const caption = document.createElement("small");
-        caption.textContent = moment.caption || (moment.media_type === "video" ? "New video" : "New photo");
-        postWrap.append(caption);
-        card.append(postWrap);
-      } else {
-        const noPost = document.createElement("small");
-        noPost.className = "liked-highlight-no-post";
-        noPost.textContent = "No new post";
-        card.append(noPost);
-      }
       rail.append(card);
     }
 
@@ -2608,6 +2591,7 @@ async function startPresence(user) {
       );
 
       loadDiscover(user);
+      loadLikedMemberHighlights(user);
     })
     .subscribe(async status => {
       if (status === "SUBSCRIBED") {
