@@ -1318,6 +1318,7 @@ async function openConversation(conversationId, memberName, user, avatarUrl = ""
 
   if (chatWindow) chatWindow.hidden = false;
   chatApp?.classList.add("chat-open");
+  document.getElementById("messages")?.classList.add("chat-view-active");
   await loadConversationMessages(conversationId, user);
   const messageInput = document.getElementById("messageInput");
   if (messageInput) messageInput.focus({ preventScroll: true });
@@ -1531,6 +1532,7 @@ messageSearchHeader?.addEventListener("input", () => {
 
 document.getElementById("backToConversations")?.addEventListener("click", () => {
   document.getElementById("amoraChatApp")?.classList.remove("chat-open");
+  document.getElementById("messages")?.classList.remove("chat-view-active");
   const chatWindow = document.getElementById("chatWindow");
   if (chatWindow) chatWindow.hidden = true;
   activeConversationId = null;
