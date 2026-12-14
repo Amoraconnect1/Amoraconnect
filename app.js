@@ -1648,7 +1648,7 @@ async function loadConversationMessages(conversationId, user) {
 
   const { data: messages, error } = await supabase
     .from("messages")
-    .select("id, sender_id, body, created_at")
+    .select("id, sender_id, body, created_at, message_type, media_path, duration_seconds")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
 
@@ -1663,25 +1663,99 @@ async function loadConversationMessages(conversationId, user) {
     return;
   }
 
-  messages.forEach(message => {
-    const item = document.createElement("div");
+  const messageIds = messages.map(message => message.id);
+  const { data: reactions, error: reactionsError } = await supabase
+    .from("message_reactions")
+    .select("message_id, user_id, emoji")
+    .in("message_id", messageIds);
+  if (reactionsError) console.warn("Message reactions unavailable:", reactionsError.message);
+  const reactionMap = new Map();
+  for (const reaction of reactions || []) {
+    if (!reactionMap.has(reaction.message_id)) reactionMap.set(reaction.message_id, []);
+    reactionMap.get(reaction.message_id).push(reaction);
+  }
+
+  for (const message of messages) {
+    const item = document.createElement("article");
     item.className = message.sender_id === user.id
       ? "chat-message sent"
       : "chat-message received";
 
-    const body = document.createElement("p");
-    body.textContent = message.body;
-const date = document.createElement("small");
- const messageDate = new Date(message.created_at);
+    if (message.message_type === "image" || message.message_type === "video" || message.message_type === "voice") {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("chat-media")
+        .createSignedUrl(message.media_path, 3600);
+      if (signedError) {
+        const unavailable = document.createElement("p");
+        unavailable.textContent = "Attachment unavailable";
+        item.append(unavailable);
+      } else if (message.message_type === "image") {
+        const image = document.createElement("img");
+        image.className = "chat-attachment-image";
+        image.src = signed.signedUrl;
+        image.alt = "Shared photo";
+        image.loading = "lazy";
+        image.addEventListener("click", () => window.open(signed.signedUrl, "_blank", "noopener"));
+        item.append(image);
+      } else if (message.message_type === "video") {
+        const video = document.createElement("video");
+        video.className = "chat-attachment-video";
+        video.src = signed.signedUrl;
+        video.controls = true;
+        video.playsInline = true;
+        item.append(video);
+      } else {
+        const audio = document.createElement("audio");
+        audio.className = "chat-voice-player";
+        audio.src = signed.signedUrl;
+        audio.controls = true;
+        audio.preload = "metadata";
+        item.append(audio);
+        const voiceLabel = document.createElement("p");
+        voiceLabel.textContent = "Voice message";
+        item.append(voiceLabel);
+      }
+    } else {
+      const body = document.createElement("p");
+      body.textContent = message.body;
+      item.append(body);
+    }
 
-date.textContent = messageDate.toLocaleTimeString([], {
-  hour: "2-digit",
-  minute: "2-digit"
-});
+    const messageReactions = reactionMap.get(message.id) || [];
+    const reactionBar = document.createElement("div");
+    reactionBar.className = "chat-reaction-bar";
+    for (const emoji of ["❤️", "😂", "👍", "😍"]) {
+      const matching = messageReactions.filter(reaction => reaction.emoji === emoji);
+      const reactionButton = document.createElement("button");
+      reactionButton.type = "button";
+      reactionButton.className = "chat-reaction-button";
+      reactionButton.textContent = matching.length ? `${emoji} ${matching.length}` : emoji;
+      reactionButton.setAttribute("aria-label", `React with ${emoji}`);
+      if (matching.some(reaction => reaction.user_id === user.id)) reactionButton.classList.add("selected");
+      reactionButton.addEventListener("click", async () => {
+        reactionButton.disabled = true;
+        try {
+          const mine = matching.some(reaction => reaction.user_id === user.id);
+          const result = mine
+            ? await supabase.from("message_reactions").delete().eq("message_id", message.id).eq("user_id", user.id).eq("emoji", emoji)
+            : await supabase.from("message_reactions").insert({message_id:message.id,user_id:user.id,emoji});
+          if (result.error) throw result.error;
+          await loadConversationMessages(conversationId, user);
+        } catch (error) {
+          showToast(error.message || "Could not update reaction.");
+          reactionButton.disabled = false;
+        }
+      });
+      reactionBar.append(reactionButton);
+    }
+    item.append(reactionBar);
 
-    item.append(body, date);
+    const date = document.createElement("small");
+    const messageDate = new Date(message.created_at);
+    date.textContent = messageDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    item.append(date);
     messagesBox.append(item);
-  });
+  }
 
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
@@ -2105,6 +2179,118 @@ stopTypingIndicator();
     if (sendButton) sendButton.disabled = false;
   }
 });
+// PRIVATE CHAT MEDIA AND VOICE MESSAGES
+async function uploadChatMedia(file, messageType, durationSeconds = null) {
+  if (!authReady || !activeConversationId || !file) return;
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("Please log in again.");
+
+  const safeExtension = (file.name.split(".").pop() || (messageType === "voice" ? "webm" : "bin")).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${activeConversationId}/${user.id}/${crypto.randomUUID()}.${safeExtension}`;
+  const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, file, {
+    cacheControl: "3600",
+    contentType: file.type || "application/octet-stream",
+    upsert: false
+  });
+  if (uploadError) throw uploadError;
+
+  const label = messageType === "image" ? "Photo" : messageType === "video" ? "Video" : "Voice message";
+  const { error: insertError } = await supabase.from("messages").insert({
+    conversation_id: activeConversationId,
+    sender_id: user.id,
+    body: label,
+    message_type: messageType,
+    media_path: path,
+    media_mime_type: file.type || null,
+    duration_seconds: durationSeconds
+  });
+  if (insertError) {
+    await supabase.storage.from("chat-media").remove([path]);
+    throw insertError;
+  }
+  await loadConversationMessages(activeConversationId, user);
+}
+
+const chatMediaInput = document.getElementById("chatMediaInput");
+const attachChatMediaButton = document.getElementById("attachChatMediaButton");
+attachChatMediaButton?.addEventListener("click", () => chatMediaInput?.click());
+chatMediaInput?.addEventListener("change", async () => {
+  const file = chatMediaInput.files?.[0];
+  chatMediaInput.value = "";
+  if (!file) return;
+  const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "";
+  if (!kind) { showToast("Choose an image or video file."); return; }
+  const limit = kind === "image" ? 12 * 1024 * 1024 : 20 * 1024 * 1024;
+  if (file.size > limit) { showToast(kind === "image" ? "Photos must be 12 MB or smaller." : "Videos must be 20 MB or smaller."); return; }
+  try {
+    attachChatMediaButton.disabled = true;
+    await uploadChatMedia(file, kind);
+    showToast(kind === "image" ? "Photo sent." : "Video sent.");
+  } catch (error) {
+    console.error("Chat attachment error:", error);
+    showToast(error.message || "Could not send attachment.");
+  } finally {
+    attachChatMediaButton.disabled = false;
+  }
+});
+
+let amoraVoiceRecorder = null;
+let amoraVoiceChunks = [];
+let amoraVoiceStartedAt = 0;
+let amoraVoiceStopTimer = null;
+const voiceMessageButton = document.getElementById("voiceMessageButton");
+voiceMessageButton?.addEventListener("click", async () => {
+  if (amoraVoiceRecorder?.state === "recording") {
+    amoraVoiceRecorder.stop();
+    voiceMessageButton.disabled = true;
+    voiceMessageButton.textContent = "…";
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    showToast("Voice recording is not supported by this browser.");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mimeType = ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+    amoraVoiceRecorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
+    amoraVoiceChunks = [];
+    amoraVoiceStartedAt = Date.now();
+    amoraVoiceRecorder.addEventListener("dataavailable", event => {
+      if (event.data.size) amoraVoiceChunks.push(event.data);
+    });
+    amoraVoiceRecorder.addEventListener("stop", async () => {
+      clearTimeout(amoraVoiceStopTimer);
+      stream.getTracks().forEach(track => track.stop());
+      const seconds = Math.max(1, Math.round((Date.now() - amoraVoiceStartedAt) / 1000));
+      const blob = new Blob(amoraVoiceChunks, {type: amoraVoiceRecorder.mimeType || "audio/webm"});
+      try {
+        if (blob.size > 10 * 1024 * 1024) throw new Error("Voice messages must be 10 MB or smaller.");
+        const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+        const voiceFile = new File([blob], `voice-message.${extension}`, {type:blob.type});
+        await uploadChatMedia(voiceFile, "voice", seconds);
+        showToast("Voice message sent.");
+      } catch (error) {
+        showToast(error.message || "Could not send voice message.");
+      } finally {
+        voiceMessageButton.disabled = false;
+        voiceMessageButton.textContent = "🎙";
+        amoraVoiceRecorder = null;
+      }
+    }, {once:true});
+    amoraVoiceRecorder.start();
+    voiceMessageButton.textContent = "■";
+    voiceMessageButton.title = "Stop recording";
+    amoraVoiceStopTimer = setTimeout(() => {
+      if (amoraVoiceRecorder?.state === "recording") amoraVoiceRecorder.stop();
+    }, 120000);
+    showToast("Recording… tap the button again to send.");
+  } catch (error) {
+    showToast(error.message || "Microphone permission is needed to record voice messages.");
+  }
+});
+
 // REFRESH PRIVATE MESSAGES
 const refreshMessagesButton =
   document.getElementById("refreshMessagesButton");
