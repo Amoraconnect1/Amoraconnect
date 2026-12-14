@@ -615,6 +615,12 @@
       <div class="amora-settings-list">
         <form id="amoraNotificationPreferencesForm" class="amora-notification-preferences">
           <p class="amora-notification-preferences-intro">Choose the activity updates you want to see in Amora. Your choices are saved to your account and follow you between devices.</p>
+          <section class="amora-push-control" aria-labelledby="amoraPushHeading">
+            <div><strong id="amoraPushHeading">Phone and browser alerts</strong><small>Choose to receive Amora alerts even when the app is closed. Your browser will ask permission only after you press Enable.</small></div>
+            <button type="button" class="btn secondary" id="amoraEnablePushButton">Enable push alerts</button>
+            <button type="button" class="btn secondary" id="amoraDisablePushButton">Turn off on this device</button>
+            <p id="amoraPushStatus" class="amora-safety-status" role="status" aria-live="polite">Push delivery setup is being prepared.</p>
+          </section>
           <label class="amora-notification-option"><span><strong>Likes and matches</strong><small>When someone likes your profile or you get a match.</small></span><input type="checkbox" id="amoraPrefMatches" name="likes_matches" checked><span class="amora-switch" aria-hidden="true"></span></label>
           <label class="amora-notification-option"><span><strong>Messages</strong><small>When someone sends you a message.</small></span><input type="checkbox" id="amoraPrefMessages" name="messages" checked><span class="amora-switch" aria-hidden="true"></span></label>
           <label class="amora-notification-option"><span><strong>Moments activity</strong><small>Likes and comments on your Moments.</small></span><input type="checkbox" id="amoraPrefMoments" name="moments" checked><span class="amora-switch" aria-hidden="true"></span></label>
