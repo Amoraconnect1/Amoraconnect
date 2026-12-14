@@ -1546,6 +1546,174 @@ async function loadMyProfile(user) {
   }
 }
 
+
+// AMORA WEBRTC CALLS — peer-to-peer media with private matched-chat signaling.
+let activeChatPartnerId = null;
+let amoraCallChannel = null, amoraCallPeer = null, amoraLocalStream = null, amoraRemoteStream = null;
+let amoraCallMode = null, amoraCallRole = null, amoraPendingOffer = null, amoraPendingCandidates = [];
+let amoraCallTimer = null, amoraCallChannelReady = false, amoraCallUserId = null;
+
+function ensureAmoraCallUi() {
+  const actions = document.querySelector(".amora-chat-header .chat-header-actions");
+  const chatWindow = document.getElementById("chatWindow");
+  if (!actions || !chatWindow) return;
+  const addHeaderButton = (id, label, title, handler) => {
+    if (document.getElementById(id)) return;
+    const button = document.createElement("button");
+    button.type = "button"; button.id = id; button.className = "amora-call-header-button";
+    button.textContent = label; button.title = title; button.setAttribute("aria-label", title);
+    button.addEventListener("click", handler); actions.insertBefore(button, actions.firstChild);
+  };
+  addHeaderButton("amoraAudioCallButton", "☎", "Start voice call", () => startAmoraCall("audio"));
+  addHeaderButton("amoraVideoCallButton", "▣", "Start video call", () => startAmoraCall("video"));
+  if (document.getElementById("amoraCallStage")) return;
+  const stage = document.createElement("section");
+  stage.id = "amoraCallStage"; stage.className = "amora-call-stage"; stage.hidden = true;
+  stage.setAttribute("aria-label", "Amora call");
+  stage.innerHTML = `
+    <div class="amora-call-stage-head"><strong id="amoraCallStatus">Connecting call…</strong><button type="button" id="amoraCallCloseButton" aria-label="End call">×</button></div>
+    <div class="amora-call-video-area"><video id="amoraRemoteVideo" autoplay playsinline></video><video id="amoraLocalVideo" autoplay playsinline muted></video><audio id="amoraRemoteAudio" autoplay></audio></div>
+    <div id="amoraIncomingCallActions" class="amora-call-controls" hidden><button type="button" id="amoraAcceptCallButton" class="amora-call-accept">Accept</button><button type="button" id="amoraDeclineCallButton" class="amora-call-decline">Decline</button></div>
+    <div id="amoraActiveCallActions" class="amora-call-controls" hidden><button type="button" id="amoraEndCallButton" class="amora-call-decline">End call</button></div>`;
+  chatWindow.append(stage);
+  document.getElementById("amoraCallCloseButton")?.addEventListener("click", () => endAmoraCall(true));
+  document.getElementById("amoraEndCallButton")?.addEventListener("click", () => endAmoraCall(true));
+  document.getElementById("amoraAcceptCallButton")?.addEventListener("click", acceptAmoraCall);
+  document.getElementById("amoraDeclineCallButton")?.addEventListener("click", declineAmoraCall);
+}
+function setAmoraCallStatus(message) { const node=document.getElementById("amoraCallStatus"); if(node) node.textContent=message; }
+function showAmoraCallStage(message, incoming=false, active=false) {
+  ensureAmoraCallUi();
+  const stage=document.getElementById("amoraCallStage"); if(stage) stage.hidden=false;
+  setAmoraCallStatus(message);
+  const incomingActions=document.getElementById("amoraIncomingCallActions");
+  const activeActions=document.getElementById("amoraActiveCallActions");
+  if(incomingActions) incomingActions.hidden=!incoming;
+  if(activeActions) activeActions.hidden=!active;
+}
+function hideAmoraCallStage() {
+  const stage=document.getElementById("amoraCallStage"); if(stage) stage.hidden=true;
+  ["amoraRemoteVideo","amoraLocalVideo","amoraRemoteAudio"].forEach(id=>{
+    const media=document.getElementById(id);
+    if(media){ media.pause?.(); media.srcObject=null; }
+  });
+}
+async function setupAmoraCallChannel(conversationId,user) {
+  if(amoraCallChannel) return;
+  amoraCallUserId=user.id;
+  amoraCallChannel=supabase.channel(`amora-call:${conversationId}`,{config:{private:true}});
+  amoraCallChannel.on("broadcast",{event:"call-signal"},async({payload})=>{
+    if(!payload||payload.to!==amoraCallUserId||payload.from!==activeChatPartnerId)return;
+    try {
+      if(payload.type==="offer"){
+        if(amoraCallPeer||amoraPendingOffer){await sendAmoraCallSignal("busy");return;}
+        amoraCallMode=payload.mode==="video"?"video":"audio"; amoraCallRole="receiver";
+        amoraPendingOffer=payload.description;
+        showAmoraCallStage(`Incoming ${amoraCallMode} call`,true,false);
+      } else if(payload.type==="answer"&&amoraCallPeer&&amoraCallRole==="caller"){
+        await amoraCallPeer.setRemoteDescription(new RTCSessionDescription(payload.description));
+        await flushAmoraIceCandidates(); clearTimeout(amoraCallTimer);
+        showAmoraCallStage("Call connected",false,true);
+      } else if(payload.type==="ice-candidate"&&payload.candidate){
+        const candidate=new RTCIceCandidate(payload.candidate);
+        if(amoraCallPeer?.remoteDescription) await amoraCallPeer.addIceCandidate(candidate);
+        else amoraPendingCandidates.push(candidate);
+      } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();}
+      else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();}
+      else if(payload.type==="busy"){showToast("This member is already on another call.");await finishAmoraCallLocal();}
+    } catch(error){console.error("Amora call signal error:",error);showToast("The call could not connect. Please try again.");await finishAmoraCallLocal();}
+  });
+  try {
+    await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(new Error("Secure call connection timed out.")),10000);
+      amoraCallChannel.subscribe(status=>{
+        if(status==="SUBSCRIBED"){clearTimeout(timeout);amoraCallChannelReady=true;resolve();}
+        else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){clearTimeout(timeout);reject(new Error("Secure call connection is unavailable."));}
+      });
+    });
+  } catch(error) {
+    const failed=amoraCallChannel; amoraCallChannel=null; amoraCallChannelReady=false;
+    if(failed) await supabase.removeChannel(failed);
+    throw error;
+  }
+}
+async function sendAmoraCallSignal(type,extra={}) {
+  if(!amoraCallChannel||!amoraCallChannelReady||!activeChatPartnerId||!amoraCallUserId)throw new Error("The secure call channel is not ready.");
+  const result=await amoraCallChannel.send({type:"broadcast",event:"call-signal",payload:{type,from:amoraCallUserId,to:activeChatPartnerId,...extra}});
+  if(result!=="ok")throw new Error("Call signal could not be delivered.");
+}
+function createAmoraCallPeer() {
+  const peer=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  peer.onicecandidate=event=>{
+    if(event.candidate)sendAmoraCallSignal("ice-candidate",{candidate:event.candidate.toJSON()}).catch(error=>console.warn("Call candidate not sent:",error.message));
+  };
+  peer.ontrack=event=>{
+    amoraRemoteStream=event.streams[0]||new MediaStream([event.track]);
+    const video=document.getElementById("amoraRemoteVideo"),audio=document.getElementById("amoraRemoteAudio");
+    if(amoraCallMode==="video"&&video){video.srcObject=amoraRemoteStream;video.hidden=false;if(audio)audio.srcObject=null;}
+    else if(audio){audio.srcObject=amoraRemoteStream;if(video)video.hidden=true;}
+  };
+  peer.onconnectionstatechange=()=>{
+    if(peer.connectionState==="connected"){clearTimeout(amoraCallTimer);showAmoraCallStage("Call connected",false,true);}
+    else if(peer.connectionState==="disconnected"||peer.connectionState==="failed"){
+      setAmoraCallStatus("Connection interrupted. Trying to reconnect…");
+      if(peer.connectionState==="failed")showToast("Network connection failed. This network may require a TURN relay.");
+    }
+  };
+  return peer;
+}
+async function acquireAmoraCallMedia(mode) {
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser does not support voice/video calling.");
+  amoraLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==="video"?{facingMode:"user",width:{ideal:640},height:{ideal:480}}:false});
+  const local=document.getElementById("amoraLocalVideo");
+  if(local){local.srcObject=mode==="video"?amoraLocalStream:null;local.hidden=mode!=="video";}
+}
+async function flushAmoraIceCandidates() {
+  if(!amoraCallPeer?.remoteDescription)return;
+  for(const candidate of amoraPendingCandidates.splice(0))await amoraCallPeer.addIceCandidate(candidate);
+}
+async function startAmoraCall(mode) {
+  if(!activeConversationId||!activeChatPartnerId||!amoraCallUserId){showToast("Open a matched conversation before calling.");return;}
+  if(amoraCallPeer||amoraPendingOffer){showToast("A call is already active.");return;}
+  if(!window.isSecureContext){showToast("Calls require a secure HTTPS connection.");return;}
+  try {
+    ensureAmoraCallUi();
+    await setupAmoraCallChannel(activeConversationId,{id:amoraCallUserId});
+    amoraCallMode=mode;amoraCallRole="caller";
+    await acquireAmoraCallMedia(mode);
+    amoraCallPeer=createAmoraCallPeer();
+    amoraLocalStream.getTracks().forEach(track=>amoraCallPeer.addTrack(track,amoraLocalStream));
+    const offer=await amoraCallPeer.createOffer();await amoraCallPeer.setLocalDescription(offer);
+    showAmoraCallStage("Calling… waiting for the other member",false,true);
+    await sendAmoraCallSignal("offer",{mode,description:amoraCallPeer.localDescription.toJSON()});
+    amoraCallTimer=setTimeout(()=>{showToast("No answer. Call ended.");endAmoraCall(true);},35000);
+  } catch(error){console.error("Amora call start error:",error);showToast(error.message||"Could not start the call.");await finishAmoraCallLocal();}
+}
+async function acceptAmoraCall() {
+  if(!amoraPendingOffer||amoraCallRole!=="receiver")return;
+  try {
+    await acquireAmoraCallMedia(amoraCallMode);amoraCallPeer=createAmoraCallPeer();
+    amoraLocalStream.getTracks().forEach(track=>amoraCallPeer.addTrack(track,amoraLocalStream));
+    await amoraCallPeer.setRemoteDescription(new RTCSessionDescription(amoraPendingOffer));
+    await flushAmoraIceCandidates();
+    const answer=await amoraCallPeer.createAnswer();await amoraCallPeer.setLocalDescription(answer);
+    await sendAmoraCallSignal("answer",{description:amoraCallPeer.localDescription.toJSON()});
+    amoraPendingOffer=null;showAmoraCallStage("Connecting…",false,true);
+  } catch(error){console.error("Amora call accept error:",error);showToast(error.message||"Could not accept the call.");await finishAmoraCallLocal();}
+}
+async function declineAmoraCall(){try{await sendAmoraCallSignal("reject");}catch(error){console.warn(error);}await finishAmoraCallLocal();}
+async function finishAmoraCallLocal() {
+  clearTimeout(amoraCallTimer);amoraCallTimer=null;
+  if(amoraCallPeer){amoraCallPeer.ontrack=null;amoraCallPeer.onicecandidate=null;amoraCallPeer.close();amoraCallPeer=null;}
+  if(amoraLocalStream){amoraLocalStream.getTracks().forEach(track=>track.stop());amoraLocalStream=null;}
+  amoraRemoteStream=null;amoraCallMode=null;amoraCallRole=null;amoraPendingOffer=null;amoraPendingCandidates=[];
+  hideAmoraCallStage();
+}
+async function endAmoraCall(notify=true) {
+  if(notify&&amoraCallChannel){try{await sendAmoraCallSignal(amoraCallRole==="receiver"&&amoraPendingOffer?"reject":"end");}catch(error){console.warn(error);}}
+  await finishAmoraCallLocal();
+}
+
 // AMORA PRIVATE MESSAGING
 let activeConversationId = null;
 let messageChannel = null;
@@ -1784,9 +1952,15 @@ async function loadConversationMessages(conversationId, user) {
   if (readError) console.warn("Could not update chat read status:", readError.message);
 }
 
-async function openConversation(conversationId, memberName, user, avatarUrl = "") {
-  activeConversationId = conversationId;
-  await setupTypingIndicator(conversationId, user);
+async function openConversation(conversationId, memberName, user, avatarUrl = "", partnerId = null) {
+  if(activeConversationId&&activeConversationId!==conversationId){
+    await endAmoraCall(false);
+    if(amoraCallChannel){await supabase.removeChannel(amoraCallChannel);amoraCallChannel=null;amoraCallChannelReady=false;}
+  }
+  activeConversationId=conversationId;activeChatPartnerId=partnerId;amoraCallUserId=user.id;
+  ensureAmoraCallUi();
+  await setupAmoraCallChannel(conversationId,user).catch(error=>console.warn("Call channel not ready yet:",error.message));
+  await setupTypingIndicator(conversationId,user);
   await setupMessageUpdates(conversationId);
 
   const chatWindow = document.getElementById("chatWindow");
@@ -2076,7 +2250,7 @@ const matchIds = visibleMatches.map(match => match.id);
       button.addEventListener("click", () => {
         document.querySelectorAll("#conversationsList .conversation-button").forEach(item => item.classList.remove("active"));
         button.classList.add("active");
-        openConversation(conversationId, memberName, user, profile?.avatar_url || "");
+        openConversation(conversationId, memberName, user, profile?.avatar_url || "", otherUserId);
       });
 
       list.append(button);
