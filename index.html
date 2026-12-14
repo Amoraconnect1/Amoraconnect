@@ -324,7 +324,12 @@
             <span class="profile-panel-icon">♡</span>
           </div>
           <p class="match-profile-intro">Answer a few questions so Amora can suggest people with similar interests, lifestyle and dating goals. These answers are used for matching and are not displayed as a public questionnaire.</p>
-          <label>What are you looking for?
+          <label>Gender
+<select id="matchGender"><option value="">Choose gender</option><option value="male">Male</option><option value="female">Female</option><option value="nonbinary">Non-binary</option></select></label>
+<label>Date of birth <small>(private; only your age is used for matching)</small><input id="matchBirthDate" type="date" min="1900-01-01"></label>
+<label>Who would you like to see?
+<select id="matchPreferredGenders" multiple size="3"><option value="male" selected>Men</option><option value="female" selected>Women</option><option value="nonbinary" selected>Non-binary</option></select></label>
+<label>What are you looking for?
             <select id="matchIntention">
               <option value="">Choose your dating intention</option>
               <option value="serious">A serious relationship</option>
