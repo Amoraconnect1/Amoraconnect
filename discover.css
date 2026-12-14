@@ -90,3 +90,7 @@
 :root[data-amora-theme="light"] .discover-grid .profile-card h3{color:#2b2035}
 :root[data-amora-theme="light"] .discover-grid .profile-card p{color:#6d6278}
 :root[data-amora-theme="light"] .discover-suggestions-heading h2{color:#2b2035}
+
+
+:root[data-amora-theme="light"] .amora-settings-content .profile-panel{background:#fff;color:#241a30;border-color:#e5dbea}
+:root[data-amora-theme="light"] .amora-settings-content .profile-panel p{color:#6d6278}
