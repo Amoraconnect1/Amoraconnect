@@ -1133,3 +1133,5 @@
  .amora-chat-sidebar{display:flex!important}
  .amora-chat-panel{display:flex!important}
 }
+
+.amora-chat-app.chat-open .amora-chat-welcome{display:none}
