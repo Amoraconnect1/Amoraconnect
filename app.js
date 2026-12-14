@@ -1966,6 +1966,7 @@ async function loadAdminVerification(user) {
     await refreshAmoraAdminOverview();
     await refreshAmoraAdminPayments();
     await refreshAmoraAdminSupport();
+    await loadAmoraAdminStaff();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
@@ -6267,3 +6268,46 @@ async function refreshAmoraAdminHealth(){
   status.textContent=checks.filter(x=>x.ok).length+" of "+checks.length+" browser-side checks passed. This is not a full production health or security audit.";
 }
 document.getElementById("refreshAmoraAdminHealth")?.addEventListener("click",refreshAmoraAdminHealth);
+
+
+// OWNER-ONLY STAFF ACCESS MANAGEMENT. Staff grants do not elevate the staff user to owner.
+async function loadAmoraAdminStaff(){
+ const status=document.getElementById("amoraAdminStaffStatus"),list=document.getElementById("amoraAdminStaffList");
+ if(!status||!list)return;list.replaceChildren();
+ if(!amoraVerificationAdmin||!supabase){status.textContent="Owner administrator access required.";return;}
+ status.textContent="Loading staff permissions…";
+ try{
+  const {data,error}=await supabase.rpc("admin_list_staff_permissions");if(error)throw error;
+  if(!Array.isArray(data)||!data.length){status.textContent="No staff permissions have been assigned.";return;}
+  for(const item of data){
+   const card=document.createElement("article");card.className="amora-admin-staff-item";
+   const heading=document.createElement("strong");heading.textContent=item.role.replaceAll("_"," ")+" · "+String(item.user_id);
+   const scopes=document.createElement("p");scopes.textContent="Scopes: "+(Array.isArray(item.permissions)?item.permissions.join(", "):"none");
+   const created=document.createElement("small");const date=new Date(item.created_at);created.textContent="Granted "+(Number.isNaN(date.getTime())?"date unavailable":date.toLocaleString("en-KE"));
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="btn secondary";revoke.textContent="Revoke access";
+   revoke.addEventListener("click",async()=>{if(!window.confirm("Revoke this staff member's Amora staff grant?"))return;revoke.disabled=true;try{const {error}=await supabase.rpc("admin_revoke_staff_permissions",{p_user_id:item.user_id});if(error)throw error;showToast("Staff access revoked.");await loadAmoraAdminStaff();}catch(error){showToast(error.message||"Could not revoke staff access.");revoke.disabled=false;}});
+   card.append(heading,scopes,created,revoke);list.append(card);
+  }
+  status.textContent=data.length+" staff permission record(s).";
+ }catch(error){console.error("Admin staff permissions:",error);status.textContent="Staff settings unavailable: "+(error.message||"apply the staged staff permissions migration in development.");}
+}
+document.getElementById("refreshAmoraAdminStaff")?.addEventListener("click",loadAmoraAdminStaff);
+document.getElementById("amoraAdminStaffForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!amoraVerificationAdmin||!supabase){showToast("Owner administrator access required.");return;}
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+ const userId=document.getElementById("amoraAdminStaffUserId").value.trim();
+ const role=document.getElementById("amoraAdminStaffRole").value;
+ const permissions=[...form.querySelectorAll('input[name="amoraStaffScope"]:checked')].map(input=>input.value);
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)){showToast("Enter a valid Supabase user UUID.");return;}
+ if(!permissions.length){showToast("Choose at least one access scope.");return;}
+ button.disabled=true;
+ try{
+  const {error}=await supabase.rpc("admin_set_staff_permissions",{p_user_id:userId,p_role:role,p_permissions:permissions});
+  if(error)throw error;
+  form.reset();document.querySelector('input[name="amoraStaffScope"][value="support"]').checked=true;
+  showToast("Staff permissions saved. Access remains limited to enabled scopes.");
+  await loadAmoraAdminStaff();
+ }catch(error){showToast(error.message||"Could not save staff permissions.");}
+ finally{button.disabled=false;}
+});
