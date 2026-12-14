@@ -143,7 +143,7 @@ const AMORA_CURRENCY_OPTIONS = [
   ["KES","Kenyan Shilling"],["USD","US Dollar"],["EUR","Euro"],["GBP","British Pound"],
   ["NGN","Nigerian Naira"],["UGX","Ugandan Shilling"],["TZS","Tanzanian Shilling"],
   ["ZAR","South African Rand"],["GHS","Ghanaian Cedi"],["CAD","Canadian Dollar"],
-  ["AUD","Australian Dollar"],["INR","Indian Rupee"],["AED","UAE Dirham"]
+  ["AUD","Australian Dollar"],["INR","Indian Rupee"],["AED","UAE Dirham"],["JPY","Japanese Yen"],["CNY","Chinese Yuan"],["CHF","Swiss Franc"],["SGD","Singapore Dollar"],["SAR","Saudi Riyal"],["BRL","Brazilian Real"],["MXN","Mexican Peso"],["PHP","Philippine Peso"],["IDR","Indonesian Rupiah"],["PKR","Pakistani Rupee"],["PLN","Polish Zloty"],["SEK","Swedish Krona"],["NOK","Norwegian Krone"],["DKK","Danish Krone"],["TRY","Turkish Lira"],["THB","Thai Baht"],["HKD","Hong Kong Dollar"],["NZD","New Zealand Dollar"]
 ];
 let amoraDisplayCurrency = "KES";
 let amoraKesRates = { KES: 1 };
