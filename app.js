@@ -1322,10 +1322,7 @@ async function loadLikedMemberHighlights(user) {
 async function loadMatchedConversations(user) {
   const list = document.getElementById("conversationsList");
   const chatWindow = document.getElementById("chatWindow");
-  const messagesSummary =
-    document.getElementById("dashboardMessages");
-
-  if (!list || !user || !supabase) return;
+if (!list || !user || !supabase) return;
 
   await loadLikedMemberHighlights(user);
   list.replaceChildren();
@@ -1363,21 +1360,10 @@ async function loadMatchedConversations(user) {
       list.textContent =
         "You don't have any available conversations yet.";
 
-      if (messagesSummary) {
-        messagesSummary.textContent = "No conversations yet";
-      }
-
-      return;
+return;
     }
 
-    if (messagesSummary) {
-      messagesSummary.textContent =
-        `${visibleMatches.length} ${
-          visibleMatches.length === 1 ? "conversation" : "conversations"
-        }`;
-    }
-
-    const matchIds = visibleMatches.map(match => match.id);
+const matchIds = visibleMatches.map(match => match.id);
 
     const { data: existingConversations, error: conversationsError } =
       await supabase
