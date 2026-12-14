@@ -1763,6 +1763,39 @@ document.getElementById("refreshAdminReports")?.addEventListener("click", async 
   await loadAdminReportsQueue(user);
 });
 
+
+// ADMIN DASHBOARD OVERVIEW — counts come only from existing administrator RPCs.
+async function refreshAmoraAdminOverview() {
+  const status = document.getElementById("amoraAdminOverviewStatus");
+  const reportCount = document.getElementById("amoraAdminReportCount");
+  const identityCount = document.getElementById("amoraAdminIdentityCount");
+  const riskCount = document.getElementById("amoraAdminRiskCount");
+  if (!status || !reportCount || !identityCount || !riskCount) return;
+  if (!amoraVerificationAdmin || !supabase) {
+    status.textContent = "Administrator access required.";
+    reportCount.textContent = identityCount.textContent = riskCount.textContent = "—";
+    return;
+  }
+  status.textContent = "Refreshing secure platform queues…";
+  try {
+    const [reports, identities, risks] = await Promise.all([
+      supabase.rpc("admin_list_member_reports"),
+      supabase.rpc("admin_list_verification_requests"),
+      supabase.rpc("admin_list_risk_flags")
+    ]);
+    const failure = [reports, identities, risks].find(result => result.error);
+    if (failure) throw failure.error;
+    reportCount.textContent = String(reports.data?.filter(item => !["resolved", "dismissed"].includes(item.status)).length ?? 0);
+    identityCount.textContent = String(identities.data?.length ?? 0);
+    riskCount.textContent = String(risks.data?.length ?? 0);
+    status.textContent = "Overview refreshed · " + new Date().toLocaleTimeString();
+  } catch (error) {
+    status.textContent = "Some overview data is unavailable: " + (error.message || "administrator data could not be loaded.");
+    reportCount.textContent = identityCount.textContent = riskCount.textContent = "—";
+  }
+}
+document.getElementById("refreshAmoraAdminOverview")?.addEventListener("click", refreshAmoraAdminOverview);
+
 // ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
 async function loadAdminVerification(user) {
   const entry = document.getElementById("adminVerificationEntry");
@@ -1783,6 +1816,7 @@ async function loadAdminVerification(user) {
     amoraVerificationAdmin = true;
     if (entry) entry.hidden = false;
     if (dashboardNav) dashboardNav.hidden = false;
+    await refreshAmoraAdminOverview();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
