@@ -74,6 +74,9 @@ function navigate(pageId) {
   if (pageId === "communities" && amoraAuthenticated && typeof loadAmoraCommunities === "function") {
     loadAmoraCommunities().catch(error => console.warn("Could not load communities:", error));
   }
+  if (pageId === "events" && amoraAuthenticated && typeof loadAmoraEvents === "function") {
+    loadAmoraEvents().catch(error => console.warn("Could not load events:", error));
+  }
 
 }
 
@@ -4846,3 +4849,106 @@ document.getElementById("amoraCommunityPostForm")?.addEventListener("submit", as
   } catch (error) { showToast(error.message || "Could not share your post."); }
   finally { button.disabled = false; }
 });
+
+/* AMORA EVENTS & GROUP MEETUPS */
+async function loadAmoraEvents() {
+  const list = document.getElementById("amoraEventsList");
+  if (!list || !supabase) return;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) { list.textContent = "Log in to explore events."; return; }
+  list.replaceChildren();
+  const { data: events, error } = await supabase.from("amora_events")
+    .select("id,host_user_id,title,category,venue,starts_at,description,capacity,status,created_at")
+    .eq("status", "planned").gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true }).limit(100);
+  if (error) throw error;
+  const { data: myRsvps, error: rsvpError } = await supabase.from("amora_event_rsvps")
+    .select("event_id,status").eq("user_id", user.id);
+  if (rsvpError) throw rsvpError;
+  const rsvpMap = new Map((myRsvps || []).map(item => [item.event_id, item.status]));
+  const { data: counts, error: countsError } = await supabase.rpc("get_amora_event_rsvp_counts", {
+    p_event_ids: (events || []).map(item => item.id)
+  });
+  if (countsError) throw countsError;
+  const countMap = new Map((counts || []).map(item => [item.event_id, Number(item.going_count)]));
+  const { data: hosts, error: hostError } = events?.length
+    ? await supabase.from("profiles").select("id,display_name,username").in("id", [...new Set(events.map(item => item.host_user_id))])
+    : { data: [], error: null };
+  if (hostError) throw hostError;
+  const hostMap = new Map((hosts || []).map(item => [item.id, item]));
+  const search = (document.getElementById("amoraEventSearch")?.value || "").trim().toLowerCase();
+  const category = document.getElementById("amoraEventCategoryFilter")?.value || "";
+  const filtered = (events || []).filter(item =>
+    (!category || item.category === category) &&
+    (!search || (item.title + " " + item.venue + " " + item.description + " " + item.category).toLowerCase().includes(search))
+  );
+  if (!filtered.length) { list.textContent = events?.length ? "No events match those filters." : "No upcoming events yet. Be the first to host one!"; return; }
+  for (const event of filtered) {
+    const card = document.createElement("article"); card.className = "amora-event-card";
+    const categoryTag = document.createElement("span"); categoryTag.className = "event-category-tag"; categoryTag.textContent = event.category;
+    const title = document.createElement("h3"); title.textContent = event.title;
+    const venue = document.createElement("p"); venue.textContent = "📍 " + event.venue;
+    const when = document.createElement("p"); when.textContent = "🗓 " + new Date(event.starts_at).toLocaleString();
+    const host = hostMap.get(event.host_user_id);
+    const organiser = document.createElement("p"); organiser.className = "fine"; organiser.textContent = "Hosted by " + (host?.display_name || host?.username || "Amora member");
+    const description = document.createElement("p"); description.textContent = event.description;
+    const attendance = document.createElement("small"); attendance.className = "event-attendance";
+    const going = countMap.get(event.id) || 0;
+    attendance.textContent = going + " going" + (event.capacity ? " · " + Math.max(0,event.capacity-going) + " spaces left" : "");
+    card.append(categoryTag,title,venue,when,organiser,description,attendance);
+    const currentStatus = rsvpMap.get(event.id);
+    if (event.host_user_id === user.id) {
+      const own = document.createElement("span"); own.className = "event-host-label"; own.textContent = "You're hosting";
+      card.append(own);
+      const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn secondary"; cancel.textContent = "Cancel event";
+      cancel.addEventListener("click", async () => {
+        if (!confirm("Cancel this event? Members will no longer see it as upcoming.")) return;
+        cancel.disabled = true;
+        const { error: cancelError } = await supabase.rpc("cancel_amora_event", { p_event_id: event.id });
+        if (cancelError) { showToast(cancelError.message || "Could not cancel event."); cancel.disabled = false; return; }
+        showToast("Event cancelled."); await loadAmoraEvents();
+      });
+      card.append(cancel);
+    } else {
+      const rsvp = document.createElement("button"); rsvp.type = "button"; rsvp.className = "btn " + (currentStatus === "going" ? "secondary" : "primary");
+      rsvp.textContent = currentStatus === "going" ? "Leave event" : currentStatus === "interested" ? "I'm interested · Join" : "I'm going";
+      rsvp.addEventListener("click", async () => {
+        rsvp.disabled = true;
+        const rpc = currentStatus === "going" ? "leave_amora_event" : "rsvp_amora_event";
+        const args = currentStatus === "going" ? { p_event_id: event.id } : { p_event_id: event.id };
+        const { error: actionError } = await supabase.rpc(rpc, args);
+        if (actionError) { showToast(actionError.message || "Could not update your RSVP."); rsvp.disabled = false; return; }
+        showToast(currentStatus === "going" ? "You left the event." : "You're on the attendee list!");
+        await loadAmoraEvents();
+      });
+      card.append(rsvp);
+    }
+    list.append(card);
+  }
+}
+
+document.getElementById("amoraEventCreateForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("amoraCreateEventButton"); button.disabled = true;
+  const capacityValue = document.getElementById("amoraEventCapacity").value;
+  const startsAt = new Date(document.getElementById("amoraEventStartsAt").value);
+  if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
+    showToast("Choose a future date and time."); button.disabled = false; return;
+  }
+  try {
+    const { error } = await supabase.rpc("create_amora_event", {
+      p_title: document.getElementById("amoraEventTitle").value.trim(),
+      p_category: document.getElementById("amoraEventCategory").value,
+      p_venue: document.getElementById("amoraEventVenue").value.trim(),
+      p_starts_at: startsAt.toISOString(),
+      p_description: document.getElementById("amoraEventDescription").value.trim(),
+      p_capacity: capacityValue ? Number(capacityValue) : null
+    });
+    if (error) throw error;
+    event.currentTarget.reset(); showToast("Your event has been created!");
+    await loadAmoraEvents();
+  } catch (error) { showToast(error.message || "Could not create event."); }
+  finally { button.disabled = false; }
+});
+document.getElementById("amoraEventSearch")?.addEventListener("input", () => loadAmoraEvents().catch(error => console.warn(error)));
+document.getElementById("amoraEventCategoryFilter")?.addEventListener("change", () => loadAmoraEvents().catch(error => console.warn(error)));
