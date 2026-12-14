@@ -865,6 +865,7 @@ async function loadProfileSkins(user) {
   });
 }
 // AMORA MEMBER PROFILE
+
 async function loadMyProfile(user) {
   const form = document.getElementById("profileForm");
   if (!form || !user || !supabase) return;
@@ -882,12 +883,7 @@ async function loadMyProfile(user) {
       showToast("Your profile is being prepared. Please try again shortly.");
       return;
     }
-const savedPhotoPreview = document.getElementById("profilePhotoPreview");
 
-if (savedPhotoPreview && data.avatar_url) {
-  savedPhotoPreview.src = data.avatar_url;
-  savedPhotoPreview.style.display = "block";
-}
     document.getElementById("profileDisplayName").value =
       data.display_name || "";
 
@@ -906,11 +902,37 @@ if (savedPhotoPreview && data.avatar_url) {
     document.getElementById("profileDiscoverable").checked =
       data.is_discoverable !== false;
 
+    const headingName = document.getElementById("profileDisplayNameHeading");
+    const headingUsername = document.getElementById("profileUsernameHeading");
+
+    if (headingName) {
+      headingName.textContent = data.display_name || "Your Display Name";
+    }
+
+    if (headingUsername) {
+      headingUsername.textContent = data.username
+        ? "@" + data.username.replace(/^@/, "")
+        : "@yourusername";
+    }
+
+    const photoPreview = document.getElementById("profilePhotoPreview");
+    const photoPlaceholder = document.querySelector(".profile-avatar-placeholder");
+
+    if (photoPreview && data.avatar_url) {
+      photoPreview.src = data.avatar_url;
+      photoPreview.style.display = "block";
+      if (photoPlaceholder) photoPlaceholder.style.display = "none";
+    } else {
+      if (photoPreview) photoPreview.style.display = "none";
+      if (photoPlaceholder) photoPlaceholder.style.display = "block";
+    }
+
   } catch (error) {
     console.error("Profile loading error:", error);
     showToast("Could not load your profile.");
   }
 }
+
 // AMORA MEMBER DASHBOARD
 async function loadMemberDashboard(user) {
   if (!user || !supabase) return;
