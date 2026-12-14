@@ -553,6 +553,19 @@ async function loadDiscover(user) {
     }
 
     const memberIds = profiles.map(profile => profile.id);
+    const [profileExtrasResult, galleryResult] = await Promise.all([
+      supabase.from("member_match_profiles").select("user_id, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path").in("user_id", memberIds),
+      supabase.from("member_profile_gallery").select("user_id, public_url, caption, position").in("user_id", memberIds).order("position", { ascending: true })
+    ]);
+    if (profileExtrasResult.error) console.warn("Extended profile details are awaiting database setup:", profileExtrasResult.error.message);
+    if (galleryResult.error) console.warn("Profile galleries are awaiting database setup:", galleryResult.error.message);
+    const profileExtras = new Map((profileExtrasResult.data || []).map(item => [item.user_id, item]));
+    const profileGalleries = new Map();
+    (galleryResult.data || []).forEach(photo => {
+      if (!profileGalleries.has(photo.user_id)) profileGalleries.set(photo.user_id, []);
+      profileGalleries.get(photo.user_id).push(photo);
+    });
+
 
     const { data: skinSelections, error: skinError } = await supabase
       .from("profile_skin_selections")
@@ -601,6 +614,47 @@ async function loadDiscover(user) {
       const bio = document.createElement("p");
       bio.textContent = profile.bio || "No bio added yet.";
       card.append(bio);
+      const extra = profileExtras.get(profile.id);
+      const gallery = profileGalleries.get(profile.id) || [];
+      if (gallery.length) {
+        const galleryStrip = document.createElement("div");
+        galleryStrip.className = "amora-discover-gallery";
+        gallery.forEach(photo => {
+          const image = document.createElement("img");
+          image.src = photo.public_url; image.alt = photo.caption || "Member photo"; image.loading = "lazy";
+          image.title = photo.caption || "Profile photo";
+          galleryStrip.append(image);
+        });
+        card.append(galleryStrip);
+      }
+      if (extra?.voice_intro_path) {
+        const voice = document.createElement("audio");
+        voice.className = "amora-profile-voice";
+        voice.controls = true; voice.preload = "none";
+        voice.src = supabase.storage.from("profile-media").getPublicUrl(extra.voice_intro_path).data.publicUrl;
+        voice.setAttribute("aria-label", "Voice introduction");
+        card.append(voice);
+      }
+      if (extra?.prompt_one && extra?.prompt_one_answer) {
+        const prompt = document.createElement("p");
+        prompt.className = "amora-profile-prompt";
+        prompt.textContent = extra.prompt_one + " " + extra.prompt_one_answer;
+        card.append(prompt);
+      }
+      if (extra?.prompt_two && extra?.prompt_two_answer) {
+        const prompt = document.createElement("p");
+        prompt.className = "amora-profile-prompt";
+        prompt.textContent = extra.prompt_two + " " + extra.prompt_two_answer;
+        card.append(prompt);
+      }
+      const details = [extra?.favorite_music && "♫ " + extra.favorite_music, extra?.education && "Education: " + extra.education, extra?.occupation && "Occupation: " + extra.occupation, extra?.languages?.length && "Languages: " + extra.languages.join(", ")].filter(Boolean);
+      if (details.length) {
+        const detailList = document.createElement("p");
+        detailList.className = "amora-profile-details";
+        detailList.textContent = details.join(" · ");
+        card.append(detailList);
+      }
+
 
       const tag = document.createElement("span");
       tag.className = "tag";
@@ -4097,3 +4151,23 @@ async function saveAmoraProfileMedia(userId) {
     voiceInput.value="";
   }
 }
+
+
+document.getElementById("profileVoiceIntro")?.addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!["audio/webm","audio/ogg","audio/mpeg","audio/mp4"].includes(file.type) || file.size > 5*1024*1024) {
+    event.target.value = ""; showToast("Choose WEBM, OGG, MP3 or M4A audio under 5 MB."); return;
+  }
+  const objectUrl = URL.createObjectURL(file);
+  const audio = new Audio();
+  audio.preload = "metadata";
+  audio.src = objectUrl;
+  audio.onloadedmetadata = () => {
+    URL.revokeObjectURL(objectUrl);
+    if (!Number.isFinite(audio.duration) || audio.duration > 30) {
+      event.target.value = ""; showToast("Your voice introduction must be 30 seconds or shorter.");
+    }
+  };
+  audio.onerror = () => { URL.revokeObjectURL(objectUrl); };
+});
