@@ -68,6 +68,9 @@ function navigate(pageId) {
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraBlockedMembers === "function") {
+    loadAmoraBlockedMembers().catch(error => console.warn("Could not load blocked members:", error));
+  }
 
 }
 
@@ -2274,6 +2277,8 @@ const matchIds = visibleMatches.map(match => match.id);
         profile?.username ||
         "Amora member";
 
+      const entry = document.createElement("div");
+      entry.className = "amora-conversation-entry";
       const button = document.createElement("button");
       button.type = "button";
       button.className = "conversation-button";
@@ -2325,7 +2330,37 @@ const matchIds = visibleMatches.map(match => match.id);
         openConversation(conversationId, memberName, user, profile?.avatar_url || "", otherUserId);
       });
 
-      list.append(button);
+      const unmatchButton = document.createElement("button");
+      unmatchButton.type = "button";
+      unmatchButton.className = "btn secondary amora-unmatch-button";
+      unmatchButton.textContent = "Unmatch";
+      unmatchButton.setAttribute("aria-label", "Unmatch " + memberName);
+      unmatchButton.addEventListener("click", async event => {
+        event.stopPropagation();
+        if (!confirm("Unmatch " + memberName + "? This permanently removes the match, conversation and its messages for both members.")) return;
+        unmatchButton.disabled = true;
+        try {
+          const { data, error } = await supabase.rpc("unmatch_amora_member", { p_match_id: match.id });
+          if (error) throw error;
+          if (!data) throw new Error("This match is no longer available.");
+          if (activeConversationId === conversationId) {
+            await endAmoraCall(true).catch(() => {});
+            if (amoraCallChannel) { await supabase.removeChannel(amoraCallChannel); amoraCallChannel = null; amoraCallChannelReady = false; }
+            activeConversationId = null;
+            activeChatPartnerId = null;
+            document.getElementById("chatWindow").hidden = true;
+            document.getElementById("amoraChatApp")?.classList.remove("chat-open");
+            document.getElementById("messages")?.classList.remove("chat-view-active");
+          }
+          showToast("Match and conversation removed.");
+          await loadMatchedConversations(user);
+        } catch (error) {
+          showToast(error.message || "Could not unmatch this member.");
+          unmatchButton.disabled = false;
+        }
+      });
+      entry.append(button, unmatchButton);
+      list.append(entry);
     }
 
     if (!list.children.length) {
@@ -4183,6 +4218,80 @@ document.getElementById("profileVoiceIntro")?.addEventListener("change", async e
   audio.onerror = () => { URL.revokeObjectURL(objectUrl); };
 });
 
+
+// BLOCKED MEMBERS — review and undo your own blocks.
+async function loadAmoraBlockedMembers() {
+  const list = document.getElementById("amoraBlockedMembersList");
+  const status = document.getElementById("amoraBlockedMembersStatus");
+  if (!list || !status) return;
+  list.replaceChildren();
+  status.textContent = "Loading blocked members…";
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in to manage blocked members.");
+    const { data: blocks, error } = await supabase.from("user_blocks")
+      .select("blocked_user_id, created_at").eq("blocker_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    if (!blocks?.length) {
+      status.textContent = "You have not blocked any members.";
+      return;
+    }
+    const ids = blocks.map(item => item.blocked_user_id);
+    const { data: profiles, error: profileError } = await supabase.from("profiles")
+      .select("id, username, display_name, avatar_url").in("id", ids);
+    if (profileError) throw profileError;
+    const byId = new Map((profiles || []).map(profile => [profile.id, profile]));
+    for (const block of blocks) {
+      const profile = byId.get(block.blocked_user_id);
+      const row = document.createElement("div");
+      row.className = "amora-blocked-member";
+      const identity = document.createElement("div");
+      identity.className = "amora-blocked-identity";
+      const avatar = document.createElement("span");
+      avatar.className = "amora-blocked-avatar";
+      if (profile?.avatar_url) {
+        const image = document.createElement("img");
+        image.src = profile.avatar_url;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.append(image);
+      } else {
+        avatar.textContent = ((profile?.display_name || profile?.username || "A").trim()[0] || "A").toUpperCase();
+      }
+      const name = document.createElement("strong");
+      name.textContent = profile?.display_name || (profile?.username ? "@" + profile.username : "Amora member");
+      identity.append(avatar, name);
+      const unblock = document.createElement("button");
+      unblock.type = "button";
+      unblock.className = "btn secondary";
+      unblock.textContent = "Unblock";
+      unblock.addEventListener("click", async () => {
+        if (!confirm("Unblock this member? They may be able to find or contact you again if other settings allow it.")) return;
+        unblock.disabled = true;
+        try {
+          const { error: deleteError } = await supabase.from("user_blocks").delete()
+            .eq("blocker_id", user.id).eq("blocked_user_id", block.blocked_user_id);
+          if (deleteError) throw deleteError;
+          row.remove();
+          if (!list.children.length) status.textContent = "You have not blocked any members.";
+          showToast("Member unblocked.");
+        } catch (deleteError) {
+          showToast(deleteError.message || "Could not unblock this member.");
+          unblock.disabled = false;
+        }
+      });
+      row.append(identity, unblock);
+      list.append(row);
+    }
+    status.textContent = blocks.length + (blocks.length === 1 ? " blocked member" : " blocked members");
+  } catch (error) {
+    status.textContent = "Blocked members could not be loaded.";
+    showToast(error.message || "Could not load blocked members.");
+  }
+}
+document.getElementById("refreshAmoraBlockedMembers")?.addEventListener("click", () => loadAmoraBlockedMembers());
 
 // AMORA SAFETY TOOLS — private emergency contact and date-plan check-ins.
 let amoraActiveDatePlan = null;
