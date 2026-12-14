@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=78">
+  <link rel="stylesheet" href="styles.css?v=79">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1091,6 +1091,20 @@
     <p id="amoraAdminMemberSearchStatus" class="verification-status" role="status" aria-live="polite">Search is available to verified administrators only.</p>
     <div id="amoraAdminMemberResults" class="admin-verification-queue" aria-live="polite"></div>
   </div>
+  <div class="profile-panel amora-admin-payments-panel">
+    <div class="admin-verification-toolbar"><div><h2>Payments & revenue</h2><p class="fine">Verified membership payment records only. All amounts are in Kenyan shillings.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminPayments">Refresh payments</button></div>
+    <p id="amoraAdminPaymentsStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and reporting setup.</p>
+    <div class="amora-admin-metric-grid amora-admin-payment-metrics">
+      <article class="amora-admin-metric"><span>All-time revenue</span><strong id="amoraAdminRevenueAll">—</strong><small>Successful membership payments</small></article>
+      <article class="amora-admin-metric"><span>This month</span><strong id="amoraAdminRevenueMonth">—</strong><small>Successful payments received</small></article>
+      <article class="amora-admin-metric"><span>Successful</span><strong id="amoraAdminPaymentsSuccessful">—</strong><small>Confirmed transactions</small></article>
+      <article class="amora-admin-metric"><span>Pending</span><strong id="amoraAdminPaymentsPending">—</strong><small>Awaiting confirmation</small></article>
+      <article class="amora-admin-metric"><span>Failed</span><strong id="amoraAdminPaymentsFailed">—</strong><small>Unsuccessful attempts</small></article>
+      <article class="amora-admin-metric"><span>Refunded</span><strong id="amoraAdminPaymentsRefunded">—</strong><small>Recorded refunds</small></article>
+    </div>
+    <h3>Recent membership transactions</h3>
+    <div id="amoraAdminPaymentsTableWrap" class="amora-admin-payments-table-wrap"><p class="fine">Transaction history appears after the secure reporting migration is applied.</p></div>
+  </div>
   <div class="profile-panel">
     <h2>Management areas</h2>
     <div class="amora-admin-dashboard-grid">
@@ -1119,6 +1133,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=85"></script>
+  <script src="app.js?v=86"></script>
 </body>
                                                                                                 </html>
