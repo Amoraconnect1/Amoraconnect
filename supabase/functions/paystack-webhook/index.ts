@@ -86,33 +86,14 @@ Deno.serve(async (req) => {
     }
 
     const paidAt = verified.data.paid_at || new Date().toISOString();
-    const start = new Date(paidAt);
-    const end = new Date(start.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const { data: existing, error: subFindError } = await admin.from("membership_subscriptions")
-      .select("id").eq("user_id", payment.user_id).eq("status", "active")
-      .order("current_period_end", { ascending: false }).limit(1).maybeSingle();
-    if (subFindError) throw subFindError;
-
-    if (existing) {
-      const { error } = await admin.from("membership_subscriptions").update({
-        plan: payment.plan, status: "active", current_period_start: start.toISOString(),
-        current_period_end: end.toISOString(),
-      }).eq("id", existing.id);
-      if (error) throw error;
-    } else {
-      const { error } = await admin.from("membership_subscriptions").insert({
-        user_id: payment.user_id, plan: payment.plan, status: "active",
-        current_period_start: start.toISOString(), current_period_end: end.toISOString(),
-      });
-      if (error) throw error;
-    }
-    const { data: updated, error: updateError } = await admin.from("membership_payments")
-      .update({ status: "successful", paid_at: paidAt })
-      .eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
-    if (updateError) throw updateError;
-    if (!updated) return new Response("Already processed", { status: 200 });
-
-    return new Response("Payment processed", { status: 200 });
+    // The database RPC locks the pending payment row and updates its payment
+    // status and subscription in one transaction, making duplicate webhooks safe.
+    const { data: processed, error: processError } = await admin.rpc("process_amora_membership_payment", {
+      p_reference: reference,
+      p_paid_at: paidAt,
+    });
+    if (processError) throw processError;
+    return new Response(processed ? "Payment processed" : "Already processed", { status: 200 });
   } catch (error) {
     console.error("paystack-webhook:", error);
     return new Response("Webhook processing failed", { status: 500 });
