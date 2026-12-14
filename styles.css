@@ -1475,21 +1475,20 @@
 @media(max-width:620px){.amora-settings-group-heading{padding:16px}.amora-settings-group>.amora-theme-options,.amora-settings-group>.amora-settings-list{padding-left:16px;padding-right:16px}}
 
 
-/* Liked profiles and their newest Moments at the top of Messages */
-.liked-members-highlights{padding:12px 14px 10px;border-bottom:1px solid #ffffff18;background:#1b1426}
+/* Compact liked-member avatars with live presence */
+.liked-members-highlights{padding:8px 12px 6px;border-bottom:1px solid #ffffff18;background:#1b1426}
 .liked-members-highlights[hidden]{display:none}
-.liked-highlights-heading{margin:0 0 9px;color:#f3d9ef;font-size:.82rem;font-weight:800}
-.liked-highlights-rail{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin;overscroll-behavior-x:contain}
-.liked-highlight-card{flex:0 0 94px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.liked-highlight-avatar{width:58px;height:58px;display:grid;place-items:center;overflow:hidden;border:2px solid #e56db7;border-radius:50%;background:linear-gradient(135deg,#f07ab7,#8350c7);color:#fff;font-weight:800}
-.liked-highlight-avatar img{width:100%;height:100%;object-fit:cover}
-.liked-highlight-card>strong{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:.72rem}
-.liked-highlight-post{width:76px;height:66px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid #ffffff25;border-radius:10px;background:#30223c}
-.liked-highlight-post img{width:100%;height:100%;object-fit:cover}
-.liked-highlight-post small{position:absolute;right:0;bottom:0;left:0;padding:3px 4px;overflow:hidden;background:#100b1bd9;color:#fff;font-size:.58rem;text-overflow:ellipsis;white-space:nowrap}
-.liked-highlight-video{color:#ffd0eb;font-size:.68rem;font-weight:800}
-.liked-highlight-no-post{color:#a99db6;font-size:.62rem}
+.liked-highlights-heading{margin:0 0 7px;color:#f3d9ef;font-size:.76rem;font-weight:800}
+.liked-highlights-rail{display:flex;gap:12px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none;overscroll-behavior-x:contain}
+.liked-highlights-rail::-webkit-scrollbar{display:none}
+.liked-highlight-card{flex:0 0 52px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.liked-highlight-avatar{width:42px;height:42px;position:relative;display:grid;place-items:center;overflow:visible;border:2px solid #e56db7;border-radius:50%;background:linear-gradient(135deg,#f07ab7,#8350c7);color:#fff;font-size:.85rem;font-weight:800}
+.liked-highlight-avatar>img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.liked-highlight-online{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border:2px solid #1b1426;border-radius:50%;background:#22c55e;box-shadow:0 0 0 1px #22c55e}
+.liked-highlight-online[hidden]{display:none}
+.liked-highlight-new-post{position:absolute;left:-3px;bottom:-3px;width:15px;height:15px;display:grid;place-items:center;border:2px solid #1b1426;border-radius:50%;background:#e879b9;color:#fff;font-size:.53rem}
+.liked-highlight-card>strong{max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:.59rem;font-weight:600}
 :root[data-amora-theme="light"] .liked-members-highlights{background:#fff;border-bottom-color:#e5dbea}
 :root[data-amora-theme="light"] .liked-highlights-heading,:root[data-amora-theme="light"] .liked-highlight-card>strong{color:#382d43}
-:root[data-amora-theme="light"] .liked-highlight-post{background:#f0ebf7;border-color:#e5dbea}
-:root[data-amora-theme="light"] .liked-highlight-post small{background:#382d43dd;color:#fff}
+:root[data-amora-theme="light"] .liked-highlight-online{border-color:#fff}
+:root[data-amora-theme="light"] .liked-highlight-new-post{border-color:#fff}
