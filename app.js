@@ -1764,6 +1764,57 @@ document.getElementById("refreshAdminReports")?.addEventListener("click", async 
 });
 
 
+
+async function searchAmoraAdminMembers(query) {
+  const status = document.getElementById("amoraAdminMemberSearchStatus");
+  const results = document.getElementById("amoraAdminMemberResults");
+  if (!status || !results) return;
+  results.replaceChildren();
+  if (!amoraVerificationAdmin || !supabase) {
+    status.textContent = "Administrator access required.";
+    return;
+  }
+  const term = String(query || "").trim().replace(/^@/, "");
+  if (term.length < 2) {
+    status.textContent = "Enter at least two characters to search.";
+    return;
+  }
+  status.textContent = "Searching profiles allowed by your administrator session…";
+  try {
+    const safeTerm = term.replace(/[,%()]/g, " ").trim();
+    const { data, error } = await supabase.from("profiles")
+      .select("id, username, display_name, country, avatar_url")
+      .or("display_name.ilike.%" + safeTerm + "%,username.ilike.%" + safeTerm + "%")
+      .order("display_name", { ascending: true })
+      .limit(25);
+    if (error) throw error;
+    if (!data?.length) {
+      status.textContent = "No matching profiles were returned. Database row-level security may limit which profiles are visible.";
+      return;
+    }
+    status.textContent = data.length + " matching profile(s) returned · maximum 25.";
+    for (const member of data) {
+      const card = document.createElement("article");
+      card.className = "admin-verification-card amora-admin-member-card";
+      const heading = document.createElement("h3");
+      heading.textContent = member.display_name || member.username || "Amora member";
+      const handle = document.createElement("p");
+      handle.textContent = member.username ? "@" + member.username.replace(/^@/, "") : "Username not set";
+      const country = document.createElement("small");
+      country.textContent = member.country || "Country not provided";
+      card.append(heading, handle, country);
+      results.append(card);
+    }
+  } catch (error) {
+    console.error("Admin member lookup:", error);
+    status.textContent = "Member lookup unavailable: " + (error.message || "check database permissions and migrations.");
+  }
+}
+document.getElementById("amoraAdminMemberSearchForm")?.addEventListener("submit", event => {
+  event.preventDefault();
+  searchAmoraAdminMembers(document.getElementById("amoraAdminMemberSearch")?.value);
+});
+
 // ADMIN DASHBOARD OVERVIEW — counts come only from existing administrator RPCs.
 async function refreshAmoraAdminOverview() {
   const status = document.getElementById("amoraAdminOverviewStatus");
