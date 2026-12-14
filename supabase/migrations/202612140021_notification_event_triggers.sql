@@ -97,7 +97,12 @@ begin
     'New message',
     'You have a new message. Open Amora to read it.',
     v_match_id
-  );
+  )
+  on conflict (user_id, match_id, type) do update
+    set title = excluded.title,
+        body = excluded.body,
+        created_at = now(),
+        read_at = null;
 
   return new;
 end;
