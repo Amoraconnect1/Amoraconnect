@@ -318,6 +318,41 @@
               placeholder="e.g. Kenya">
           </label>
 
+
+          <div class="profile-panel-heading profile-privacy-heading">
+            <div><span class="eyebrow">BETTER MATCHES</span><h2>Your compatibility profile</h2></div>
+            <span class="profile-panel-icon">♡</span>
+          </div>
+          <p class="match-profile-intro">Answer a few questions so Amora can suggest people with similar interests, lifestyle and dating goals. These answers are used for matching and are not displayed as a public questionnaire.</p>
+          <label>What are you looking for?
+            <select id="matchIntention">
+              <option value="">Choose your dating intention</option>
+              <option value="serious">A serious relationship</option>
+              <option value="casual">Casual dating</option>
+              <option value="both">Open to either</option>
+            </select>
+          </label>
+          <fieldset class="match-preference-fieldset"><legend>Which intentions are you open to in a match?</legend>
+            <label><input type="checkbox" id="matchSeekSerious" checked> Serious relationship</label>
+            <label><input type="checkbox" id="matchSeekCasual" checked> Casual dating</label>
+          </fieldset>
+          <label>Interests <small>(separate with commas; up to 12)</small>
+            <input id="matchInterests" type="text" maxlength="300" placeholder="music, travel, football, cooking">
+          </label>
+          <label>Lifestyle <small>(separate with commas; up to 8)</small>
+            <input id="matchLifestyle" type="text" maxlength="240" placeholder="fitness, family time, adventure">
+          </label>
+          <fieldset class="match-preference-fieldset"><legend>Personality questions</legend>
+            <label>My ideal weekend
+              <select id="matchWeekend"><option value="">Choose one</option><option value="outdoors">Outdoors and adventure</option><option value="home">Relaxing at home</option><option value="social">Meeting friends and socialising</option><option value="creative">Creative projects and learning</option></select>
+            </label>
+            <label>My communication style
+              <select id="matchCommunication"><option value="">Choose one</option><option value="direct">Direct and honest</option><option value="thoughtful">Thoughtful and reflective</option><option value="playful">Playful and expressive</option><option value="quiet">Calm and reserved</option></select>
+            </label>
+            <label>My relationship pace
+              <select id="matchPace"><option value="">Choose one</option><option value="slow">Take time and build trust</option><option value="balanced">A balanced pace</option><option value="spontaneous">Spontaneous and adventurous</option></select>
+            </label>
+          </fieldset>
           <div class="profile-panel-heading profile-privacy-heading">
             <div>
               <span class="eyebrow">YOUR CONTROL</span>
@@ -533,6 +568,11 @@
     </aside>
     <div class="discover-results">
       <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search people by name, bio or location..."></label>
+      <div class="discover-match-tabs" role="group" aria-label="Match recommendations">
+        <button type="button" class="active" data-match-filter="all" aria-pressed="true">All matches</button>
+        <button type="button" data-match-filter="daily" aria-pressed="false">Daily picks</button>
+        <button type="button" data-match-filter="top" aria-pressed="false">Most compatible</button>
+      </div>
       <div id="discoverStatus" class="discover-status">Loading members...</div>
       <div id="profileGrid" class="profile-grid discover-grid"></div>
       <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">See More →</button></div>
@@ -655,6 +695,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=45"></script>
+  <script src="app.js?v=46"></script>
 </body>
                                                                                                 </html>
