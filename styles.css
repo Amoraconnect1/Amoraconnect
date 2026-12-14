@@ -1351,3 +1351,10 @@
   .amora-chat-app.chat-open .amora-chat-sidebar{display:flex}
   .amora-chat-app.chat-open .amora-chat-window{height:100%}
 }
+
+
+/* Notifications shortcut in the top-right corner */
+.notification-icon{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;margin-left:12px;padding:0;border:1px solid #ffffff24;border-radius:50%;background:#ffffff0b;color:white;font-size:1.35rem;line-height:1;cursor:pointer;transition:background .18s,transform .18s}
+.notification-icon:hover{background:#ff70b822;transform:translateY(-1px)}
+.notification-icon:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+@media(max-width:680px){.notification-icon{order:3;width:40px;height:40px;margin-left:auto;margin-right:2px}.menu-toggle{order:2}.brand{order:1}.nav{order:4}}
