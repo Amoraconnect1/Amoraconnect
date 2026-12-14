@@ -36,12 +36,10 @@
   </header>
 
   <nav class="discover-quicknav global-feature-nav" aria-label="Member features">
-    <button type="button" data-page="discover" class="selected">◉ <span>Discover</span></button>
-    <button type="button" data-page="moments">▣ <span>Moments</span></button>
+    <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="dashboard">♧ <span>Notifications</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
-    <button type="button" data-page="plans">♛ <span>Membership</span></button>
   </nav>
 
   <main>
@@ -138,7 +136,7 @@
 
     </article>
 
-    <article class="feature-card">
+    <article class="feature-card" id="notificationsCard">
       <h3>Notifications</h3>
       <p id="dashboardNotifications">You're all caught up.</p>
       <button class="btn secondary" id="viewNotificationsButton">
