@@ -573,10 +573,12 @@
       <div class="discover-power-tools">
         <button type="button" class="discover-tool-button" id="discoverUndo">↶ Undo last pass</button>
         <button type="button" class="discover-tool-button" id="discoverWhoLiked">♡ Who liked me</button>
+        <button type="button" class="discover-tool-button" id="discoverNearby">⌖ Nearby members</button>
         <button type="button" class="discover-tool-button" id="discoverTravelMode">✈ Travel Mode</button>
         <button type="button" class="discover-tool-button" id="discoverBoost">✦ Boost profile</button>
       </div>
       <div id="discoverLikesPanel" class="discover-likes-panel" hidden></div>
+      <div id="discoverNearbyPanel" class="discover-likes-panel" hidden><label><input type="checkbox" id="discoverShareNearby"> Share my approximate distance with nearby members</label><p>Your exact coordinates stay private. Other members only see an approximate distance, rounded to 5 km.</p><button type="button" class="discover-tool-button" id="discoverFindNearby">Find nearby members</button><button type="button" class="discover-tool-button" id="discoverStopNearby">Stop sharing my location</button><div id="discoverNearbyResults"></div></div>
       <div id="discoverTravelPanel" class="discover-likes-panel" hidden>
         <label>Travel destination <input id="discoverTravelDestination" type="text" maxlength="80" placeholder="e.g. Mombasa, Kenya"></label>
         <button type="button" class="discover-tool-button" id="discoverSaveTravel">Save destination</button>
