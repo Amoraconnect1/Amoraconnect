@@ -1863,6 +1863,54 @@ async function refreshAmoraAdminPayments() {
 }
 document.getElementById("refreshAmoraAdminPayments")?.addEventListener("click",refreshAmoraAdminPayments);
 
+
+async function refreshAmoraAdminSupport() {
+  const status=document.getElementById("amoraAdminSupportStatus");
+  const queue=document.getElementById("amoraAdminSupportQueue");
+  const filter=document.getElementById("amoraAdminSupportFilter");
+  if(!status||!queue) return;
+  if(!amoraVerificationAdmin||!supabase){status.textContent="Administrator access required.";queue.replaceChildren();return;}
+  status.textContent="Loading private support tickets…";queue.replaceChildren();
+  try{
+    const {data,error}=await supabase.rpc("admin_list_support_tickets",{p_status:filter?.value||"all"});
+    if(error) throw error;
+    if(!Array.isArray(data)||!data.length){status.textContent="No support tickets in this view.";return;}
+    status.textContent=data.length+" ticket(s) loaded (maximum 100).";
+    for(const ticket of data){
+      const card=document.createElement("article");card.className="admin-verification-card amora-admin-support-ticket";
+      const heading=document.createElement("h3");heading.textContent=ticket.subject||"Support request";
+      const meta=document.createElement("p");meta.className="fine";
+      meta.textContent=(ticket.member_display_name||ticket.member_username||"Amora member")+" · "+String(ticket.category||"other")+" · "+String(ticket.ticket_status||"open").replace(/_/g," ");
+      const date=document.createElement("small");const dt=new Date(ticket.created_at);date.textContent="Received "+(Number.isNaN(dt.getTime())?"date unavailable":dt.toLocaleString());
+      const message=document.createElement("p");message.className="amora-admin-support-message";message.textContent=ticket.message||"";
+      const replyLabel=document.createElement("label");replyLabel.textContent="Staff reply";
+      const reply=document.createElement("textarea");reply.rows=3;reply.maxLength=3000;reply.placeholder="Write a helpful, respectful reply…";reply.value=ticket.staff_reply||"";
+      const statusLabel=document.createElement("label");statusLabel.textContent="Update ticket status";
+      const state=document.createElement("select");
+      [["open","Open"],["in_progress","In progress"],["resolved","Resolved"],["closed","Closed"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;state.append(option);});
+      state.value=ticket.ticket_status||"open";
+      const save=document.createElement("button");save.type="button";save.className="btn primary";save.textContent="Send reply & save";
+      const result=document.createElement("p");result.className="verification-status";result.setAttribute("role","status");
+      save.addEventListener("click",async()=>{
+        if(!amoraVerificationAdmin)return;
+        const text=reply.value.trim();
+        if(text.length<2){result.textContent="Please write a reply before saving.";return;}
+        save.disabled=true;result.textContent="Saving securely…";
+        try{
+          const {error:saveError}=await supabase.rpc("admin_reply_support_ticket",{p_ticket_id:ticket.ticket_id,p_reply:text,p_status:state.value});
+          if(saveError)throw saveError;
+          result.textContent="Reply saved and ticket status updated.";
+          showToast("Support reply saved.");
+        }catch(err){console.error("Admin support reply:",err);result.textContent="Could not save reply: "+(err.message||"check admin support migration.");}
+        finally{save.disabled=false;}
+      });
+      card.append(heading,meta,date,message,replyLabel,reply,statusLabel,state,save,result);queue.append(card);
+    }
+  }catch(error){console.error("Admin support inbox:",error);status.textContent="Support inbox unavailable: "+(error.message||"apply the staged support admin migration in development.");}
+}
+document.getElementById("refreshAmoraAdminSupport")?.addEventListener("click",refreshAmoraAdminSupport);
+document.getElementById("amoraAdminSupportFilter")?.addEventListener("change",refreshAmoraAdminSupport);
+
 // ADMIN DASHBOARD OVERVIEW — counts come only from existing administrator RPCs.
 async function refreshAmoraAdminOverview() {
   const status = document.getElementById("amoraAdminOverviewStatus");
@@ -1917,6 +1965,7 @@ async function loadAdminVerification(user) {
     if (dashboardNav) dashboardNav.hidden = false;
     await refreshAmoraAdminOverview();
     await refreshAmoraAdminPayments();
+    await refreshAmoraAdminSupport();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
