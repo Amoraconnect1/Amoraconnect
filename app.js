@@ -33,7 +33,7 @@ function navigate(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// HOMEPAGE PHOTO SLIDESHOW — changes every 30 seconds.
+// HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
 (() => {
   const slides = [...document.querySelectorAll(".hc-hero-photo")];
   const dots = [...document.querySelectorAll("[data-hero-slide]")];
@@ -53,7 +53,7 @@ function navigate(pageId) {
 
   const restartTimer = () => {
     window.clearInterval(slideTimer);
-    slideTimer = window.setInterval(() => showSlide(activeSlide + 1), 30000);
+    slideTimer = window.setInterval(() => showSlide(activeSlide + 1), 5000);
   };
 
   dots.forEach(dot => dot.addEventListener("click", () => {
