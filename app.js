@@ -7,6 +7,8 @@ let amoraAuthenticated = false;
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
+  const memberQuickNav = document.querySelector(".global-feature-nav");
+  if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     const page = control.dataset.page;
     const publicNav = ["home", "login", "signup"].includes(page);
