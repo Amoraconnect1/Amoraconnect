@@ -6,7 +6,7 @@ const FILES = [
     "./amora-homepage.css",
   "./discover.css?v=4",
   "./amora-home-hero.jpg",
-  "./styles.css?v=70",
+  "./styles.css?v=71",
   "./luxury-skins.svg",
   "./premium.css?v=28",
   "./app.js?v=79",
