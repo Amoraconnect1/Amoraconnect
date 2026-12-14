@@ -6226,3 +6226,44 @@ document.getElementById("amoraSupportTicketForm")?.addEventListener("submit", as
     button.disabled = false;
   }
 });
+
+
+// ADMIN ACTIVITY LOG — restricted RPC; entries are written by database-side audit triggers.
+async function refreshAmoraAdminActivity() {
+  const status=document.getElementById("amoraAdminActivityStatus"),list=document.getElementById("amoraAdminActivityList");
+  if(!status||!list)return;list.replaceChildren();
+  if(!amoraVerificationAdmin||!supabase){status.textContent="Administrator access required.";return;}
+  status.textContent="Loading recent administrator activity…";
+  try{
+    const {data,error}=await supabase.rpc("admin_list_activity_log",{p_limit:50});if(error)throw error;
+    if(!Array.isArray(data)||!data.length){status.textContent="No audited support activity has been recorded yet.";return;}
+    for(const item of data){
+      const card=document.createElement("article");card.className="amora-admin-activity-item";
+      const title=document.createElement("strong");title.textContent=item.action==="reply"?"Support reply sent":"Support ticket status changed";
+      const detail=document.createElement("p");detail.textContent="Ticket "+String(item.ticket_id||"").slice(0,8)+" · "+String(item.previous_status||"—")+" → "+String(item.new_status||"—");
+      const actor=document.createElement("small");actor.textContent="Staff account "+String(item.actor_id||"").slice(0,8);
+      const when=document.createElement("time");const date=new Date(item.created_at);when.textContent=Number.isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-KE");
+      card.append(title,detail,actor,when);list.append(card);
+    }
+    status.textContent=data.length+" recent audited event(s) loaded.";
+  }catch(error){console.error("Admin activity log:",error);status.textContent="Activity log unavailable: "+(error.message||"apply the staged activity migration in development.");}
+}
+document.getElementById("refreshAmoraAdminActivity")?.addEventListener("click",refreshAmoraAdminActivity);
+
+// Browser-side diagnostics only; not a substitute for server uptime/security monitoring.
+async function refreshAmoraAdminHealth(){
+  const status=document.getElementById("amoraAdminHealthStatus"),list=document.getElementById("amoraAdminHealthList");
+  if(!status||!list)return;list.replaceChildren();
+  if(!amoraVerificationAdmin||!supabase){status.textContent="Administrator access required.";return;}
+  status.textContent="Running checks…";const checks=[];
+  try{const {data,error}=await supabase.auth.getSession();checks.push({name:"Signed-in session",ok:!error&&!!data?.session,detail:error?"Session lookup failed":data?.session?"Authenticated session available":"No active session"});}
+  catch(error){checks.push({name:"Signed-in session",ok:false,detail:error.message||"Session check failed"});}
+  try{const {data,error}=await supabase.rpc("is_amora_admin");checks.push({name:"Administrator permission",ok:!error&&data===true,detail:error?"Admin permission check failed":data===true?"Administrator permission confirmed":"Admin permission was not confirmed"});}
+  catch(error){checks.push({name:"Administrator permission",ok:false,detail:error.message||"Permission check failed"});}
+  try{const registration="serviceWorker" in navigator?await navigator.serviceWorker.getRegistration():null;checks.push({name:"PWA service worker",ok:!!registration,detail:registration?"Service worker registration found":"No service worker registration found in this browser"});}
+  catch(error){checks.push({name:"PWA service worker",ok:false,detail:error.message||"Service worker check failed"});}
+  const root=document.querySelector("main");checks.push({name:"App interface",ok:!!root&&!!document.getElementById("admin-dashboard"),detail:root?"Main app interface is present":"Main app interface element is missing"});
+  for(const check of checks){const row=document.createElement("article");row.className="amora-admin-health-item";const badge=document.createElement("span");badge.className=check.ok?"health-ok":"health-warn";badge.textContent=check.ok?"PASS":"CHECK";const body=document.createElement("div");const name=document.createElement("strong");name.textContent=check.name;const detail=document.createElement("small");detail.textContent=check.detail;body.append(name,detail);row.append(badge,body);list.append(row);}
+  status.textContent=checks.filter(x=>x.ok).length+" of "+checks.length+" browser-side checks passed. This is not a full production health or security audit.";
+}
+document.getElementById("refreshAmoraAdminHealth")?.addEventListener("click",refreshAmoraAdminHealth);
