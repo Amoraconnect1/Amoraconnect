@@ -1427,14 +1427,14 @@ async function loadMatchedConversations(user) {
       (profiles || []).map(profile => [profile.id, profile])
     );
 
-    visibleMatches.forEach(match => {
+    for (const match of visibleMatches) {
       const otherUserId =
         match.user_a === user.id ? match.user_b : match.user_a;
 
       const profile = profileMap.get(otherUserId);
       const conversationId = conversationMap.get(match.id);
 
-      if (!conversationId) return;
+      if (!conversationId) continue;
 
       const memberName =
         profile?.display_name ||
@@ -1493,7 +1493,7 @@ async function loadMatchedConversations(user) {
       });
 
       list.append(button);
-    });
+    }
 
     if (!list.children.length) {
       list.textContent = "Your matches could not be displayed.";
