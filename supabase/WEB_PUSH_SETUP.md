@@ -7,6 +7,12 @@ This feature is staged on `amora-prelaunch` only. It is not active for members u
 - `manage-push-subscription` Edge Function. It verifies the caller's Supabase access token, restricts browser push endpoint hosts, prevents one account from taking another account's endpoint, and supports save/remove.
 - Client opt-in is explicit; no permission prompt is automatic.
 
+## Server-side sender included
+
+`send-push-notification` is a server-only webhook receiver. It requires a long random `AMORA_PUSH_WEBHOOK_SECRET`, validates that secret before reading a notification, loads only the recipient's stored endpoints, sends generic privacy-preserving payloads with VAPID, and removes endpoints that return HTTP 404/410. It does not accept a user ID or arbitrary endpoint from the caller.
+
+Configure a database webhook on `public.notifications` for INSERT only, targeting this Edge Function and sending the secret in the `x-amora-push-secret` header. Configure this only in the isolated development project. The function is not deployed by this repository commit.
+
 ## Still required before end-to-end delivery
 1. Generate a VAPID key pair using a trusted Web Push implementation. Keep the private key server-side only.
 2. Configure server secrets in the **development** Supabase project: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a valid `mailto:` or HTTPS contact URI).
