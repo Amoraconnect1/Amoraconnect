@@ -1867,3 +1867,15 @@
 .amora-overdue-date-alert p{line-height:1.55;margin:0 0 12px}
 .amora-overdue-date-alert .amora-safety-actions{display:flex;flex-wrap:wrap;gap:9px}
 .amora-overdue-date-alert[hidden]{display:none}
+
+
+/* Permanent account deletion controls */
+.amora-danger-zone{border-color:rgba(239,68,68,.42);background:rgba(239,68,68,.045)}
+.amora-danger-zone>p{color:var(--muted);line-height:1.55;margin:.35rem 0}
+.amora-danger-zone form{display:grid;gap:12px;margin-top:10px}
+.amora-danger-zone label{display:grid;gap:6px;font-weight:650}
+.amora-danger-zone input:not([type="checkbox"]){width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text)}
+.amora-danger-zone .amora-delete-acknowledgement{display:flex;align-items:flex-start;gap:9px;font-weight:500;line-height:1.45}
+.amora-danger-zone .amora-delete-acknowledgement input{margin-top:3px;flex:0 0 auto}
+.amora-danger-zone .btn.danger{justify-self:start;background:#b42335;color:#fff;border-color:#b42335}
+.amora-danger-zone .amora-safety-status{margin:0}
