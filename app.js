@@ -1607,6 +1607,8 @@ momentPostButton?.addEventListener("click", async () => {
     }
 
     fileInput.value = "";
+    const fileNameDisplay = document.getElementById("momentFileName");
+if (fileNameDisplay) fileNameDisplay.textContent = "No file selected";
     captionInput.value = "";
 
     if (status) {
