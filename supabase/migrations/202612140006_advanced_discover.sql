@@ -19,6 +19,7 @@ drop policy if exists "Members can view super likes involving them" on public.pr
 create policy "Members can view super likes involving them" on public.profile_super_likes for select to authenticated
 using (auth.uid() = from_user_id or auth.uid() = to_user_id);
 
+drop policy if exists "Members can undo their own passes" on public.profile_passes;
 create policy "Members can undo their own passes" on public.profile_passes for delete to authenticated
 using (auth.uid() = from_user_id);
 
