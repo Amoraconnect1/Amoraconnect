@@ -1940,6 +1940,7 @@ let amoraCallChannel = null, amoraCallPeer = null, amoraLocalStream = null, amor
 let amoraCallMode = null, amoraCallRole = null, amoraPendingOffer = null, amoraPendingCandidates = [];
 let amoraCallTimer = null, amoraCallChannelReady = false, amoraCallUserId = null;
 let amoraCallRecoveryTimer = null;
+let amoraCallChannelReconnectTimer = null, amoraCallChannelReconnectAttempts = 0;
 
 function ensureAmoraCallUi() {
   const actions = document.querySelector(".amora-chat-header .chat-header-actions");
@@ -1986,12 +1987,42 @@ function hideAmoraCallStage() {
     if(media){ media.pause?.(); media.srcObject=null; }
   });
 }
+function scheduleAmoraCallChannelReconnect(conversationId,user,failedChannel) {
+  if(amoraCallChannelReconnectTimer) clearTimeout(amoraCallChannelReconnectTimer);
+  const delay=Math.min(20000,1000*(2**Math.min(amoraCallChannelReconnectAttempts,4)));
+  amoraCallChannelReconnectAttempts+=1;
+  if(amoraCallPeer||amoraPendingOffer) setAmoraCallStatus("Call signaling interrupted. Reconnecting…");
+  amoraCallChannelReconnectTimer=setTimeout(async()=>{
+    amoraCallChannelReconnectTimer=null;
+    if(activeConversationId!==conversationId||activeChatPartnerId==null||amoraCallUserId!==user.id)return;
+    if(amoraCallChannel===failedChannel){
+      amoraCallChannel=null;
+      amoraCallChannelReady=false;
+      try{await supabase.removeChannel(failedChannel);}catch(error){console.warn("Could not remove interrupted call channel:",error);}
+    }
+    try{
+      await setupAmoraCallChannel(conversationId,user);
+      if(amoraCallPeer||amoraPendingOffer) setAmoraCallStatus("Call signaling restored. Checking media connection…");
+    }catch(error){
+      console.warn("Call signaling recovery attempt failed:",error.message);
+      if(activeConversationId===conversationId&&amoraCallChannel===null){
+        scheduleAmoraCallChannelReconnect(conversationId,user,null);
+      }
+    }
+  },delay);
+}
 async function setupAmoraCallChannel(conversationId,user) {
-  if(amoraCallChannel) return;
+  if(amoraCallChannel&&amoraCallChannelReady) return;
+  if(amoraCallChannel) {
+    const stale=amoraCallChannel;
+    amoraCallChannel=null;
+    try{await supabase.removeChannel(stale);}catch(error){console.warn("Could not clear stale call channel:",error);}
+  }
   amoraCallUserId=user.id;
-  amoraCallChannel=supabase.channel(`amora-call:${conversationId}`,{config:{private:true}});
-  amoraCallChannel.on("broadcast",{event:"call-signal"},async({payload})=>{
-    if(!payload||payload.to!==amoraCallUserId||payload.from!==activeChatPartnerId)return;
+  const channel=supabase.channel(`amora-call:${conversationId}`,{config:{private:true}});
+  amoraCallChannel=channel;
+  channel.on("broadcast",{event:"call-signal"},async({payload})=>{
+    if(amoraCallChannel!==channel||!payload||payload.to!==amoraCallUserId||payload.from!==activeChatPartnerId)return;
     try {
       if(payload.type==="offer"){
         if(amoraCallPeer||amoraPendingOffer){await sendAmoraCallSignal("busy");return;}
@@ -2014,14 +2045,28 @@ async function setupAmoraCallChannel(conversationId,user) {
   try {
     await new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>reject(new Error("Secure call connection timed out.")),10000);
-      amoraCallChannel.subscribe(status=>{
-        if(status==="SUBSCRIBED"){clearTimeout(timeout);amoraCallChannelReady=true;resolve();}
-        else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){clearTimeout(timeout);reject(new Error("Secure call connection is unavailable."));}
+      channel.subscribe(status=>{
+        if(amoraCallChannel!==channel)return;
+        if(status==="SUBSCRIBED"){
+          clearTimeout(timeout);
+          amoraCallChannelReady=true;
+          amoraCallChannelReconnectAttempts=0;
+          if(amoraCallChannelReconnectTimer){clearTimeout(amoraCallChannelReconnectTimer);amoraCallChannelReconnectTimer=null;}
+          resolve();
+        } else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
+          amoraCallChannelReady=false;
+          clearTimeout(timeout);
+          if(amoraCallPeer||amoraPendingOffer) scheduleAmoraCallChannelReconnect(conversationId,user,channel);
+          reject(new Error("Secure call connection is unavailable."));
+        }
       });
     });
   } catch(error) {
-    const failed=amoraCallChannel; amoraCallChannel=null; amoraCallChannelReady=false;
-    if(failed) await supabase.removeChannel(failed);
+    if(amoraCallChannel===channel){
+      amoraCallChannel=null;
+      amoraCallChannelReady=false;
+      try{await supabase.removeChannel(channel);}catch(removeError){console.warn("Call channel cleanup failed:",removeError);}
+    }
     throw error;
   }
 }
