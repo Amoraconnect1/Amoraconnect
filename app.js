@@ -1493,11 +1493,21 @@ async function loadMyProfile(user) {
       data.is_discoverable !== false;
     const { data: matchProfile, error: matchProfileError } = await supabase
       .from("member_match_profiles")
-      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers, gender, birth_date, preferred_genders")
+      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers, gender, birth_date, preferred_genders, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path")
       .eq("user_id", user.id)
       .maybeSingle();
     if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
     document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
+    document.getElementById("profileFavoriteMusic").value = matchProfile?.favorite_music || "";
+    document.getElementById("profileEducation").value = matchProfile?.education || "";
+    document.getElementById("profileOccupation").value = matchProfile?.occupation || "";
+    document.getElementById("profileLanguages").value = (matchProfile?.languages || []).join(", ");
+    document.getElementById("profilePromptOne").value = matchProfile?.prompt_one || "";
+    document.getElementById("profilePromptOneAnswer").value = matchProfile?.prompt_one_answer || "";
+    document.getElementById("profilePromptTwo").value = matchProfile?.prompt_two || "";
+    document.getElementById("profilePromptTwoAnswer").value = matchProfile?.prompt_two_answer || "";
+    await renderOwnProfileGallery(user.id);
+
     document.getElementById("matchGender").value = matchProfile?.gender || "";
     document.getElementById("matchBirthDate").value = matchProfile?.birth_date || "";
     const preferredGenders = matchProfile?.preferred_genders || ["male", "female", "nonbinary"];
@@ -3447,12 +3457,21 @@ profileForm?.addEventListener("submit", async event => {
         communication: document.getElementById("matchCommunication").value || null,
         pace: document.getElementById("matchPace").value || null
       },
+      favorite_music: document.getElementById("profileFavoriteMusic").value.trim(),
+      education: document.getElementById("profileEducation").value.trim(),
+      occupation: document.getElementById("profileOccupation").value.trim(),
+      languages: cleanTags(document.getElementById("profileLanguages").value, 10),
+      prompt_one: document.getElementById("profilePromptOne").value,
+      prompt_one_answer: document.getElementById("profilePromptOneAnswer").value.trim(),
+      prompt_two: document.getElementById("profilePromptTwo").value,
+      prompt_two_answer: document.getElementById("profilePromptTwoAnswer").value.trim(),
       updated_at: new Date().toISOString()
     };
     const { error: matchSaveError } = await supabase
       .from("member_match_profiles")
       .upsert(matchDetails, { onConflict: "user_id" });
     if (matchSaveError) { console.warn("Compatibility details were not saved; apply the matching migration to activate this feature.", matchSaveError); showToast("Your profile was saved. Matching details will activate after the database setup."); }
+    await saveAmoraProfileMedia(user.id);
 
     if (saveError) {
       if (saveError.code === "23505") {
@@ -4032,3 +4051,49 @@ document.getElementById("amoraConversationStarters")?.addEventListener("click", 
   input.focus();
 });
 document.getElementById("messageInput")?.addEventListener("input", renderAmoraConversationStarters);
+
+
+async function renderOwnProfileGallery(userId) {
+  const host = document.getElementById("profileGalleryPreview");
+  if (!host || !supabase) return;
+  const { data, error } = await supabase.from("member_profile_gallery").select("id, public_url, caption, position").eq("user_id", userId).order("position", { ascending: true });
+  if (error) { host.textContent = "Your saved gallery appears after database setup."; return; }
+  host.replaceChildren();
+  (data || []).forEach(photo => {
+    const figure = document.createElement("figure"), img = document.createElement("img"), caption = document.createElement("figcaption");
+    img.src = photo.public_url; img.alt = photo.caption || "Profile photo"; img.loading = "lazy";
+    caption.textContent = photo.caption || " "; figure.append(img, caption); host.append(figure);
+  });
+  if (!data?.length) host.textContent = "No extra photos added yet.";
+}
+async function saveAmoraProfileMedia(userId) {
+  const input = document.getElementById("profileGalleryPhotos"), voiceInput = document.getElementById("profileVoiceIntro");
+  const files = [...(input?.files || [])];
+  const { count, error: countError } = await supabase.from("member_profile_gallery").select("id", {count:"exact",head:true}).eq("user_id",userId);
+  if (countError) throw new Error("Gallery database setup is not ready. Your profile details were saved.");
+  if ((count || 0) + files.length > 6) throw new Error("Your profile can contain up to 6 gallery photos.");
+  const captions = (document.getElementById("profileGalleryCaptions").value || "").split("|").map(x=>x.trim());
+  for (const [i,file] of files.entries()) {
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024) throw new Error("Gallery photos must be JPG, PNG or WEBP under 5 MB each.");
+    const path = userId+"/gallery-"+Date.now()+"-"+i+"."+file.type.split("/")[1];
+    const {error:upErr}=await supabase.storage.from("profile-media").upload(path,file,{contentType:file.type,upsert:false});
+    if(upErr) throw upErr;
+    const {data:urlData}=supabase.storage.from("profile-media").getPublicUrl(path);
+    const {error:rowErr}=await supabase.from("member_profile_gallery").insert({user_id:userId,storage_path:path,public_url:urlData.publicUrl,caption:(captions[i]||"").slice(0,120),position:(count||0)+i});
+    if(rowErr) throw rowErr;
+  }
+  if(files.length){input.value="";await renderOwnProfileGallery(userId);}
+  const voice=voiceInput?.files?.[0];
+  if(voice){
+    if(!["audio/webm","audio/ogg","audio/mpeg","audio/mp4"].includes(voice.type)||voice.size>5*1024*1024) throw new Error("Voice intro must be WEBM, OGG, MP3 or M4A under 5 MB.");
+    const {data:old}=await supabase.from("member_match_profiles").select("voice_intro_path").eq("user_id",userId).maybeSingle();
+    const ext=voice.type==="audio/mpeg"?"mp3":voice.type==="audio/mp4"?"m4a":voice.type.split("/")[1];
+    const path=userId+"/voice-intro-"+Date.now()+"."+ext;
+    const {error:upErr}=await supabase.storage.from("profile-media").upload(path,voice,{contentType:voice.type,upsert:false});
+    if(upErr) throw upErr;
+    const {error:saveErr}=await supabase.from("member_match_profiles").update({voice_intro_path:path}).eq("user_id",userId);
+    if(saveErr) throw saveErr;
+    if(old?.voice_intro_path) await supabase.storage.from("profile-media").remove([old.voice_intro_path]);
+    voiceInput.value="";
+  }
+}
