@@ -9,7 +9,7 @@ const FILES = [
   "./styles.css?v=51",
   "./luxury-skins.svg",
   "./premium.css?v=28",
-  "./app.js?v=39",
+  "./app.js?v=40",
   "./manifest.webmanifest",
   "./amora-launch.svg",
   "./amora-icon-192.png",
