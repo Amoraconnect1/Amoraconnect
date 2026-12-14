@@ -742,9 +742,17 @@
     <details class="profile-panel amora-settings-group" id="settings-membership">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Membership and payments</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Current membership</strong><small>Review your current Amora plan and benefits.</small></div><button type="button" class="btn secondary" data-page="plans">View plans</button></div>
-        <div class="amora-settings-row"><div><strong>Upgrade membership</strong><small>Explore Plus, VIP and Premium.</small></div><button type="button" class="btn secondary" data-page="plans">Upgrade</button></div>
-        <div class="amora-settings-row"><div><strong>Payment history</strong><small>Review previous membership payments.</small></div><span class="amora-settings-status">Payment history view to be added</span></div>
+        <div id="amoraMembershipManager" class="amora-membership-manager">
+          <div class="amora-membership-manager-head"><div><strong>Your current plan</strong><small id="amoraMembershipSummary">Checking membership…</small></div><button type="button" class="btn secondary" id="amoraRefreshMembership">Refresh</button></div>
+          <div class="amora-membership-facts" id="amoraMembershipFacts"><p class="fine">Your plan details will appear here.</p></div>
+          <p class="amora-membership-note" id="amoraMembershipNotice">Membership status is confirmed by Amora's payment records.</p>
+          <button type="button" class="btn primary" data-page="plans">View or change plan</button>
+        </div>
+        <div class="amora-membership-history">
+          <div class="amora-membership-manager-head"><div><strong>Payment history</strong><small>Recent membership payment records</small></div></div>
+          <div id="amoraMembershipPayments" aria-live="polite"><p class="fine">Loading payment history…</p></div>
+        </div>
+        <div class="amora-settings-row"><div><strong>Renewal and cancellation</strong><small>Self-service cancellation will be enabled after Paystack subscription controls are verified. No cancellation is assumed from changing plans.</small></div><span class="amora-settings-status">Provider controls pending verification</span></div>
         <div class="amora-settings-row"><div><strong>Purchased skins and benefits</strong><small>See your profile skins and member benefits.</small></div><button type="button" class="btn secondary" data-page="skins">View skins</button></div>
       </div>
     </details>
@@ -957,6 +965,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=71"></script>
+  <script src="app.js?v=72"></script>
 </body>
                                                                                                 </html>
