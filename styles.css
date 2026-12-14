@@ -1985,3 +1985,15 @@
 @media (max-width: 560px) {
   .amora-admin-metric-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Private admin member lookup */
+.amora-admin-member-search { display: grid; gap: 8px; margin: 16px 0; }
+.amora-admin-member-search-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+.amora-admin-member-search-row input { min-width: 0; width: 100%; }
+.amora-admin-member-card { padding: 14px 16px; }
+.amora-admin-member-card h3, .amora-admin-member-card p { margin: 0 0 5px; }
+.amora-admin-member-card small { opacity: .72; }
+@media (max-width: 560px) {
+  .amora-admin-member-search-row { grid-template-columns: 1fr; }
+}
