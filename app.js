@@ -1648,7 +1648,7 @@ async function loadConversationMessages(conversationId, user) {
 
   const { data: messages, error } = await supabase
     .from("messages")
-    .select("id, sender_id, body, created_at, message_type, media_path, duration_seconds")
+    .select("id, sender_id, body, created_at, message_type, media_path, duration_seconds, read_at")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
 
@@ -1681,7 +1681,13 @@ async function loadConversationMessages(conversationId, user) {
       ? "chat-message sent"
       : "chat-message received";
 
-    if (message.message_type === "image" || message.message_type === "video" || message.message_type === "voice") {
+    if (message.message_type === "sticker") {
+      const sticker = document.createElement("div");
+      sticker.className = "chat-sticker-message";
+      sticker.textContent = message.body;
+      sticker.setAttribute("aria-label", "Sticker");
+      item.append(sticker);
+    } else if (message.message_type === "image" || message.message_type === "video" || message.message_type === "voice") {
       const { data: signed, error: signedError } = await supabase.storage
         .from("chat-media")
         .createSignedUrl(message.media_path, 3600);
@@ -1753,11 +1759,16 @@ async function loadConversationMessages(conversationId, user) {
     const date = document.createElement("small");
     const messageDate = new Date(message.created_at);
     date.textContent = messageDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (message.sender_id === user.id && message.read_at) date.textContent += " · Seen";
     item.append(date);
     messagesBox.append(item);
   }
 
   messagesBox.scrollTop = messagesBox.scrollHeight;
+  const { error: readError } = await supabase.rpc("mark_amora_conversation_read", {
+    p_conversation_id: conversationId
+  });
+  if (readError) console.warn("Could not update chat read status:", readError.message);
 }
 
 async function openConversation(conversationId, memberName, user, avatarUrl = "") {
@@ -2179,6 +2190,51 @@ stopTypingIndicator();
     if (sendButton) sendButton.disabled = false;
   }
 });
+// OPTIONAL MESSAGE READ RECEIPTS
+const readReceiptToggle = document.getElementById("shareReadReceipts");
+async function loadReadReceiptPreference(user) {
+  if (!readReceiptToggle) return;
+  readReceiptToggle.disabled = !user;
+  if (!user) {
+    readReceiptToggle.checked = false;
+    return;
+  }
+  const { data, error } = await supabase
+    .from("member_message_preferences")
+    .select("share_read_receipts")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) {
+    console.warn("Read receipt preference unavailable:", error.message);
+    readReceiptToggle.checked = true;
+    return;
+  }
+  readReceiptToggle.checked = data?.share_read_receipts ?? true;
+}
+readReceiptToggle?.addEventListener("change", async () => {
+  if (!authReady) return;
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
+    readReceiptToggle.checked = false;
+    showToast("Please sign in to change this setting.");
+    return;
+  }
+  readReceiptToggle.disabled = true;
+  const { error } = await supabase.from("member_message_preferences").upsert({
+    user_id: user.id,
+    share_read_receipts: readReceiptToggle.checked,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  readReceiptToggle.disabled = false;
+  if (error) {
+    readReceiptToggle.checked = !readReceiptToggle.checked;
+    showToast("Could not save read receipt preference.");
+    console.error("Read receipt preference error:", error);
+  } else {
+    showToast(readReceiptToggle.checked ? "Read receipts are on." : "Read receipts are off.");
+  }
+});
+
 // PRIVATE CHAT MEDIA AND VOICE MESSAGES
 async function uploadChatMedia(file, messageType, durationSeconds = null, conversationIdOverride = null) {
   const conversationId = conversationIdOverride || activeConversationId;
@@ -2237,6 +2293,47 @@ chatMediaInput?.addEventListener("change", async () => {
   } finally {
     attachChatMediaButton.disabled = false;
   }
+});
+
+// STICKER PICKER AND GIF FILE SHORTCUT
+const stickerPicker = document.getElementById("chatStickerPicker");
+const stickerPickerButton = document.getElementById("chatStickerButton");
+const gifPickerButton = document.getElementById("chatGifButton");
+stickerPickerButton?.addEventListener("click", () => {
+  if (!activeConversationId) { showToast("Open a conversation first."); return; }
+  if (stickerPicker) stickerPicker.hidden = !stickerPicker.hidden;
+});
+stickerPicker?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-amora-sticker]");
+  if (!button || !activeConversationId) return;
+  const sticker = button.dataset.amoraSticker;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in again.");
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: activeConversationId,
+      sender_id: user.id,
+      body: sticker,
+      message_type: "sticker"
+    });
+    if (error) throw error;
+    stickerPicker.hidden = true;
+    await loadConversationMessages(activeConversationId, user);
+  } catch (error) {
+    showToast(error.message || "Could not send sticker.");
+  } finally {
+    button.disabled = false;
+  }
+});
+gifPickerButton?.addEventListener("click", () => {
+  if (!activeConversationId) { showToast("Open a conversation first."); return; }
+  if (chatMediaInput) chatMediaInput.accept = "image/gif";
+  chatMediaInput?.click();
+});
+attachChatMediaButton?.addEventListener("click", () => {
+  if (chatMediaInput) chatMediaInput.accept = "image/*,video/*";
 });
 
 let amoraVoiceRecorder = null;
@@ -3276,6 +3373,9 @@ async function startAuth() {
     }
     if (session?.user) {
   await loadMatchedConversations(session.user);
+  await loadReadReceiptPreference(session.user);
+    } else {
+      await loadReadReceiptPreference(null);
     }
     await loadMyProfile(session?.user || null);
     await loadIdentityVerification(session?.user || null);
@@ -3301,6 +3401,7 @@ onlineUserIds = new Set();
         loadDiscover(null);
         loadProfileSkins(null);
         loadMoments(null);
+        loadReadReceiptPreference(null);
         activeConversationId = null;
         if (typingChannel) {
   supabase.removeChannel(typingChannel);
@@ -3344,6 +3445,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadPhoneVerification();
         loadAdminVerification(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
+        loadReadReceiptPreference(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
       }
