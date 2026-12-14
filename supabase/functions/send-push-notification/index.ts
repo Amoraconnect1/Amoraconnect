@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const start = typeof preferences.quiet_hours_start === "string" ? preferences.quiet_hours_start : "22:00";
     const end = typeof preferences.quiet_hours_end === "string" ? preferences.quiet_hours_end : "08:00";
     const timezone = typeof preferences.quiet_hours_timezone === "string" ? preferences.quiet_hours_timezone : "UTC";
-    const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+    const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     if (validTime(start) && validTime(end) && start !== end) {
       let localMinutes = 0;
       try {
