@@ -1493,3 +1493,8 @@
 :root[data-amora-theme="light"] .liked-highlights-heading,:root[data-amora-theme="light"] .liked-highlight-card>strong{color:#382d43}
 :root[data-amora-theme="light"] .liked-highlight-online{border-color:#fff}
 :root[data-amora-theme="light"] .liked-highlight-new-post{border-color:#fff}
+
+/* Compact notification bell and dedicated notifications view */
+.global-feature-nav .notification-icon{font-size:.9rem!important;line-height:1!important;width:34px;height:34px;min-width:34px;padding:0!important;display:grid;place-items:center;border-radius:50%}
+.notifications-list{display:grid;gap:12px;max-width:760px;margin:0 auto}
+.amora-notifications-page .notification-item{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
