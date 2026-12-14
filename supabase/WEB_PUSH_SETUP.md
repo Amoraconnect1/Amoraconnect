@@ -1,0 +1,20 @@
+# Amora Web Push — pre-launch setup
+
+This feature is staged on `amora-prelaunch` only. It is not active for members until the migration, Edge Function, and VAPID configuration are deliberately deployed to a separate development project and tested.
+
+## What is included
+- Private `amora_push_subscriptions` table. Browser endpoints and encryption keys are never readable or writable through the public Data API.
+- `manage-push-subscription` Edge Function. It verifies the caller's Supabase access token, restricts browser push endpoint hosts, prevents one account from taking another account's endpoint, and supports save/remove.
+- Client opt-in is explicit; no permission prompt is automatic.
+
+## Still required before end-to-end delivery
+1. Generate a VAPID key pair using a trusted Web Push implementation. Keep the private key server-side only.
+2. Configure server secrets in the **development** Supabase project: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a valid `mailto:` or HTTPS contact URI).
+3. Add and test the server-side sender that signs Web Push requests with VAPID, sends generic notification payloads, and removes expired endpoints on HTTP 404/410. Trigger it from trusted notification creation events only.
+4. Configure the public VAPID key in the client constant `AMORA_VAPID_PUBLIC_KEY`. The public key is not secret; never put the private key or service-role key in browser code.
+5. Test permission grant/deny, subscribe/unsubscribe, logged-out behavior, two separate accounts, and real delivery on two devices.
+
+## Deployment safety
+- Do not deploy this function or apply this migration to production during pre-launch.
+- Deploy only to an isolated development Supabase project first.
+- The repository currently contains no VAPID credentials. Push delivery is not yet enabled.
