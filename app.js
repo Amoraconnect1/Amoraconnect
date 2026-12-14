@@ -33,6 +33,42 @@ function navigate(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// HOMEPAGE PHOTO SLIDESHOW — changes every 30 seconds.
+(() => {
+  const slides = [...document.querySelectorAll(".hc-hero-photo")];
+  const dots = [...document.querySelectorAll("[data-hero-slide]")];
+  if (slides.length < 2) return;
+
+  let activeSlide = 0;
+  let slideTimer;
+
+  const showSlide = index => {
+    activeSlide = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => slide.classList.toggle("is-active", i === activeSlide));
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("active", i === activeSlide);
+      dot.setAttribute("aria-current", i === activeSlide ? "true" : "false");
+    });
+  };
+
+  const restartTimer = () => {
+    window.clearInterval(slideTimer);
+    slideTimer = window.setInterval(() => showSlide(activeSlide + 1), 30000);
+  };
+
+  dots.forEach(dot => dot.addEventListener("click", () => {
+    showSlide(Number(dot.dataset.heroSlide));
+    restartTimer();
+  }));
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) window.clearInterval(slideTimer);
+    else restartTimer();
+  });
+
+  restartTimer();
+})();
+
 const signupForm = document.getElementById("signupForm");
 const loginForm = document.getElementById("loginForm");
 
@@ -1163,12 +1199,10 @@ async function loadConversationMessages(conversationId, user) {
 const date = document.createElement("small");
  const messageDate = new Date(message.created_at);
 
-date.textContent = messageDate.toLocaleDateString() +
-  " • " +
-  messageDate.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit"
-  });
+date.textContent = messageDate.toLocaleTimeString([], {
+  hour: "2-digit",
+  minute: "2-digit"
+});
 
     item.append(body, date);
     messagesBox.append(item);
@@ -1177,22 +1211,33 @@ date.textContent = messageDate.toLocaleDateString() +
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
-async function openConversation(conversationId, memberName, user) {
+async function openConversation(conversationId, memberName, user, avatarUrl = "") {
   activeConversationId = conversationId;
-    await setupTypingIndicator(conversationId, user);
-    await setupMessageUpdates(conversationId);
+  await setupTypingIndicator(conversationId, user);
+  await setupMessageUpdates(conversationId);
 
   const chatWindow = document.getElementById("chatWindow");
   const chatMemberName = document.getElementById("chatMemberName");
+  const chatMemberAvatar = document.getElementById("chatMemberAvatar");
+  const chatApp = document.getElementById("amoraChatApp");
 
-  if (chatMemberName) {
-    chatMemberName.textContent = memberName;
+  if (chatMemberName) chatMemberName.textContent = memberName;
+  const chatMemberStatus = document.getElementById("chatMemberStatus");
+  if (chatMemberStatus) chatMemberStatus.textContent = "Amora member";
+  if (chatMemberAvatar) {
+    chatMemberAvatar.replaceChildren();
+    if (avatarUrl) {
+      const photo = document.createElement("img");
+      photo.src = avatarUrl;
+      photo.alt = "";
+      chatMemberAvatar.append(photo);
+    } else {
+      chatMemberAvatar.textContent = (memberName.trim()[0] || "♡").toUpperCase();
+    }
   }
 
-  if (chatWindow) {
-    chatWindow.hidden = false;
-  }
-
+  if (chatWindow) chatWindow.hidden = false;
+  chatApp?.classList.add("chat-open");
   await loadConversationMessages(conversationId, user);
 }
 
@@ -1300,7 +1345,7 @@ async function loadMatchedConversations(user) {
 
     const { data: profiles, error: profilesError } = await supabase
       .from("profiles")
-      .select("id, display_name, username")
+      .select("id, display_name, username, avatar_url")
       .in("id", otherUserIds);
 
     if (profilesError) throw profilesError;
@@ -1326,10 +1371,35 @@ async function loadMatchedConversations(user) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "conversation-button";
-      button.textContent = memberName;
+      button.dataset.memberName = memberName.toLowerCase();
 
+      const avatar = document.createElement("span");
+      avatar.className = "conversation-avatar";
+      if (profile?.avatar_url) {
+        const photo = document.createElement("img");
+        photo.src = profile.avatar_url;
+        photo.alt = "";
+        photo.loading = "lazy";
+        avatar.append(photo);
+      } else {
+        avatar.textContent = (memberName.trim()[0] || "♡").toUpperCase();
+      }
+
+      const details = document.createElement("span");
+      details.className = "conversation-details";
+      const name = document.createElement("strong");
+      name.textContent = memberName;
+      const preview = document.createElement("small");
+      preview.textContent = "Tap to open your conversation";
+      details.append(name, preview);
+
+      const arrow = document.createElement("span");
+      arrow.className = "conversation-arrow";
+      arrow.textContent = "›";
+
+      button.append(avatar, details, arrow);
       button.addEventListener("click", () => {
-        openConversation(conversationId, memberName, user);
+        openConversation(conversationId, memberName, user, profile?.avatar_url || "");
       });
 
       list.append(button);
@@ -1344,6 +1414,23 @@ async function loadMatchedConversations(user) {
     list.textContent = "Could not load your conversations.";
   }
   }
+// CHAT LIST SEARCH AND MOBILE BACK NAVIGATION
+const conversationSearch = document.getElementById("conversationSearch");
+conversationSearch?.addEventListener("input", () => {
+  const query = conversationSearch.value.trim().toLowerCase();
+  document.querySelectorAll("#conversationsList .conversation-button").forEach(button => {
+    button.hidden = !button.dataset.memberName.includes(query);
+  });
+});
+
+document.getElementById("backToConversations")?.addEventListener("click", () => {
+  document.getElementById("amoraChatApp")?.classList.remove("chat-open");
+  const chatWindow = document.getElementById("chatWindow");
+  if (chatWindow) chatWindow.hidden = true;
+  activeConversationId = null;
+  stopTypingIndicator();
+});
+
 // MESSAGE CHARACTER COUNTER
 const messageInput = document.getElementById("messageInput");
 const messageCharacterCount =
