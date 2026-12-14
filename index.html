@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -624,8 +624,8 @@
 
     <div class="profile-panel admin-verification-entry" id="adminVerificationEntry" hidden>
       <span class="eyebrow">AMORA ADMIN</span>
-      <h2>Verification review</h2>
-      <p>Review member selfie requests and approve or reject them securely.</p>
+      <h2>Safety & moderation</h2>
+      <p>Review member reports, identity requests and account safety signals.</p>
       <button type="button" class="btn secondary full" data-page="admin-verification">Open review queue</button>
     </div>
 </section>
@@ -782,8 +782,8 @@
 
   
 <section class="page section-wrap amora-admin-page" id="admin-verification">
-  <div class="section-heading"><span class="eyebrow">AMORA ADMINISTRATION</span><h1>Identity verification queue</h1><p>Only approved Amora administrators can view private verification selfies and make decisions.</p></div>
-  <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Suspicious-account signals</h2><button type="button" class="btn secondary" id="refreshRiskQueue">Refresh</button></div><p id="adminRiskStatus" class="verification-status" role="status" aria-live="polite">Checking risk review access…</p><div id="adminRiskQueue" class="admin-verification-queue"></div></div>
+  <div class="section-heading"><span class="eyebrow">AMORA ADMINISTRATION</span><h1>Safety & moderation centre</h1><p>Only approved Amora administrators can review member reports, identity requests and account safety signals.</p></div>
+  <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Member reports</h2><button type="button" class="btn secondary" id="refreshAdminReports">Refresh</button></div><p id="adminReportsStatus" class="verification-status" role="status" aria-live="polite">Checking report review access…</p><div id="adminReportsQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Suspicious-account signals</h2><button type="button" class="btn secondary" id="refreshRiskQueue">Refresh</button></div><p id="adminRiskStatus" class="verification-status" role="status" aria-live="polite">Checking risk review access…</p><div id="adminRiskQueue" class="admin-verification-queue"></div></div>
 </section>
 
   </main>
@@ -795,6 +795,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=59"></script>
+  <script src="app.js?v=60"></script>
 </body>
                                                                                                 </html>
