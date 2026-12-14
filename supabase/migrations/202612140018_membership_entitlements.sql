@@ -311,4 +311,77 @@ revoke insert on public.profile_likes from authenticated;
 revoke insert on public.profile_super_likes from authenticated;
 revoke delete on public.profile_passes from authenticated;
 
+
+-- Secure skin entitlement selection and hide expired-plan skins from Discover.
+revoke insert, update on public.profile_skin_selections from authenticated;
+
+create or replace function public.select_amora_profile_skin(p_skin_id text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_plan text;
+  v_allowed boolean := false;
+begin
+  if (select auth.uid()) is null then raise exception 'Please log in first.'; end if;
+  if p_skin_id = 'obsidian-diamond' then
+    select exists (
+      select 1 from public.profile_skin_purchases p
+      where p.user_id = (select auth.uid())
+        and p.skin_id = 'obsidian-diamond' and p.status = 'successful'
+    ) into v_allowed;
+  else
+    v_plan := public.amora_current_membership_plan();
+    v_allowed := case p_skin_id
+      when 'liquid-chrome' then v_plan in ('plus','vip','premium')
+      when 'aurora-glass' then v_plan in ('plus','vip','premium')
+      when 'rose-gold' then v_plan in ('vip','premium')
+      when 'neon-pulse' then v_plan in ('vip','premium')
+      when 'celestial' then v_plan = 'premium'
+      else false
+    end;
+  end if;
+  if not v_allowed then raise exception 'This profile skin is not included with your active membership or purchase.'; end if;
+  insert into public.profile_skin_selections(user_id,skin_id,updated_at)
+  values ((select auth.uid()),p_skin_id,now())
+  on conflict (user_id) do update set skin_id = excluded.skin_id, updated_at = now();
+end;
+$;
+revoke all on function public.select_amora_profile_skin(text) from public, anon;
+grant execute on function public.select_amora_profile_skin(text) to authenticated;
+
+create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
+returns table(user_id uuid, skin_id text)
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  with active_plans as (
+    select distinct on (s.user_id) s.user_id, s.plan
+    from public.membership_subscriptions s
+    where s.status = 'active'
+      and (s.current_period_start is null or s.current_period_start <= now())
+      and (s.current_period_end is null or s.current_period_end > now())
+    order by s.user_id, s.current_period_end desc nulls first, s.created_at desc
+  )
+  select sel.user_id, sel.skin_id
+  from public.profile_skin_selections sel
+  left join active_plans ap on ap.user_id = sel.user_id
+  where sel.user_id = any(coalesce(p_user_ids, array[]::uuid[]))
+    and (
+      (sel.skin_id in ('liquid-chrome','aurora-glass') and coalesce(ap.plan,'free') in ('plus','vip','premium'))
+      or (sel.skin_id in ('rose-gold','neon-pulse') and coalesce(ap.plan,'free') in ('vip','premium'))
+      or (sel.skin_id = 'celestial' and ap.plan = 'premium')
+      or (sel.skin_id = 'obsidian-diamond' and exists (
+        select 1 from public.profile_skin_purchases p
+        where p.user_id = sel.user_id and p.skin_id = 'obsidian-diamond' and p.status = 'successful'
+      ))
+    );
+$;
+revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
+grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
+
 commit;
