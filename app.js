@@ -5623,3 +5623,68 @@ document.getElementById("amoraExportAccountData")?.addEventListener("click", asy
     showToast(error.message || "Could not export account data.");
   } finally { button.disabled = false; }
 });
+
+
+// PERMANENT ACCOUNT DELETION — fresh password reauthentication + server-side removal.
+document.getElementById("amoraDeleteAccountForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("amoraDeleteAccountStatus");
+  const password = document.getElementById("amoraDeleteAccountPassword")?.value || "";
+  const typedEmail = document.getElementById("amoraDeleteAccountEmail")?.value.trim() || "";
+  const phrase = document.getElementById("amoraDeleteAccountPhrase")?.value.trim() || "";
+  const acknowledged = document.getElementById("amoraDeleteAccountNoRefund")?.checked === true;
+
+  if (!acknowledged) {
+    status.textContent = "Please confirm that completed purchases are non-refundable.";
+    return;
+  }
+  if (phrase !== "DELETE MY AMORA ACCOUNT") {
+    status.textContent = "Type DELETE MY AMORA ACCOUNT exactly to continue.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Verifying your password…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user?.email) throw new Error("Please sign in again with your email and password.");
+
+    if (typedEmail.toLowerCase() !== user.email.toLowerCase()) {
+      throw new Error("The email address does not match your signed-in account.");
+    }
+
+    // A successful password sign-in refreshes auth_time; the Edge Function
+    // independently verifies that the JWT belongs to this same user.
+    const { error: reauthError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password
+    });
+    if (reauthError) throw new Error("Password verification failed. Check your password and try again.");
+
+    status.textContent = "Preparing secure account deletion…";
+    const { data, error: deletionError } = await supabase.functions.invoke("delete-account", {
+      body: {
+        confirmationPhrase: phrase,
+        confirmationEmail: typedEmail
+      }
+    });
+    if (deletionError) throw deletionError;
+    if (!data?.ok) throw new Error(data?.error || "Account deletion could not be confirmed.");
+
+    status.textContent = data.message || "Your account has been deleted.";
+    showToast("Your Amora account has been deleted.");
+    try { await supabase.auth.signOut({ scope: "global" }); } catch (signOutError) {
+      console.warn("The deleted account could not complete the final sign-out request.", signOutError);
+    }
+    form.reset();
+    window.setTimeout(() => window.location.reload(), 700);
+  } catch (error) {
+    console.error("Amora account deletion failed:", error);
+    status.textContent = error.message || "Account deletion failed. Your account has not been confirmed as deleted.";
+    showToast(error.message || "Could not delete your account.");
+    button.disabled = false;
+  }
+});
