@@ -526,11 +526,29 @@ async function loadDiscover(user) {
   status.textContent = "Finding members...";
 
   try {
-    const { data: profiles, error } = await supabase.rpc("get_amora_recommendations");
-    if (error) throw error;
+    const recommendationResult = await supabase.rpc("get_amora_recommendations");
+    let profiles = recommendationResult.data;
+    let matchingReady = !recommendationResult.error;
+    if (recommendationResult.error) {
+      console.warn("Personalised matching is not enabled yet; using standard Discover:", recommendationResult.error.message);
+      const fallback = await supabase.from("profiles")
+        .select("id, username, display_name, bio, avatar_url, country")
+        .eq("is_discoverable", true)
+        .in("visibility", ["public", "members"])
+        .neq("id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (fallback.error) throw fallback.error;
+      profiles = (fallback.data || []).map(profile => ({
+        ...profile, is_verified: false, compatibility_score: null,
+        shared_interests: [], match_reasons: [], is_daily_pick: false
+      }));
+    }
 
     if (!profiles || profiles.length === 0) {
-      status.textContent = "Complete your compatibility profile to get personalised daily recommendations.";
+      status.textContent = matchingReady
+        ? "Complete your compatibility profile to get personalised daily recommendations."
+        : "No other members yet. Invite someone to join Amora!";
       return;
     }
 
@@ -547,7 +565,7 @@ async function loadDiscover(user) {
       (skinSelections || []).map(item => [item.user_id, item.skin_id])
     );
 
-    status.textContent = "Your most compatible matches, ranked using the details you chose to share.";
+    if (matchingReady) status.textContent = "Your most compatible matches, ranked using the details you chose to share.";
 
     profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
@@ -584,10 +602,12 @@ async function loadDiscover(user) {
       tag.textContent = profile.is_verified ? "✓ Verified member" : "Amora member";
       if (profile.is_verified) tag.classList.add("verified-member-tag");
       card.append(tag);
-      const compatibility = document.createElement("span");
-      compatibility.className = "amora-compatibility-score";
-      compatibility.textContent = (profile.compatibility_score ?? 0) + "% compatible";
-      card.append(compatibility);
+      if (Number.isFinite(profile.compatibility_score)) {
+        const compatibility = document.createElement("span");
+        compatibility.className = "amora-compatibility-score";
+        compatibility.textContent = profile.compatibility_score + "% compatible";
+        card.append(compatibility);
+      }
       if (profile.is_daily_pick) {
         const daily = document.createElement("span");
         daily.className = "amora-daily-pick";
@@ -1305,7 +1325,7 @@ async function loadMyProfile(user) {
       .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers")
       .eq("user_id", user.id)
       .maybeSingle();
-    if (matchProfileError) throw matchProfileError;
+    if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
     document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
     const preferred = matchProfile?.preferred_intentions || ["serious", "casual"];
     document.getElementById("matchSeekSerious").checked = preferred.includes("serious");
@@ -2760,7 +2780,7 @@ profileForm?.addEventListener("submit", async event => {
     const { error: matchSaveError } = await supabase
       .from("member_match_profiles")
       .upsert(matchDetails, { onConflict: "user_id" });
-    if (matchSaveError) throw matchSaveError;
+    if (matchSaveError) { console.warn("Compatibility details were not saved; apply the matching migration to activate this feature.", matchSaveError); showToast("Your profile was saved. Matching details will activate after the database setup."); }
 
     if (saveError) {
       if (saveError.code === "23505") {
