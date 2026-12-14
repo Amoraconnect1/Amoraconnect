@@ -147,3 +147,23 @@ input,select,textarea{accent-color:#ed65aa}
  #discover .discover-match-tabs{margin-top:3px}
 }
 @media(prefers-reduced-motion:reduce){#discover .discover-grid>.profile-card{transition:none}}
+
+
+/* Discover full-profile view */
+.amora-profile-modal[hidden]{display:none!important}
+.amora-profile-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,5,13,.82);backdrop-filter:blur(8px)}
+.amora-profile-modal-panel{width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;border:1px solid #ffffff25;border-radius:24px;background:linear-gradient(155deg,#2a1d36,#17111f);box-shadow:0 24px 80px #0009;padding:18px}
+.amora-profile-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;z-index:2;margin:-18px -18px 16px;padding:14px 18px;background:rgba(35,24,45,.96);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff18}
+.amora-profile-modal-heading h2{font-size:1.15rem;margin:0}
+.amora-profile-modal-heading button{width:40px;height:40px;border:1px solid #ffffff30;border-radius:50%;background:#ffffff12;color:#fff;font-size:1.6rem;cursor:pointer}
+.amora-profile-modal-content .avatar-skin-wrap{height:min(58vh,430px);max-width:100%;border-radius:18px;overflow:hidden}
+.amora-profile-modal-content .avatar{border-radius:18px}
+.amora-profile-modal-content h3{font-size:1.5rem;margin:14px 0 6px}
+.amora-profile-modal-content .amora-discover-gallery{display:flex;gap:9px;overflow-x:auto;margin:12px 0}
+.amora-profile-modal-content .amora-discover-gallery img{width:96px;height:96px;object-fit:cover;border-radius:12px;flex:0 0 auto}
+.amora-profile-modal-content .amora-profile-voice{width:100%;margin:12px 0}
+.amora-profile-modal-content .amora-profile-prompt,.amora-profile-modal-content .amora-profile-details{padding:12px;border-radius:12px;background:#ffffff0c}
+.amora-profile-modal-open{overflow:hidden}
+#discover .discover-grid .avatar-skin-wrap[role="button"],#discover .discover-grid h3[role="button"]{cursor:pointer}
+#discover .discover-grid .avatar-skin-wrap[role="button"]:focus-visible,#discover .discover-grid h3[role="button"]:focus-visible{outline:3px solid #f18ac4;outline-offset:3px}
+@media(max-width:600px){.amora-profile-modal{padding:8px}.amora-profile-modal-panel{max-height:94vh;padding:13px;border-radius:18px}.amora-profile-modal-heading{top:-13px;margin:-13px -13px 12px;padding:11px 13px}}
