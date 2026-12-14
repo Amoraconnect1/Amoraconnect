@@ -4731,9 +4731,14 @@ async function loadAmoraSafetyTools() {
     .select("id, person_name, venue, starts_at, checkin_due_at, status, checked_in_at")
     .eq("user_id", user.id).eq("status", "active").order("created_at", {ascending:false}).limit(1).maybeSingle();
   if (planError) console.warn("Date safety plans are awaiting database setup:", planError.message);
-  if (plan) showAmoraActiveDatePlan(plan);
+  if (plan) showAmoraActiveDatePlan(plan, contact);
+  else {
+    amoraActiveDatePlan = null;
+    const panel = document.getElementById("amoraActiveDatePlan");
+    if (panel) panel.hidden = true;
+  }
 }
-function showAmoraActiveDatePlan(plan) {
+function showAmoraActiveDatePlan(plan, contact = null) {
   amoraActiveDatePlan = plan;
   const panel = document.getElementById("amoraActiveDatePlan");
   if (!panel) return;
@@ -4742,6 +4747,21 @@ function showAmoraActiveDatePlan(plan) {
     (plan.person_name ? "Meeting " + plan.person_name + " · " : "") + plan.venue +
     " · " + new Date(plan.starts_at).toLocaleString() +
     " · Check-in by " + new Date(plan.checkin_due_at).toLocaleString();
+  const overdue = new Date(plan.checkin_due_at).getTime() <= Date.now();
+  const alert = document.getElementById("amoraOverdueDateAlert");
+  if (alert) alert.hidden = !overdue;
+  const safePhone = /^\\+[1-9]\\d{7,14}$/.test(contact?.emergency_contact_phone || "");
+  const callLink = document.getElementById("amoraCallTrustedContact");
+  const textLink = document.getElementById("amoraTextTrustedContact");
+  if (callLink) {
+    callLink.hidden = !overdue || !safePhone;
+    callLink.href = safePhone ? "tel:" + contact.emergency_contact_phone : "#";
+  }
+  if (textLink) {
+    textLink.hidden = !overdue || !safePhone;
+    const message = "My Amora date check-in is overdue. Please check on me.";
+    textLink.href = safePhone ? "sms:" + contact.emergency_contact_phone + "?body=" + encodeURIComponent(message) : "#";
+  }
 }
 function amoraDateShareText(plan, contactName, contactPhone) {
   return "My Amora date plan\n" +
