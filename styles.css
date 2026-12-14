@@ -1559,3 +1559,32 @@
 }
 :root[data-amora-theme="light"] #messages.chat-view-active .amora-message-composer input::placeholder{color:#8b8093!important}
 :root[data-amora-theme="light"] #messages.chat-view-active .chat-back-button{color:#75406e!important}
+
+
+/* AMORA ADVANCED MESSAGING — media, voice and reactions.
+   Existing composer positioning and keyboard viewport rules remain unchanged. */
+.amora-message-composer .chat-tool-button{
+  width:38px!important;height:38px!important;flex:0 0 38px!important;
+  display:grid;place-items:center;border:1px solid #ffffff22!important;
+  border-radius:50%;background:#352541!important;color:#fff;font-size:1rem!important;
+  padding:0;cursor:pointer;
+}
+.chat-attachment-image,.chat-attachment-video{
+  display:block;max-width:min(100%,360px);max-height:340px;object-fit:contain;
+  border-radius:12px;margin:0 0 7px;background:#08060c;
+}
+.chat-attachment-image{cursor:zoom-in}
+.chat-voice-player{display:block;width:min(280px,100%);max-width:100%;margin:4px 0 7px}
+.chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 4px}
+.chat-reaction-button{
+  min-width:30px;min-height:25px;padding:2px 7px;border:1px solid #ffffff24;
+  border-radius:999px;background:#ffffff12;color:inherit;font:inherit;font-size:.75rem;cursor:pointer;
+}
+.chat-reaction-button.selected{border-color:#f28ac2;background:#f28ac233}
+:root[data-amora-theme="light"] .amora-message-composer .chat-tool-button{
+  background:#f3eaf7!important;color:#50335f;border-color:#e5dbea!important;
+}
+:root[data-amora-theme="light"] .chat-reaction-button{
+  color:#382d43;background:#f5eff8;border-color:#e5dbea;
+}
+:root[data-amora-theme="light"] .chat-reaction-button.selected{background:#fbe4f2;border-color:#d85d9d}
