@@ -554,7 +554,7 @@ async function loadDiscover(user) {
 
     const memberIds = profiles.map(profile => profile.id);
     const [profileExtrasResult, galleryResult] = await Promise.all([
-      supabase.from("member_match_profiles").select("user_id, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path").in("user_id", memberIds),
+      supabase.from("member_profile_public_details").select("user_id, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path").in("user_id", memberIds),
       supabase.from("member_profile_gallery").select("user_id, public_url, caption, position").in("user_id", memberIds).order("position", { ascending: true })
     ]);
     if (profileExtrasResult.error) console.warn("Extended profile details are awaiting database setup:", profileExtrasResult.error.message);
@@ -1547,19 +1547,20 @@ async function loadMyProfile(user) {
       data.is_discoverable !== false;
     const { data: matchProfile, error: matchProfileError } = await supabase
       .from("member_match_profiles")
-      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers, gender, birth_date, preferred_genders, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path")
+      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers, gender, birth_date, preferred_genders")
       .eq("user_id", user.id)
       .maybeSingle();
     if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
     document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
-    document.getElementById("profileFavoriteMusic").value = matchProfile?.favorite_music || "";
-    document.getElementById("profileEducation").value = matchProfile?.education || "";
-    document.getElementById("profileOccupation").value = matchProfile?.occupation || "";
-    document.getElementById("profileLanguages").value = (matchProfile?.languages || []).join(", ");
-    document.getElementById("profilePromptOne").value = matchProfile?.prompt_one || "";
-    document.getElementById("profilePromptOneAnswer").value = matchProfile?.prompt_one_answer || "";
-    document.getElementById("profilePromptTwo").value = matchProfile?.prompt_two || "";
-    document.getElementById("profilePromptTwoAnswer").value = matchProfile?.prompt_two_answer || "";
+    const { data: publicDetails } = await supabase.from("member_profile_public_details").select("*").eq("user_id", user.id).maybeSingle();
+    document.getElementById("profileFavoriteMusic").value = publicDetails?.favorite_music || "";
+    document.getElementById("profileEducation").value = publicDetails?.education || "";
+    document.getElementById("profileOccupation").value = publicDetails?.occupation || "";
+    document.getElementById("profileLanguages").value = (publicDetails?.languages || []).join(", ");
+    document.getElementById("profilePromptOne").value = publicDetails?.prompt_one || "";
+    document.getElementById("profilePromptOneAnswer").value = publicDetails?.prompt_one_answer || "";
+    document.getElementById("profilePromptTwo").value = publicDetails?.prompt_two || "";
+    document.getElementById("profilePromptTwoAnswer").value = publicDetails?.prompt_two_answer || "";
     await renderOwnProfileGallery(user.id);
 
     document.getElementById("matchGender").value = matchProfile?.gender || "";
@@ -3511,6 +3512,14 @@ profileForm?.addEventListener("submit", async event => {
         communication: document.getElementById("matchCommunication").value || null,
         pace: document.getElementById("matchPace").value || null
       },
+      updated_at: new Date().toISOString()
+    };
+    const { error: matchSaveError } = await supabase
+      .from("member_match_profiles")
+      .upsert(matchDetails, { onConflict: "user_id" });
+    if (matchSaveError) { console.warn("Compatibility details were not saved; apply the matching migration to activate this feature.", matchSaveError); showToast("Your profile was saved. Matching details will activate after the database setup."); }
+    const publicProfileDetails = {
+      user_id: user.id,
       favorite_music: document.getElementById("profileFavoriteMusic").value.trim(),
       education: document.getElementById("profileEducation").value.trim(),
       occupation: document.getElementById("profileOccupation").value.trim(),
@@ -3521,10 +3530,8 @@ profileForm?.addEventListener("submit", async event => {
       prompt_two_answer: document.getElementById("profilePromptTwoAnswer").value.trim(),
       updated_at: new Date().toISOString()
     };
-    const { error: matchSaveError } = await supabase
-      .from("member_match_profiles")
-      .upsert(matchDetails, { onConflict: "user_id" });
-    if (matchSaveError) { console.warn("Compatibility details were not saved; apply the matching migration to activate this feature.", matchSaveError); showToast("Your profile was saved. Matching details will activate after the database setup."); }
+    const { error: detailsError } = await supabase.from("member_profile_public_details").upsert(publicProfileDetails, { onConflict: "user_id" });
+    if (detailsError) throw detailsError;
     await saveAmoraProfileMedia(user.id);
 
     if (saveError) {
@@ -4145,7 +4152,7 @@ async function saveAmoraProfileMedia(userId) {
     const path=userId+"/voice-intro-"+Date.now()+"."+ext;
     const {error:upErr}=await supabase.storage.from("profile-media").upload(path,voice,{contentType:voice.type,upsert:false});
     if(upErr) throw upErr;
-    const {error:saveErr}=await supabase.from("member_match_profiles").update({voice_intro_path:path}).eq("user_id",userId);
+    const {error:saveErr}=await supabase.from("member_profile_public_details").update({voice_intro_path:path}).eq("user_id",userId);
     if(saveErr) throw saveErr;
     if(old?.voice_intro_path) await supabase.storage.from("profile-media").remove([old.voice_intro_path]);
     voiceInput.value="";
