@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="premium.css?v=28">
-  <link rel="stylesheet" href="amora-homepage.css">
+  <link rel="stylesheet" href="amora-homepage.css">\n  <link rel="stylesheet" href="discover.css?v=1">
 </head>
 <body>
   <header class="topbar">
@@ -424,43 +424,45 @@
 </section>
 
 <section class="page section-wrap discover-page" id="discover">
-  <div class="discover-hero">
-    <div class="discover-hero-copy">
-      <span class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span>
-      <h1>Discover someone <span>worth knowing.</span></h1>
-      <p>Meet genuine people, share your story, and make room for meaningful connections.</p>
-      <div class="discover-trust">✦ Real members. Real connections. Your pace.</div>
-    </div>
-    <div class="discover-hero-art" aria-hidden="true">
-      <div class="discover-orbit orbit-one"></div>
-      <div class="discover-orbit orbit-two"></div>
-      <div class="discover-heart">♡</div>
-      <span class="discover-spark spark-one">✦</span>
-      <span class="discover-spark spark-two">✧</span>
+  <div class="discover-topline">
+    <div class="discover-brandline"><span class="discover-brand-heart">♡</span><strong>Amora<span>Connect</span></strong></div>
+    <div class="discover-quicknav">
+      <button type="button" data-page="home">⌂ <span>Home</span></button>
+      <button type="button" class="selected" data-page="discover">◉ <span>Discover</span></button>
+      <button type="button" data-page="messages">☏ <span>Messages</span></button>
+      <button type="button" data-page="dashboard">♧ <span>Notifications</span></button>
+      <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     </div>
   </div>
-
-  <div class="discover-section-heading">
-    <div>
-      <span class="eyebrow">THE AMORA COMMUNITY</span>
-      <h2>People to discover</h2>
-      <p>Explore member profiles and see who you connect with.</p>
+  <div class="discover-heading-row">
+    <div><h1>Discover People</h1><p>Find amazing people who match your vibe.</p></div>
+    <button type="button" class="discover-advanced-button" id="discoverAdvancedToggle">⚑ <span>Advanced Filters</span></button>
+  </div>
+  <div class="discover-layout">
+    <aside class="discover-filter-panel" id="discoverFilters">
+      <h2>♧ &nbsp; Gender</h2>
+      <label><input type="radio" name="discoverGender" value="any" checked> Any</label>
+      <label><input type="radio" name="discoverGender" value="male"> Male</label>
+      <label><input type="radio" name="discoverGender" value="female"> Female</label>
+      <label><input type="radio" name="discoverGender" value="other"> Other</label>
+      <h2>▦ &nbsp; Age Range</h2>
+      <div class="discover-age-labels"><span>18</span><span>40+</span></div>
+      <input class="discover-range" type="range" min="18" max="40" value="40" aria-label="Maximum age">
+      <h2>♧ &nbsp; Location</h2>
+      <select id="discoverLocation"><option value="">Any Location</option><option>Kenya</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option></select>
+      <label class="discover-switch-row"><span><i></i> Online Now</span><input type="checkbox" id="discoverOnlineOnly"></label>
+      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly" disabled title="Verification filter will be enabled when member verification is available"></label>
+      <button type="button" class="discover-apply-button" id="discoverApplyFilters">⌕ &nbsp; Apply Filters</button>
+      <p class="discover-filter-note">Some filters become active as members complete these profile details.</p>
+    </aside>
+    <div class="discover-results">
+      <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search people by name, bio or location..."></label>
+      <div id="discoverStatus" class="discover-status">Loading members...</div>
+      <div id="profileGrid" class="profile-grid discover-grid"></div>
+      <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">See More →</button></div>
+      <div class="discover-suggestion-note">More member cards appear here as you discover people.</div>
     </div>
-    <div class="discover-member-count">♡ Discover</div>
   </div>
-
-  <div class="discover-tools">
-    <label class="discover-search" for="discoverSearch">
-      <span>⌕</span>
-      <input type="search" id="discoverSearch"
-        placeholder="Search by name, bio or country...">
-    </label>
-  </div>
-
-  <div id="discoverStatus" class="notice discover-status">
-    Loading members...
-  </div>
-  <div id="profileGrid" class="profile-grid discover-grid"></div>
 </section>
 
     <section class="page section-wrap" id="plans">
