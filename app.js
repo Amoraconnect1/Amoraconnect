@@ -3124,6 +3124,35 @@ refreshMessagesButton?.addEventListener("click", async () => {
 // AMORA NOTIFICATIONS — unread counts, safe actions and live refresh.
 let amoraNotificationChannel = null;
 let amoraNotificationUserId = null;
+let amoraNotificationReconnectTimer = null, amoraNotificationReconnectAttempts = 0;
+async function setupAmoraNotificationChannel(user) {
+  if(amoraNotificationUserId===user.id&&amoraNotificationChannel)return;
+  if(amoraNotificationReconnectTimer){clearTimeout(amoraNotificationReconnectTimer);amoraNotificationReconnectTimer=null;}
+  if(amoraNotificationChannel){const old=amoraNotificationChannel;amoraNotificationChannel=null;try{await supabase.removeChannel(old);}catch(error){console.warn("Notification channel cleanup failed:",error);}}
+  amoraNotificationUserId=user.id;
+  const channel=supabase.channel("amora-notifications-"+user.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>{
+      if(document.getElementById("notifications")?.classList.contains("active"))loadNotifications(user);
+      else refreshAmoraUnreadCount(user);
+    });
+  amoraNotificationChannel=channel;
+  channel.subscribe(status=>{
+    if(amoraNotificationChannel!==channel)return;
+    if(status==="SUBSCRIBED"){
+      amoraNotificationReconnectAttempts=0;
+      if(amoraNotificationReconnectTimer){clearTimeout(amoraNotificationReconnectTimer);amoraNotificationReconnectTimer=null;}
+    } else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
+      amoraNotificationChannel=null;
+      const delay=Math.min(20000,1000*(2**Math.min(amoraNotificationReconnectAttempts,4)));
+      amoraNotificationReconnectAttempts+=1;
+      if(amoraNotificationReconnectTimer)clearTimeout(amoraNotificationReconnectTimer);
+      amoraNotificationReconnectTimer=setTimeout(()=>{
+        amoraNotificationReconnectTimer=null;
+        if(amoraNotificationUserId===user.id&&!amoraNotificationChannel)setupAmoraNotificationChannel(user).catch(error=>console.warn("Notification reconnect failed:",error));
+      },delay);
+    }
+  });
+}
 async function refreshAmoraUnreadCount(user) {
   const countLabel = document.getElementById("amoraNotificationCount");
   const bell = document.querySelector(".notification-icon");
@@ -3164,6 +3193,7 @@ async function loadNotifications(user) {
   }
   list.replaceChildren();
   await refreshAmoraUnreadCount(user);
+  await setupAmoraNotificationChannel(user);
   if (!data || data.length === 0) {
     list.textContent = "You have no notifications yet.";
     return;
@@ -3198,17 +3228,6 @@ async function loadNotifications(user) {
       item.append(button);
     }
     list.append(item);
-  }
-  if (amoraNotificationUserId !== user.id) {
-    if (amoraNotificationChannel) await supabase.removeChannel(amoraNotificationChannel);
-    amoraNotificationUserId = user.id;
-    amoraNotificationChannel = supabase.channel("amora-notifications-" + user.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, () => {
-        if (document.getElementById("notifications")?.classList.contains("active")) loadNotifications(user);
-        else refreshAmoraUnreadCount(user);
-      }).subscribe(status => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.info("Live notification updates are unavailable; use Refresh.");
-      });
   }
 }
 document.getElementById("amoraRefreshNotifications")?.addEventListener("click", async () => {
