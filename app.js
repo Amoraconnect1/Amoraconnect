@@ -71,6 +71,7 @@ function navigate(pageId) {
   }
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraNotificationPreferences === "function") {
     loadAmoraNotificationPreferences().catch(error => console.warn("Could not load notification preferences:", error));
+    initializeAmoraPushControls();
   }
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
