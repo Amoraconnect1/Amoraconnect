@@ -2636,35 +2636,58 @@ let deferredInstallPrompt = null;
 
 const installButton = document.getElementById("installAppButton");
 
+function amoraIsInstalled() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+
 if (installButton) {
-  installButton.hidden = true;
+  // Keep an install route visible on browsers that do not expose
+  // the automatic install prompt (including iOS Safari).
+  installButton.hidden = amoraIsInstalled();
 
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     deferredInstallPrompt = event;
     installButton.hidden = false;
+    installButton.textContent = "Install Amora";
   });
 
   installButton.addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
-
-    deferredInstallPrompt.prompt();
-
-    const choice = await deferredInstallPrompt.userChoice;
-
-    if (choice.outcome === "accepted") {
-      showToast("Amora installation started!");
+    if (amoraIsInstalled()) {
+      installButton.hidden = true;
+      return;
     }
 
-    deferredInstallPrompt = null;
-    installButton.hidden = true;
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+
+      if (choice.outcome === "accepted") {
+        showToast("Amora installation started!");
+      } else {
+        showToast("You can install Amora whenever you're ready.");
+      }
+
+      deferredInstallPrompt = null;
+      installButton.hidden = amoraIsInstalled();
+      return;
+    }
+
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    if (isIOS) {
+      showToast("To install Amora: tap Share, then 'Add to Home Screen'.");
+    } else {
+      showToast("To install Amora, open your browser menu and choose 'Install app' or 'Add to Home screen'.");
+    }
   });
 
   window.addEventListener("appinstalled", () => {
     installButton.hidden = true;
+    deferredInstallPrompt = null;
     showToast("Amora has been installed!");
   });
-                                 }
+}
 // SERVICE WORKER
 if (
   "serviceWorker" in navigator &&
