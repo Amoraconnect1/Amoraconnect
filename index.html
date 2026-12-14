@@ -621,6 +621,13 @@
           <label class="amora-notification-option"><span><strong>Communities and events</strong><small>Invitations, replies and activity in your groups and events.</small></span><input type="checkbox" id="amoraPrefCommunity" name="community_activity" checked><span class="amora-switch" aria-hidden="true"></span></label>
           <label class="amora-notification-option"><span><strong>Music discovery</strong><small>Activity around songs and music you share.</small></span><input type="checkbox" id="amoraPrefMusic" name="music_discovery" checked><span class="amora-switch" aria-hidden="true"></span></label>
           <label class="amora-notification-option"><span><strong>Amora tips and updates</strong><small>Optional product news and helpful feature announcements.</small></span><input type="checkbox" id="amoraPrefUpdates" name="product_updates"><span class="amora-switch" aria-hidden="true"></span></label>
+          <label class="amora-notification-option"><span><strong>Group similar notifications</strong><small>Keep related activity together in your inbox.</small></span><input type="checkbox" id="amoraPrefGroupNotifications" name="group_notifications" checked><span class="amora-switch" aria-hidden="true"></span></label>
+          <label class="amora-notification-option"><span><strong>Quiet hours</strong><small>Pause non-essential alerts during the hours you choose.</small></span><input type="checkbox" id="amoraPrefQuietHours" name="quiet_hours_enabled"><span class="amora-switch" aria-hidden="true"></span></label>
+          <div class="amora-notification-quiet-hours">
+            <label>Start time <input type="time" id="amoraQuietHoursStart" value="22:00"></label>
+            <label>End time <input type="time" id="amoraQuietHoursEnd" value="08:00"></label>
+            <small>Uses your device time zone: <span id="amoraQuietHoursTimezone">detected automatically</span>.</small>
+          </div>
           <div class="amora-notification-essential"><strong>Always enabled</strong><span>Account security, sign-in, important membership and payment notices, and essential service messages.</span></div>
           <p id="amoraNotificationPreferencesStatus" class="amora-safety-status" role="status" aria-live="polite">Loading your notification preferences…</p>
           <div class="amora-notification-preferences-actions"><button type="submit" class="btn primary" id="amoraSaveNotificationPreferences">Save preferences</button><button type="button" class="btn secondary" data-page="notifications">View notifications</button></div>
