@@ -76,3 +76,74 @@ input,select,textarea{accent-color:#ed65aa}
  .hc-hero{border-radius:0 0 20px 20px}
 }
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}}
+
+
+/* DISCOVER 2.0 — familiar photo-first dating discovery cards */
+#discover.discover-page{max-width:1540px;padding-bottom:72px}
+#discover .discover-heading-row{align-items:flex-end;margin:24px 4px 20px}
+#discover .discover-heading-row>div{min-width:0}
+#discover .discover-heading-row p{color:#b9adc6}
+#discover .discover-layout{align-items:start}
+#discover .discover-filter-panel{position:sticky;top:132px;max-height:calc(100vh - 150px);overflow:auto}
+#discover .discover-results{min-width:0}
+#discover .discover-search{min-height:50px;margin-bottom:14px;box-shadow:0 8px 24px #0002}
+#discover .discover-power-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#discover .discover-tool-button{border:1px solid #ffffff24;border-radius:999px;background:#ffffff0b;color:#f5eafa;padding:9px 13px;font-weight:700;cursor:pointer}
+#discover .discover-tool-button:hover{border-color:#ee70b2;background:#ee70b21a}
+#discover .discover-match-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px;margin-bottom:5px}
+#discover .discover-match-tabs button{flex:0 0 auto;border:1px solid #ffffff20;background:#ffffff08;color:#d9cddd;padding:9px 15px;font-weight:750}
+#discover .discover-match-tabs button.active{background:linear-gradient(110deg,#f05aa8,#a879ef);border-color:transparent;color:#fff}
+#discover .discover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:16px}
+#discover .discover-grid>.profile-card,
+#discover .discover-grid>.discover-featured-card{grid-column:auto;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;padding:10px;border-radius:20px;background:#21182d;border:1px solid #ffffff20;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+#discover .discover-grid>.profile-card:hover{transform:translateY(-4px);border-color:#e96eae88;box-shadow:0 18px 36px #0005}
+#discover .discover-grid .avatar-skin-wrap,
+#discover .discover-grid .discover-featured-card .avatar-skin-wrap{width:100%;height:auto;min-height:0;aspect-ratio:4/5;flex:0 0 auto;margin:0 0 11px;border-radius:14px;overflow:hidden;position:relative;background:#33243d}
+#discover .discover-grid .avatar-skin-wrap>.avatar{width:100%;height:100%;min-height:0;margin:0;border-radius:14px;object-fit:cover;display:block}
+#discover .discover-grid .avatar-skin-overlay{pointer-events:none}
+#discover .discover-grid .profile-card h3,
+#discover .discover-grid .discover-featured-card h3{font-size:1.05rem;line-height:1.25;margin:3px 0 5px;color:#fff}
+#discover .discover-grid .online-status{font-size:.78rem;align-self:flex-start}
+#discover .discover-grid .profile-card>p{font-size:.83rem;line-height:1.4;margin:5px 0;color:#c6b9d1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#discover .discover-grid .profile-card .tag,
+#discover .discover-grid .profile-card .amora-compatibility-score,
+#discover .discover-grid .profile-card .amora-daily-pick{align-self:flex-start;margin:4px 0}
+#discover .discover-grid .amora-discover-gallery{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+#discover .discover-grid .amora-discover-gallery img{width:54px;height:54px;object-fit:cover;border-radius:9px;flex:0 0 auto}
+#discover .discover-grid .amora-profile-voice{width:100%;max-width:100%;margin:7px 0}
+#discover .discover-grid .profile-card>div:last-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;margin-top:auto!important;padding-top:12px}
+#discover .discover-grid .profile-card>div:last-child .btn{min-width:0;width:100%;padding:8px 7px;font-size:.76rem;line-height:1.2;white-space:normal}
+#discover .discover-grid .profile-card>div:last-child .discover-superlike{grid-column:1/-1}
+#discover .discover-grid .profile-card>div:last-child .btn:disabled{opacity:.55;cursor:wait}
+#discover .discover-suggestions-heading{margin-top:28px}
+#discover .discover-status{border-radius:12px;padding:10px 12px;background:#ffffff08;margin:2px 0 10px}
+#discover .discover-grid>[hidden]{display:none!important}
+@media(min-width:1380px){#discover .discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){
+ #discover .discover-layout{grid-template-columns:205px minmax(0,1fr)}
+ #discover .discover-filter-panel{top:124px}
+ #discover .discover-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ #discover.discover-page{padding:0 12px 48px}
+ #discover .discover-heading-row{align-items:flex-start;gap:10px;margin:18px 2px 14px}
+ #discover .discover-heading-row h1{font-size:1.8rem}
+ #discover .discover-heading-row p{font-size:.86rem}
+ #discover .discover-advanced-button{flex:0 0 auto;padding:9px 11px;font-size:.74rem}
+ #discover .discover-layout{display:flex;flex-direction:column;gap:12px}
+ #discover .discover-filter-panel{position:static;max-height:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:14px}
+ #discover .discover-filter-panel h2{grid-column:1/-1;margin:5px 0}
+ #discover .discover-filter-panel>label:not(.discover-switch-row){min-width:0}
+ #discover .discover-filter-panel select,#discover .discover-filter-panel .discover-apply-button,#discover .discover-filter-panel .discover-filter-note{grid-column:1/-1}
+ #discover .discover-power-tools{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 8px}
+ #discover .discover-tool-button{white-space:nowrap;font-size:.76rem;padding:8px 11px}
+ #discover .discover-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #discover .discover-grid>.profile-card{padding:7px;border-radius:15px}
+ #discover .discover-grid .avatar-skin-wrap{aspect-ratio:4/5;border-radius:11px;margin-bottom:8px}
+ #discover .discover-grid .avatar-skin-wrap>.avatar{border-radius:11px}
+ #discover .discover-grid .profile-card h3{font-size:.91rem}
+ #discover .discover-grid .profile-card>p{font-size:.74rem}
+ #discover .discover-grid .profile-card>div:last-child .btn{font-size:.68rem;padding:8px 5px}
+ #discover .discover-match-tabs{margin-top:3px}
+}
+@media(prefers-reduced-motion:reduce){#discover .discover-grid>.profile-card{transition:none}}
