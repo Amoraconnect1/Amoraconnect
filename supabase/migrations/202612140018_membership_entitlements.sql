@@ -444,6 +444,73 @@ $$;
 revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
 
+
+-- Process a verified Paystack membership payment atomically. The row lock and
+-- conditional status transition make repeated or concurrent webhooks idempotent.
+create or replace function public.process_amora_membership_payment(
+  p_reference text,
+  p_paid_at timestamptz
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_payment record;
+  v_subscription_id uuid;
+  v_paid_at timestamptz := coalesce(p_paid_at, now());
+begin
+  select p.id, p.user_id, p.plan, p.amount_kes, p.currency, p.status
+    into v_payment
+  from public.membership_payments p
+  where p.reference = p_reference
+  for update;
+
+  if not found then raise exception 'Payment reference not found'; end if;
+  if v_payment.status = 'successful' then return false; end if;
+  if v_payment.status <> 'pending' then raise exception 'Payment is not pending'; end if;
+  if v_payment.currency <> 'KES'
+     or v_payment.amount_kes <> case v_payment.plan when 'plus' then 299 when 'vip' then 499 when 'premium' then 799 else -1 end then
+    raise exception 'Payment amount or currency does not match the membership plan';
+  end if;
+
+  select s.id into v_subscription_id
+  from public.membership_subscriptions s
+  where s.user_id = v_payment.user_id
+    and s.status = 'active'
+    and (s.current_period_end is null or s.current_period_end > v_paid_at)
+  order by s.current_period_end desc nulls first, s.created_at desc
+  limit 1
+  for update;
+
+  if v_subscription_id is not null then
+    update public.membership_subscriptions
+    set plan = v_payment.plan,
+        status = 'active',
+        current_period_start = v_paid_at,
+        current_period_end = v_paid_at + interval '30 days',
+        updated_at = now()
+    where id = v_subscription_id;
+  else
+    insert into public.membership_subscriptions (
+      user_id, plan, status, current_period_start, current_period_end
+    ) values (
+      v_payment.user_id, v_payment.plan, 'active', v_paid_at, v_paid_at + interval '30 days'
+    );
+  end if;
+
+  update public.membership_payments
+  set status = 'successful', paid_at = v_paid_at
+  where id = v_payment.id and status = 'pending';
+
+  if not found then raise exception 'Payment was already processed'; end if;
+  return true;
+end;
+$;
+revoke all on function public.process_amora_membership_payment(text,timestamptz) from public, anon, authenticated;
+grant execute on function public.process_amora_membership_payment(text,timestamptz) to service_role;
+
 -- Remove table-level privileges that bypass row-level security.
 revoke all on public.user_blocks from anon;
 revoke truncate, references, trigger on public.user_blocks from authenticated;
