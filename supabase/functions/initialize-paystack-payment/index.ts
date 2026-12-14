@@ -55,14 +55,37 @@ Deno.serve(async (req) => {
     const paymentRow = isSkinPurchase
       ? { user_id: userData.user.id, skin_id: "obsidian-diamond", amount_kes: 70, currency: "KES", provider: "paystack", reference, status: "pending" }
       : { user_id: userData.user.id, plan, amount_kes: selected.amountKes, currency: "KES", provider: "paystack", reference, status: "pending" };
-    const { error: insertError } = await admin
-      .from(isSkinPurchase ? "profile_skin_purchases" : "membership_payments")
-      .insert(paymentRow);
-    if (insertError) {
-      if (isSkinPurchase && insertError.code === "23505") {
+    if (isSkinPurchase) {
+      const { data: existingSkin, error: existingSkinError } = await admin
+        .from("profile_skin_purchases")
+        .select("id,status")
+        .eq("user_id", userData.user.id)
+        .eq("skin_id", "obsidian-diamond")
+        .maybeSingle();
+      if (existingSkinError) throw existingSkinError;
+      if (existingSkin?.status === "successful") {
         return json({ error: "Obsidian Diamond has already been purchased on this account." }, 409);
       }
-      throw insertError;
+      if (existingSkin?.status === "pending") {
+        return json({ error: "An Obsidian Diamond payment is already awaiting confirmation. Please wait for it to finish before starting another." }, 409);
+      }
+      if (existingSkin?.status === "failed") {
+        const { error: retryError } = await admin.from("profile_skin_purchases")
+          .update({ reference, status: "pending", amount_kes: 70, currency: "KES", provider: "paystack", paid_at: null })
+          .eq("id", existingSkin.id).eq("status", "failed");
+        if (retryError) throw retryError;
+      } else {
+        const { error: insertError } = await admin.from("profile_skin_purchases").insert(paymentRow);
+        if (insertError) {
+          if (insertError.code === "23505") {
+            return json({ error: "A skin payment is already in progress or has already been completed." }, 409);
+          }
+          throw insertError;
+        }
+      }
+    } else {
+      const { error: insertError } = await admin.from("membership_payments").insert(paymentRow);
+      if (insertError) throw insertError;
     }
 
     const origin = req.headers.get("origin");
