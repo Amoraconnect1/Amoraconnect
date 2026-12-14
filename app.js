@@ -2165,14 +2165,21 @@ async function sendTypingStatus(isTyping) {
   });
 }
 
-// LIVE PRIVATE MESSAGE UPDATES
+// LIVE PRIVATE MESSAGE UPDATES WITH AUTOMATIC RECOVERY
+let messageReconnectTimer = null;
+let messageReconnectAttempts = 0;
 async function setupMessageUpdates(conversationId) {
+  if (messageReconnectTimer) {
+    clearTimeout(messageReconnectTimer);
+    messageReconnectTimer = null;
+  }
   if (messageChannel) {
-    await supabase.removeChannel(messageChannel);
+    const previousChannel = messageChannel;
     messageChannel = null;
+    await supabase.removeChannel(previousChannel);
   }
 
-  messageChannel = supabase
+  const channel = supabase
     .channel(`messages:${conversationId}`, { config: { private: true } })
     .on(
       "postgres_changes",
@@ -2184,13 +2191,8 @@ async function setupMessageUpdates(conversationId) {
       },
       async payload => {
         if (activeConversationId !== conversationId) return;
-
         if (payload.new.sender_id === activeChatUserId) return;
-
-        await loadConversationMessages(
-          conversationId,
-          { id: activeChatUserId }
-        );
+        await loadConversationMessages(conversationId, { id: activeChatUserId });
       }
     )
     .on(
@@ -2205,8 +2207,35 @@ async function setupMessageUpdates(conversationId) {
         if (activeConversationId !== conversationId) return;
         await loadConversationMessages(conversationId, { id: activeChatUserId });
       }
-    )
-    .subscribe();
+    );
+
+  messageChannel = channel;
+  channel.subscribe(status => {
+    if (messageChannel !== channel || activeConversationId !== conversationId) return;
+    if (status === "SUBSCRIBED") {
+      messageReconnectAttempts = 0;
+      return;
+    }
+    if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+      if (messageReconnectTimer) clearTimeout(messageReconnectTimer);
+      const delay = Math.min(15000, 1000 * (2 ** Math.min(messageReconnectAttempts, 4)));
+      messageReconnectAttempts += 1;
+      showToast("Live messages paused. Reconnecting…");
+      messageReconnectTimer = setTimeout(async () => {
+        if (activeConversationId !== conversationId || messageChannel !== channel) return;
+        messageChannel = null;
+        await supabase.removeChannel(channel).catch(() => {});
+        try {
+          await setupMessageUpdates(conversationId);
+          if (activeConversationId === conversationId) {
+            await loadConversationMessages(conversationId, { id: activeChatUserId });
+          }
+        } catch (error) {
+          console.warn("Message channel recovery failed:", error);
+        }
+      }, delay);
+    }
+  });
 }
 
 async function loadConversationMessages(conversationId, user) {
