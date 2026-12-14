@@ -459,6 +459,7 @@ as $$
 declare
   v_payment record;
   v_subscription_id uuid;
+  v_expected_amount integer;
   v_paid_at timestamptz := coalesce(p_paid_at, now());
 begin
   select p.id, p.user_id, p.plan, p.amount_kes, p.currency, p.status
@@ -470,8 +471,13 @@ begin
   if not found then raise exception 'Payment reference not found'; end if;
   if v_payment.status = 'successful' then return false; end if;
   if v_payment.status <> 'pending' then raise exception 'Payment is not pending'; end if;
-  if v_payment.currency <> 'KES'
-     or v_payment.amount_kes <> case v_payment.plan when 'plus' then 299 when 'vip' then 499 when 'premium' then 799 else -1 end then
+  v_expected_amount := case v_payment.plan
+    when 'plus' then 299
+    when 'vip' then 499
+    when 'premium' then 799
+    else -1
+  end;
+  if v_payment.currency <> 'KES' or v_payment.amount_kes <> v_expected_amount then
     raise exception 'Payment amount or currency does not match the membership plan';
   end if;
 
