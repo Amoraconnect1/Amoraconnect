@@ -146,6 +146,9 @@
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
+          <button type="button" id="attachChatMediaButton" class="chat-tool-button" aria-label="Attach photo or video" title="Attach photo or video">＋</button>
+          <input type="file" id="chatMediaInput" accept="image/*,video/*" hidden>
+          <button type="button" id="voiceMessageButton" class="chat-tool-button" aria-label="Record voice message" title="Record voice message">🎙</button>
           <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
           <button type="submit" aria-label="Send message" title="Send message">➤</button>
         </form>
