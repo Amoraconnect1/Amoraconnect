@@ -9,11 +9,16 @@ create table if not exists public.member_match_profiles (
   interests text[] not null default '{}'::text[],
   lifestyle_tags text[] not null default '{}'::text[],
   personality_answers jsonb not null default '{}'::jsonb,
+  gender text check (gender in ('male','female','nonbinary')),
+  birth_date date,
+  preferred_genders text[] not null default array['male','female','nonbinary']::text[],
   updated_at timestamptz not null default now(),
   constraint member_match_intentions_valid check (preferred_intentions <@ array['serious','casual']::text[]),
   constraint member_match_interests_limit check (cardinality(interests) <= 12),
   constraint member_match_lifestyle_limit check (cardinality(lifestyle_tags) <= 8),
-  constraint member_match_answers_object check (jsonb_typeof(personality_answers) = 'object')
+  constraint member_match_answers_object check (jsonb_typeof(personality_answers) = 'object'),
+  constraint member_match_gender_preferences_valid check (preferred_genders <@ array['male','female','nonbinary']::text[]),
+  constraint member_match_birthdate_adult check (birth_date is null or birth_date <= current_date - interval '18 years')
 );
 
 alter table public.member_match_profiles enable row level security;
@@ -27,7 +32,8 @@ using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create or replace function public.get_amora_recommendations()
 returns table (
   id uuid, username text, display_name text, bio text, avatar_url text, country text, is_verified boolean,
-  compatibility_score integer, shared_interests text[], match_reasons text[], is_daily_pick boolean
+  compatibility_score integer, shared_interests text[], match_reasons text[], is_daily_pick boolean,
+  gender text, age integer
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -38,6 +44,8 @@ with me as (
          coalesce(m.interests, '{}'::text[]) as interests,
          coalesce(m.lifestyle_tags, '{}'::text[]) as lifestyle_tags,
          coalesce(m.personality_answers, '{}'::jsonb) as personality_answers,
+         m.gender,
+         case when m.birth_date is null then null else extract(year from age(current_date, m.birth_date))::integer end as age,
          m.relationship_intention,
          m.preferred_intentions
   from public.profiles p
@@ -46,6 +54,8 @@ with me as (
   where p.id <> (select auth.uid())
     and p.is_discoverable = true
     and p.visibility in ('public','members')
+    and (m.gender is null or m.gender = any(me.preferred_genders))
+    and (me.gender is null or m.preferred_genders is null or me.gender = any(m.preferred_genders))
     and not exists (select 1 from public.profile_likes l where l.from_user_id = (select auth.uid()) and l.to_user_id = p.id)
     and not exists (select 1 from public.profile_passes x where x.from_user_id = (select auth.uid()) and x.to_user_id = p.id)
     and not exists (select 1 from public.user_blocks b where (b.blocker_id = (select auth.uid()) and b.blocked_user_id = p.id) or (b.blocker_id = p.id and b.blocked_user_id = (select auth.uid())))
@@ -92,7 +102,7 @@ with me as (
   from scored s
 )
 select r.id, r.username, r.display_name, r.bio, r.avatar_url, r.country, r.is_verified,
-       coalesce(r.score,0), coalesce(r.common_interests,'{}'::text[]), coalesce(r.reasons,'{}'::text[]), r.recommendation_rank <= 5
+       coalesce(r.score,0), coalesce(r.common_interests,'{}'::text[]), coalesce(r.reasons,'{}'::text[]), r.recommendation_rank <= 5, r.gender, r.age
 from ranked r
 order by coalesce(r.score,0) desc, r.recommendation_rank;
 $$;
