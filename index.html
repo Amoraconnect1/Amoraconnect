@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
-  <link rel="stylesheet" href="verification.css?v=2">
+  <link rel="stylesheet" href="verification.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -438,7 +438,24 @@
         <div class="amora-settings-row"><div><strong>Change email address</strong><small>Update your account email.</small></div><span class="amora-settings-status">Email tools to be added</span></div>
         <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on other devices too.</small></div><span class="amora-settings-status">Session controls to be added</span></div>
       </div>
-    </details>
+    
+        <div class="amora-phone-verification">
+          <h3>Phone number verification</h3>
+          <p>Verify a phone number you control. Amora will only show a verified status after the SMS code is confirmed.</p>
+          <div id="phoneVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking phone verification…</div>
+          <form id="phoneVerificationForm" class="phone-verification-form">
+            <label for="verificationPhoneNumber">Phone number (international format)</label>
+            <input id="verificationPhoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+254712345678" maxlength="16" required>
+            <small>Include your country code, for example +254 for Kenya.</small>
+            <button type="button" class="btn secondary" id="sendPhoneVerificationCode">Send SMS code</button>
+            <div id="phoneCodeEntry" hidden>
+              <label for="verificationPhoneCode">6-digit SMS code</label>
+              <input id="verificationPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
+              <button type="submit" class="btn primary">Verify phone number</button>
+            </div>
+          </form>
+        </div>
+</details>
 
     <details class="profile-panel amora-settings-group" id="settings-account">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Account management</h2></summary>
@@ -626,7 +643,7 @@
   
 <section class="page section-wrap amora-admin-page" id="admin-verification">
   <div class="section-heading"><span class="eyebrow">AMORA ADMINISTRATION</span><h1>Identity verification queue</h1><p>Only approved Amora administrators can view private verification selfies and make decisions.</p></div>
-  <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div></div>
+  <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Suspicious-account signals</h2><button type="button" class="btn secondary" id="refreshRiskQueue">Refresh</button></div><p id="adminRiskStatus" class="verification-status" role="status" aria-live="polite">Checking risk review access…</p><div id="adminRiskQueue" class="admin-verification-queue"></div></div>
 </section>
 
   </main>
@@ -638,6 +655,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=42"></script>
+  <script src="app.js?v=43"></script>
 </body>
                                                                                                 </html>
