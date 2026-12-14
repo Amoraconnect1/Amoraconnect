@@ -1652,3 +1652,16 @@
 .amora-profile-voice{display:block;width:100%;max-width:320px;margin:8px 0}
 .amora-profile-prompt{padding:9px 11px;border-left:3px solid var(--pink,#d85b9d);background:#ffffff0b;border-radius:8px;font-size:.9rem}
 .amora-profile-details{font-size:.82rem;opacity:.85;line-height:1.5}
+
+
+.amora-safety-panel{display:grid;gap:14px;margin-top:18px;padding:16px;border:1px solid var(--border,#ffffff24);border-radius:18px;background:var(--surface,transparent)}
+.amora-safety-panel>p{font-size:.88rem;line-height:1.55;opacity:.86}
+.amora-safety-form{display:grid;gap:10px;padding:14px;border-radius:14px;background:#ffffff08}
+.amora-safety-form h4{margin:0}
+.amora-safety-form label{display:grid;gap:6px;font-size:.9rem}
+.amora-safety-form input{width:100%;min-width:0}
+.amora-safety-status{font-size:.82rem;min-height:1em}
+.amora-active-date-plan{padding:14px;border:1px solid var(--pink,#d65b9d);border-radius:14px}
+.amora-safety-actions{display:flex;gap:8px;flex-wrap:wrap}
+.amora-safety-disclaimer{font-size:.78rem!important;opacity:.72!important}
+:root[data-amora-theme="light"] .amora-safety-form{background:#f7f1f8}
