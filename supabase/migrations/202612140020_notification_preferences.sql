@@ -37,8 +37,8 @@ create policy "Members update their own notification preferences"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
+revoke all on public.member_notification_preferences from public, anon;
 grant select, insert, update on public.member_notification_preferences to authenticated;
-revoke all on public.member_notification_preferences from anon;
 
 -- Only the match notification event currently exists in the database schema.
 -- Unknown/future notification types remain allowed until their event source is
