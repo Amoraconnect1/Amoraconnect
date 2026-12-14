@@ -5523,10 +5523,13 @@ document.getElementById("amoraToggleProfileVisibility")?.addEventListener("click
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) throw new Error("Please sign in again.");
-    const { error } = await supabase.from("profiles")
-      .update({ is_discoverable: nextVisible }).eq("id", user.id);
+    if (!nextVisible && !window.confirm("Pause your profile? You will disappear from Discover but can still use Amora and turn visibility back on later.")) return;
+    const { data: updatedProfile, error } = await supabase.from("profiles")
+      .update({ is_discoverable: nextVisible }).eq("id", user.id)
+      .select("is_discoverable").maybeSingle();
     if (error) throw error;
-    button.dataset.discoverable = String(nextVisible);
+    if (!updatedProfile) throw new Error("Amora could not confirm the visibility change. Refresh Settings and try again.");
+    button.dataset.discoverable = String(updatedProfile.is_discoverable !== false);
     button.textContent = nextVisible ? "Pause my profile" : "Show my profile";
     status.textContent = nextVisible
       ? "Your profile can now appear in Discover."
@@ -5614,7 +5617,7 @@ document.getElementById("amoraExportAccountData")?.addEventListener("click", asy
     document.body.append(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("Your account data export is ready.");
   } catch (error) {
     showToast(error.message || "Could not export account data.");
