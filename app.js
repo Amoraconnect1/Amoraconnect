@@ -3190,7 +3190,7 @@ async function openAmoraNotification(notification, user) {
   try {
     await markRead();
     const routes = {
-      new_match: "matches",
+      new_match: "discover",
       new_message: "messages",
       moment_like: "moments",
       moment_comment: "moments",
