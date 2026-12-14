@@ -3,6 +3,22 @@ const pages = [...document.querySelectorAll(".page")];
 const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
+let amoraAuthenticated = false;
+
+function updateAmoraAccess(user) {
+  amoraAuthenticated = !!user;
+  document.querySelectorAll("#mainNav [data-page]").forEach(control => {
+    const page = control.dataset.page;
+    const publicNav = ["home", "login", "signup"].includes(page);
+    control.hidden = amoraAuthenticated ? publicNav : !publicNav;
+  });
+  document.querySelectorAll("[data-page]").forEach(control => {
+    if (control.closest("#mainNav") || control.classList.contains("brand")) return;
+    const page = control.dataset.page;
+    const publicAction = ["home", "login", "signup"].includes(page);
+    control.hidden = !amoraAuthenticated && !publicAction;
+  });
+}
 
 function showToast(message) {
   if (!toast) return;
@@ -13,6 +29,11 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
+  if (!amoraAuthenticated && !["home", "login", "signup", "terms"].includes(pageId)) {
+    pageId = "home";
+    showToast("Please log in to access Amora features.");
+  }
+  if (amoraAuthenticated && pageId === "home") pageId = "discover";
   const target = document.getElementById(pageId);
   if (!target) return;
 
@@ -2467,6 +2488,8 @@ async function startAuth() {
       data: { session }
     } = await supabase.auth.getSession();
 
+    updateAmoraAccess(session?.user || null);
+    navigate(session?.user ? "discover" : "home");
     if (session?.user) {
       showToast("You're signed in to Amora.");
     }
@@ -2486,6 +2509,8 @@ async function startAuth() {
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
+        updateAmoraAccess(null);
+        navigate("home");
         if (presenceChannel) {
   supabase.removeChannel(presenceChannel);
   presenceChannel = null;
@@ -2529,6 +2554,8 @@ if (chatWindow) chatWindow.hidden = true;
       }
 
       if (event === "SIGNED_IN" && sessionNow?.user) {
+        updateAmoraAccess(sessionNow.user);
+        navigate("discover");
         startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
@@ -2730,7 +2757,7 @@ loginForm.addEventListener("submit", async event => {
 
     } else {
       showToast("You're logged in to Amora.");
-      navigate("home");
+      navigate("discover");
     }
 
   } catch (error) {
