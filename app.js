@@ -2135,6 +2135,9 @@ profilePhotoInput?.addEventListener("change", () => {
   profilePhotoPreviewUrl = URL.createObjectURL(file);
   profilePhotoPreview.src = profilePhotoPreviewUrl;
   profilePhotoPreview.style.display = "block";
+
+  const placeholder = document.querySelector(".profile-avatar-placeholder");
+  if (placeholder) placeholder.style.display = "none";
 });
 const profileForm = document.getElementById("profileForm");
 
