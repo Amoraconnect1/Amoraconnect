@@ -349,6 +349,22 @@
           </label>
 
 
+          <section class="amora-better-profile-section" aria-labelledby="betterProfileHeading">
+            <div class="profile-panel-heading profile-privacy-heading"><div><span class="eyebrow">SHOW YOUR PERSONALITY</span><h2 id="betterProfileHeading">More about you</h2></div><span class="profile-panel-icon">✦</span></div>
+            <label>Profile photos <small>(up to 6 extra photos; JPG, PNG or WEBP, 5 MB each)</small><input type="file" id="profileGalleryPhotos" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <label>Photo captions <small>(separate captions with | in the same order)</small><textarea id="profileGalleryCaptions" maxlength="600" placeholder="At the beach | Weekend hike"></textarea></label>
+            <div id="profileGalleryPreview" class="amora-profile-gallery-preview" aria-live="polite"></div>
+            <label>Voice introduction <small>(optional, up to 30 seconds and 5 MB)</small><input type="file" id="profileVoiceIntro" accept="audio/webm,audio/ogg,audio/mpeg,audio/mp4"></label>
+            <label>Favourite music <input id="profileFavoriteMusic" type="text" maxlength="100" placeholder="Artists, genres or favourite song"></label>
+            <div class="profile-form-grid"><label>Education <input id="profileEducation" type="text" maxlength="100"></label><label>Occupation <input id="profileOccupation" type="text" maxlength="100"></label></div>
+            <label>Languages spoken <small>(comma separated; up to 10)</small><input id="profileLanguages" type="text" maxlength="250" placeholder="English, Kiswahili, French"></label>
+            <fieldset class="match-preference-fieldset"><legend>Profile prompts</legend>
+              <label>Prompt 1<select id="profilePromptOne"><option value="">Choose a prompt</option><option>A perfect day for me is…</option><option>The quickest way to my heart is…</option><option>I am happiest when…</option><option>My ideal first date is…</option><option>One thing I want to learn is…</option></select></label>
+              <label>Your answer<textarea id="profilePromptOneAnswer" maxlength="180"></textarea></label>
+              <label>Prompt 2<select id="profilePromptTwo"><option value="">Choose a prompt</option><option>A perfect day for me is…</option><option>The quickest way to my heart is…</option><option>I am happiest when…</option><option>My ideal first date is…</option><option>One thing I want to learn is…</option></select></label>
+              <label>Your answer<textarea id="profilePromptTwoAnswer" maxlength="180"></textarea></label>
+            </fieldset>
+          </section>
           <div class="profile-panel-heading profile-privacy-heading">
             <div><span class="eyebrow">BETTER MATCHES</span><h2>Your compatibility profile</h2></div>
             <span class="profile-panel-icon">♡</span>
