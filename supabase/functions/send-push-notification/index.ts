@@ -97,5 +97,5 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return json({ ok: true, sent, expired, failed: failures.length, failures: [...new Set(failures)] }, 200);
+  return json({ ok: failures.length === 0, sent, expired, failed: failures.length, failures: [...new Set(failures)] }, failures.length ? 502 : 200);
 });
