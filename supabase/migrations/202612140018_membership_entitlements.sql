@@ -444,4 +444,17 @@ $$;
 revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
 
+-- Remove table-level privileges that bypass row-level security.
+revoke all on public.user_blocks from anon;
+revoke truncate, references, trigger on public.user_blocks from authenticated;
+revoke all on public.profile_passes from anon;
+revoke truncate, references, trigger on public.profile_passes from authenticated;
+revoke all on public.profile_skin_purchases from anon;
+revoke truncate, references, trigger on public.profile_skin_purchases from authenticated;
+
+-- Server-side payment handlers need explicit SQL privileges; BYPASSRLS alone
+-- does not grant table SELECT/INSERT/UPDATE.
+grant select, insert, update on public.membership_subscriptions to service_role;
+grant select, insert, update on public.profile_skin_purchases to service_role;
+
 commit;
