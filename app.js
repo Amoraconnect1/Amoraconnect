@@ -1437,10 +1437,34 @@ async function loadProfileSkins(user) {
     const isObsidian = skinId === "obsidian-diamond";
     const planRank = { free: 0, plus: 1, vip: 2, premium: 3 };
     const skinMinimumPlan = {
+      "classic-crown": "free",
+      "modern-edge": "free",
+      "star-glow": "free",
+      "cherry-blossom": "free",
+      "golden-star": "free",
+      "ice-crystal": "free",
+      "pink-hearts": "plus",
+      "rose-dream": "plus",
+      "love-glow": "plus",
+      "neon-heart": "plus",
+      "purple-galaxy": "plus",
+      "velvet-bloom": "plus",
       "liquid-chrome": "plus",
       "aurora-glass": "plus",
+      "royal-gold": "vip",
+      "dark-queen": "vip",
+      "golden-heart": "vip",
+      "neon-crown": "vip",
+      "fire-glow": "vip",
+      "black-luxury": "vip",
       "rose-gold": "vip",
       "neon-pulse": "vip",
+      "crystal-aura": "premium",
+      "galaxy-dream": "premium",
+      "fire-phoenix": "premium",
+      "angel-wings": "premium",
+      "diamond-royale": "premium",
+      "aurora": "premium",
       "celestial": "premium"
     };
     const minimumPlan = skinMinimumPlan[skinId] || "premium";
