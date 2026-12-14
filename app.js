@@ -429,6 +429,29 @@ let supabase;
 let authReady = false;
 
 // MEMBERSHIP PAYMENT CHECKOUT
+async function refreshAmoraEntitlements(user) {
+  const panel = document.getElementById("discoverEntitlementStatus");
+  if (!panel) return null;
+  if (!user) {
+    panel.hidden = true;
+    return null;
+  }
+  panel.hidden = false;
+  panel.textContent = "Checking your membership benefits…";
+  try {
+    const { data, error } = await supabase.rpc("get_amora_entitlement_status");
+    if (error) throw error;
+    const label = value => value === null ? "Unlimited" : String(value);
+    const plan = (data?.plan || "free").toUpperCase();
+    panel.textContent = `${plan} · Likes ${data.daily_likes_used}/${label(data.daily_likes_limit)} today · Super Likes ${data.daily_super_likes_used}/${label(data.daily_super_likes_limit)} today · Undo ${data.daily_undo_used}/${label(data.daily_undo_limit)} today · Boosts ${data.monthly_boost_used}/${data.monthly_boost_limit} this month`;
+    return data;
+  } catch (error) {
+    console.warn("Membership entitlement status unavailable:", error);
+    panel.textContent = "Membership benefit counters will appear after the entitlement database migration is applied.";
+    return null;
+  }
+}
+
 async function beginMembershipCheckout(plan) {
   if (plan === "free") {
     navigate("home");
@@ -657,6 +680,7 @@ async function loadDiscover(user) {
   }
 
   status.textContent = "Finding members...";
+  await refreshAmoraEntitlements(user);
 
   try {
     const recommendationResult = await supabase.rpc("get_amora_recommendations");
@@ -688,6 +712,15 @@ async function loadDiscover(user) {
         if (!blocked) visibleProfiles.push(candidate);
       }
       profiles = visibleProfiles;
+    }
+
+    if (profiles?.length) {
+      const { data: boostedIds, error: boostError } = await supabase.rpc("get_amora_boosted_profile_ids");
+      if (boostError) console.info("Profile boost ranking is awaiting entitlement setup:", boostError.message);
+      else {
+        const boosted = new Set((boostedIds || []).map(item => item.user_id));
+        profiles.sort((left, right) => Number(boosted.has(right.id)) - Number(boosted.has(left.id)));
+      }
     }
 
     if (!profiles || profiles.length === 0) {
@@ -888,20 +921,11 @@ async function loadDiscover(user) {
         likeButton.disabled = true;
 
         try {
-          const { error } = await supabase
-            .from("profile_likes")
-            .upsert(
-              {
-                from_user_id: user.id,
-                to_user_id: profile.id
-              },
-              {
-                onConflict: "from_user_id,to_user_id",
-                ignoreDuplicates: true
-              }
-            );
-
+          const { error } = await supabase.rpc("send_amora_like", {
+            p_to_user_id: profile.id
+          });
           if (error) throw error;
+          await refreshAmoraEntitlements(user);
 
           const firstUser = user.id < profile.id
             ? user.id
@@ -1045,12 +1069,24 @@ superLikeButton.textContent = "⭐ Super Like";
 superLikeButton.addEventListener("click", async () => {
   superLikeButton.disabled = true;
   try {
-    const { error } = await supabase.from("profile_super_likes").insert({
-      from_user_id: user.id, to_user_id: profile.id
+    const { error } = await supabase.rpc("send_amora_super_like", {
+      p_to_user_id: profile.id
     });
-    if (error && error.code !== "23505") throw error;
-    likeButton.click();
-    showToast("Super Like sent!");
+    if (error) throw error;
+    const firstUser = user.id < profile.id ? user.id : profile.id;
+    const secondUser = user.id < profile.id ? profile.id : user.id;
+    const { data: match, error: matchError } = await supabase
+      .from("matches").select("id")
+      .eq("user_a", firstUser).eq("user_b", secondUser).maybeSingle();
+    if (matchError) throw matchError;
+    card.remove();
+    if (match) {
+      showToast("It's a match! Your Super Like connected you.");
+      await loadMatchedConversations(user);
+    } else {
+      showToast("Super Like sent!");
+    }
+    await refreshAmoraEntitlements(user);
   } catch (error) {
     showToast(error.message || "Super Like could not be sent.");
     superLikeButton.disabled = false;
@@ -1144,6 +1180,8 @@ document.getElementById("discoverUndo")?.addEventListener("click", async () => {
   if (error) { showToast(error.message || "Undo is not available yet."); return; }
   if (!data) { showToast("There is no recent pass to undo."); return; }
   showToast("Last pass undone.");
+  const { data: currentSession } = await supabase.auth.getSession();
+  await refreshAmoraEntitlements(currentSession.session?.user || null);
   await supabase.auth.getSession().then(({data}) => loadDiscover(data.session?.user || null));
 });
 document.getElementById("discoverWhoLiked")?.addEventListener("click", async () => {
@@ -1238,8 +1276,22 @@ document.getElementById("discoverClearTravel")?.addEventListener("click", () => 
   showToast("Travel Mode turned off.");
   supabase.auth.getSession().then(({data}) => loadDiscover(data.session?.user || null));
 });
-document.getElementById("discoverBoost")?.addEventListener("click", () => {
-  showToast("Profile Boost will unlock when paid membership benefits are connected. No payment has been taken.");
+document.getElementById("discoverBoost")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (button) button.disabled = true;
+  try {
+    const { data: endsAt, error } = await supabase.rpc("activate_amora_profile_boost");
+    if (error) throw error;
+    const expiry = new Date(endsAt);
+    showToast(`Your profile is boosted for 30 minutes, until ${expiry.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`);
+    const { data: currentSession } = await supabase.auth.getSession();
+    await refreshAmoraEntitlements(currentSession.session?.user || null);
+    await loadDiscover(currentSession.session?.user || null);
+  } catch (error) {
+    showToast(error.message || "Profile Boost could not be activated.");
+  } finally {
+    if (button) button.disabled = false;
+  }
 });
 
 discoverApplyFilters?.addEventListener("click", () => {
@@ -1303,7 +1355,9 @@ async function loadProfileSkins(user) {
   if (user) {
     const { data: subscription } = await supabase.from("membership_subscriptions")
       .select("plan").eq("user_id", user.id).eq("status", "active")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .or("current_period_start.is.null,current_period_start.lte." + new Date().toISOString())
+      .or("current_period_end.is.null,current_period_end.gt." + new Date().toISOString())
+      .order("current_period_end", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(1).maybeSingle();
     currentPlan = subscription?.plan || "free";
 
     const { data: selection } = await supabase.from("profile_skin_selections")
