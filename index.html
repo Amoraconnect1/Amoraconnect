@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=79">
+  <link rel="stylesheet" href="styles.css?v=80">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1105,6 +1105,12 @@
     <h3>Recent membership transactions</h3>
     <div id="amoraAdminPaymentsTableWrap" class="amora-admin-payments-table-wrap"><p class="fine">Transaction history appears after the secure reporting migration is applied.</p></div>
   </div>
+  <div class="profile-panel amora-admin-support-panel">
+    <div class="admin-verification-toolbar"><div><h2>Support Centre</h2><p class="fine">Review member support requests and send private replies.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminSupport">Refresh inbox</button></div>
+    <div class="amora-admin-support-filters"><label for="amoraAdminSupportFilter">Ticket status</label><select id="amoraAdminSupportFilter"><option value="all">All tickets</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+    <p id="amoraAdminSupportStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and support migration.</p>
+    <div id="amoraAdminSupportQueue" class="admin-verification-queue" aria-live="polite"></div>
+  </div>
   <div class="profile-panel">
     <h2>Management areas</h2>
     <div class="amora-admin-dashboard-grid">
@@ -1133,6 +1139,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=86"></script>
+  <script src="app.js?v=87"></script>
 </body>
                                                                                                 </html>
