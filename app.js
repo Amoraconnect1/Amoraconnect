@@ -4178,3 +4178,122 @@ document.getElementById("profileVoiceIntro")?.addEventListener("change", async e
   };
   audio.onerror = () => { URL.revokeObjectURL(objectUrl); };
 });
+
+
+// AMORA SAFETY TOOLS — private emergency contact and date-plan check-ins.
+let amoraActiveDatePlan = null;
+async function loadAmoraSafetyTools() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { data: contact, error: contactError } = await supabase.from("member_safety_settings")
+    .select("emergency_contact_name, emergency_contact_phone").eq("user_id", user.id).maybeSingle();
+  if (contactError) console.warn("Safety contact settings are awaiting database setup:", contactError.message);
+  if (contact) {
+    document.getElementById("amoraEmergencyName").value = contact.emergency_contact_name || "";
+    document.getElementById("amoraEmergencyPhone").value = contact.emergency_contact_phone || "";
+    document.getElementById("amoraEmergencyStatus").textContent = "Trusted contact saved privately.";
+  }
+  const { data: plan, error: planError } = await supabase.from("member_date_plans")
+    .select("id, person_name, venue, starts_at, checkin_due_at, status, checked_in_at")
+    .eq("user_id", user.id).eq("status", "active").order("created_at", {ascending:false}).limit(1).maybeSingle();
+  if (planError) console.warn("Date safety plans are awaiting database setup:", planError.message);
+  if (plan) showAmoraActiveDatePlan(plan);
+}
+function showAmoraActiveDatePlan(plan) {
+  amoraActiveDatePlan = plan;
+  const panel = document.getElementById("amoraActiveDatePlan");
+  if (!panel) return;
+  panel.hidden = false;
+  document.getElementById("amoraActiveDateSummary").textContent =
+    (plan.person_name ? "Meeting " + plan.person_name + " · " : "") + plan.venue +
+    " · " + new Date(plan.starts_at).toLocaleString() +
+    " · Check-in by " + new Date(plan.checkin_due_at).toLocaleString();
+}
+function amoraDateShareText(plan, contactName, contactPhone) {
+  return "My Amora date plan\n" +
+    (plan.person_name ? "Meeting: " + plan.person_name + "\n" : "") +
+    "Place: " + plan.venue + "\n" +
+    "Date and time: " + new Date(plan.starts_at).toLocaleString() + "\n" +
+    "Check-in time: " + new Date(plan.checkin_due_at).toLocaleString() + "\n" +
+    (contactName ? "Trusted contact: " + contactName + (contactPhone ? " (" + contactPhone + ")" : "") + "\n" : "") +
+    "I will let you know when I am safe. If you cannot reach me after the check-in time, please contact me.";
+}
+async function shareAmoraDatePlan(plan) {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: contact } = await supabase.from("member_safety_settings")
+    .select("emergency_contact_name, emergency_contact_phone").eq("user_id", user.id).maybeSingle();
+  const text = amoraDateShareText(plan, contact?.emergency_contact_name, contact?.emergency_contact_phone);
+  if (navigator.share) {
+    try { await navigator.share({title:"My Amora date plan", text}); }
+    catch (error) { if (error.name !== "AbortError") throw error; }
+  } else if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    showToast("Date plan copied. Paste it into a message to your trusted contact.");
+  } else {
+    throw new Error("Sharing is not supported on this device. Please copy your date details manually.");
+  }
+}
+document.getElementById("amoraEmergencyContactForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const {data:{user}} = await supabase.auth.getUser();
+    if (!user) throw new Error("Please sign in first.");
+    const name = document.getElementById("amoraEmergencyName").value.trim();
+    const phone = document.getElementById("amoraEmergencyPhone").value.trim();
+    if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error("Enter a contact name and phone in international format, e.g. +254712345678.");
+    const {error} = await supabase.from("member_safety_settings").upsert({
+      user_id:user.id, emergency_contact_name:name, emergency_contact_phone:phone, updated_at:new Date().toISOString()
+    },{onConflict:"user_id"});
+    if (error) throw error;
+    document.getElementById("amoraEmergencyStatus").textContent = "Trusted contact saved privately.";
+    showToast("Trusted emergency contact saved.");
+  } catch(error) { showToast(error.message || "Could not save trusted contact."); }
+  finally { button.disabled = false; }
+});
+document.getElementById("amoraShareDateForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const {data:{user}} = await supabase.auth.getUser();
+    if (!user) throw new Error("Please sign in first.");
+    const venue = document.getElementById("amoraDateVenue").value.trim();
+    const person = document.getElementById("amoraDatePerson").value.trim();
+    const startsAt = new Date(document.getElementById("amoraDateStart").value);
+    const checkinAt = new Date(document.getElementById("amoraDateCheckin").value);
+    if (!venue || !Number.isFinite(startsAt.getTime()) || !Number.isFinite(checkinAt.getTime())) throw new Error("Complete the venue, date and check-in time.");
+    if (startsAt <= new Date() || checkinAt <= startsAt) throw new Error("Choose a future date and a check-in time after the date starts.");
+    const {error} = await supabase.from("member_date_plans").update({status:"closed"}).eq("user_id",user.id).eq("status","active");
+    if (error) throw error;
+    const payload = {user_id:user.id, person_name:person || null, venue, starts_at:startsAt.toISOString(), checkin_due_at:checkinAt.toISOString()};
+    const {data:plan,error:insertError} = await supabase.from("member_date_plans").insert(payload).select("id, person_name, venue, starts_at, checkin_due_at, status").single();
+    if (insertError) throw insertError;
+    showAmoraActiveDatePlan(plan);
+    document.getElementById("amoraDateStatus").textContent = "Date plan saved. Choose a trusted person in the share sheet.";
+    await shareAmoraDatePlan(plan);
+    showToast("Your date plan is ready to share.");
+  } catch(error) { showToast(error.message || "Could not create date plan."); }
+  finally { button.disabled = false; }
+});
+document.getElementById("amoraReshareDate")?.addEventListener("click", async () => {
+  if (!amoraActiveDatePlan) return;
+  try { await shareAmoraDatePlan(amoraActiveDatePlan); }
+  catch(error) { showToast(error.message || "Could not share date plan."); }
+});
+document.getElementById("amoraDateSafeCheckin")?.addEventListener("click", async () => {
+  if (!amoraActiveDatePlan) return;
+  const button = document.getElementById("amoraDateSafeCheckin");
+  button.disabled = true;
+  try {
+    const {error} = await supabase.from("member_date_plans").update({status:"checked_in", checked_in_at:new Date().toISOString()})
+      .eq("id",amoraActiveDatePlan.id).eq("status","active");
+    if (error) throw error;
+    amoraActiveDatePlan = null;
+    document.getElementById("amoraActiveDatePlan").hidden = true;
+    document.getElementById("amoraDateStatus").textContent = "Your safe check-in is recorded.";
+    showToast("Glad you're safe. Check-in recorded.");
+  } catch(error) { showToast(error.message || "Could not record check-in."); }
+  finally { button.disabled = false; }
+});
