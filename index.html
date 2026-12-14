@@ -422,22 +422,85 @@
   <div class="section-heading">
     <span class="eyebrow">MAKE AMORA YOURS</span>
     <h1>Settings</h1>
-    <p>Manage how Amora looks and feels on your device.</p>
+    <p>Your account, privacy, safety and experience — all in one place.</p>
   </div>
   <div class="amora-settings-content">
-    <section class="profile-panel amora-appearance-panel">
-      <span class="eyebrow">DISPLAY</span>
-      <h2>Appearance</h2>
-      <p>Choose between the two available themes. Your preference is saved automatically.</p>
+    <section class="profile-panel amora-settings-group" id="settings-appearance">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">☀</span><div><span class="eyebrow">DISPLAY</span><h2>Appearance</h2><p>Choose how Amora looks on your device.</p></div></div>
       <div class="amora-theme-options" role="group" aria-label="Choose appearance">
-        <button type="button" class="amora-theme-option" data-amora-theme="light" aria-pressed="false">
-          <span class="amora-theme-preview amora-theme-preview-light" aria-hidden="true">☀</span>
-          <span>Light mode</span>
-        </button>
-        <button type="button" class="amora-theme-option" data-amora-theme="dark" aria-pressed="true">
-          <span class="amora-theme-preview amora-theme-preview-dark" aria-hidden="true">☾</span>
-          <span>Dark mode</span>
-        </button>
+        <button type="button" class="amora-theme-option" data-amora-theme="light" aria-pressed="false"><span class="amora-theme-preview amora-theme-preview-light" aria-hidden="true">☀</span><span>Light mode</span></button>
+        <button type="button" class="amora-theme-option" data-amora-theme="dark" aria-pressed="true"><span class="amora-theme-preview amora-theme-preview-dark" aria-hidden="true">☾</span><span>Dark mode</span></button>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-notifications">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">♧</span><div><span class="eyebrow">STAY UPDATED</span><h2>Notifications</h2><p>Choose the updates you want to receive.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Messages</strong><small>When someone sends you a message.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
+        <div class="amora-settings-row"><div><strong>Likes and matches</strong><small>When someone likes you or you get a match.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
+        <div class="amora-settings-row"><div><strong>Moments activity</strong><small>Likes and comments on your Moments.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
+        <div class="amora-settings-row"><div><strong>Membership and payments</strong><small>Important plan and payment updates.</small></div><span class="amora-settings-status">Always keep essential alerts</span></div>
+        <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="dashboard">View</button></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-privacy">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">♧</span><div><span class="eyebrow">YOUR CONTROL</span><h2>Privacy and visibility</h2><p>Manage who can find and interact with you.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Profile visibility</strong><small>Choose public, members-only or private.</small></div><button type="button" class="btn secondary" data-page="profile">Manage</button></div>
+        <div class="amora-settings-row"><div><strong>Discover visibility</strong><small>Choose whether your profile appears in Discover.</small></div><button type="button" class="btn secondary" data-page="profile">Manage</button></div>
+        <div class="amora-settings-row"><div><strong>Online status and location</strong><small>Control which presence and location details are shown.</small></div><span class="amora-settings-status">More controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Who can message you</strong><small>Manage message access.</small></div><span class="amora-settings-status">More controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Blocked members</strong><small>Review members you have blocked.</small></div><span class="amora-settings-status">Blocked list to be added</span></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-security">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">⌑</span><div><span class="eyebrow">PROTECT YOUR ACCOUNT</span><h2>Security</h2><p>Keep your account and sign-in details safe.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Change password</strong><small>Update the password used to sign in.</small></div><span class="amora-settings-status">Password tools to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Change email address</strong><small>Update your account email.</small></div><span class="amora-settings-status">Email tools to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on other devices too.</small></div><span class="amora-settings-status">Session controls to be added</span></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-account">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">♙</span><div><span class="eyebrow">ACCOUNT</span><h2>Account management</h2><p>Manage your profile and account status.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Edit account and profile details</strong><small>Update your name, photo, bio and profile visibility.</small></div><button type="button" class="btn secondary" data-page="profile">Open profile</button></div>
+        <div class="amora-settings-row"><div><strong>Pause my profile</strong><small>Temporarily hide your profile from Discover without deleting your account.</small></div><span class="amora-settings-status">Pause control to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Deactivate or delete account</strong><small>Temporarily deactivate or permanently remove your account.</small></div><span class="amora-settings-status">Account controls to be added</span></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-dating">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">♡</span><div><span class="eyebrow">YOUR MATCHES</span><h2>Dating preferences</h2><p>Set the kind of people and connections you want to discover.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Preferred age range</strong><small>Choose the age range you are interested in.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Preferred distance</strong><small>Choose how far away potential matches can be.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Set your discovery preferences.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Dating intention</strong><small>Serious dating, casual dating or both.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-membership">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">♛</span><div><span class="eyebrow">YOUR BENEFITS</span><h2>Membership and payments</h2><p>See your plan, purchases and membership options.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Current membership</strong><small>Review your current Amora plan and benefits.</small></div><button type="button" class="btn secondary" data-page="plans">View plans</button></div>
+        <div class="amora-settings-row"><div><strong>Upgrade membership</strong><small>Explore Plus, VIP and Premium.</small></div><button type="button" class="btn secondary" data-page="plans">Upgrade</button></div>
+        <div class="amora-settings-row"><div><strong>Payment history</strong><small>Review previous membership payments.</small></div><span class="amora-settings-status">Payment history view to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Purchased skins and benefits</strong><small>See your profile skins and member benefits.</small></div><button type="button" class="btn secondary" data-page="skins">View skins</button></div>
+      </div>
+    </section>
+
+    <section class="profile-panel amora-settings-group" id="settings-support">
+      <div class="amora-settings-group-heading"><span class="amora-settings-icon">?</span><div><span class="eyebrow">WE ARE HERE TO HELP</span><h2>Help and support</h2><p>Find guidance and get help with Amora.</p></div></div>
+      <div class="amora-settings-list">
+        <div class="amora-settings-row"><div><strong>Report a problem</strong><small>Tell us about a technical issue.</small></div><span class="amora-settings-status">Support form to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Contact Amora support</strong><small>Get help with your account or membership.</small></div><span class="amora-settings-status">Support contact to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Safety guidelines</strong><small>Learn how to stay safe while meeting people.</small></div><span class="amora-settings-status">Safety page to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Terms and privacy policy</strong><small>Read the rules and how your information is handled.</small></div><button type="button" class="btn secondary" data-page="terms">Read</button></div>
+        <div class="amora-settings-row"><div><strong>App version</strong><small>AmoraConnect</small></div><span class="amora-settings-status">Current release</span></div>
       </div>
     </section>
   </div>
