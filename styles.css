@@ -1680,3 +1680,8 @@
 .amora-conversation-entry .conversation-button{flex:1;min-width:0;}
 .amora-unmatch-button{flex:0 0 auto;padding:8px 11px;font-size:.82rem;}
 @media(max-width:420px){.amora-conversation-entry{align-items:stretch;gap:6px}.amora-unmatch-button{padding:7px 8px;font-size:.76rem}}
+
+/* Member report moderation queue */
+#adminReportsQueue{display:grid;gap:12px;margin:12px 0 20px}
+#adminReportsQueue .admin-verification-card{border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;background:var(--panel2,rgba(128,128,128,.06))}
+#adminReportsQueue .admin-verification-card p{overflow-wrap:anywhere}
