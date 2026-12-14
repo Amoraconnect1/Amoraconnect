@@ -1320,8 +1320,7 @@ async function openConversation(conversationId, memberName, user, avatarUrl = ""
   chatApp?.classList.add("chat-open");
   document.getElementById("messages")?.classList.add("chat-view-active");
   await loadConversationMessages(conversationId, user);
-  const messageInput = document.getElementById("messageInput");
-  if (messageInput) messageInput.focus({ preventScroll: true });
+  // Keep the chat keyboard closed until the member taps the composer.
 }
 
 async function loadMatchedConversations(user) {
