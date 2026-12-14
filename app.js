@@ -1382,14 +1382,23 @@ async function loadProfileSkins(user) {
       card.append(button);
     }
     const isObsidian = skinId === "obsidian-diamond";
-    const allowed = isObsidian ? ownsObsidian : currentPlan === "premium";
+    const planRank = { free: 0, plus: 1, vip: 2, premium: 3 };
+    const skinMinimumPlan = {
+      "liquid-chrome": "plus",
+      "aurora-glass": "plus",
+      "rose-gold": "vip",
+      "neon-pulse": "vip",
+      "celestial": "premium"
+    };
+    const minimumPlan = skinMinimumPlan[skinId] || "premium";
+    const allowed = isObsidian ? ownsObsidian : (planRank[currentPlan] || 0) >= planRank[minimumPlan];
     if (isObsidian && !ownsObsidian) button.dataset.amoraSkinPriceKes = "70";
     else delete button.dataset.amoraSkinPriceKes;
     button.disabled = false;
     button.textContent = selectedSkin === skinId ? "Applied" :
       !user ? "Log in to continue" :
       isObsidian && !ownsObsidian ? `Buy once · ${formatAmoraPrice(70)}` :
-      allowed ? "Use this skin" : "Included with Premium";
+      allowed ? "Use this skin" : `Included with ${minimumPlan.charAt(0).toUpperCase() + minimumPlan.slice(1)}`;
 
     button.onclick = async () => {
       if (!user) {
@@ -1410,7 +1419,7 @@ async function loadProfileSkins(user) {
         return;
       }
       if (!allowed) {
-        showToast("This skin is included with Premium membership.");
+        showToast(`This skin is included with ${minimumPlan.charAt(0).toUpperCase() + minimumPlan.slice(1)} membership or above.`);
         navigate("plans");
         return;
       }
