@@ -1396,6 +1396,7 @@ async function loadLikedMemberHighlights(user) {
 
       const moment = latestMomentByUser.get(userId);
       if (moment) {
+        avatarWrap.classList.add("has-new-post");
         const postDot = document.createElement("span");
         postDot.className = "liked-highlight-new-post";
         postDot.title = moment.caption || "New post";
