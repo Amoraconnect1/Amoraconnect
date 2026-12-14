@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
   <link rel="stylesheet" href="verification.css?v=3">
-  <link rel="stylesheet" href="dating-layout.css?v=2">
+  <link rel="stylesheet" href="dating-layout.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -817,6 +817,15 @@
       <div id="profileGrid" class="profile-grid discover-grid"></div>
       <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">See More →</button></div>
       <div class="discover-suggestion-note">More member cards appear here as you discover people.</div>
+    </div>
+  </div>
+  <div id="amoraDiscoverProfileModal" class="amora-profile-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="amoraDiscoverProfileTitle" hidden>
+    <div class="amora-profile-modal-panel">
+      <div class="amora-profile-modal-heading">
+        <h2 id="amoraDiscoverProfileTitle">Member profile</h2>
+        <button type="button" id="amoraDiscoverProfileClose" aria-label="Close profile details">×</button>
+      </div>
+      <div id="amoraDiscoverProfileContent" class="amora-profile-modal-content"></div>
     </div>
   </div>
 </section>
