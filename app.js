@@ -526,57 +526,11 @@ async function loadDiscover(user) {
   status.textContent = "Finding members...";
 
   try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, country, is_verified")
-      .eq("is_discoverable", true)
-      .in("visibility", ["public", "members"])
-      .neq("id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(30);
-
+    const { data: profiles, error } = await supabase.rpc("get_amora_recommendations");
     if (error) throw error;
 
-    if (!data || data.length === 0) {
-      status.textContent = "No other members yet. Invite someone to join Amora!";
-      return;
-    }
-
-
-const [likesResult, passesResult, blocksResult] = await Promise.all([
-  supabase
-    .from("profile_likes")
-    .select("to_user_id")
-    .eq("from_user_id", user.id),
-
-  supabase
-    .from("profile_passes")
-    .select("to_user_id")
-    .eq("from_user_id", user.id),
-
-  supabase
-    .from("user_blocks")
-    .select("blocked_user_id")
-    .eq("blocker_id", user.id)
-]);
-
-if (likesResult.error) throw likesResult.error;
-if (passesResult.error) throw passesResult.error;
-if (blocksResult.error) throw blocksResult.error;
-
-const alreadySeen = new Set([
-  ...(likesResult.data || []).map(item => item.to_user_id),
-  ...(passesResult.data || []).map(item => item.to_user_id),
-  ...(blocksResult.data || []).map(item => item.blocked_user_id)
-]);
-
-
-    const profiles = data.filter(
-      profile => !alreadySeen.has(profile.id)
-    );
-
-    if (profiles.length === 0) {
-      status.textContent = "You're all caught up! Check back for new members.";
+    if (!profiles || profiles.length === 0) {
+      status.textContent = "Complete your compatibility profile to get personalised daily recommendations.";
       return;
     }
 
@@ -593,11 +547,13 @@ const alreadySeen = new Set([
       (skinSelections || []).map(item => [item.user_id, item.skin_id])
     );
 
-    status.textContent = "Discover members and find your connection.";
+    status.textContent = "Your most compatible matches, ranked using the details you chose to share.";
 
     profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
       card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
+      card.dataset.matchScore = String(profile.compatibility_score ?? 0);
+      card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
       card.append(createMemberAvatar(profile, skin));
@@ -628,6 +584,29 @@ const alreadySeen = new Set([
       tag.textContent = profile.is_verified ? "✓ Verified member" : "Amora member";
       if (profile.is_verified) tag.classList.add("verified-member-tag");
       card.append(tag);
+      const compatibility = document.createElement("span");
+      compatibility.className = "amora-compatibility-score";
+      compatibility.textContent = (profile.compatibility_score ?? 0) + "% compatible";
+      card.append(compatibility);
+      if (profile.is_daily_pick) {
+        const daily = document.createElement("span");
+        daily.className = "amora-daily-pick";
+        daily.textContent = "✦ Daily pick";
+        card.append(daily);
+      }
+      if (profile.shared_interests?.length) {
+        const shared = document.createElement("p");
+        shared.className = "amora-shared-interests";
+        shared.textContent = "You both like: " + profile.shared_interests.slice(0, 4).join(", ");
+        card.append(shared);
+      }
+      if (profile.match_reasons?.length) {
+        const reason = document.createElement("small");
+        reason.className = "amora-match-reasons";
+        reason.textContent = profile.match_reasons.join(" · ");
+        card.append(reason);
+      }
+
 
       const actions = document.createElement("div");
       actions.style.display = "flex";
@@ -900,6 +879,28 @@ discoverAdvancedToggle?.addEventListener("click", () => {
 });
 document.getElementById("discoverSeeMore")?.addEventListener("click", () => {
   document.getElementById("profileGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+
+document.querySelectorAll("[data-match-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-match-filter]").forEach(item => {
+      const active = item === button;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    const mode = button.dataset.matchFilter;
+    const cards = [...(document.getElementById("profileGrid")?.children || [])];
+    let visible = 0;
+    cards.forEach(card => {
+      const score = Number(card.dataset.matchScore || 0);
+      const show = mode === "all" || (mode === "daily" && card.dataset.dailyPick === "true") || (mode === "top" && score >= 70);
+      card.hidden = !show;
+      if (show) visible++;
+    });
+    const status = document.getElementById("discoverStatus");
+    if (status) status.textContent = visible ? (mode === "daily" ? "Your daily recommendations." : mode === "top" ? "Profiles with at least 70% compatibility." : "All recommended matches.") : "No profiles in this group yet. Complete more compatibility answers or check back tomorrow.";
+  });
 });
 
 // AMORA PROFILE SKIN SELECTION
@@ -1299,6 +1300,23 @@ async function loadMyProfile(user) {
 
     document.getElementById("profileDiscoverable").checked =
       data.is_discoverable !== false;
+    const { data: matchProfile, error: matchProfileError } = await supabase
+      .from("member_match_profiles")
+      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (matchProfileError) throw matchProfileError;
+    document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
+    const preferred = matchProfile?.preferred_intentions || ["serious", "casual"];
+    document.getElementById("matchSeekSerious").checked = preferred.includes("serious");
+    document.getElementById("matchSeekCasual").checked = preferred.includes("casual");
+    document.getElementById("matchInterests").value = (matchProfile?.interests || []).join(", ");
+    document.getElementById("matchLifestyle").value = (matchProfile?.lifestyle_tags || []).join(", ");
+    const answers = matchProfile?.personality_answers || {};
+    document.getElementById("matchWeekend").value = answers.weekend || "";
+    document.getElementById("matchCommunication").value = answers.communication || "";
+    document.getElementById("matchPace").value = answers.pace || "";
+
 
     const headingName = document.getElementById("profileDisplayNameHeading");
     const headingUsername = document.getElementById("profileUsernameHeading");
@@ -2718,6 +2736,31 @@ profileForm?.addEventListener("submit", async event => {
       .eq("id", user.id)
       .select("display_name, username, bio, country, visibility, is_discoverable, avatar_url")
       .single();
+
+
+    const cleanTags = (value, max) => [...new Set(value.split(",").map(item => item.trim().toLowerCase().replace(/[^a-z0-9 -]/g, "").slice(0, 32)).filter(Boolean))].slice(0, max);
+    const preferredIntentions = [];
+    if (document.getElementById("matchSeekSerious").checked) preferredIntentions.push("serious");
+    if (document.getElementById("matchSeekCasual").checked) preferredIntentions.push("casual");
+    if (!preferredIntentions.length) throw new Error("Choose at least one dating intention you are open to.");
+    const intention = document.getElementById("matchIntention").value || null;
+    const matchDetails = {
+      user_id: user.id,
+      relationship_intention: intention,
+      preferred_intentions: preferredIntentions,
+      interests: cleanTags(document.getElementById("matchInterests").value, 12),
+      lifestyle_tags: cleanTags(document.getElementById("matchLifestyle").value, 8),
+      personality_answers: {
+        weekend: document.getElementById("matchWeekend").value || null,
+        communication: document.getElementById("matchCommunication").value || null,
+        pace: document.getElementById("matchPace").value || null
+      },
+      updated_at: new Date().toISOString()
+    };
+    const { error: matchSaveError } = await supabase
+      .from("member_match_profiles")
+      .upsert(matchDetails, { onConflict: "user_id" });
+    if (matchSaveError) throw matchSaveError;
 
     if (saveError) {
       if (saveError.code === "23505") {
