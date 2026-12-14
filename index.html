@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=74">
+  <link rel="stylesheet" href="styles.css?v=75">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -809,11 +809,30 @@
     <details class="profile-panel amora-settings-group" id="settings-support">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Help and support</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Report a problem</strong><small>Tell us about a technical issue.</small></div><span class="amora-settings-status">Support form to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Contact Amora support</strong><small>Get help with your account or membership.</small></div><span class="amora-settings-status">Support contact to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Safety guidelines</strong><small>Learn how to stay safe while meeting people.</small></div><span class="amora-settings-status">Safety page to be added</span></div>
+        <section class="amora-support-ticket-panel" aria-labelledby="amoraSupportHeading">
+          <h3 id="amoraSupportHeading">Contact Amora support</h3>
+          <p>Send a private support request about your account, membership, payments or a technical issue. Never include your password or verification codes.</p>
+          <form id="amoraSupportTicketForm" class="amora-support-ticket-form">
+            <label for="amoraSupportCategory">What do you need help with?</label>
+            <select id="amoraSupportCategory" name="category" required>
+              <option value="technical">Technical problem</option>
+              <option value="account">Account and profile</option>
+              <option value="membership">Membership or benefits</option>
+              <option value="payment">Payment or billing</option>
+              <option value="privacy">Privacy or account data</option>
+              <option value="other">Something else</option>
+            </select>
+            <label for="amoraSupportSubject">Subject</label>
+            <input id="amoraSupportSubject" name="subject" type="text" maxlength="100" minlength="4" required placeholder="Briefly describe the issue">
+            <label for="amoraSupportMessage">Details</label>
+            <textarea id="amoraSupportMessage" name="message" rows="5" minlength="15" maxlength="3000" required placeholder="Tell us what happened and what you were trying to do."></textarea>
+            <button type="submit" class="btn primary" id="amoraSupportSubmit">Send support request</button>
+            <p id="amoraSupportStatus" class="amora-safety-status" role="status" aria-live="polite">Your request is visible only to you and authorized support staff.</p>
+          </form>
+        </section>
+        <div class="amora-settings-row"><div><strong>Safety guidelines</strong><small>Learn how to stay safe while meeting people.</small></div><button type="button" class="btn secondary" data-page="help">Read guide</button></div>
         <div class="amora-settings-row"><div><strong>Terms and privacy policy</strong><small>Read the rules and how your information is handled.</small></div><button type="button" class="btn secondary" data-page="terms">Read</button></div>
-        <div class="amora-settings-row"><div><strong>App version</strong><small>AmoraConnect</small></div><span class="amora-settings-status">Current release</span></div>
+        <div class="amora-settings-row"><div><strong>App version</strong><small>AmoraConnect</small></div><span class="amora-settings-status">Pre-launch</span></div>
       </div>
     </details>
   </div>
