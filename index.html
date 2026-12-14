@@ -519,6 +519,36 @@
           <input type="checkbox" id="shareReadReceipts" checked>
         </label>
       </div>
+
+      <div class="amora-safety-panel" id="amoraSafetyPanel">
+        <div class="profile-panel-heading"><div><span class="eyebrow">YOUR PERSONAL SAFETY</span><h3>Safety tools</h3></div><span class="profile-panel-icon">♡</span></div>
+        <p>Save a trusted emergency contact and share your date plan with someone you trust. Amora does not automatically contact emergency services or your contact.</p>
+        <form id="amoraEmergencyContactForm" class="amora-safety-form">
+          <h4>Trusted emergency contact</h4>
+          <label>Contact name<input id="amoraEmergencyName" type="text" maxlength="80" autocomplete="name" placeholder="Trusted person's name" required></label>
+          <label>Contact phone<input id="amoraEmergencyPhone" type="tel" maxlength="20" inputmode="tel" placeholder="+254..." required></label>
+          <button type="submit" class="btn secondary">Save trusted contact</button>
+          <p id="amoraEmergencyStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+        </form>
+        <form id="amoraShareDateForm" class="amora-safety-form">
+          <h4>Share My Date</h4>
+          <label>Who are you meeting? <input id="amoraDatePerson" type="text" maxlength="80" placeholder="Name or profile username"></label>
+          <label>Meeting place <input id="amoraDateVenue" type="text" maxlength="160" placeholder="Venue and area" required></label>
+          <label>Date and start time <input id="amoraDateStart" type="datetime-local" required></label>
+          <label>Check-in time <input id="amoraDateCheckin" type="datetime-local" required></label>
+          <button type="submit" class="btn primary">Save date plan & share</button>
+          <p id="amoraDateStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+        </form>
+        <div id="amoraActiveDatePlan" class="amora-active-date-plan" hidden>
+          <strong>Current date plan</strong>
+          <p id="amoraActiveDateSummary"></p>
+          <div class="amora-safety-actions">
+            <button type="button" id="amoraReshareDate" class="btn secondary">Share plan again</button>
+            <button type="button" id="amoraDateSafeCheckin" class="btn primary">I'm safe</button>
+          </div>
+        </div>
+        <p class="amora-safety-disclaimer">If you are in immediate danger, contact local emergency services or someone you trust. Share My Date is a sharing aid, not an emergency-response service.</p>
+      </div>
     </details>
 
     <details class="profile-panel amora-settings-group" id="settings-security">
