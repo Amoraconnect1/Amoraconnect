@@ -4306,10 +4306,15 @@ async function startAuth() {
       console.warn("Could not restore the last Amora page.", error);
     }
     const memberPublicPages = ["home", "login", "signup"];
+    const pushPages = ["notifications", "discover", "messages", "moments", "communities", "events", "music-discovery"];
+    const requestedPushPage = new URLSearchParams(window.location.search).get("amoraPushPage");
     const pageToRestore = session?.user
-      ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
+      ? (pushPages.includes(requestedPushPage) ? requestedPushPage : (memberPublicPages.includes(savedPage) ? "discover" : savedPage))
       : (memberPublicPages.includes(savedPage) ? savedPage : "home");
     navigate(pageToRestore);
+    if (pushPages.includes(requestedPushPage)) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    }
     if (session?.user) {
       showToast("You're signed in to Amora.");
     }
@@ -5869,6 +5874,10 @@ document.getElementById("amoraNotificationPreferencesForm")?.addEventListener("s
   });
   values.quiet_hours_start = document.getElementById("amoraQuietHoursStart")?.value || "22:00";
   values.quiet_hours_end = document.getElementById("amoraQuietHoursEnd")?.value || "08:00";
+  if (values.quiet_hours_start === values.quiet_hours_end) {
+    showToast("Choose different quiet-hours start and end times.");
+    return;
+  }
   values.quiet_hours_timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   button.disabled = true;
