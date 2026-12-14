@@ -4642,6 +4642,15 @@ async function renderAmoraGroupDates(user) {
     by.textContent = "Organised by " + (host?.display_name || host?.username || "Amora member");
     const status = document.createElement("span"); status.className = "group-date-status"; status.textContent = date.status === "cancelled" ? "Cancelled" : membership.status[0].toUpperCase() + membership.status.slice(1);
     card.append(title, venue, when, by, status);
+    const { data: roster, error: rosterError } = await supabase.rpc("get_amora_group_date_roster", { p_group_date_id: date.id });
+    if (rosterError) throw rosterError;
+    const acceptedCount = (roster || []).filter(person => person.status === "accepted").length;
+    const invitedCount = (roster || []).filter(person => person.status === "invited").length;
+    const declinedCount = (roster || []).filter(person => person.status === "declined").length;
+    const attendance = document.createElement("p");
+    attendance.className = "fine";
+    attendance.textContent = acceptedCount + " accepted · " + invitedCount + " awaiting · " + declinedCount + " declined";
+    card.append(attendance);
     if (date.description) { const details = document.createElement("p"); details.textContent = date.description; card.append(details); }
     if (date.status === "planned" && membership.status === "invited" && new Date(date.starts_at) > new Date()) {
       for (const [value,labelText] of [["accepted","Accept invitation"],["declined","Decline"]]) {
