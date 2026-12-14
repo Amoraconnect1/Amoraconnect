@@ -790,18 +790,26 @@
 
     <section class="page section-wrap" id="plans">
       <div class="section-heading"><span class="eyebrow">Choose your experience</span><h1>Membership plans</h1><p>Start free and choose an upgrade when you're ready.</p></div>
-      <div class="plans-grid">
-        
-<article class="plan-card"><h2>Free</h2><p class="plan-price">KSh 0 <small>/ forever</small></p><p>Get started and create your Amora profile.</p><ul><li>Create a profile</li><li>Browse the community when available</li><li>Basic profile customisation</li></ul><button class="btn secondary full" data-page="signup" data-plan="free">Get started</button></article>
-
-<article class="plan-card"><h2>Plus</h2><p class="plan-price">KSh 299 <small>/ month</small></p><p>More ways to express yourself.</p><ul><li>Plus profile indicator</li><li>Additional profile styles</li><li>Future Plus features</li></ul><button class="btn secondary full" data-page="signup" data-plan="plus">Choose Plus</button></article>
-
-<article class="plan-card featured"><span class="popular">Popular choice</span><h2>VIP</h2><p class="plan-price">KSh 499 <small>/ month</small></p><p>Extra ways to stand out.</p><ul><li>VIP profile indicator</li><li>Exclusive profile skins</li><li>Future VIP features</li></ul><button class="btn primary full" data-page="signup" data-plan="vip">Choose VIP</button></article>
-
-<article class="plan-card"><h2>Premium</h2><p class="plan-price">KSh 799 <small>/ month</small></p><p>The most exclusive Amora experience.</p><ul><li>Premium profile indicator</li><li>Premium-only profile skins</li><li>Future Premium features</li></ul><button class="btn secondary full" data-page="signup" data-plan="premium">Choose Premium</button></article>
-
+      <div class="amora-currency-picker">
+        <label for="amoraCurrencySelect">Display prices in</label>
+        <select id="amoraCurrencySelect" aria-label="Choose display currency">
+          <option value="KES">KES — Kenyan Shilling</option><option value="USD">USD — US Dollar</option>
+          <option value="EUR">EUR — Euro</option><option value="GBP">GBP — British Pound</option>
+          <option value="NGN">NGN — Nigerian Naira</option><option value="UGX">UGX — Ugandan Shilling</option>
+          <option value="TZS">TZS — Tanzanian Shilling</option><option value="ZAR">ZAR — South African Rand</option>
+          <option value="GHS">GHS — Ghanaian Cedi</option><option value="CAD">CAD — Canadian Dollar</option>
+          <option value="AUD">AUD — Australian Dollar</option><option value="INR">INR — Indian Rupee</option>
+          <option value="AED">AED — UAE Dirham</option>
+        </select>
+        <p id="amoraCurrencyStatus" class="fine">Detecting your approximate country and display currency…</p>
       </div>
-      <p class="fine center">Prices and paid benefits will be confirmed before payments are enabled. No payment is collected on this preview website.</p>
+      <div class="plans-grid">
+        <article class="plan-card"><h2>Free</h2><p class="plan-price"><span data-price-kes="0">KSh 0</span> <small>/ forever</small></p><p>Get started and create your Amora profile.</p><ul><li>Create a profile</li><li>Browse the community when available</li><li>Basic profile customisation</li></ul><button class="btn secondary full" data-page="signup" data-plan="free">Get started</button></article>
+        <article class="plan-card"><h2>Plus</h2><p class="plan-price"><span data-price-kes="299">KSh 299</span> <small>/ month</small></p><p>More ways to express yourself.</p><ul><li>Plus profile indicator</li><li>Additional profile styles</li><li>More daily likes and Super Likes</li><li>Extra Undo passes and advanced filters</li></ul><button class="btn secondary full" data-page="signup" data-plan="plus">Choose Plus</button></article>
+        <article class="plan-card featured"><span class="popular">Popular choice</span><h2>VIP</h2><p class="plan-price"><span data-price-kes="499">KSh 499</span> <small>/ month</small></p><p>Extra ways to stand out.</p><ul><li>Everything in Plus</li><li>See who liked you</li><li>Profile Boosts and Travel Mode</li><li>More Super Likes</li></ul><button class="btn primary full" data-page="signup" data-plan="vip">Choose VIP</button></article>
+        <article class="plan-card"><h2>Premium</h2><p class="plan-price"><span data-price-kes="799">KSh 799</span> <small>/ month</small></p><p>The most exclusive Amora experience.</p><ul><li>Everything in VIP</li><li>Priority likes and extra Boosts</li><li>More Super Likes and unlimited Undo</li><li>Premium profile skins</li></ul><button class="btn secondary full" data-page="signup" data-plan="premium">Choose Premium</button></article>
+      </div>
+      <p class="fine center">Local currency amounts are estimates converted from the KES base price. Payment checkout currently processes in KES; local-currency charging will be enabled only after payment-provider support is confirmed.</p>
     </section>
 
 <section class="page auth-wrap" id="signup">
@@ -907,6 +915,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
 </body>
                                                                                                 </html>
