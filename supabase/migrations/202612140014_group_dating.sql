@@ -136,6 +136,32 @@ begin
 end;
 $$;
 
+
+create or replace function public.get_amora_group_date_roster(p_group_date_id uuid)
+returns table(user_id uuid, display_name text, username text, avatar_url text, status text)
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.amora_group_date_members m
+    where m.group_date_id = p_group_date_id and m.user_id = auth.uid()
+  ) then
+    raise exception 'You are not part of this group date.';
+  end if;
+  return query
+  select m.user_id, p.display_name, p.username, p.avatar_url, m.status
+  from public.amora_group_date_members m
+  left join public.profiles p on p.id = m.user_id
+  where m.group_date_id = p_group_date_id
+  order by case m.status when 'accepted' then 1 when 'invited' then 2 else 3 end, p.display_name;
+end;
+$;
+
+revoke all on function public.get_amora_group_date_roster(uuid) from public, anon;
+grant execute on function public.get_amora_group_date_roster(uuid) to authenticated;
+
 revoke all on function public.create_amora_group_date(text,text,timestamptz,text,uuid[]) from public, anon;
 revoke all on function public.respond_amora_group_date(uuid,text) from public, anon;
 revoke all on function public.cancel_amora_group_date(uuid) from public, anon;
