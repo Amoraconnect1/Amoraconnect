@@ -1317,3 +1317,77 @@
     margin-top:0!important;
   }
 }
+
+
+/* Final Android keyboard layout: the chat shell must stay inside the
+   visual viewport; both history and composer flex within that height. */
+@media (max-width:700px){
+  #messages.chat-view-active{
+    position:fixed!important;
+    inset:var(--amora-visible-top,0px) 0 auto 0!important;
+    height:var(--amora-visible-height,100dvh)!important;
+    max-height:var(--amora-visible-height,100dvh)!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-app.chat-open{
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-panel{
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-window{
+    position:absolute!important;
+    inset:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-header{
+    flex:0 0 64px!important;
+  }
+  #messages.chat-view-active #chatMessages.amora-chat-messages{
+    display:flex!important;
+    flex:1 1 0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+    overscroll-behavior:contain!important;
+  }
+  #messages.chat-view-active #typingIndicator{
+    flex:0 0 auto!important;
+  }
+  #messages.chat-view-active #sendMessageForm.amora-message-composer{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    margin:0!important;
+    transform:none!important;
+    padding-bottom:calc(9px + env(safe-area-inset-bottom))!important;
+  }
+  #messages.chat-view-active #messageInput{
+    min-width:0!important;
+    font-size:16px!important;
+  }
+}
