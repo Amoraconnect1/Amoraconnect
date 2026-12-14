@@ -746,9 +746,7 @@ async function loadDiscover(user) {
 
 
     const { data: skinSelections, error: skinError } = await supabase
-      .from("profile_skin_selections")
-      .select("user_id, skin_id")
-      .in("user_id", memberIds);
+      .rpc("get_amora_visible_profile_skin_selections", { p_user_ids: memberIds });
 
     if (skinError) console.warn(skinError);
 
@@ -1424,8 +1422,9 @@ async function loadProfileSkins(user) {
         return;
       }
       try {
-        const { error } = await supabase.from("profile_skin_selections")
-          .upsert({ user_id: user.id, skin_id: skinId });
+        const { error } = await supabase.rpc("select_amora_profile_skin", {
+          p_skin_id: skinId
+        });
         if (error) throw error;
         selectedSkin = skinId;
         await loadProfileSkins(user);
