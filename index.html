@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=77">
+  <link rel="stylesheet" href="styles.css?v=78">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -1082,6 +1082,15 @@
       <article class="amora-admin-metric"><span>Risk signals</span><strong id="amoraAdminRiskCount">—</strong><small>Requiring review</small></article>
     </div>
   </div>
+  <div class="profile-panel amora-admin-member-panel">
+    <div class="admin-verification-toolbar"><div><h2>Member lookup</h2><p class="fine">Search the member profiles your current administrator database permissions allow you to view.</p></div></div>
+    <form id="amoraAdminMemberSearchForm" class="amora-admin-member-search">
+      <label for="amoraAdminMemberSearch">Name or username</label>
+      <div class="amora-admin-member-search-row"><input id="amoraAdminMemberSearch" type="search" maxlength="60" placeholder="Search a name or @username" autocomplete="off" required><button class="btn primary" type="submit">Search members</button></div>
+    </form>
+    <p id="amoraAdminMemberSearchStatus" class="verification-status" role="status" aria-live="polite">Search is available to verified administrators only.</p>
+    <div id="amoraAdminMemberResults" class="admin-verification-queue" aria-live="polite"></div>
+  </div>
   <div class="profile-panel">
     <h2>Management areas</h2>
     <div class="amora-admin-dashboard-grid">
@@ -1110,6 +1119,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=84"></script>
+  <script src="app.js?v=85"></script>
 </body>
                                                                                                 </html>
