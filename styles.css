@@ -1229,3 +1229,55 @@
  .amora-chat-app.chat-open .amora-chat-panel{display:flex!important}
  .amora-chat-app.chat-open .amora-chat-welcome{display:none!important}
 }
+
+
+/* Restore Android keyboard-aware chat composer */
+@media (max-width:700px){
+  #messages.chat-view-active{
+    position:fixed!important;
+    top:var(--amora-visible-top,0px)!important;
+    left:0!important;right:0!important;
+    height:var(--amora-visible-height,100dvh)!important;
+    width:100vw!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-app,
+  #messages.chat-view-active .amora-chat-app.chat-open{
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-panel,
+  #messages.chat-view-active .amora-chat-window{
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  #messages.chat-view-active .amora-chat-window{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  #messages.chat-view-active .amora-chat-messages{
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+  }
+  #messages.chat-view-active .amora-message-composer{
+    position:relative!important;
+    flex:0 0 auto!important;
+    margin-top:auto!important;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    transform:none!important;
+  }
+  #messages.chat-view-active .amora-message-composer input{
+    font-size:16px!important;
+    scroll-margin-bottom:12px;
+  }
+}
