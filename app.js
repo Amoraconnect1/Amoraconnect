@@ -1967,6 +1967,7 @@ async function loadAdminVerification(user) {
     await refreshAmoraAdminPayments();
     await refreshAmoraAdminSupport();
     await loadAmoraAdminStaff();
+    await loadAmoraGlobalSettings();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
@@ -6309,5 +6310,41 @@ document.getElementById("amoraAdminStaffForm")?.addEventListener("submit",async 
   showToast("Staff permissions saved. Access remains limited to enabled scopes.");
   await loadAmoraAdminStaff();
  }catch(error){showToast(error.message||"Could not save staff permissions.");}
+ finally{button.disabled=false;}
+});
+
+
+// OWNER-ONLY GLOBAL FEATURE SETTINGS. Server RPC validates the owner on every read/write.
+const AMORA_GLOBAL_FEATURE_KEYS=["discover_enabled","moments_enabled","communities_enabled","group_dates_enabled","events_enabled","music_enabled","premium_memberships_enabled"];
+async function loadAmoraGlobalSettings(){
+ const status=document.getElementById("amoraGlobalSettingsStatus"),form=document.getElementById("amoraGlobalSettingsForm");
+ if(!status||!form)return;
+ if(!amoraVerificationAdmin||!supabase){status.textContent="Owner administrator access required.";return;}
+ status.textContent="Loading global platform settings…";
+ try{
+  const {data,error}=await supabase.rpc("admin_get_global_settings");if(error)throw error;
+  const settings=data&&typeof data==="object"?data:{};
+  form.querySelectorAll('input[name="amoraGlobalFeature"]').forEach(input=>{
+   input.checked=typeof settings[input.value]==="boolean"?settings[input.value]:true;
+  });
+  status.textContent="Global settings loaded. Save to publish changes to the central settings store.";
+ }catch(error){console.error("Global settings:",error);status.textContent="Settings unavailable: "+(error.message||"apply the staged global-settings migration in development.");}
+}
+document.getElementById("refreshAmoraGlobalSettings")?.addEventListener("click",loadAmoraGlobalSettings);
+document.getElementById("amoraGlobalSettingsForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!amoraVerificationAdmin||!supabase){showToast("Owner administrator access required.");return;}
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+ const settings={};
+ form.querySelectorAll('input[name="amoraGlobalFeature"]').forEach(input=>{
+  if(AMORA_GLOBAL_FEATURE_KEYS.includes(input.value))settings[input.value]=input.checked;
+ });
+ button.disabled=true;
+ try{
+  const {error}=await supabase.rpc("admin_set_global_settings",{p_settings:settings});
+  if(error)throw error;
+  showToast("Global settings saved to the central settings store.");
+  document.getElementById("amoraGlobalSettingsStatus").textContent="Saved successfully. Feature-wide enforcement remains to be connected and tested before launch.";
+ }catch(error){showToast(error.message||"Could not save global settings.");document.getElementById("amoraGlobalSettingsStatus").textContent=error.message||"Settings could not be saved.";}
  finally{button.disabled=false;}
 });
