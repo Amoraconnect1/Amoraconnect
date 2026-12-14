@@ -2910,6 +2910,36 @@ if (
   });
 }
 
+// AMORA APPEARANCE: only Light and Dark modes
+function applyAmoraTheme(theme, persist = true) {
+  const selected = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-amora-theme", selected);
+  document.querySelectorAll("[data-amora-theme]").forEach(button => {
+    if (button.tagName !== "BUTTON") return;
+    const active = button.dataset.amoraTheme === selected;
+    button.setAttribute("aria-pressed", String(active));
+    button.classList.toggle("is-selected", active);
+  });
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = selected === "light" ? "#f7f5fb" : "#171126";
+  if (persist) {
+    try { localStorage.setItem("amoraTheme", selected); }
+    catch (error) { console.warn("Could not save Amora appearance.", error); }
+  }
+}
+
+document.addEventListener("click", event => {
+  const choice = event.target.closest("button[data-amora-theme]");
+  if (choice) applyAmoraTheme(choice.dataset.amoraTheme);
+});
+
+(function initializeAmoraTheme() {
+  let saved = "dark";
+  try { saved = localStorage.getItem("amoraTheme") || "dark"; }
+  catch (error) { console.warn("Could not read Amora appearance.", error); }
+  applyAmoraTheme(saved, false);
+})();
+
 // START APPLICATION
 startAuth();
 
