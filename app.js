@@ -137,19 +137,115 @@ const loginButton = loginForm.querySelector('button[type="submit"]');
 
 const selectedPlanNotice = document.getElementById("selectedPlanNotice");
 
+// AMORA LOCAL CURRENCY DISPLAY
+const AMORA_PLAN_PRICES_KES = { free: 0, plus: 299, vip: 499, premium: 799 };
+const AMORA_CURRENCY_OPTIONS = [
+  ["KES","Kenyan Shilling"],["USD","US Dollar"],["EUR","Euro"],["GBP","British Pound"],
+  ["NGN","Nigerian Naira"],["UGX","Ugandan Shilling"],["TZS","Tanzanian Shilling"],
+  ["ZAR","South African Rand"],["GHS","Ghanaian Cedi"],["CAD","Canadian Dollar"],
+  ["AUD","Australian Dollar"],["INR","Indian Rupee"],["AED","UAE Dirham"]
+];
+let amoraDisplayCurrency = "KES";
+let amoraKesRates = { KES: 1 };
+const amoraCurrencyNames = Object.fromEntries(AMORA_CURRENCY_OPTIONS);
+
+function formatAmoraPrice(amountKes, currency = amoraDisplayCurrency) {
+  const rate = Number(amoraKesRates[currency] || 1);
+  const amount = amountKes * rate;
+  try {
+    return new Intl.NumberFormat(navigator.language || "en", {
+      style: "currency", currency, maximumFractionDigits: 2
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+}
+
+function renderAmoraCurrencyPrices() {
+  document.querySelectorAll("[data-price-kes]").forEach(node => {
+    const kes = Number(node.dataset.priceKes);
+    if (!Number.isFinite(kes)) return;
+    node.textContent = formatAmoraPrice(kes);
+  });
+  const currencyLabel = document.getElementById("amoraCurrencyStatus");
+  if (currencyLabel) currencyLabel.textContent =
+    `Prices shown in ${amoraCurrencyNames[amoraDisplayCurrency] || amoraDisplayCurrency}. Local conversions are estimates; checkout currently charges in KES.`;
+  updateSelectedPlanNotice();
+initializeAmoraCurrency().catch(error => console.warn("Currency display setup failed:", error));
+}
+
+async function initializeAmoraCurrency() {
+  const selector = document.getElementById("amoraCurrencySelect");
+  const cached = (() => {
+    try { return JSON.parse(localStorage.getItem("amoraCurrencyRates") || "null"); }
+    catch { return null; }
+  })();
+  if (cached?.rates && cached.savedAt && Date.now() - cached.savedAt < 86400000) {
+    amoraKesRates = cached.rates;
+  }
+
+  // Use an approximate IP country lookup only; no GPS permission or coordinates are requested.
+  let detectedCurrency = "";
+  try {
+    const locationResponse = await fetch("https://ipapi.co/json/", { headers: { Accept: "application/json" } });
+    if (locationResponse.ok) {
+      const locationData = await locationResponse.json();
+      if (locationData?.currency && AMORA_CURRENCY_OPTIONS.some(([code]) => code === locationData.currency)) {
+        detectedCurrency = locationData.currency;
+      }
+    }
+  } catch (error) {
+    console.info("Amora currency country lookup unavailable; using browser locale.", error);
+  }
+
+  if (!detectedCurrency) {
+    const localeRegion = (navigator.language || "").split("-").pop()?.toUpperCase();
+    const regionCurrency = {
+      KE:"KES", US:"USD", GB:"GBP", UK:"GBP", IE:"EUR", DE:"EUR", FR:"EUR", IT:"EUR",
+      ES:"EUR", NL:"EUR", PT:"EUR", BE:"EUR", AT:"EUR", FI:"EUR", GR:"EUR",
+      NG:"NGN", UG:"UGX", TZ:"TZS", ZA:"ZAR", GH:"GHS", CA:"CAD", AU:"AUD",
+      IN:"INR", AE:"AED"
+    };
+    detectedCurrency = regionCurrency[localeRegion] || "KES";
+  }
+
+  if (amoraDisplayCurrency === "KES") amoraDisplayCurrency = detectedCurrency;
+  if (selector) {
+    selector.value = amoraDisplayCurrency;
+    selector.addEventListener("change", () => {
+      amoraDisplayCurrency = AMORA_CURRENCY_OPTIONS.some(([code]) => code === selector.value)
+        ? selector.value : "KES";
+      renderAmoraCurrencyPrices();
+    });
+  }
+
+  try {
+    const rateResponse = await fetch("https://open.er-api.com/v6/latest/KES");
+    if (rateResponse.ok) {
+      const rateData = await rateResponse.json();
+      if (rateData?.result === "success" && rateData.rates) {
+        amoraKesRates = { KES: 1, ...rateData.rates };
+        try {
+          localStorage.setItem("amoraCurrencyRates", JSON.stringify({
+            rates: amoraKesRates, savedAt: Date.now()
+          }));
+        } catch {}
+      }
+    }
+  } catch (error) {
+    console.info("Amora exchange-rate lookup unavailable; using cached or KES rates.", error);
+  }
+  renderAmoraCurrencyPrices();
+}
+
+
 function updateSelectedPlanNotice() {
   const plan = localStorage.getItem("amoraSelectedPlan") || "free";
-
-  const planNames = {
-    free: "Free",
-    plus: "Plus — KSh 299/month",
-    vip: "VIP — KSh 499/month",
-    premium: "Premium — KSh 799/month"
-  };
-
+  const planName = plan.charAt(0).toUpperCase() + plan.slice(1);
+  const price = formatAmoraPrice(AMORA_PLAN_PRICES_KES[plan] ?? 0);
   if (selectedPlanNotice) {
     selectedPlanNotice.textContent =
-      `Selected plan: ${planNames[plan] || planNames.free}`;
+      `Selected plan: ${planName} — ${price}${plan === "free" ? " forever" : " / month"}`;
   }
 }
 
@@ -1216,7 +1312,7 @@ async function loadProfileSkins(user) {
     button.disabled = false;
     button.textContent = selectedSkin === skinId ? "Applied" :
       !user ? "Log in to continue" :
-      isObsidian && !ownsObsidian ? "Buy once · KSh70" :
+      isObsidian && !ownsObsidian ? `Buy once · ${formatAmoraPrice(70)}` :
       allowed ? "Use this skin" : "Included with Premium";
 
     button.onclick = async () => {
@@ -1232,7 +1328,7 @@ async function loadProfileSkins(user) {
           await beginSkinCheckout("obsidian-diamond");
         } catch (error) {
           button.disabled = false;
-          button.textContent = "Buy once · KSh70";
+          button.textContent = `Buy once · ${formatAmoraPrice(70)}`;
           showToast(error.message || "Could not start skin checkout.");
         }
         return;
