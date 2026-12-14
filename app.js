@@ -4056,7 +4056,8 @@ async function startAuth() {
 
     await loadDiscover(session?.user || null);
     if (session?.user) {
-  await startPresence(session.user);
+      await refreshAmoraUnreadCount(session.user);
+      await startPresence(session.user);
     }
     if (session?.user) {
   await loadMatchedConversations(session.user);
@@ -4075,6 +4076,9 @@ async function startAuth() {
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
+        if (amoraNotificationChannel) { supabase.removeChannel(amoraNotificationChannel); amoraNotificationChannel = null; amoraNotificationUserId = null; }
+        const notificationBell = document.querySelector(".notification-icon");
+        if (notificationBell) { notificationBell.textContent = "🔔"; notificationBell.setAttribute("aria-label", "Notifications"); notificationBell.title = "Notifications"; }
         loadAdminVerification(null);
         loadPhoneVerification();
         navigate("home");
@@ -4130,6 +4134,7 @@ if (chatWindow) chatWindow.hidden = true;
         startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
+        refreshAmoraUnreadCount(sessionNow.user);
         loadMyProfile(sessionNow.user);
         loadIdentityVerification(sessionNow.user);
         loadPhoneVerification();
