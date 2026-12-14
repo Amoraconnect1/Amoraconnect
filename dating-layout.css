@@ -1,0 +1,78 @@
+/* AMORA DATING-APP LAYOUT REFRESH — additive styles only */
+:root{--amora-ink:#171021;--amora-surface:#21182d;--amora-surface-2:#2b2038;--amora-line:#493650;--amora-accent:#f05aa8;--amora-violet:#a879ef}
+body{background:radial-gradient(ellipse at 80% -10%,#48204d 0,transparent 38%),#100c18}
+.topbar{height:72px;padding-inline:clamp(16px,4vw,64px);background:rgba(16,11,25,.94);border-bottom:1px solid #ffffff18;box-shadow:0 8px 30px #0003}
+.brand{gap:9px;font-size:1.55rem}
+.brand-mark{width:38px;height:38px}
+.nav{gap:4px}
+.nav button{font-size:.9rem;border-radius:999px;padding:10px 13px}
+.nav button:hover,.nav .active{background:#ffffff0c;color:#ff8fc4}
+.nav .nav-cta{padding:11px 20px;background:linear-gradient(110deg,#f05aa8,#a879ef);color:#fff}
+.global-feature-nav{position:sticky;top:72px;justify-content:center;gap:5px;padding:8px 12px;background:rgba(25,17,34,.96);border-bottom:1px solid #ffffff16;backdrop-filter:blur(18px)}
+.global-feature-nav button{border:0;border-radius:999px;padding:10px 14px;color:#d9cddd;font-size:.88rem}
+.global-feature-nav button.selected{background:linear-gradient(110deg,#f05aa8,#a879ef);color:#fff;box-shadow:0 5px 18px #e44b9c35}
+.global-feature-nav .notification-icon{margin-left:8px;border:1px solid #ffffff25;background:#ffffff0a}
+.page.active{animation:amoraPageIn .22s ease both}
+@keyframes amoraPageIn{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.section-wrap{padding:54px clamp(16px,5vw,76px)}
+.section-heading{margin-bottom:30px}
+.section-heading h1{font-size:clamp(2rem,4vw,3.3rem);letter-spacing:-.045em}
+.btn{border-radius:999px;padding:12px 19px}
+.btn.primary,.nav .nav-cta{background:linear-gradient(110deg,#f05aa8,#a879ef);box-shadow:0 8px 24px #e44b9c2b}
+.btn.secondary{background:#ffffff0b;border:1px solid #ffffff2b;color:#fff}
+.auth-card,.plan-card,.terms-card,.feature,.profile-card{border-radius:22px}
+.auth-card{background:linear-gradient(155deg,#2a1d36,#191321);border:1px solid #ffffff1c;box-shadow:0 24px 65px #0005}
+input,select,textarea{accent-color:#ed65aa}
+#discover.discover-page{max-width:1440px;padding:0 clamp(14px,3vw,38px) 60px}
+.discover-topline{border-radius:0 0 18px 18px;padding:13px 20px;background:rgba(18,12,26,.92)}
+.discover-heading-row{margin:26px 8px 18px}
+.discover-heading-row h1{font-size:clamp(2rem,4vw,3rem)}
+.discover-layout{grid-template-columns:250px minmax(0,1fr);gap:20px}
+.discover-filter-panel{border-radius:20px;background:linear-gradient(155deg,#261a32,#17111f);border-color:#ffffff1c}
+.discover-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.discover-grid .profile-card{padding:10px;border-radius:20px;background:linear-gradient(160deg,#2a1d36,#17111f);border-color:#ffffff20;box-shadow:0 12px 30px #0003}
+.discover-grid .avatar-skin-wrap{height:250px;border-radius:15px;position:relative}
+.discover-grid .avatar-skin-wrap>.avatar{border-radius:15px}
+.discover-grid .profile-card h3{font-size:1.08rem;margin-top:8px}
+.discover-grid .profile-card .btn{border-radius:999px}
+.discover-grid .profile-card .btn.primary{background:linear-gradient(110deg,#f05aa8,#a879ef)}
+.discover-search{border-radius:999px}
+.discover-advanced-button,.discover-apply-button{border-radius:999px;background:linear-gradient(110deg,#f05aa8,#a879ef);border:0}
+.discover-match-tabs button{border-radius:999px}
+.amora-chat-app{border:1px solid #ffffff1c;border-radius:24px;overflow:hidden;background:#181120;box-shadow:0 18px 55px #0004}
+.amora-chat-sidebar,.amora-chat-panel{background:transparent}
+.amora-chat-sidebar-head{padding:20px}
+.amora-chat-sidebar-head h2{font-size:1.45rem}
+.chat-search{border-radius:999px}
+.amora-conversation-list{padding:8px}
+.amora-chat-window{border-left:1px solid #ffffff12}
+.amora-chat-header{padding:14px 18px}
+.amora-chat-messages{background:radial-gradient(ellipse at 50% 0%,#3a2146 0,transparent 55%),#15101d}
+.amora-message-composer{border-top:1px solid #ffffff14}
+.plan-card{background:linear-gradient(155deg,#291d36,#18111f);border-color:#ffffff1c}
+.plan-card.featured{border-color:#e979bd;box-shadow:0 12px 38px #e44b9c20}
+.profile-card,.feature,.terms-card{box-shadow:0 12px 34px #0003}
+.hc-hero{border-radius:0 0 26px 26px;overflow:hidden}
+.hc-benefits{border-radius:20px;background:linear-gradient(110deg,#24182f,#2c1d37);border-color:#ffffff1a}
+.hc-cta{border-radius:22px}
+.footer{background:#0c0812}
+@media(max-width:900px){.nav{gap:0}.nav button{padding:9px 10px;font-size:.82rem}.discover-layout{grid-template-columns:215px minmax(0,1fr)}}
+@media(max-width:680px){
+ .topbar{height:62px;padding-inline:15px}
+ .brand{font-size:1.35rem}
+ .brand-mark{width:34px;height:34px}
+ .nav{top:62px}
+ .global-feature-nav{position:sticky;top:62px;justify-content:flex-start;gap:5px;padding:7px 9px}
+ .global-feature-nav button{padding:9px 12px;font-size:.8rem}
+ .global-feature-nav .notification-icon{margin-left:4px;flex:0 0 36px;width:36px;height:36px}
+ .section-wrap{padding:38px 15px}
+ .discover-layout{display:flex;flex-direction:column}
+ .discover-filter-panel{width:100%}
+ .discover-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .discover-grid .avatar-skin-wrap{height:clamp(145px,48vw,215px)}
+ .discover-grid .profile-card{padding:8px}
+ .discover-grid .profile-card .btn{font-size:.75rem;padding:8px 9px}
+ .amora-chat-app{border-radius:17px}
+ .hc-hero{border-radius:0 0 20px 20px}
+}
+@media(prefers-reduced-motion:reduce){.page.active{animation:none}}
