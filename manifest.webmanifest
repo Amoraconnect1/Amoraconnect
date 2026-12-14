@@ -1,14 +1,19 @@
-
 {
-  "name": "Amora — Connect • Date • Belong",
-  "short_name": "Amora",
-  "description": "Meet people and build meaningful connections.",
+  "name": "AMORA",
+  "short_name": "AMORA",
+  "description": "Connect • Date • Belong.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#100c1b",
   "theme_color": "#171126",
   "icons": [
+    {
+      "src": "amora-launch.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "amora-icon-192.png",
       "sizes": "192x192",
