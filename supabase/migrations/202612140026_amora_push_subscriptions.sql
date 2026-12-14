@@ -28,4 +28,8 @@ grant all on public.amora_push_subscriptions to service_role;
 comment on table public.amora_push_subscriptions is
   'Private Web Push endpoint credentials. Access only through authenticated server-side Edge Functions; never expose subscription keys to clients.';
 
+-- The server-side push sender reads the notification row before resolving
+-- the recipient's private push endpoints.
+grant select on public.notifications to service_role;
+
 commit;
