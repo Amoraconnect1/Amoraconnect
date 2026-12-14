@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=63">
+  <link rel="stylesheet" href="styles.css?v=64">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -28,6 +28,7 @@
       <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="group-dates" class="nav-link">Group Dates</button>
       <button data-page="communities" class="nav-link">Communities</button>
+      <button data-page="events" class="nav-link">Events</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
@@ -42,6 +43,7 @@
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="group-dates">♡ <span>Group Dates</span></button>
     <button type="button" data-page="communities">◎ <span>Communities</span></button>
+    <button type="button" data-page="events">📅 <span>Events</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
@@ -193,6 +195,37 @@
   </div>
 </section>
 
+
+
+<section class="page section-wrap amora-events-page" id="events">
+  <div class="section-heading">
+    <span class="eyebrow">Meet beyond the screen</span>
+    <h1>Events & Group Meetups</h1>
+    <p>Discover activities, make new connections and join meetups with the Amora community.</p>
+  </div>
+  <section class="events-create-panel">
+    <div><h2>Host an event</h2><p class="fine">Choose a public meeting place and invite the community.</p></div>
+    <form id="amoraEventCreateForm" class="event-create-form">
+      <label>Event name<input id="amoraEventTitle" maxlength="80" placeholder="e.g. Saturday coffee meetup" required></label>
+      <label>Category<select id="amoraEventCategory" required>
+        <option value="">Choose a category</option><option>Social & Coffee</option><option>Food & Dining</option><option>Outdoor & Adventure</option><option>Sports & Fitness</option><option>Music & Entertainment</option><option>Arts & Culture</option><option>Learning & Networking</option><option>Other</option>
+      </select></label>
+      <label>Public venue / meeting point<input id="amoraEventVenue" maxlength="180" placeholder="Venue name and general location" required></label>
+      <label>Date and time<input id="amoraEventStartsAt" type="datetime-local" required></label>
+      <label>About this event<textarea id="amoraEventDescription" maxlength="600" rows="3" placeholder="What should people expect?" required></textarea></label>
+      <label>Maximum attendees (optional)<input id="amoraEventCapacity" type="number" min="2" max="200" placeholder="No limit"></label>
+      <button type="submit" class="btn primary" id="amoraCreateEventButton">Publish event</button>
+    </form>
+  </section>
+  <div class="events-toolbar">
+    <div><h2>Upcoming events</h2><p class="fine">Find something interesting to do together.</p></div>
+    <div class="events-filters">
+      <input id="amoraEventSearch" type="search" placeholder="Search events…" aria-label="Search events">
+      <select id="amoraEventCategoryFilter" aria-label="Filter events by category"><option value="">All categories</option><option>Social & Coffee</option><option>Food & Dining</option><option>Outdoor & Adventure</option><option>Sports & Fitness</option><option>Music & Entertainment</option><option>Arts & Culture</option><option>Learning & Networking</option><option>Other</option></select>
+    </div>
+  </div>
+  <div id="amoraEventsList" class="amora-events-grid"><p class="fine">Loading events…</p></div>
+</section>
 
 <section class="page section-wrap amora-communities-page" id="communities">
   <div class="section-heading">
@@ -862,6 +895,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=63"></script>
+  <script src="app.js?v=64"></script>
 </body>
                                                                                                 </html>
