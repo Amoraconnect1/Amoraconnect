@@ -145,7 +145,7 @@ begin
   select count(*)::integer into v_used from public.profile_likes
   where from_user_id = v_user and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
   if v_limit is not null and v_used >= v_limit then
-    raise exception 'You have reached today\'s like limit for your plan. Upgrade for more daily likes.';
+    raise exception 'You have reached daily like limit for your plan. Upgrade for more daily likes.';
   end if;
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   return true;
@@ -194,7 +194,7 @@ begin
   select count(*)::integer into v_like_used from public.profile_likes
   where from_user_id = v_user and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
   if v_like_limit is not null and v_like_used >= v_like_limit then
-    raise exception 'You have reached today\'s like limit for your plan.';
+    raise exception 'You have reached daily like limit for your plan.';
   end if;
   insert into public.profile_super_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
