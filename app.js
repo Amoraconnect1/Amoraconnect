@@ -11,13 +11,13 @@ function updateAmoraAccess(user) {
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     const page = control.dataset.page;
-    const publicNav = ["home", "login", "signup"].includes(page);
+    const publicNav = ["home", "login", "signup", "help"].includes(page);
     control.hidden = amoraAuthenticated ? publicNav : !publicNav;
   });
   document.querySelectorAll("[data-page]").forEach(control => {
     if (control.closest("#mainNav") || control.classList.contains("brand")) return;
     const page = control.dataset.page;
-    const publicAction = ["home", "login", "signup"].includes(page);
+    const publicAction = ["home", "login", "signup", "help"].includes(page);
     control.hidden = !amoraAuthenticated && !publicAction;
   });
 }
@@ -31,7 +31,7 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
-  if (!amoraAuthenticated && !["home", "login", "signup", "terms"].includes(pageId)) {
+  if (!amoraAuthenticated && !["home", "login", "signup", "terms", "help"].includes(pageId)) {
     pageId = "home";
     showToast("Please log in to access Amora features.");
   }
