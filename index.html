@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=67">
+  <link rel="stylesheet" href="styles.css?v=68">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -665,9 +665,25 @@
     <details class="profile-panel amora-settings-group" id="settings-security">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Security</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Change password</strong><small>Update the password used to sign in.</small></div><span class="amora-settings-status">Password tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Change email address</strong><small>Update your account email.</small></div><span class="amora-settings-status">Email tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on other devices too.</small></div><span class="amora-settings-status">Session controls to be added</span></div>
+        <form id="amoraChangePasswordForm" class="amora-account-form">
+          <h3>Change password</h3>
+          <label>New password<input id="amoraNewPassword" type="password" minlength="10" autocomplete="new-password" required></label>
+          <label>Confirm new password<input id="amoraConfirmPassword" type="password" minlength="10" autocomplete="new-password" required></label>
+          <small>Use at least 10 characters. You may be asked to sign in again if your session is old.</small>
+          <button type="submit" class="btn secondary">Update password</button>
+          <p id="amoraPasswordStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+        </form>
+        <form id="amoraChangeEmailForm" class="amora-account-form">
+          <h3>Change email address</h3>
+          <label>New email address<input id="amoraNewEmail" type="email" autocomplete="email" required></label>
+          <small>Supabase may send confirmation messages to verify the new address. Your email will not change until confirmed.</small>
+          <button type="submit" class="btn secondary">Request email change</button>
+          <p id="amoraEmailStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="amora-settings-row">
+          <div><strong>Log out of all sessions</strong><small>Sign out this account on all devices and browsers.</small></div>
+          <button type="button" class="btn secondary" id="amoraGlobalSignOut">Log out everywhere</button>
+        </div>
       </div>
     
         <div class="amora-phone-verification">
@@ -692,8 +708,18 @@
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Account management</h2></summary>
       <div class="amora-settings-list">
         <div class="amora-settings-row"><div><strong>Edit account and profile details</strong><small>Update your name, photo, bio and profile visibility.</small></div><button type="button" class="btn secondary" data-page="profile">Open profile</button></div>
-        <div class="amora-settings-row"><div><strong>Pause my profile</strong><small>Temporarily hide your profile from Discover without deleting your account.</small></div><span class="amora-settings-status">Pause control to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Deactivate or delete account</strong><small>Temporarily deactivate or permanently remove your account.</small></div><span class="amora-settings-status">Account controls to be added</span></div>
+        <div class="amora-settings-row">
+          <div><strong>Pause my profile</strong><small>Temporarily remove your profile from Discover. You can turn it back on at any time.</small><p id="amoraDiscoverVisibilityStatus" class="amora-safety-status" role="status" aria-live="polite">Checking profile visibility…</p></div>
+          <button type="button" class="btn secondary" id="amoraToggleProfileVisibility" disabled>Loading…</button>
+        </div>
+        <div class="amora-settings-row">
+          <div><strong>Download my account data</strong><small>Download a copy of your basic profile and profile details.</small></div>
+          <button type="button" class="btn secondary" id="amoraExportAccountData">Download data</button>
+        </div>
+        <div class="amora-settings-row">
+          <div><strong>Deactivate or delete account</strong><small>Permanent deletion requires a secure server-side process so private media, messages and billing records are handled correctly.</small></div>
+          <span class="amora-settings-status">Secure deletion workflow is being prepared</span>
+        </div>
       </div>
     </details>
 
