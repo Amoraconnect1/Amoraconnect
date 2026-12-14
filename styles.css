@@ -1628,3 +1628,14 @@
 .amora-call-accept{background:#159b62}
 .amora-call-decline{background:#d83c62}
 :root[data-amora-theme="light"] .amora-call-header-button{background:#f2eaf6!important;color:#392546!important;border-color:#e6d9ed!important}
+
+
+/* Conversation starters: suggestions only; selecting one fills the composer. */
+.amora-conversation-starters{padding:10px 12px;border-bottom:1px solid #ffffff18;background:#21182c}
+.amora-conversation-starters[hidden]{display:none!important}
+.amora-conversation-starters>p{margin:0 0 8px;color:var(--muted);font-size:.78rem}
+.amora-starter-options{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin}
+.amora-starter-options button{flex:0 0 auto;max-width:230px;padding:8px 11px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff0d;color:var(--text);font-size:.78rem;cursor:pointer;white-space:nowrap}
+.amora-starter-options button:hover{border-color:var(--pink);background:#e45ca51c}
+:root[data-amora-theme="light"] .amora-conversation-starters{background:#fff;border-bottom-color:#e5dbea}
+:root[data-amora-theme="light"] .amora-starter-options button{background:#f8f2fa;color:#382d43;border-color:#e5dbea}
