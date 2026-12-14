@@ -1440,6 +1440,7 @@ async function loadAdminRiskQueue(user) {
             if (reviewError) throw reviewError;
             showToast(decision === "reviewed" ? "Signal marked as reviewed." : "Signal escalated for moderator action.");
             await loadAdminRiskQueue(user);
+    await loadAdminReportsQueue(user);
           } catch (error) { showToast(error.message || "Could not update the risk signal."); button.disabled = false; }
         });
         actions.append(button);
@@ -1449,6 +1450,74 @@ async function loadAdminRiskQueue(user) {
   } catch (error) { console.error("Risk review queue:", error); status.textContent = "Risk review is unavailable until the development database migrations are applied."; queue.replaceChildren(); }
 }
 document.getElementById("refreshRiskQueue")?.addEventListener("click", async () => { const { data: { user } } = await supabase.auth.getUser(); await loadAdminRiskQueue(user); });
+
+// ADMIN MEMBER REPORTS — private queue and moderator-only decisions.
+async function loadAdminReportsQueue(user) {
+  const status = document.getElementById("adminReportsStatus");
+  const queue = document.getElementById("adminReportsQueue");
+  if (!status || !queue) return;
+  if (!user || !amoraVerificationAdmin) {
+    status.textContent = "Administrator access required.";
+    queue.replaceChildren();
+    return;
+  }
+  try {
+    const { data, error } = await supabase.rpc("admin_list_member_reports");
+    if (error) throw error;
+    queue.replaceChildren();
+    status.textContent = data?.length ? data.length + " report(s) need review." : "No member reports are waiting for review.";
+    for (const report of (data || [])) {
+      const card = document.createElement("article");
+      card.className = "admin-verification-card";
+      const title = document.createElement("h3");
+      title.textContent = report.reported_display_name || report.reported_username || "Reported member";
+      const reporter = document.createElement("p");
+      reporter.textContent = "Reported by: " + (report.reporter_display_name || report.reporter_username || "Amora member");
+      const reason = document.createElement("p");
+      reason.textContent = "Reason: " + report.reason.replaceAll("_", " ");
+      const details = document.createElement("p");
+      details.textContent = report.details || "No additional details supplied.";
+      const when = document.createElement("small");
+      when.textContent = "Submitted " + new Date(report.created_at).toLocaleString() + " · " + report.status;
+      const actions = document.createElement("div");
+      actions.className = "admin-verification-actions";
+      for (const [decision, label] of [["reviewing", "Start review"], ["resolved", "Resolve"], ["dismissed", "Dismiss"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn " + (decision === "resolved" ? "primary" : "secondary");
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          const note = window.prompt("Internal moderator note (optional, max 500 characters):");
+          if (note === null) return;
+          if (note.length > 500) { showToast("The note must be 500 characters or fewer."); return; }
+          button.disabled = true;
+          try {
+            const { error: reviewError } = await supabase.rpc("admin_review_member_report", {
+              p_report_id: report.report_id, p_status: decision, p_review_note: note || null
+            });
+            if (reviewError) throw reviewError;
+            showToast("Report updated.");
+            await loadAdminReportsQueue(user);
+          } catch (error) {
+            showToast(error.message || "Could not update this report.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      }
+      card.append(title, reporter, reason, details, when, actions);
+      queue.append(card);
+    }
+  } catch (error) {
+    console.error("Member report moderation:", error);
+    status.textContent = "Report moderation is unavailable until the development database migration is applied.";
+    queue.replaceChildren();
+  }
+}
+document.getElementById("refreshAdminReports")?.addEventListener("click", async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await loadAdminReportsQueue(user);
+});
 
 // ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
 let amoraVerificationAdmin = false;
