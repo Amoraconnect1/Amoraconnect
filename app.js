@@ -5845,6 +5845,8 @@ async function loadAmoraNotificationPreferences() {
   const quietEnd = document.getElementById("amoraQuietHoursEnd");
   if (quietStart) quietStart.value = data?.quiet_hours_start || "22:00";
   if (quietEnd) quietEnd.value = data?.quiet_hours_end || "08:00";
+  const timezoneLabel = document.getElementById("amoraQuietHoursTimezone");
+  if (timezoneLabel) timezoneLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   form.querySelectorAll("input").forEach(input => input.disabled = false);
   saveButton.disabled = false;
   status.textContent = data ? "Your saved preferences are loaded." : "Default preferences are on. Save to keep them on your account.";
@@ -5883,7 +5885,7 @@ document.getElementById("amoraNotificationPreferencesForm")?.addEventListener("s
     showToast(error.message || "Could not save notification preferences.");
   } finally {
     button.disabled = false;
-    form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = false);
+    form.querySelectorAll("input").forEach(input => input.disabled = false);
   }
 });
 
