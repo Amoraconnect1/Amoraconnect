@@ -55,3 +55,50 @@
  .hc-cta-image{height:105px}
  .hc-cta .btn{width:100%}
 }
+
+/* AMORACONNECT DISCOVER PAGE */
+.discover-page{max-width:1180px;margin:0 auto;padding-top:34px}
+.discover-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:300px;padding:42px clamp(24px,5vw,58px);overflow:hidden;border:1px solid #ffffff18;border-radius:28px;background:radial-gradient(circle at 82% 50%,#7a286c88 0,transparent 34%),linear-gradient(120deg,#1b102b,#32183d 58%,#4b1b49);box-shadow:0 22px 60px #0004}
+.discover-hero-copy{position:relative;z-index:2;max-width:650px}
+.discover-hero-copy .eyebrow,.discover-section-heading .eyebrow{color:#ff9bcf;font-size:.72rem;font-weight:800;letter-spacing:.16em}
+.discover-hero h1{max-width:640px;margin:12px 0;font-size:clamp(2.15rem,5vw,3.65rem);line-height:1.08;letter-spacing:-.045em}
+.discover-hero h1 span{color:#ff83c3}
+.discover-hero-copy>p{max-width:520px;color:#e0d3e8;font-size:1.04rem}
+.discover-trust{margin-top:13px;color:#f5dced;font-size:.88rem}
+.discover-hero-art{position:relative;flex:0 0 260px;height:220px;display:grid;place-items:center}
+.discover-orbit{position:absolute;border:1px solid #ffc1e855;border-radius:50%;transform:rotate(-24deg)}
+.orbit-one{width:230px;height:150px}
+.orbit-two{width:175px;height:220px;transform:rotate(35deg)}
+.discover-heart{width:112px;height:112px;display:grid;place-items:center;border-radius:34px;background:linear-gradient(145deg,#ff8bc7,#a65cff);box-shadow:0 12px 55px #ff58b766;color:white;font-size:5rem;line-height:1;transform:rotate(-9deg)}
+.discover-spark{position:absolute;color:#ffd2ec;font-size:1.6rem}
+.spark-one{top:20px;right:35px}
+.spark-two{bottom:16px;left:26px}
+.discover-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:38px 2px 18px}
+.discover-section-heading h2{margin:5px 0;font-size:clamp(1.5rem,3vw,2rem)}
+.discover-section-heading p{margin:0;color:var(--muted,#b9afc9)}
+.discover-member-count{padding:9px 15px;border:1px solid #ff8bc744;border-radius:999px;color:#ff9bcf;background:#ff70b810;font-weight:700}
+.discover-tools{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.discover-search{display:flex;align-items:center;gap:12px;width:min(100%,520px);padding:0 17px;border:1px solid #ffffff22;border-radius:16px;background:#ffffff08;color:#ff9bcf}
+.discover-search>span{font-size:1.8rem}
+.discover-search input{width:100%;min-width:0;padding:15px 0;border:0;outline:0;background:transparent;color:var(--text,#fff);font:inherit}
+.discover-search input::placeholder{color:#b9afc9}
+.discover-status{margin:12px 0 20px}
+.discover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:20px;align-items:stretch}
+.discover-grid .profile-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:20px;border:1px solid #ffffff1c;border-radius:22px;background:linear-gradient(155deg,#241832,#171020);box-shadow:0 12px 34px #0003;text-align:center;transition:transform .2s ease,border-color .2s ease}
+.discover-grid .profile-card:hover{transform:translateY(-4px);border-color:#ff83c366}
+.discover-grid .profile-card h3{margin:14px 0 3px;font-size:1.16rem}
+.discover-grid .profile-card>p{margin:7px 0;color:#c9bdd3}
+.discover-grid .profile-card .online-status{font-size:.8rem;color:#c9bdd3}
+.discover-grid .profile-card .tag{display:inline-block;margin-top:5px;padding:5px 11px;border:1px solid #ff83c344;border-radius:999px;background:#ff70b810;color:#ffabd2;font-size:.75rem}
+.discover-grid .profile-card>div:last-child{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px!important;width:100%;margin-top:auto!important;padding-top:16px}
+.discover-grid .profile-card .btn{flex:1 1 42%;min-width:85px;padding:9px 11px;border-radius:12px;font-size:.84rem}
+@media(max-width:680px){
+.discover-page{padding:22px 14px}
+.discover-hero{min-height:270px;padding:30px 23px}
+.discover-hero-art{position:absolute;right:-62px;bottom:-35px;opacity:.34;transform:scale(.85)}
+.discover-hero-copy{max-width:100%}
+.discover-section-heading{align-items:start}
+.discover-tools{align-items:stretch;flex-direction:column}
+.discover-search{width:100%}
+.discover-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+}
