@@ -336,13 +336,15 @@
             <label>
               Username
               <input id="profileUsername" type="text"
-                maxlength="30" placeholder="Your username">
+                maxlength="20" minlength="3" pattern="[a-z0-9_]{3,20}"
+                autocapitalize="none" spellcheck="false"
+                placeholder="your_username" required>
             </label>
           </div>
 
           <label>
             About me
-            <textarea id="profileBio" maxlength="500"
+            <textarea id="profileBio" maxlength="300"
               placeholder="Tell people about yourself"></textarea>
           </label>
 
