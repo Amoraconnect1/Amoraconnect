@@ -880,6 +880,21 @@ actions.append(passButton, likeButton, superLikeButton, blockButton, reportButto
       grid.append(card);
     });
 
+    const travelDestination = localStorage.getItem("amoraTravelDestination");
+    const travelInput = document.getElementById("discoverTravelDestination");
+    if (travelInput && travelDestination) travelInput.value = travelDestination;
+    if (travelDestination) {
+      const destination = travelDestination.toLowerCase();
+      let destinationCount = 0;
+      [...grid.children].forEach(card => {
+        card.hidden = !card.textContent.toLowerCase().includes(destination);
+        if (!card.hidden) destinationCount++;
+      });
+      status.textContent = destinationCount
+        ? `Travel Mode: ${destinationCount} profile(s) match ${travelDestination}.`
+        : `Travel Mode is on for ${travelDestination}, but no matching profiles are listed yet.`;
+    }
+
   } catch (error) {
     console.error("Discover error:", error);
     status.textContent = "Unable to load members. Please refresh.";
@@ -939,26 +954,16 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
   if (panel.hidden) return;
   panel.textContent = "Loading people who liked you...";
   try {
-    const { data: { session: likesSession } } = await supabase.auth.getSession();
-    const likesUser = likesSession?.user;
-    if (!likesUser) { panel.textContent = "Please sign in again."; return; }
-    const { data: likes, error } = await supabase.from("profile_likes").select("from_user_id, created_at").eq("to_user_id", likesUser.id).order("created_at", {ascending:false}).limit(50);
+    const { data: people, error } = await supabase.rpc("get_amora_likes_received");
     if (error) throw error;
-    const ids = [...new Set((likes || []).map(x => x.from_user_id))];
-    if (!ids.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
-    const { data: blocked } = await supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", likesUser.id);
-    const blockedIds = new Set((blocked || []).map(x => x.blocked_user_id));
-    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id, display_name, username, avatar_url, country").in("id", ids);
-    if (profileError) throw profileError;
-    const visible = (profiles || []).filter(x => !blockedIds.has(x.id));
+    if (!people?.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
     panel.replaceChildren();
     const title = document.createElement("h3"); title.textContent = "People who liked you"; panel.append(title);
-    visible.forEach(person => {
+    people.forEach(person => {
       const item = document.createElement("p");
-      item.textContent = (person.display_name || person.username || "Amora member") + (person.country ? " · " + person.country : "");
+      item.textContent = (person.display_name || person.username || "Amora member") + (person.country ? " · " + person.country : "") + (person.is_super_like ? " · ⭐ Super Like" : "");
       panel.append(item);
     });
-    if (!visible.length) panel.textContent = "No visible likes yet.";
   } catch (error) { panel.textContent = error.message || "Could not load likes."; }
 });
 document.getElementById("discoverTravelMode")?.addEventListener("click", () => {
