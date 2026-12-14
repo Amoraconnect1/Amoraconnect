@@ -2736,6 +2736,7 @@ async function startAuth() {
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
+        loadAdminVerification(null);
         navigate("home");
         if (presenceChannel) {
   supabase.removeChannel(presenceChannel);
