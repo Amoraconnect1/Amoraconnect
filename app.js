@@ -573,6 +573,9 @@ async function loadDiscover(user) {
       const card = document.createElement("article");
       card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
       card.dataset.matchScore = String(profile.compatibility_score ?? 0);
+      card.dataset.verified = String(profile.is_verified === true);
+      card.dataset.gender = profile.gender || "";
+      card.dataset.age = profile.age ? String(profile.age) : "";
       card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
@@ -836,9 +839,44 @@ reportButton.addEventListener("click", async () => {
   }
 });
 
-actions.append(passButton, likeButton, blockButton, reportButton);
+const superLikeButton = document.createElement("button");
+superLikeButton.type = "button";
+superLikeButton.className = "btn secondary discover-superlike";
+superLikeButton.textContent = "⭐ Super Like";
+superLikeButton.addEventListener("click", async () => {
+  superLikeButton.disabled = true;
+  try {
+    const { error } = await supabase.from("profile_super_likes").insert({
+      from_user_id: user.id, to_user_id: profile.id
+    });
+    if (error && error.code !== "23505") throw error;
+    likeButton.click();
+    showToast("Super Like sent!");
+  } catch (error) {
+    showToast(error.message || "Super Like could not be sent.");
+    superLikeButton.disabled = false;
+  }
+});
+actions.append(passButton, likeButton, superLikeButton, blockButton, reportButton);
 
       card.append(actions);
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      card.addEventListener("pointerdown", event => {
+        if (event.target.closest("button, a, input, select, textarea")) return;
+        swipeStartX = event.clientX;
+        swipeStartY = event.clientY;
+      });
+      card.addEventListener("pointerup", event => {
+        if (!swipeStartX || event.target.closest("button, a, input, select, textarea")) return;
+        const dx = event.clientX - swipeStartX;
+        const dy = event.clientY - swipeStartY;
+        swipeStartX = 0;
+        if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        card.classList.add(dx > 0 ? "swipe-liked" : "swipe-passed");
+        const action = dx > 0 ? likeButton : passButton;
+        setTimeout(() => action.click(), 100);
+      });
       grid.append(card);
     });
 
@@ -881,16 +919,84 @@ const discoverLocation = document.getElementById("discoverLocation");
 const discoverOnlineOnly = document.getElementById("discoverOnlineOnly");
 const discoverApplyFilters = document.getElementById("discoverApplyFilters");
 const discoverAdvancedToggle = document.getElementById("discoverAdvancedToggle");
+
+const discoverMaxAge = document.getElementById("discoverMaxAge");
+discoverMaxAge?.addEventListener("input", () => {
+  const output = document.getElementById("discoverMaxAgeValue");
+  if (output) output.textContent = Number(discoverMaxAge.value) >= 80 ? "80+" : discoverMaxAge.value;
+});
+document.getElementById("discoverUndo")?.addEventListener("click", async () => {
+  const { data, error } = await supabase.rpc("undo_last_amora_pass");
+  if (error) { showToast(error.message || "Undo is not available yet."); return; }
+  if (!data) { showToast("There is no recent pass to undo."); return; }
+  showToast("Last pass undone.");
+  await loadDiscover(currentUser);
+});
+document.getElementById("discoverWhoLiked")?.addEventListener("click", async () => {
+  const panel = document.getElementById("discoverLikesPanel");
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  if (panel.hidden) return;
+  panel.textContent = "Loading people who liked you...";
+  try {
+    const { data: likes, error } = await supabase.from("profile_likes").select("from_user_id, created_at").eq("to_user_id", currentUser.id).order("created_at", {ascending:false}).limit(50);
+    if (error) throw error;
+    const ids = [...new Set((likes || []).map(x => x.from_user_id))];
+    if (!ids.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
+    const { data: blocked } = await supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", currentUser.id);
+    const blockedIds = new Set((blocked || []).map(x => x.blocked_user_id));
+    const { data: profiles, error: profileError } = await supabase.from("profiles").select("id, display_name, username, avatar_url, country").in("id", ids);
+    if (profileError) throw profileError;
+    const visible = (profiles || []).filter(x => !blockedIds.has(x.id));
+    panel.replaceChildren();
+    const title = document.createElement("h3"); title.textContent = "People who liked you"; panel.append(title);
+    visible.forEach(person => {
+      const item = document.createElement("p");
+      item.textContent = (person.display_name || person.username || "Amora member") + (person.country ? " · " + person.country : "");
+      panel.append(item);
+    });
+    if (!visible.length) panel.textContent = "No visible likes yet.";
+  } catch (error) { panel.textContent = error.message || "Could not load likes."; }
+});
+document.getElementById("discoverTravelMode")?.addEventListener("click", () => {
+  const panel = document.getElementById("discoverTravelPanel");
+  if (panel) panel.hidden = !panel.hidden;
+});
+document.getElementById("discoverSaveTravel")?.addEventListener("click", () => {
+  const value = document.getElementById("discoverTravelDestination")?.value.trim();
+  if (!value) { showToast("Enter a destination first."); return; }
+  localStorage.setItem("amoraTravelDestination", value);
+  showToast("Travel Mode destination saved on this device.");
+  loadDiscover(currentUser);
+});
+document.getElementById("discoverClearTravel")?.addEventListener("click", () => {
+  localStorage.removeItem("amoraTravelDestination");
+  const input = document.getElementById("discoverTravelDestination");
+  if (input) input.value = "";
+  showToast("Travel Mode turned off.");
+  loadDiscover(currentUser);
+});
+document.getElementById("discoverBoost")?.addEventListener("click", () => {
+  showToast("Profile Boost will unlock when paid membership benefits are connected. No payment has been taken.");
+});
+
 discoverApplyFilters?.addEventListener("click", () => {
   const location = (discoverLocation?.value || "").toLowerCase();
   const onlineOnly = !!discoverOnlineOnly?.checked;
+  const verifiedOnly = !!document.getElementById("discoverVerifiedOnly")?.checked;
+  const gender = document.getElementById("discoverGender")?.value || "any";
+  const maxAge = Number(document.getElementById("discoverMaxAge")?.value || 80);
   const cards = [...(document.getElementById("profileGrid")?.children || [])];
   let shown = 0;
   cards.forEach(card => {
     const text = card.textContent.toLowerCase();
     const locationMatch = !location || text.includes(location);
     const onlineMatch = !onlineOnly || text.includes("online");
-    card.hidden = !(locationMatch && onlineMatch);
+    const verifiedMatch = !verifiedOnly || card.dataset.verified === "true";
+    const genderMatch = gender === "any" || card.dataset.gender === gender;
+    const age = Number(card.dataset.age || 0);
+    const ageMatch = !age || age <= maxAge;
+    card.hidden = !(locationMatch && onlineMatch && verifiedMatch && genderMatch && ageMatch);
     if (!card.hidden) shown++;
   });
   const status = document.getElementById("discoverStatus");
