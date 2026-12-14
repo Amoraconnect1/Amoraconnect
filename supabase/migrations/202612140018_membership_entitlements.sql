@@ -69,7 +69,7 @@ create or replace function public.enforce_profile_skin_membership()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 declare
   v_plan text := 'free';
   v_allowed boolean := false;
@@ -106,7 +106,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$;
+$$;
 
 create or replace function public.get_amora_entitlement_status()
 returns jsonb
@@ -455,7 +455,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_payment record;
   v_subscription_id uuid;
@@ -507,7 +507,7 @@ begin
   if not found then raise exception 'Payment was already processed'; end if;
   return true;
 end;
-$;
+$$;
 revoke all on function public.process_amora_membership_payment(text,timestamptz) from public, anon, authenticated;
 grant execute on function public.process_amora_membership_payment(text,timestamptz) to service_role;
 
