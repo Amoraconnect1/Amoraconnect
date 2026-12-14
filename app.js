@@ -4504,8 +4504,8 @@ async function startAuth() {
     );
 
     supabase = createClient(
-      "https://jxhisqoyacqxpgcadsom.supabase.co",
-      "sb_publishable_hPM8mdZQtjcGOGecYbu6PA_QEfFuqws",
+      "https://lirnvuitsjiwpumaugev.supabase.co",
+      "sb_publishable_nZfiNTU0DuuAdXal_tP9aQ_4Qi1v9G6",
       {
         auth: {
           persistSession: true,
