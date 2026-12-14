@@ -33,6 +33,7 @@
       <button data-page="music-discovery" class="nav-link">Music</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="help" class="nav-link">Help</button>
+      <button data-page="admin-dashboard" class="nav-link" id="amoraAdminDashboardNav" hidden>Admin Dashboard</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
       <button id="installAppButton" class="nav-link" hidden>
@@ -1070,6 +1071,23 @@
 
 
   
+<section class="page section-wrap amora-admin-page" id="admin-dashboard">
+  <div class="section-heading"><span class="eyebrow">PRIVATE OWNER CONTROL CENTRE</span><h1>AmoraConnect Admin Dashboard</h1><p>Manage the platform from one private workspace. Administrative access is verified by Amora's database permissions.</p></div>
+  <div class="admin-verification-panel profile-panel">
+    <h2>Platform management</h2>
+    <p>Use these secure areas to review activity and manage the service.</p>
+    <div class="amora-admin-dashboard-grid">
+      <button type="button" class="btn secondary" data-page="admin-verification">Safety, reports & identity reviews</button>
+      <button type="button" class="btn secondary" data-page="settings">Account, membership & notification settings</button>
+      <button type="button" class="btn secondary" data-page="help">Help centre</button>
+      <button type="button" class="btn secondary" data-page="discover">Preview member experience</button>
+      <button type="button" class="btn secondary" data-page="moments">Preview Moments</button>
+      <button type="button" class="btn secondary" data-page="plans">Preview membership plans</button>
+    </div>
+    <p class="fine">This dashboard does not grant access by itself. Each administrative action remains protected by server-side role checks. Revenue, member totals and support-ticket controls will appear after their secure data services are connected and tested.</p>
+  </div>
+</section>
+
 <section class="page section-wrap amora-admin-page" id="admin-verification">
   <div class="section-heading"><span class="eyebrow">AMORA ADMINISTRATION</span><h1>Safety & moderation centre</h1><p>Only approved Amora administrators can review member reports, identity requests and account safety signals.</p></div>
   <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Member reports</h2><button type="button" class="btn secondary" id="refreshAdminReports">Refresh</button></div><p id="adminReportsStatus" class="verification-status" role="status" aria-live="polite">Checking report review access…</p><div id="adminReportsQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div><hr><div class="admin-verification-toolbar"><h2>Suspicious-account signals</h2><button type="button" class="btn secondary" id="refreshRiskQueue">Refresh</button></div><p id="adminRiskStatus" class="verification-status" role="status" aria-live="polite">Checking risk review access…</p><div id="adminRiskQueue" class="admin-verification-queue"></div></div>
