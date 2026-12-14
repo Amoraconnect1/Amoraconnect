@@ -3,6 +3,21 @@
 -- development Supabase project after review; do not apply to production yet.
 begin;
 
+-- This table is required by the Super Like entitlement RPCs below. It was
+-- missing from the original base schema, so create it before referencing it.
+create table if not exists public.profile_super_likes (
+  id uuid primary key default gen_random_uuid(),
+  from_user_id uuid not null references auth.users(id) on delete cascade,
+  to_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint profile_super_likes_unique_pair unique (from_user_id, to_user_id),
+  constraint profile_super_likes_not_self check (from_user_id <> to_user_id)
+);
+create index if not exists profile_super_likes_from_created_idx
+  on public.profile_super_likes (from_user_id, created_at desc);
+alter table public.profile_super_likes enable row level security;
+revoke all on public.profile_super_likes from anon, authenticated;
+
 create table if not exists public.member_entitlement_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   action text not null check (action in ('undo_pass')),
@@ -334,12 +349,11 @@ begin
     ) into v_allowed;
   else
     v_plan := public.amora_current_membership_plan();
-    v_allowed := case p_skin_id
-      when 'liquid-chrome' then v_plan in ('plus','vip','premium')
-      when 'aurora-glass' then v_plan in ('plus','vip','premium')
-      when 'rose-gold' then v_plan in ('vip','premium')
-      when 'neon-pulse' then v_plan in ('vip','premium')
-      when 'celestial' then v_plan = 'premium'
+    v_allowed := case
+      when p_skin_id in ('classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal') then true
+      when p_skin_id in ('pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom','liquid-chrome','aurora-glass') then v_plan in ('plus','vip','premium')
+      when p_skin_id in ('royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury','rose-gold','neon-pulse') then v_plan in ('vip','premium')
+      when p_skin_id in ('crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora','celestial') then v_plan = 'premium'
       else false
     end;
   end if;
@@ -372,9 +386,10 @@ as $$
   left join active_plans ap on ap.user_id = sel.user_id
   where sel.user_id = any(coalesce(p_user_ids, array[]::uuid[]))
     and (
-      (sel.skin_id in ('liquid-chrome','aurora-glass') and coalesce(ap.plan,'free') in ('plus','vip','premium'))
-      or (sel.skin_id in ('rose-gold','neon-pulse') and coalesce(ap.plan,'free') in ('vip','premium'))
-      or (sel.skin_id = 'celestial' and ap.plan = 'premium')
+      sel.skin_id in ('classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal')
+      or (sel.skin_id in ('pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom','liquid-chrome','aurora-glass') and coalesce(ap.plan,'free') in ('plus','vip','premium'))
+      or (sel.skin_id in ('royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury','rose-gold','neon-pulse') and coalesce(ap.plan,'free') in ('vip','premium'))
+      or (sel.skin_id in ('crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora','celestial') and ap.plan = 'premium')
       or (sel.skin_id = 'obsidian-diamond' and exists (
         select 1 from public.profile_skin_purchases p
         where p.user_id = sel.user_id and p.skin_id = 'obsidian-diamond' and p.status = 'successful'
