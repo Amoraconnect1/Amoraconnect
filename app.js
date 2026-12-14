@@ -552,6 +552,18 @@ async function loadDiscover(user) {
       }));
     }
 
+    if (!matchingReady && profiles?.length) {
+      const visibleProfiles = [];
+      for (const candidate of profiles) {
+        const { data: blocked, error: blockError } = await supabase.rpc("are_users_blocked", {
+          user_one: user.id, user_two: candidate.id
+        });
+        if (blockError) throw blockError;
+        if (!blocked) visibleProfiles.push(candidate);
+      }
+      profiles = visibleProfiles;
+    }
+
     if (!profiles || profiles.length === 0) {
       status.textContent = matchingReady
         ? "Complete your compatibility profile to get personalised daily recommendations."
@@ -2379,7 +2391,10 @@ function filterAmoraConversations(value) {
   const query = value.trim().toLowerCase();
   document.querySelectorAll("#conversationsList .conversation-button").forEach(button => {
     const searchable = (button.dataset.memberName + " " + button.textContent).toLowerCase();
-    button.hidden = !searchable.includes(query);
+    const hidden = !searchable.includes(query);
+    button.hidden = hidden;
+    const entry = button.closest(".amora-conversation-entry");
+    if (entry) entry.hidden = hidden;
   });
 }
 conversationSearch?.addEventListener("input", () => filterAmoraConversations(conversationSearch.value));
