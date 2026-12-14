@@ -2180,14 +2180,15 @@ stopTypingIndicator();
   }
 });
 // PRIVATE CHAT MEDIA AND VOICE MESSAGES
-async function uploadChatMedia(file, messageType, durationSeconds = null) {
-  if (!authReady || !activeConversationId || !file) return;
+async function uploadChatMedia(file, messageType, durationSeconds = null, conversationIdOverride = null) {
+  const conversationId = conversationIdOverride || activeConversationId;
+  if (!authReady || !conversationId || !file) return;
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   if (!user) throw new Error("Please log in again.");
 
   const safeExtension = (file.name.split(".").pop() || (messageType === "voice" ? "webm" : "bin")).toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${activeConversationId}/${user.id}/${crypto.randomUUID()}.${safeExtension}`;
+  const path = `${conversationId}/${user.id}/${crypto.randomUUID()}.${safeExtension}`;
   const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, file, {
     cacheControl: "3600",
     contentType: file.type || "application/octet-stream",
@@ -2197,7 +2198,7 @@ async function uploadChatMedia(file, messageType, durationSeconds = null) {
 
   const label = messageType === "image" ? "Photo" : messageType === "video" ? "Video" : "Voice message";
   const { error: insertError } = await supabase.from("messages").insert({
-    conversation_id: activeConversationId,
+    conversation_id: conversationId,
     sender_id: user.id,
     body: label,
     message_type: messageType,
@@ -2209,7 +2210,7 @@ async function uploadChatMedia(file, messageType, durationSeconds = null) {
     await supabase.storage.from("chat-media").remove([path]);
     throw insertError;
   }
-  await loadConversationMessages(activeConversationId, user);
+  if (activeConversationId === conversationId) await loadConversationMessages(conversationId, user);
 }
 
 const chatMediaInput = document.getElementById("chatMediaInput");
@@ -2217,6 +2218,7 @@ const attachChatMediaButton = document.getElementById("attachChatMediaButton");
 attachChatMediaButton?.addEventListener("click", () => chatMediaInput?.click());
 chatMediaInput?.addEventListener("change", async () => {
   const file = chatMediaInput.files?.[0];
+  const conversationId = activeConversationId;
   chatMediaInput.value = "";
   if (!file) return;
   const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "";
@@ -2225,7 +2227,7 @@ chatMediaInput?.addEventListener("change", async () => {
   if (file.size > limit) { showToast(kind === "image" ? "Photos must be 12 MB or smaller." : "Videos must be 20 MB or smaller."); return; }
   try {
     attachChatMediaButton.disabled = true;
-    await uploadChatMedia(file, kind);
+    await uploadChatMedia(file, kind, null, conversationId);
     showToast(kind === "image" ? "Photo sent." : "Video sent.");
   } catch (error) {
     console.error("Chat attachment error:", error);
@@ -2252,6 +2254,8 @@ voiceMessageButton?.addEventListener("click", async () => {
     return;
   }
   try {
+    const voiceConversationId = activeConversationId;
+    if (!voiceConversationId) { showToast("Open a conversation first."); return; }
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const mimeType = ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
     amoraVoiceRecorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
@@ -2269,7 +2273,7 @@ voiceMessageButton?.addEventListener("click", async () => {
         if (blob.size > 10 * 1024 * 1024) throw new Error("Voice messages must be 10 MB or smaller.");
         const extension = blob.type.includes("mp4") ? "m4a" : "webm";
         const voiceFile = new File([blob], `voice-message.${extension}`, {type:blob.type});
-        await uploadChatMedia(voiceFile, "voice", seconds);
+        await uploadChatMedia(voiceFile, "voice", seconds, voiceConversationId);
         showToast("Voice message sent.");
       } catch (error) {
         showToast(error.message || "Could not send voice message.");
