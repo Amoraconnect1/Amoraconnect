@@ -1956,7 +1956,7 @@ async function loadConversationMessages(conversationId, user) {
 
 async function openConversation(conversationId, memberName, user, avatarUrl = "", partnerId = null) {
   if(activeConversationId&&activeConversationId!==conversationId){
-    await endAmoraCall(false);
+    await endAmoraCall(true);
     if(amoraCallChannel){await supabase.removeChannel(amoraCallChannel);amoraCallChannel=null;amoraCallChannelReady=false;}
   }
   activeConversationId=conversationId;activeChatPartnerId=partnerId;amoraCallUserId=user.id;
@@ -3596,7 +3596,7 @@ onlineUserIds = new Set();
         loadReadReceiptPreference(null);
         activeConversationId = null;
         activeChatPartnerId = null;
-        endAmoraCall(false);
+        endAmoraCall(true);
         if (amoraCallChannel) { supabase.removeChannel(amoraCallChannel); amoraCallChannel = null; amoraCallChannelReady = false; }
         if (typingChannel) {
   supabase.removeChannel(typingChannel);
