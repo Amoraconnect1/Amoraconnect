@@ -12,11 +12,12 @@ function updateAmoraAccess(user) {
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     const page = control.dataset.page;
+    if (page === "admin-dashboard") { control.hidden = !amoraVerificationAdmin; return; }
     const publicNav = ["home", "login", "signup", "help"].includes(page);
     control.hidden = amoraAuthenticated ? publicNav : !publicNav;
   });
   document.querySelectorAll("[data-page]").forEach(control => {
-    if (control.closest("#mainNav") || control.classList.contains("brand")) return;
+    if (control.closest("#mainNav") || control.classList.contains("brand") || control.id === "amoraAdminDashboardNav") return;
     const page = control.dataset.page;
     const publicAction = ["home", "login", "signup", "help"].includes(page);
     control.hidden = !amoraAuthenticated && !publicAction;
