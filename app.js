@@ -1463,15 +1463,32 @@ async function loadMatchedConversations(user) {
       const name = document.createElement("strong");
       name.textContent = memberName;
       const preview = document.createElement("small");
-      preview.textContent = "Tap to open your conversation";
+      preview.textContent = "Start a conversation";
+      const meta = document.createElement("span");
+      meta.className = "conversation-meta";
+      meta.textContent = "";
       details.append(name, preview);
 
-      const arrow = document.createElement("span");
-      arrow.className = "conversation-arrow";
-      arrow.textContent = "›";
+      const { data: latestMessage } = await supabase
+        .from("messages")
+        .select("body, created_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-      button.append(avatar, details, arrow);
+      if (latestMessage) {
+        preview.textContent = latestMessage.body || "Photo or attachment";
+        meta.textContent = new Date(latestMessage.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+
+      const presence = document.createElement("span");
+      presence.className = "conversation-presence";
+      presence.setAttribute("aria-label", "Amora member");
+      button.append(avatar, details, meta, presence);
       button.addEventListener("click", () => {
+        document.querySelectorAll("#conversationsList .conversation-button").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
         openConversation(conversationId, memberName, user, profile?.avatar_url || "");
       });
 
@@ -1489,11 +1506,18 @@ async function loadMatchedConversations(user) {
   }
 // CHAT LIST SEARCH AND MOBILE BACK NAVIGATION
 const conversationSearch = document.getElementById("conversationSearch");
-conversationSearch?.addEventListener("input", () => {
-  const query = conversationSearch.value.trim().toLowerCase();
+const messageSearchHeader = document.getElementById("messageSearchHeader");
+function filterAmoraConversations(value) {
+  const query = value.trim().toLowerCase();
   document.querySelectorAll("#conversationsList .conversation-button").forEach(button => {
-    button.hidden = !button.dataset.memberName.includes(query);
+    const searchable = (button.dataset.memberName + " " + button.textContent).toLowerCase();
+    button.hidden = !searchable.includes(query);
   });
+}
+conversationSearch?.addEventListener("input", () => filterAmoraConversations(conversationSearch.value));
+messageSearchHeader?.addEventListener("input", () => {
+  if (conversationSearch) conversationSearch.value = messageSearchHeader.value;
+  filterAmoraConversations(messageSearchHeader.value);
 });
 
 document.getElementById("backToConversations")?.addEventListener("click", () => {
