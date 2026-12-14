@@ -769,10 +769,17 @@ async function loadDiscover(user) {
       card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
-      card.append(createMemberAvatar(profile, skin));
+      const profileAvatar = createMemberAvatar(profile, skin);
+      profileAvatar.setAttribute("role", "button");
+      profileAvatar.setAttribute("tabindex", "0");
+      profileAvatar.setAttribute("aria-label", "View " + (profile.display_name || profile.username) + "'s full profile");
+      card.append(profileAvatar);
 
       const name = document.createElement("h3");
       name.textContent = profile.display_name || profile.username;
+      name.setAttribute("role", "button");
+      name.setAttribute("tabindex", "0");
+      name.setAttribute("aria-label", "View full profile");
       card.append(name);
 
       const online = document.createElement("span");
@@ -1077,6 +1084,30 @@ superLikeButton.addEventListener("click", async () => {
 actions.append(passButton, likeButton, superLikeButton, blockButton, reportButton);
 
       card.append(actions);
+
+      const openProfileDetails = () => {
+        const modal = document.getElementById("amoraDiscoverProfileModal");
+        const content = document.getElementById("amoraDiscoverProfileContent");
+        if (!modal || !content) return;
+        content.replaceChildren();
+        [...card.children].filter(child => child !== actions).forEach(child => {
+          content.append(child.cloneNode(true));
+        });
+        modal.hidden = false;
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("amora-profile-modal-open");
+        document.getElementById("amoraDiscoverProfileClose")?.focus();
+      };
+      [profileAvatar, name].forEach(trigger => {
+        trigger.addEventListener("click", openProfileDetails);
+        trigger.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openProfileDetails();
+          }
+        });
+      });
+
       let swipeStart = null;
       card.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.target.closest("button, a, input, select, textarea, audio")) return;
@@ -1123,6 +1154,27 @@ actions.append(passButton, likeButton, superLikeButton, blockButton, reportButto
     showToast(error.message || "Discover could not load.");
   }
 }
+
+// Discover profile detail modal controls
+const discoverProfileModal = document.getElementById("amoraDiscoverProfileModal");
+document.getElementById("amoraDiscoverProfileClose")?.addEventListener("click", () => {
+  if (!discoverProfileModal) return;
+  discoverProfileModal.hidden = true;
+  discoverProfileModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("amora-profile-modal-open");
+});
+discoverProfileModal?.addEventListener("click", event => {
+  if (event.target !== discoverProfileModal) return;
+  discoverProfileModal.hidden = true;
+  discoverProfileModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("amora-profile-modal-open");
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !discoverProfileModal || discoverProfileModal.hidden) return;
+  discoverProfileModal.hidden = true;
+  discoverProfileModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("amora-profile-modal-open");
+});
 
 // DISCOVER MEMBER SEARCH
 const discoverSearch = document.getElementById("discoverSearch");
