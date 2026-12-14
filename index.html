@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=61">
+  <link rel="stylesheet" href="styles.css?v=62">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -26,6 +26,7 @@
       <button data-page="moments" class="nav-link">Moments</button>
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="messages" class="nav-link">Messages</button>
+      <button data-page="group-dates" class="nav-link">Group Dates</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
@@ -38,6 +39,7 @@
   <nav class="discover-quicknav global-feature-nav" aria-label="Member features">
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
+    <button type="button" data-page="group-dates">♡ <span>Group Dates</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
@@ -185,6 +187,32 @@
         <h2>Your conversations belong here</h2>
         <p>Choose someone from your chats to start a conversation.</p>
       </div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap amora-group-dates-page" id="group-dates">
+  <div class="section-heading">
+    <span class="eyebrow">Meet together</span>
+    <h1>Double Date & Group Dating</h1>
+    <p>Plan a relaxed group date with people you've already matched with. Invitations are private.</p>
+  </div>
+  <div class="group-date-layout">
+    <section class="group-date-panel">
+      <h2>Plan a group date</h2>
+      <p class="fine">Invite 1–5 of your existing matches. Everyone chooses whether to join.</p>
+      <form id="groupDateForm" class="group-date-form">
+        <label>Date name<input id="groupDateTitle" type="text" maxlength="80" placeholder="Coffee and conversation" required></label>
+        <label>Venue or meeting place<input id="groupDateVenue" type="text" maxlength="160" placeholder="A public place or venue" required></label>
+        <label>Date and time<input id="groupDateStartsAt" type="datetime-local" required></label>
+        <label>Extra details (optional)<textarea id="groupDateDescription" maxlength="500" rows="3" placeholder="Share the plan or what to bring"></textarea></label>
+        <div class="group-date-invitees"><strong>Invite your matches</strong><p id="groupDateMatchesStatus" class="fine">Loading your matches…</p><div id="groupDateMatchesList"></div></div>
+        <button class="btn primary" id="createGroupDateButton" type="submit">Create invitations</button>
+      </form>
+    </section>
+    <section class="group-date-panel">
+      <div class="group-date-list-heading"><div><h2>Your group dates</h2><p class="fine">Invitations you've sent and received.</p></div><button type="button" id="refreshGroupDates" class="btn secondary">Refresh</button></div>
+      <div id="groupDatesList" class="group-dates-list"><p class="fine">Loading group dates…</p></div>
     </section>
   </div>
 </section>
@@ -800,6 +828,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=61"></script>
+  <script src="app.js?v=62"></script>
 </body>
                                                                                                 </html>
