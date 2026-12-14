@@ -70,10 +70,14 @@ Deno.serve(async (req) => {
         return json({ error: "An Obsidian Diamond payment is already awaiting confirmation. Please wait for it to finish before starting another." }, 409);
       }
       if (existingSkin?.status === "failed") {
-        const { error: retryError } = await admin.from("profile_skin_purchases")
+        const { data: retriedSkin, error: retryError } = await admin.from("profile_skin_purchases")
           .update({ reference, status: "pending", amount_kes: 70, currency: "KES", provider: "paystack", paid_at: null })
-          .eq("id", existingSkin.id).eq("status", "failed");
+          .eq("id", existingSkin.id).eq("status", "failed")
+          .select("id").maybeSingle();
         if (retryError) throw retryError;
+        if (!retriedSkin) {
+          return json({ error: "Another skin payment attempt has already started. Please wait for confirmation." }, 409);
+        }
       } else {
         const { error: insertError } = await admin.from("profile_skin_purchases").insert(paymentRow);
         if (insertError) {
