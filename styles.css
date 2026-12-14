@@ -1748,3 +1748,14 @@
 .event-category-tag{font-size:.75rem;border-radius:20px;padding:5px 9px;background:rgba(217,70,166,.13)}
 .event-attendance,.event-host-label{font-size:.82rem;font-weight:650;opacity:.8}.amora-event-card .btn{margin-top:4px}
 @media(max-width:650px){.event-create-form{grid-template-columns:1fr}.event-create-form label:nth-child(5){grid-column:auto}.events-toolbar,.events-filters{align-items:stretch;flex-direction:column}.amora-events-grid{grid-template-columns:1fr}}
+
+/* Amora Music Discovery */
+.amora-music-page .music-share-panel{padding:20px;margin:18px 0;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:18px;background:var(--surface,rgba(128,128,128,.04))}
+.music-share-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.music-share-form label{display:grid;gap:6px;font-weight:600}.music-share-form label:nth-child(3),.music-share-form label:nth-child(4){grid-column:1/-1}
+.music-share-form input,.music-share-form textarea{width:100%;min-width:0;padding:12px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:11px;background:var(--background,transparent);color:inherit;font:inherit}
+.music-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.music-section-heading h2,.music-match-section h2{margin-bottom:5px}
+.amora-music-feed,.amora-music-matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:14px 0 24px}
+.amora-music-card,.amora-music-match-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:15px;background:var(--surface,rgba(128,128,128,.04))}
+.amora-music-card h3,.amora-music-card p,.amora-music-match-card p{margin:0;overflow-wrap:anywhere}.music-artist{font-weight:650;opacity:.82}.amora-music-card small{opacity:.7}.amora-music-card a{color:var(--pink,#d65b9d);font-weight:650}
+@media(max-width:650px){.music-share-form{grid-template-columns:1fr}.music-share-form label:nth-child(3),.music-share-form label:nth-child(4){grid-column:auto}.music-section-heading{align-items:flex-start}}
