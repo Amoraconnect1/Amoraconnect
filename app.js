@@ -3176,6 +3176,80 @@ async function refreshAmoraUnreadCount(user) {
     bell.textContent = unread > 0 ? "🔔 " + (unread > 99 ? "99+" : unread) : "🔔";
   }
 }
+async function openAmoraNotification(notification, user) {
+  const markRead = async () => {
+    if (notification.read_at) return;
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notification.id).eq("user_id", user.id).is("read_at", null);
+    if (error) throw error;
+    notification.read_at = new Date().toISOString();
+    await refreshAmoraUnreadCount(user);
+  };
+
+  try {
+    await markRead();
+    const routes = {
+      new_match: "matches",
+      new_message: "messages",
+      moment_like: "moments",
+      moment_comment: "moments",
+      community_post: "communities",
+      community_join: "communities",
+      event_rsvp: "events",
+      event_cancelled: "events",
+      music_share: "music-discovery"
+    };
+    const page = routes[notification.type];
+    if (!page) {
+      showToast("This notification has no linked destination yet.");
+      return;
+    }
+    navigate(page);
+
+    if (page === "moments") {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      await loadMoments(currentUser);
+      if (notification.moment_id) {
+        const target = document.querySelector('[data-moment-id="' + CSS.escape(notification.moment_id) + '"]');
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        target?.classList.add("moment-story-focused");
+        if (target) window.setTimeout(() => target.classList.remove("moment-story-focused"), 1800);
+      }
+    } else if (page === "communities") {
+      await loadAmoraCommunities();
+      if (notification.community_id) {
+        const { data: community, error } = await supabase.from("amora_communities")
+          .select("id,name,slug,topic,description,created_by,created_at")
+          .eq("id", notification.community_id).maybeSingle();
+        if (error) throw error;
+        if (community) {
+          const { data: membership } = await supabase.from("amora_community_members")
+            .select("community_id").eq("community_id", community.id).eq("user_id", user.id).maybeSingle();
+          await openAmoraCommunity(community, !!membership);
+        }
+      }
+    } else if (page === "events") {
+      await loadAmoraEvents();
+      if (notification.event_id) {
+        const target = document.querySelector('[data-event-id="' + CSS.escape(notification.event_id) + '"]');
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        target?.classList.add("moment-story-focused");
+      }
+    } else if (page === "music-discovery") {
+      await loadAmoraMusicDiscovery();
+      if (notification.music_share_id) {
+        const target = document.querySelector('[data-music-share-id="' + CSS.escape(notification.music_share_id) + '"]');
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        target?.classList.add("moment-story-focused");
+      }
+    }
+  } catch (error) {
+    console.error("Notification destination error:", error);
+    showToast(error.message || "Could not open this notification.");
+  }
+}
+
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
   if (!list || !user || !supabase) return;
@@ -3183,8 +3257,10 @@ async function loadNotifications(user) {
   const loading = document.createElement("p");
   loading.textContent = "Loading your notifications…";
   list.append(loading);
+  // Select all available columns so older pre-launch database snapshots can
+  // still render while the optional deep-link migration chain is being tested.
   const { data, error } = await supabase.from("notifications")
-    .select("id, title, body, created_at, read_at")
+    .select("*")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -3210,7 +3286,12 @@ async function loadNotifications(user) {
     body.textContent = notification.body || "";
     const date = document.createElement("small");
     date.textContent = new Date(notification.created_at).toLocaleString();
-    item.append(title, body, date);
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "btn primary";
+    open.textContent = "Open";
+    open.addEventListener("click", () => openAmoraNotification(notification, user));
+    item.append(title, body, date, open);
     if (!notification.read_at) {
       const button = document.createElement("button");
       button.type = "button";
@@ -3607,6 +3688,7 @@ async function loadMoments(user) {
 
       const card = document.createElement("article");
       card.className = "moment-card";
+      card.dataset.momentId = moment.id;
 card.dataset.mediaType = moment.media_type;
 card.dataset.userId = moment.user_id;
 card.dataset.momentId = moment.id;
@@ -5278,7 +5360,7 @@ async function loadAmoraMusicDiscovery() {
   feed.replaceChildren();
   for(const item of shares||[]){
     const person=profileMap.get(item.user_id); if(!person) continue;
-    const card=document.createElement("article"); card.className="amora-music-card";
+    const card=document.createElement("article"); card.className="amora-music-card"; card.dataset.musicShareId=item.id;
     const title=document.createElement("h3"); title.textContent=item.title;
     const artist=document.createElement("p"); artist.className="music-artist"; artist.textContent="by "+item.artist;
     const author=document.createElement("small"); author.textContent="Shared by "+(person.display_name||person.username||"Amora member");
