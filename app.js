@@ -1743,6 +1743,7 @@ if (profile.avatar_url) {
     }
 // LOAD AMORA MOMENTS WITH LIKES AND COMMENTS
 async function loadMoments(user) {
+  window.amoraCurrentUserId = user?.id || null;
   const feed = document.getElementById("momentsFeed");
   const status = document.getElementById("momentsStatus");
 
