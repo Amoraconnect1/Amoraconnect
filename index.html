@@ -39,6 +39,7 @@
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
+    <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="dashboard" aria-label="Notifications" title="Notifications">🔕</button>
   </nav>
 
@@ -390,22 +391,6 @@
 
     <aside class="profile-side-column">
 
-      <div class="profile-panel amora-appearance-panel">
-        <span class="eyebrow">YOUR EXPERIENCE</span>
-        <h2>Appearance</h2>
-        <p>Choose the look you prefer. Your choice is saved on this device.</p>
-        <div class="amora-theme-options" role="group" aria-label="Choose appearance">
-          <button type="button" class="amora-theme-option" data-amora-theme="light" aria-pressed="false">
-            <span class="amora-theme-preview amora-theme-preview-light" aria-hidden="true">☀</span>
-            <span>Light mode</span>
-          </button>
-          <button type="button" class="amora-theme-option" data-amora-theme="dark" aria-pressed="true">
-            <span class="amora-theme-preview amora-theme-preview-dark" aria-hidden="true">☾</span>
-            <span>Dark mode</span>
-          </button>
-        </div>
-      </div>
-
       <div class="profile-panel profile-membership-panel">
         <span class="eyebrow">YOUR MEMBERSHIP</span>
         <h2>Your Amora Plan</h2>
@@ -430,6 +415,31 @@
       </div>
 
     </aside>
+  </div>
+</section>
+
+<section class="page section-wrap amora-settings-page" id="settings">
+  <div class="section-heading">
+    <span class="eyebrow">MAKE AMORA YOURS</span>
+    <h1>Settings</h1>
+    <p>Manage how Amora looks and feels on your device.</p>
+  </div>
+  <div class="amora-settings-content">
+    <section class="profile-panel amora-appearance-panel">
+      <span class="eyebrow">DISPLAY</span>
+      <h2>Appearance</h2>
+      <p>Choose between the two available themes. Your preference is saved automatically.</p>
+      <div class="amora-theme-options" role="group" aria-label="Choose appearance">
+        <button type="button" class="amora-theme-option" data-amora-theme="light" aria-pressed="false">
+          <span class="amora-theme-preview amora-theme-preview-light" aria-hidden="true">☀</span>
+          <span>Light mode</span>
+        </button>
+        <button type="button" class="amora-theme-option" data-amora-theme="dark" aria-pressed="true">
+          <span class="amora-theme-preview amora-theme-preview-dark" aria-hidden="true">☾</span>
+          <span>Dark mode</span>
+        </button>
+      </div>
+    </section>
   </div>
 </section>
 
