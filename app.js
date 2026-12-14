@@ -1152,7 +1152,7 @@ async function loadAdminVerification(user) {
   const queue = document.getElementById("adminVerificationQueue");
   if (entry) entry.hidden = true;
   amoraVerificationAdmin = false;
-  if (!user || !supabase) { if (queue) queue.replaceChildren(); return; }
+  if (!user || !supabase) { if (queue) queue.replaceChildren(); const riskQueue = document.getElementById("adminRiskQueue"); if (riskQueue) riskQueue.replaceChildren(); const riskStatus = document.getElementById("adminRiskStatus"); if (riskStatus) riskStatus.textContent = "Administrator access required."; return; }
   try {
     const { data, error } = await supabase.rpc("admin_list_verification_requests");
     if (error) {
