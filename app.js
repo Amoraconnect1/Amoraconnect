@@ -4,6 +4,7 @@ const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
+let amoraVerificationAdmin = false;
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
@@ -31,6 +32,10 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
+  if (pageId === "admin-dashboard" && !amoraVerificationAdmin) {
+    pageId = amoraAuthenticated ? "discover" : "home";
+    showToast("Administrator access is required.");
+  }
   if (!amoraAuthenticated && !["home", "login", "signup", "terms", "help"].includes(pageId)) {
     pageId = "home";
     showToast("Please log in to access Amora features.");
@@ -1758,12 +1763,13 @@ document.getElementById("refreshAdminReports")?.addEventListener("click", async 
 });
 
 // ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
-let amoraVerificationAdmin = false;
 async function loadAdminVerification(user) {
   const entry = document.getElementById("adminVerificationEntry");
   const status = document.getElementById("adminVerificationStatus");
   const queue = document.getElementById("adminVerificationQueue");
   if (entry) entry.hidden = true;
+  const dashboardNav = document.getElementById("amoraAdminDashboardNav");
+  if (dashboardNav) dashboardNav.hidden = true;
   amoraVerificationAdmin = false;
   if (!user || !supabase) { if (queue) queue.replaceChildren(); const riskQueue = document.getElementById("adminRiskQueue"); if (riskQueue) riskQueue.replaceChildren(); const riskStatus = document.getElementById("adminRiskStatus"); if (riskStatus) riskStatus.textContent = "Administrator access required."; return; }
   try {
@@ -1775,6 +1781,7 @@ async function loadAdminVerification(user) {
     }
     amoraVerificationAdmin = true;
     if (entry) entry.hidden = false;
+    if (dashboardNav) dashboardNav.hidden = false;
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
@@ -4338,8 +4345,10 @@ async function startAuth() {
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
     await verifyMembershipPayment();
+    // Verified administrators land in their private control centre on every site visit.
+    if (session?.user && amoraVerificationAdmin) navigate("admin-dashboard");
 
-    supabase.auth.onAuthStateChange((event, sessionNow) => {
+    supabase.auth.onAuthStateChange(async (event, sessionNow) => {
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
         if (amoraNotificationChannel) { supabase.removeChannel(amoraNotificationChannel); amoraNotificationChannel = null; amoraNotificationUserId = null; }
@@ -4404,7 +4413,8 @@ if (chatWindow) chatWindow.hidden = true;
         loadMyProfile(sessionNow.user);
         loadIdentityVerification(sessionNow.user);
         loadPhoneVerification();
-        loadAdminVerification(sessionNow.user);
+        await loadAdminVerification(sessionNow.user);
+        if (amoraVerificationAdmin) navigate("admin-dashboard");
         loadMatchedConversations(sessionNow.user);
         loadReadReceiptPreference(sessionNow.user);
         loadProfileSkins(sessionNow.user);
