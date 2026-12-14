@@ -1815,6 +1815,54 @@ document.getElementById("amoraAdminMemberSearchForm")?.addEventListener("submit"
   searchAmoraAdminMembers(document.getElementById("amoraAdminMemberSearch")?.value);
 });
 
+
+function formatAmoraKes(value) {
+  const amount = Number(value || 0);
+  return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(Number.isFinite(amount) ? amount : 0);
+}
+async function refreshAmoraAdminPayments() {
+  const status = document.getElementById("amoraAdminPaymentsStatus");
+  const wrap = document.getElementById("amoraAdminPaymentsTableWrap");
+  if (!status || !wrap) return;
+  if (!amoraVerificationAdmin || !supabase) { status.textContent = "Administrator access required."; return; }
+  status.textContent = "Loading verified payment records…";
+  try {
+    const { data, error } = await supabase.rpc("admin_get_payment_overview");
+    if (error) throw error;
+    if (!data || typeof data !== "object") throw new Error("Payment reporting returned no data.");
+    document.getElementById("amoraAdminRevenueAll").textContent = formatAmoraKes(data.all_time_successful_kes);
+    document.getElementById("amoraAdminRevenueMonth").textContent = formatAmoraKes(data.month_successful_kes);
+    document.getElementById("amoraAdminPaymentsSuccessful").textContent = String(data.successful_count ?? 0);
+    document.getElementById("amoraAdminPaymentsPending").textContent = String(data.pending_count ?? 0);
+    document.getElementById("amoraAdminPaymentsFailed").textContent = String(data.failed_count ?? 0);
+    document.getElementById("amoraAdminPaymentsRefunded").textContent = String(data.refunded_count ?? 0);
+    const table = document.createElement("table"); table.className = "amora-admin-payments-table";
+    const thead = document.createElement("thead"), headRow = document.createElement("tr");
+    ["Member","Plan","Amount","Status","Date"].forEach(label => { const th=document.createElement("th"); th.textContent=label; headRow.append(th); });
+    thead.append(headRow);
+    const tbody = document.createElement("tbody");
+    for (const item of (Array.isArray(data.recent_payments) ? data.recent_payments : [])) {
+      const tr=document.createElement("tr");
+      const values=[
+        item.display_name || (item.username ? "@"+item.username : "Amora member"),
+        String(item.plan || "").toUpperCase(),
+        formatAmoraKes(item.amount_kes),
+        String(item.status || "unknown").replace(/_/g," "),
+        item.created_at && !Number.isNaN(new Date(item.created_at).getTime()) ? new Date(item.created_at).toLocaleDateString("en-KE",{day:"2-digit",month:"short",year:"numeric"}) : "—"
+      ];
+      values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+      tbody.append(tr);
+    }
+    table.append(thead,tbody); wrap.replaceChildren(table);
+    if (!tbody.children.length) { const empty=document.createElement("p");empty.className="fine";empty.textContent="No membership transactions have been recorded yet.";wrap.append(empty); }
+    status.textContent="Report refreshed. Revenue includes successful membership payments only.";
+  } catch(error) {
+    console.error("Admin payment report:",error);
+    status.textContent="Payment report unavailable: "+(error.message || "apply the staged reporting migration in the development database.");
+  }
+}
+document.getElementById("refreshAmoraAdminPayments")?.addEventListener("click",refreshAmoraAdminPayments);
+
 // ADMIN DASHBOARD OVERVIEW — counts come only from existing administrator RPCs.
 async function refreshAmoraAdminOverview() {
   const status = document.getElementById("amoraAdminOverviewStatus");
@@ -1868,6 +1916,7 @@ async function loadAdminVerification(user) {
     if (entry) entry.hidden = false;
     if (dashboardNav) dashboardNav.hidden = false;
     await refreshAmoraAdminOverview();
+    await refreshAmoraAdminPayments();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
