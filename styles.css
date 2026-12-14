@@ -1701,3 +1701,15 @@
 .moment-expiry-label{display:inline-block;margin-left:8px;color:var(--muted,#777);font-size:.75rem}
 .moment-story-focused{outline:3px solid #a855f7;outline-offset:4px;transition:outline-color .2s}
 @media(max-width:480px){.moments-stories-section{padding:12px}.moments-stories-bar{gap:10px}}
+
+
+/* Double Date & Group Dating */
+.amora-group-dates-page .group-date-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.group-date-panel{padding:20px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:18px;background:var(--surface,rgba(128,128,128,.04));min-width:0}
+.group-date-panel h2{margin:0 0 8px}.group-date-form{display:grid;gap:13px}.group-date-form>label{display:grid;gap:6px;font-weight:600}
+.group-date-form input:not([type=checkbox]),.group-date-form textarea{width:100%;min-width:0;padding:12px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:11px;background:var(--background,transparent);color:inherit;font:inherit}
+.group-date-invitees{display:grid;gap:8px}.group-date-invitee{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:10px}
+.group-date-invitee input{width:18px;height:18px;accent-color:#d946a6}.group-date-list-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.group-dates-list{display:grid;gap:12px;margin-top:14px}.group-date-card{display:grid;gap:7px;padding:15px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:14px}
+.group-date-card h3,.group-date-card p{margin:0}.group-date-card .btn{justify-self:start}.group-date-status{font-size:.78rem;font-weight:700;opacity:.8}
+@media(max-width:760px){.amora-group-dates-page .group-date-layout{grid-template-columns:1fr}.group-date-panel{padding:15px}}
