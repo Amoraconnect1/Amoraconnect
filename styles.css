@@ -1962,3 +1962,26 @@
   text-align: left;
   justify-content: flex-start;
 }
+
+
+/* Amora admin overview metrics */
+.amora-admin-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+.amora-admin-metric {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border, rgba(150,130,170,.24));
+  border-radius: 16px;
+  background: var(--surface, rgba(255,255,255,.035));
+}
+.amora-admin-metric span { font-size: .9rem; opacity: .82; }
+.amora-admin-metric strong { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.1; }
+.amora-admin-metric small { font-size: .78rem; opacity: .7; }
+@media (max-width: 560px) {
+  .amora-admin-metric-grid { grid-template-columns: 1fr; }
+}
