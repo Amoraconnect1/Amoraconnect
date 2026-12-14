@@ -1,6 +1,6 @@
 # Amora Web Push — pre-launch setup
 
-This feature is staged on `amora-prelaunch` only. It is not active for members until the migration, Edge Function, and VAPID configuration are deliberately deployed to a separate development project and tested.
+This feature is staged on `amora-prelaunch` only. Its database migrations and Edge Functions are now installed in the separate free development project; it is not active for public members because VAPID secrets, the database webhook, client public key and two-device tests are still pending.
 
 ## What is included
 - Private `amora_push_subscriptions` table. Browser endpoints and encryption keys are never readable or writable through the public Data API.
@@ -11,12 +11,12 @@ This feature is staged on `amora-prelaunch` only. It is not active for members u
 
 `send-push-notification` is a server-only webhook receiver. It requires a long random `AMORA_PUSH_WEBHOOK_SECRET`, validates that secret before reading a notification, loads only the recipient's stored endpoints, sends generic privacy-preserving payloads with VAPID, and removes endpoints that return HTTP 404/410. It does not accept a user ID or arbitrary endpoint from the caller.
 
-Configure a database webhook on `public.notifications` for INSERT only, targeting this Edge Function and sending the secret in the `x-amora-push-secret` header. Configure this only in the isolated development project. The function is not deployed by this repository commit.
+Configure a database webhook on `public.notifications` for INSERT only, targeting the development Edge Function and sending the secret in the `x-amora-push-secret` header. Configure this only in the isolated development project. The sender function is deployed there; the database webhook is not yet configured.
 
 ## Still required before end-to-end delivery
 1. Generate a VAPID key pair using a trusted Web Push implementation. Keep the private key server-side only.
 2. Configure server secrets in the **development** Supabase project: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a valid `mailto:` or HTTPS contact URI).
-3. Deploy the included `send-push-notification` Edge Function to the development project and configure the INSERT-only `notifications` database webhook with the matching secret header. Test successful sends, expired endpoints, and transient provider failures.
+3. The `send-push-notification` and `manage-push-subscription` Edge Functions are already deployed to development. Configure the INSERT-only `notifications` database webhook with the matching secret header. Test successful sends, expired endpoints, and transient provider failures.
 4. Configure the public VAPID key in the client constant `AMORA_VAPID_PUBLIC_KEY`. The public key is not secret; never put the private key or service-role key in browser code.
 5. Test notification category preferences and quiet hours, permission grant/deny, subscribe/unsubscribe, logged-out behavior, two separate accounts, and real delivery on two devices.
 6. Push delivery now checks the member's saved notification category preferences and quiet-hours window before sending. In-app notifications remain available when a push is skipped.
@@ -26,4 +26,4 @@ Configure a database webhook on `public.notifications` for INSERT only, targetin
 ## Deployment safety
 - Do not deploy this function or apply this migration to production during pre-launch.
 - Deploy only to an isolated development Supabase project first.
-- The repository currently contains no VAPID credentials. Push delivery is not yet enabled.
+- The repository contains no VAPID credentials. The development functions are active, but push delivery is not yet enabled. The live production project has not been changed.
