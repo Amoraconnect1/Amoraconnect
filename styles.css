@@ -1860,3 +1860,10 @@
 .amora-help-safety h2{margin:5px 0 8px}.amora-help-safety p{max-width:700px;color:var(--muted);line-height:1.6;margin:0}
 .amora-help-launch-note{line-height:1.6;margin:14px 2px 28px}
 @media(max-width:640px){.amora-help-grid{grid-template-columns:1fr}.amora-help-card{padding:16px}.amora-help-card p{min-height:0}.amora-help-faq{padding:15px}.amora-help-safety{align-items:flex-start;flex-direction:column;padding:17px}}
+
+/* Date check-in escalation reminder */
+.amora-overdue-date-alert{margin:14px 0;padding:14px;border:1px solid rgba(239,68,68,.48);border-radius:13px;background:rgba(239,68,68,.09)}
+.amora-overdue-date-alert>strong{display:block;color:#ff9292;margin-bottom:6px}
+.amora-overdue-date-alert p{line-height:1.55;margin:0 0 12px}
+.amora-overdue-date-alert .amora-safety-actions{display:flex;flex-wrap:wrap;gap:9px}
+.amora-overdue-date-alert[hidden]{display:none}
