@@ -63,6 +63,51 @@ $$;
 revoke all on function public.amora_current_membership_plan() from public, anon;
 grant execute on function public.amora_current_membership_plan() to authenticated;
 
+-- Keep the table trigger aligned with the RPC entitlement rules. Without this,
+-- the legacy trigger rejects the newer luxury skin IDs even after the RPC allows them.
+create or replace function public.enforce_profile_skin_membership()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+declare
+  v_plan text := 'free';
+  v_allowed boolean := false;
+begin
+  if new.skin_id = 'obsidian-diamond' then
+    select exists (
+      select 1 from public.profile_skin_purchases p
+      where p.user_id = new.user_id
+        and p.skin_id = 'obsidian-diamond'
+        and p.status = 'successful'
+    ) into v_allowed;
+  else
+    select s.plan into v_plan
+    from public.membership_subscriptions s
+    where s.user_id = new.user_id
+      and s.status = 'active'
+      and (s.current_period_start is null or s.current_period_start <= now())
+      and (s.current_period_end is null or s.current_period_end > now())
+    order by s.current_period_end desc nulls first, s.created_at desc
+    limit 1;
+    v_plan := coalesce(v_plan, 'free');
+    v_allowed := case
+      when new.skin_id in ('classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal') then true
+      when new.skin_id in ('pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom','liquid-chrome','aurora-glass') then v_plan in ('plus','vip','premium')
+      when new.skin_id in ('royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury','rose-gold','neon-pulse') then v_plan in ('vip','premium')
+      when new.skin_id in ('crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora','celestial') then v_plan = 'premium'
+      else false
+    end;
+  end if;
+
+  if not v_allowed then
+    raise exception 'This profile skin is not included with your active membership or purchase.';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+
 create or replace function public.get_amora_entitlement_status()
 returns jsonb
 language plpgsql
