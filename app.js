@@ -1080,6 +1080,70 @@ document.getElementById("verificationForm")?.addEventListener("submit", async ev
   }
 });
 
+// PHONE VERIFICATION — Supabase Auth sends and verifies the SMS OTP.
+function setPhoneVerificationStatus(message, kind = "") {
+  const status = document.getElementById("phoneVerificationStatus");
+  if (!status) return;
+  status.className = "verification-status" + (kind ? " is-" + kind : "");
+  status.textContent = message;
+}
+async function loadPhoneVerification() {
+  const form = document.getElementById("phoneVerificationForm");
+  if (!form || !supabase) return;
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    const number = document.getElementById("verificationPhoneNumber");
+    const codeEntry = document.getElementById("phoneCodeEntry");
+    if (!user) { setPhoneVerificationStatus("Log in to verify your phone number."); form.hidden = true; return; }
+    form.hidden = false;
+    if (user.phone) number.value = user.phone;
+    if (user.phone_confirmed_at) {
+      setPhoneVerificationStatus("✓ Phone number verified.", "approved");
+      codeEntry.hidden = true;
+    } else {
+      setPhoneVerificationStatus(user.phone ? "A phone number is on your account but is not verified yet." : "No verified phone number is linked to your account.");
+    }
+  } catch (error) {
+    setPhoneVerificationStatus(error.message || "Could not check phone verification.");
+  }
+}
+document.getElementById("sendPhoneVerificationCode")?.addEventListener("click", async () => {
+  if (!supabase || !authReady) { showToast("Please wait while Amora connects."); return; }
+  const phone = document.getElementById("verificationPhoneNumber")?.value.trim();
+  if (!/^\\+[1-9]\\d{7,14}$/.test(phone || "")) { showToast("Enter a valid international number, including + and country code."); return; }
+  const button = document.getElementById("sendPhoneVerificationCode");
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ phone });
+    if (error) throw error;
+    document.getElementById("phoneCodeEntry").hidden = false;
+    setPhoneVerificationStatus("A verification code was requested. Check your SMS messages and enter the 6-digit code below.", "pending");
+    showToast("SMS code requested.");
+  } catch (error) {
+    setPhoneVerificationStatus(error.message || "Could not send the SMS code.");
+    showToast(error.message || "Could not send the SMS code. SMS provider setup may be required.");
+  } finally { button.disabled = false; }
+});
+document.getElementById("phoneVerificationForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const phone = document.getElementById("verificationPhoneNumber")?.value.trim();
+  const token = document.getElementById("verificationPhoneCode")?.value.trim();
+  if (!/^\\+[1-9]\\d{7,14}$/.test(phone || "") || !/^\\d{6}$/.test(token || "")) { showToast("Enter your international phone number and the 6-digit SMS code."); return; }
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.verifyOtp({ phone, token, type: "phone_change" });
+    if (error) throw error;
+    document.getElementById("verificationPhoneCode").value = "";
+    await loadPhoneVerification();
+    showToast("Your phone number is verified.");
+  } catch (error) {
+    setPhoneVerificationStatus(error.message || "The code could not be verified.");
+    showToast(error.message || "The SMS code was not accepted.");
+  } finally { button.disabled = false; }
+});
+
 // ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
 let amoraVerificationAdmin = false;
 async function loadAdminVerification(user) {
@@ -1098,6 +1162,7 @@ async function loadAdminVerification(user) {
     }
     amoraVerificationAdmin = true;
     if (entry) entry.hidden = false;
+    await loadAdminRiskQueue(user);
     if (!queue || !status) return;
     status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
     queue.replaceChildren();
@@ -2728,6 +2793,7 @@ async function startAuth() {
     }
     await loadMyProfile(session?.user || null);
     await loadIdentityVerification(session?.user || null);
+    await loadPhoneVerification();
     await loadAdminVerification(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
@@ -2737,6 +2803,7 @@ async function startAuth() {
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
         loadAdminVerification(null);
+        loadPhoneVerification();
         navigate("home");
         if (presenceChannel) {
   supabase.removeChannel(presenceChannel);
@@ -2788,6 +2855,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
         loadIdentityVerification(sessionNow.user);
+        loadPhoneVerification();
         loadAdminVerification(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
