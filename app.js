@@ -2989,76 +2989,118 @@ refreshMessagesButton?.addEventListener("click", async () => {
     showToast(error.message || "Could not refresh messages.");
   }
 });
-// AMORA NOTIFICATIONS
+// AMORA NOTIFICATIONS — unread counts, safe actions and live refresh.
+let amoraNotificationChannel = null;
+let amoraNotificationUserId = null;
+async function refreshAmoraUnreadCount(user) {
+  const countLabel = document.getElementById("amoraNotificationCount");
+  const bell = document.querySelector(".notification-icon");
+  if (!user || !supabase) return;
+  const { count, error } = await supabase.from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id).is("read_at", null);
+  if (error) {
+    console.warn("Unread notification count unavailable:", error.message);
+    if (countLabel) countLabel.textContent = "Notification count unavailable";
+    return;
+  }
+  const unread = count || 0;
+  if (countLabel) countLabel.textContent = unread ? unread + " unread notification" + (unread === 1 ? "" : "s") : "You're all caught up.";
+  if (bell) {
+    bell.setAttribute("aria-label", unread ? "Notifications, " + unread + " unread" : "Notifications");
+    bell.title = unread ? unread + " unread notifications" : "Notifications";
+    bell.textContent = unread > 0 ? "🔔 " + (unread > 99 ? "99+" : unread) : "🔔";
+  }
+}
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
-
   if (!list || !user || !supabase) return;
-
   list.replaceChildren();
-
-  const { data, error } = await supabase
-    .from("notifications")
+  const loading = document.createElement("p");
+  loading.textContent = "Loading your notifications…";
+  list.append(loading);
+  const { data, error } = await supabase.from("notifications")
     .select("id, title, body, created_at, read_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(20);
-
+    .limit(30);
   if (error) {
     console.error("Notifications error:", error);
-    showToast("Could not load notifications.");
+    list.textContent = "Notifications could not be loaded. Please refresh and try again.";
+    showToast(error.message || "Could not load notifications.");
     return;
   }
-
+  list.replaceChildren();
+  await refreshAmoraUnreadCount(user);
   if (!data || data.length === 0) {
     list.textContent = "You have no notifications yet.";
     return;
   }
-
-  data.forEach(notification => {
+  for (const notification of data) {
     const item = document.createElement("article");
-    item.className = "notification-item";
-
+    item.className = "notification-item" + (notification.read_at ? " is-read" : " is-unread");
     const title = document.createElement("h4");
-    title.textContent = notification.title;
-
+    title.textContent = notification.title || "Amora update";
     const body = document.createElement("p");
-    body.textContent = notification.body;
-
+    body.textContent = notification.body || "";
     const date = document.createElement("small");
-    date.textContent = new Date(
-      notification.created_at
-    ).toLocaleString();
-
+    date.textContent = new Date(notification.created_at).toLocaleString();
     item.append(title, body, date);
-
     if (!notification.read_at) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn secondary";
       button.textContent = "Mark as read";
-
       button.addEventListener("click", async () => {
-        const { error } = await supabase
-          .from("notifications")
+        button.disabled = true;
+        const { error: updateError } = await supabase.from("notifications")
           .update({ read_at: new Date().toISOString() })
-          .eq("id", notification.id)
-          .eq("user_id", user.id);
-
-        if (error) {
-          showToast("Could not mark notification as read.");
+          .eq("id", notification.id).eq("user_id", user.id).is("read_at", null);
+        if (updateError) {
+          button.disabled = false;
+          showToast(updateError.message || "Could not mark notification as read.");
           return;
         }
-
         await loadNotifications(user);
       });
-
       item.append(button);
     }
-
     list.append(item);
-  });
+  }
+  if (amoraNotificationUserId !== user.id) {
+    if (amoraNotificationChannel) await supabase.removeChannel(amoraNotificationChannel);
+    amoraNotificationUserId = user.id;
+    amoraNotificationChannel = supabase.channel("amora-notifications-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, () => {
+        if (document.getElementById("notifications")?.classList.contains("active")) loadNotifications(user);
+        else refreshAmoraUnreadCount(user);
+      }).subscribe(status => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.info("Live notification updates are unavailable; use Refresh.");
+      });
+  }
 }
+document.getElementById("amoraRefreshNotifications")?.addEventListener("click", async () => {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) { showToast("Please log in to view notifications."); return; }
+  await loadNotifications(user);
+});
+document.getElementById("amoraMarkAllNotificationsRead")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please log in to continue.");
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", user.id).is("read_at", null);
+    if (error) throw error;
+    await loadNotifications(user);
+    showToast("All notifications marked as read.");
+  } catch (error) {
+    showToast(error.message || "Could not update notifications.");
+  } finally { button.disabled = false; }
+});
 // VIEW NOTIFICATIONS BUTTON
 const viewNotificationsButton =
   document.getElementById("viewNotificationsButton");
