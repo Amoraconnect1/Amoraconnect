@@ -65,7 +65,7 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {\n    loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));\n  }\n  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
   if (pageId === "group-dates" && amoraAuthenticated && typeof loadAmoraGroupDates === "function") {
@@ -5187,3 +5187,137 @@ document.getElementById("amoraEventCreateForm")?.addEventListener("submit", asyn
 });
 document.getElementById("amoraEventSearch")?.addEventListener("input", () => loadAmoraEvents().catch(error => console.warn(error)));
 document.getElementById("amoraEventCategoryFilter")?.addEventListener("change", () => loadAmoraEvents().catch(error => console.warn(error)));
+
+
+// ACCOUNT SECURITY AND PRIVACY CONTROLS — authenticated Supabase operations.
+async function loadAmoraAccountControls() {
+  const status = document.getElementById("amoraDiscoverVisibilityStatus");
+  const button = document.getElementById("amoraToggleProfileVisibility");
+  if (!status || !button || !supabase) return;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const { data, error } = await supabase.from("profiles")
+      .select("is_discoverable").eq("id", user.id).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Your profile settings could not be found.");
+    button.dataset.discoverable = String(data.is_discoverable !== false);
+    button.textContent = data.is_discoverable === false ? "Show my profile" : "Pause my profile";
+    status.textContent = data.is_discoverable === false
+      ? "Your profile is currently hidden from Discover."
+      : "Your profile is currently eligible to appear in Discover.";
+    button.disabled = false;
+  } catch (error) {
+    status.textContent = error.message || "Could not load profile visibility.";
+    button.textContent = "Unavailable";
+    button.disabled = true;
+  }
+}
+document.getElementById("amoraToggleProfileVisibility")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const status = document.getElementById("amoraDiscoverVisibilityStatus");
+  const nextVisible = button.dataset.discoverable !== "true";
+  button.disabled = true;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const { error } = await supabase.from("profiles")
+      .update({ is_discoverable: nextVisible }).eq("id", user.id);
+    if (error) throw error;
+    button.dataset.discoverable = String(nextVisible);
+    button.textContent = nextVisible ? "Pause my profile" : "Show my profile";
+    status.textContent = nextVisible
+      ? "Your profile can now appear in Discover."
+      : "Your profile is hidden from Discover. You can still use Amora.";
+    showToast(nextVisible ? "Your profile is visible in Discover." : "Your profile is paused.");
+  } catch (error) {
+    status.textContent = error.message || "Could not update profile visibility.";
+    showToast(error.message || "Could not update profile visibility.");
+  } finally { button.disabled = false; }
+});
+document.getElementById("amoraChangePasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+  const password = document.getElementById("amoraNewPassword").value;
+  const confirmation = document.getElementById("amoraConfirmPassword").value;
+  const status = document.getElementById("amoraPasswordStatus");
+  if (password.length < 10) { status.textContent = "Use at least 10 characters."; return; }
+  if (password !== confirmation) { status.textContent = "The passwords do not match."; return; }
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    form.reset();
+    status.textContent = "Password updated successfully.";
+    showToast("Your password has been updated.");
+  } catch (error) {
+    status.textContent = error.message || "Could not update your password.";
+    showToast(error.message || "Could not update your password.");
+  } finally { button.disabled = false; }
+});
+document.getElementById("amoraChangeEmailForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+  const email = document.getElementById("amoraNewEmail").value.trim();
+  const status = document.getElementById("amoraEmailStatus");
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ email });
+    if (error) throw error;
+    form.reset();
+    status.textContent = "Confirmation requested. Follow the verification instructions sent by email; the address changes only after confirmation.";
+    showToast("Check your email to confirm the address change.");
+  } catch (error) {
+    status.textContent = error.message || "Could not request an email change.";
+    showToast(error.message || "Could not request an email change.");
+  } finally { button.disabled = false; }
+});
+document.getElementById("amoraGlobalSignOut")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (!window.confirm("Log out this Amora account on all devices?")) return;
+  button.disabled = true;
+  try {
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) throw error;
+    showToast("You have been logged out of all sessions.");
+  } catch (error) {
+    showToast(error.message || "Could not log out all sessions.");
+  } finally { button.disabled = false; }
+});
+document.getElementById("amoraExportAccountData")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const [profileResult, detailsResult] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.from("member_profile_public_details").select("*").eq("user_id", user.id).maybeSingle()
+    ]);
+    if (profileResult.error) throw profileResult.error;
+    if (detailsResult.error && !/does not exist|schema cache/i.test(detailsResult.error.message || "")) throw detailsResult.error;
+    const exportData = {
+      exported_at: new Date().toISOString(),
+      account: { id: user.id, email: user.email, created_at: user.created_at },
+      profile: profileResult.data,
+      profile_details: detailsResult.data || null,
+      note: "This export includes basic account and profile records. It does not include private messages, payment-provider records, or private media files."
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "amora-account-data.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast("Your account data export is ready.");
+  } catch (error) {
+    showToast(error.message || "Could not export account data.");
+  } finally { button.disabled = false; }
+});
