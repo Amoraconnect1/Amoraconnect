@@ -1135,3 +1135,15 @@
 }
 
 .amora-chat-app.chat-open .amora-chat-welcome{display:none}
+
+
+/* AMORA PREMIUM LUXURY SKINS */
+.premium-skin-note { max-width: 900px; margin: 0 auto 34px; }
+.premium-skin-note strong { display: block; margin-top: 6px; color: #ffd98a; }
+.luxury-skin-grid { max-width: 1120px; margin: 0 auto 48px; }
+.luxury-skin-card { text-align: center; }
+.luxury-skin-card .skin-preview { background: radial-gradient(circle, #39204d, #120d1d 72%); }
+.luxury-skin-card .skin-preview svg { width: 100%; height: 100%; }
+.luxury-skin-card p { margin: 7px 0 0; color: var(--muted); font-size: .86rem; }
+.luxury-skin-card span { color: #ffd98a; }
+.skin-select-button { margin-top: 14px; }
