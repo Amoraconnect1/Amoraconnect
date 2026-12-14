@@ -1056,10 +1056,13 @@ document.getElementById("verificationForm")?.addEventListener("submit", async ev
     const { error: uploadError } = await supabase.storage.from("verification-selfies")
       .upload(path, file, { contentType: file.type, upsert: false });
     if (uploadError) throw uploadError;
-    const { error: requestError } = await supabase.from("verification_requests").upsert({
-      user_id: user.id, selfie_path: path, status: "pending",
-      submitted_at: new Date().toISOString(), reviewed_at: null, reviewer_id: null, review_note: null
-    }, { onConflict: "user_id" });
+    if (existing?.status === "rejected") {
+      const { error: deleteError } = await supabase.from("verification_requests").delete().eq("user_id", user.id);
+      if (deleteError) throw deleteError;
+    }
+    const { error: requestError } = await supabase.from("verification_requests").insert({
+      user_id: user.id, selfie_path: path, status: "pending"
+    });
     if (requestError) {
       await supabase.storage.from("verification-selfies").remove([path]);
       throw requestError;
@@ -1075,6 +1078,82 @@ document.getElementById("verificationForm")?.addEventListener("submit", async ev
     button.disabled = false;
     button.textContent = "Submit for verification";
   }
+});
+
+// ADMIN IDENTITY VERIFICATION — access is granted only by the database RPC.
+let amoraVerificationAdmin = false;
+async function loadAdminVerification(user) {
+  const entry = document.getElementById("adminVerificationEntry");
+  const status = document.getElementById("adminVerificationStatus");
+  const queue = document.getElementById("adminVerificationQueue");
+  if (entry) entry.hidden = true;
+  amoraVerificationAdmin = false;
+  if (!user || !supabase) { if (queue) queue.replaceChildren(); return; }
+  try {
+    const { data, error } = await supabase.rpc("admin_list_verification_requests");
+    if (error) {
+      if (status) status.textContent = "Administrator access is not enabled for this account.";
+      if (queue) queue.replaceChildren();
+      return;
+    }
+    amoraVerificationAdmin = true;
+    if (entry) entry.hidden = false;
+    if (!queue || !status) return;
+    status.textContent = data?.length ? data.length + " request(s) awaiting review." : "No pending verification requests.";
+    queue.replaceChildren();
+    for (const request of (data || [])) {
+      const card = document.createElement("article");
+      card.className = "admin-verification-card";
+      const heading = document.createElement("h3");
+      heading.textContent = request.member_display_name || request.member_username || "Amora member";
+      const handle = document.createElement("p");
+      handle.textContent = request.member_username ? "@" + request.member_username.replace(/^@/, "") : "Member profile";
+      const submitted = document.createElement("small");
+      submitted.textContent = "Submitted " + new Date(request.submitted_at).toLocaleString();
+      const image = document.createElement("img");
+      image.alt = "Private verification selfie submitted for review";
+      image.loading = "lazy";
+      const { data: signed, error: imageError } = await supabase.storage.from("verification-selfies").createSignedUrl(request.selfie_path, 90);
+      if (!imageError && signed?.signedUrl) image.src = signed.signedUrl;
+      else image.alt = "Selfie preview unavailable. Check administrator storage permissions.";
+      const actions = document.createElement("div");
+      actions.className = "admin-verification-actions";
+      for (const decision of ["approved", "rejected"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = decision === "approved" ? "btn primary" : "btn secondary";
+        button.textContent = decision === "approved" ? "Approve" : "Reject";
+        button.addEventListener("click", async () => {
+          if (!amoraVerificationAdmin) return;
+          const note = decision === "rejected" ? window.prompt("Optional reason for rejection (max 500 characters):") : null;
+          if (decision === "rejected" && note === null) return;
+          if (note && note.length > 500) { showToast("The review note must be 500 characters or fewer."); return; }
+          button.disabled = true;
+          try {
+            const { error: reviewError } = await supabase.rpc("admin_review_verification_request", {
+              p_request_id: request.request_id, p_decision: decision, p_review_note: note || null
+            });
+            if (reviewError) throw reviewError;
+            showToast(decision === "approved" ? "Member verified." : "Verification request rejected.");
+            await loadAdminVerification(user);
+          } catch (error) {
+            showToast(error.message || "Could not review this request.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      }
+      card.append(heading, handle, submitted, image, actions);
+      queue.append(card);
+    }
+  } catch (error) {
+    console.error("Admin verification queue:", error);
+    if (status) status.textContent = "Could not load the review queue. Confirm the development database migrations are applied.";
+  }
+}
+document.getElementById("refreshVerificationQueue")?.addEventListener("click", async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  await loadAdminVerification(user);
 });
 
 // AMORA MEMBER PROFILE
@@ -2649,6 +2728,7 @@ async function startAuth() {
     }
     await loadMyProfile(session?.user || null);
     await loadIdentityVerification(session?.user || null);
+    await loadAdminVerification(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
     await verifyMembershipPayment();
@@ -2707,6 +2787,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
         loadIdentityVerification(sessionNow.user);
+        loadAdminVerification(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
