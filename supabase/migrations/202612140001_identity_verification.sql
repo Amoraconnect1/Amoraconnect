@@ -19,6 +19,10 @@ create table if not exists public.verification_requests (
 
 alter table public.verification_requests enable row level security;
 
+alter table public.profiles add column if not exists is_verified boolean not null default false;
+
+grant select, insert, update on table public.verification_requests to authenticated;
+
 drop policy if exists "Members can read their own verification request" on public.verification_requests;
 create policy "Members can read their own verification request"
 on public.verification_requests for select to authenticated
