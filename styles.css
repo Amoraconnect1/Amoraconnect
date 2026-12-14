@@ -2027,3 +2027,16 @@
 .health-ok,.health-warn{font-size:.7rem;font-weight:900;letter-spacing:.04em;padding:5px 8px;border-radius:7px;flex:0 0 auto}
 .health-ok{color:#8de0aa;background:#1d744033}
 .health-warn{color:#ffd58a;background:#9b6a1d33}
+
+
+/* Owner-only staff permissions */
+.amora-admin-staff-form{display:grid;gap:10px;margin:16px 0}
+.amora-admin-staff-form>label,.amora-admin-staff-form legend{font-weight:700}
+.amora-admin-staff-form input[type="text"],.amora-admin-staff-form select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border,rgba(128,128,128,.3));border-radius:10px;background:var(--surface,transparent);color:inherit}
+.amora-admin-staff-form fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;padding:12px}
+.amora-admin-scope{display:flex;gap:8px;align-items:center;font-weight:500}
+.amora-admin-staff-list{display:grid;gap:10px;margin:14px 0}
+.amora-admin-staff-item{display:grid;gap:8px;padding:13px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;overflow-wrap:anywhere}
+.amora-admin-staff-item p,.amora-admin-staff-item small{margin:0}
+.amora-admin-staff-item small{opacity:.7}
+@media(max-width:560px){.amora-admin-staff-form fieldset{grid-template-columns:1fr}}
