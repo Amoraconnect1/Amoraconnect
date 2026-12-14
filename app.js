@@ -980,6 +980,102 @@ async function loadProfileSkins(user) {
     };
   });
 }
+// IDENTITY VERIFICATION — selfie submission and member status
+async function loadIdentityVerification(user) {
+  const status = document.getElementById("verificationStatus");
+  const form = document.getElementById("verificationForm");
+  if (!status || !form) return;
+  form.hidden = !user;
+  if (!user) {
+    status.textContent = "Log in to request identity verification.";
+    return;
+  }
+  status.textContent = "Checking your verification status…";
+  try {
+    const { data, error } = await supabase
+      .from("verification_requests")
+      .select("status, submitted_at, review_note")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    const verified = data?.status === "approved";
+    status.className = "verification-status " + (verified ? "is-approved" : data?.status === "pending" ? "is-pending" : data?.status === "rejected" ? "is-rejected" : "");
+    if (verified) {
+      status.textContent = "✓ Identity verified. Your verified badge is active.";
+      form.hidden = true;
+    } else if (data?.status === "pending") {
+      status.textContent = "⏳ Your selfie is awaiting a manual review. You will see your status here.";
+      form.hidden = true;
+    } else if (data?.status === "rejected") {
+      status.textContent = "Your previous request was not approved." + (data.review_note ? " Review note: " + data.review_note : "") + " You may submit a new selfie.";
+      form.hidden = false;
+    } else {
+      status.textContent = "Not verified yet. Submit a selfie to request a manual review.";
+      form.hidden = false;
+    }
+  } catch (error) {
+    console.error("Identity verification status:", error);
+    status.textContent = "Verification status is not available yet. The secure database setup must be applied first.";
+    form.hidden = true;
+  }
+}
+
+document.getElementById("verificationForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+  const fileInput = document.getElementById("verificationSelfie");
+  const consent = document.getElementById("verificationConsent");
+  const button = document.getElementById("verificationSubmit");
+  const file = fileInput?.files?.[0];
+  if (!file || !consent?.checked) {
+    showToast("Choose your selfie and confirm the consent statement.");
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    showToast("Use a JPG, PNG or WEBP selfie smaller than 5 MB.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Submitting…";
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in again.");
+    const { data: existing, error: existingError } = await supabase
+      .from("verification_requests").select("status").eq("user_id", user.id).maybeSingle();
+    if (existingError) throw existingError;
+    if (existing?.status === "pending" || existing?.status === "approved") {
+      throw new Error("You already have a pending or approved verification request.");
+    }
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+    const path = user.id + "/" + crypto.randomUUID() + "." + extension;
+    const { error: uploadError } = await supabase.storage.from("verification-selfies")
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+    const { error: requestError } = await supabase.from("verification_requests").upsert({
+      user_id: user.id, selfie_path: path, status: "pending",
+      submitted_at: new Date().toISOString(), reviewed_at: null, reviewer_id: null, review_note: null
+    }, { onConflict: "user_id" });
+    if (requestError) {
+      await supabase.storage.from("verification-selfies").remove([path]);
+      throw requestError;
+    }
+    fileInput.value = "";
+    consent.checked = false;
+    await loadIdentityVerification(user);
+    showToast("Your verification request has been submitted for manual review.");
+  } catch (error) {
+    console.error("Verification submission:", error);
+    showToast(error.message || "Could not submit your verification request.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit for verification";
+  }
+});
+
 // AMORA MEMBER PROFILE
 
 async function loadMyProfile(user) {
@@ -2550,7 +2646,7 @@ async function startAuth() {
     if (session?.user) {
   await loadMatchedConversations(session.user);
     }
-    await loadMyProfile(session?.user || null);
+    await loadMyProfile(session?.user || null);\n    await loadIdentityVerification(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
     await verifyMembershipPayment();
@@ -2607,7 +2703,7 @@ if (chatWindow) chatWindow.hidden = true;
         startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
-        loadMyProfile(sessionNow.user);
+        loadMyProfile(sessionNow.user);\n        loadIdentityVerification(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
