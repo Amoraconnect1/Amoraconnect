@@ -10,3 +10,5 @@
 .verification-consent{display:flex!important;grid-template-columns:auto 1fr;align-items:flex-start;font-weight:500!important}
 .verification-consent input{margin-top:4px}
 :root[data-amora-theme="light"] .verification-form input[type=file]{background:#fff;color:#382d43;border-color:#e5dbea}
+
+.verified-member-tag{color:#16a34a!important;border-color:#16a34a88!important;background:#16a34a14}
