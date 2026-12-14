@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=69">
+  <link rel="stylesheet" href="styles.css?v=70">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -661,6 +661,14 @@
         <div id="amoraActiveDatePlan" class="amora-active-date-plan" hidden>
           <strong>Current date plan</strong>
           <p id="amoraActiveDateSummary"></p>
+          <div id="amoraOverdueDateAlert" class="amora-overdue-date-alert" role="alert" aria-live="assertive" hidden>
+            <strong>Check-in time has passed</strong>
+            <p>If you are safe, tap “I'm safe” below. If you need help, contact your trusted person or local emergency services. Amora cannot detect an emergency or contact anyone automatically.</p>
+            <div class="amora-safety-actions">
+              <a id="amoraCallTrustedContact" class="btn secondary" href="#" hidden>Call trusted contact</a>
+              <a id="amoraTextTrustedContact" class="btn secondary" href="#" hidden>Text trusted contact</a>
+            </div>
+          </div>
           <div class="amora-safety-actions">
             <button type="button" id="amoraReshareDate" class="btn secondary">Share plan again</button>
             <button type="button" id="amoraDateSafeCheckin" class="btn primary">I'm safe</button>
