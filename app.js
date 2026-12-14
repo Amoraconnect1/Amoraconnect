@@ -69,6 +69,9 @@ function navigate(pageId) {
     loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
     loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));
   }
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraNotificationPreferences === "function") {
+    loadAmoraNotificationPreferences().catch(error => console.warn("Could not load notification preferences:", error));
+  }
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
@@ -5686,5 +5689,85 @@ document.getElementById("amoraDeleteAccountForm")?.addEventListener("submit", as
     status.textContent = error.message || "Account deletion failed. Your account has not been confirmed as deleted.";
     showToast(error.message || "Could not delete your account.");
     button.disabled = false;
+  }
+});
+
+
+/* MEMBER NOTIFICATION PREFERENCES */
+const amoraNotificationPreferenceFields = {
+  likes_matches: "amoraPrefMatches",
+  messages: "amoraPrefMessages",
+  moments: "amoraPrefMoments",
+  community_activity: "amoraPrefCommunity",
+  music_discovery: "amoraPrefMusic",
+  product_updates: "amoraPrefUpdates"
+};
+
+async function loadAmoraNotificationPreferences() {
+  const form = document.getElementById("amoraNotificationPreferencesForm");
+  if (!form || !supabase) return;
+  const status = document.getElementById("amoraNotificationPreferencesStatus");
+  const saveButton = document.getElementById("amoraSaveNotificationPreferences");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    status.textContent = "Please sign in to manage notification preferences.";
+    form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = true);
+    saveButton.disabled = true;
+    return;
+  }
+
+  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = true);
+  saveButton.disabled = true;
+  status.textContent = "Loading your saved preferences…";
+  const { data, error } = await supabase.from("member_notification_preferences")
+    .select("likes_matches, messages, moments, community_activity, music_discovery, product_updates")
+    .eq("user_id", user.id).maybeSingle();
+
+  if (error) {
+    status.textContent = "Could not load preferences. Please refresh and try again.";
+    showToast(error.message || "Could not load notification preferences.");
+    return;
+  }
+
+  Object.entries(amoraNotificationPreferenceFields).forEach(([field, id]) => {
+    const input = document.getElementById(id);
+    if (input) input.checked = data ? data[field] !== false : field !== "product_updates";
+  });
+  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = false);
+  saveButton.disabled = false;
+  status.textContent = data ? "Your saved preferences are loaded." : "Default preferences are on. Save to keep them on your account.";
+}
+
+document.getElementById("amoraNotificationPreferencesForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById("amoraSaveNotificationPreferences");
+  const status = document.getElementById("amoraNotificationPreferencesStatus");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    status.textContent = "Please sign in again before saving.";
+    return;
+  }
+
+  const values = { user_id: user.id, updated_at: new Date().toISOString() };
+  Object.entries(amoraNotificationPreferenceFields).forEach(([field, id]) => {
+    values[field] = document.getElementById(id)?.checked === true;
+  });
+
+  button.disabled = true;
+  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = true);
+  status.textContent = "Saving your preferences…";
+  try {
+    const { error } = await supabase.from("member_notification_preferences")
+      .upsert(values, { onConflict: "user_id" });
+    if (error) throw error;
+    status.textContent = "Your notification preferences have been saved.";
+    showToast("Notification preferences saved.");
+  } catch (error) {
+    status.textContent = "Your preferences could not be saved. Please try again.";
+    showToast(error.message || "Could not save notification preferences.");
+  } finally {
+    button.disabled = false;
+    form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = false);
   }
 });
