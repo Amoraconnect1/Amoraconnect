@@ -1358,3 +1358,21 @@
 .notification-icon:hover{background:#ff70b822;transform:translateY(-1px)}
 .notification-icon:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
 @media(max-width:680px){.notification-icon{order:3;width:40px;height:40px;margin-left:auto;margin-right:2px}.menu-toggle{order:2}.brand{order:1}.nav{order:4}}
+
+
+/* Deterministic mobile chat mode: explicitly toggled by app.js, no :has dependency */
+@media(max-width:700px){
+  #messages.chat-view-active{position:fixed!important;inset:0!important;z-index:200!important;display:block!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#100b18!important}
+  #messages.chat-view-active .messages-heading{display:none!important}
+  #messages.chat-view-active .amora-chat-app,
+  #messages.chat-view-active .amora-chat-app.chat-open{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#100b18!important}
+  #messages.chat-view-active .amora-chat-sidebar{display:none!important}
+  #messages.chat-view-active .amora-chat-panel{display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+  #messages.chat-view-active .amora-chat-window{display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+  #messages.chat-view-active .amora-chat-header{display:flex!important;flex:0 0 66px!important;min-height:66px!important;padding:8px 12px!important}
+  #messages.chat-view-active .amora-chat-messages{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow-y:auto!important;overscroll-behavior:contain;padding:16px 12px!important}
+  #messages.chat-view-active .amora-message-composer{display:flex!important;flex:0 0 auto!important;margin:0!important;padding:9px 10px calc(9px + env(safe-area-inset-bottom))!important}
+  #messages.chat-view-active .amora-message-composer input{min-width:0!important;flex:1 1 auto!important;font-size:16px!important}
+  #messages.chat-view-active .message-character-count{display:none!important}
+  #messages.chat-view-active .amora-chat-welcome{display:none!important}
+}
