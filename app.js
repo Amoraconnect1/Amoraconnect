@@ -68,8 +68,8 @@ function navigate(pageId) {
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
-  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraBlockedMembers === "function") {
-    loadAmoraBlockedMembers().catch(error => console.warn("Could not load blocked members:", error));
+  if (pageId === "group-dates" && amoraAuthenticated && typeof loadAmoraGroupDates === "function") {
+    loadAmoraGroupDates().catch(error => console.warn("Could not load group dates:", error));
   }
 
 }
@@ -4553,3 +4553,152 @@ document.getElementById("amoraDateSafeCheckin")?.addEventListener("click", async
   } catch(error) { showToast(error.message || "Could not record check-in."); }
   finally { button.disabled = false; }
 });
+
+/* AMORA DOUBLE DATE & GROUP DATING */
+async function loadAmoraGroupDates() {
+  const matchList = document.getElementById("groupDateMatchesList");
+  const matchStatus = document.getElementById("groupDateMatchesStatus");
+  const datesList = document.getElementById("groupDatesList");
+  if (!matchList || !datesList || !supabase) return;
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) {
+    matchStatus.textContent = "Log in to plan a group date.";
+    datesList.textContent = "Log in to view your invitations.";
+    return;
+  }
+  matchList.replaceChildren();
+  matchStatus.textContent = "Loading your matches…";
+  try {
+    const { data: matches, error } = await supabase.from("matches")
+      .select("id,user_a,user_b")
+      .or("user_a.eq." + user.id + ",user_b.eq." + user.id);
+    if (error) throw error;
+    const otherIds = [];
+    for (const match of matches || []) {
+      const otherId = match.user_a === user.id ? match.user_b : match.user_a;
+      const { data: blocked, error: blockError } = await supabase.rpc("are_users_blocked", { user_one: user.id, user_two: otherId });
+      if (blockError) throw blockError;
+      if (!blocked) otherIds.push(otherId);
+    }
+    const uniqueIds = [...new Set(otherIds)];
+    const { data: profiles, error: profileError } = uniqueIds.length
+      ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", uniqueIds)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    for (const profile of profiles || []) {
+      const label = document.createElement("label");
+      label.className = "group-date-invitee";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.name = "groupDateInvitee";
+      checkbox.value = profile.id;
+      const name = document.createElement("span");
+      name.textContent = profile.display_name || (profile.username ? "@" + profile.username : "Amora member");
+      label.append(checkbox, name);
+      matchList.append(label);
+    }
+    matchStatus.textContent = profiles?.length
+      ? "Choose 1–5 people. Your invitations are private."
+      : "You need an existing match before you can invite someone.";
+    await renderAmoraGroupDates(user);
+  } catch (error) {
+    console.error("Group date matches error:", error);
+    matchStatus.textContent = error.message || "Could not load your matches.";
+    datesList.textContent = "Could not load group dates.";
+  }
+}
+
+async function renderAmoraGroupDates(user) {
+  const list = document.getElementById("groupDatesList");
+  if (!list) return;
+  list.replaceChildren();
+  const { data: memberships, error } = await supabase.from("amora_group_date_members")
+    .select("group_date_id,status")
+    .eq("user_id", user.id);
+  if (error) throw error;
+  const ids = [...new Set((memberships || []).map(item => item.group_date_id))];
+  if (!ids.length) {
+    list.textContent = "No group dates yet. Create one or wait for an invitation.";
+    return;
+  }
+  const { data: dates, error: datesError } = await supabase.from("amora_group_dates")
+    .select("id,host_user_id,title,venue,starts_at,description,status,created_at")
+    .in("id", ids).order("starts_at", { ascending: true });
+  if (datesError) throw datesError;
+  const profileIds = [...new Set((dates || []).map(item => item.host_user_id))];
+  const { data: hosts, error: hostsError } = await supabase.from("profiles")
+    .select("id,display_name,username").in("id", profileIds);
+  if (hostsError) throw hostsError;
+  const hostMap = new Map((hosts || []).map(item => [item.id, item]));
+  for (const date of dates || []) {
+    const membership = memberships.find(item => item.group_date_id === date.id);
+    const card = document.createElement("article");
+    card.className = "group-date-card";
+    const title = document.createElement("h3"); title.textContent = date.title;
+    const venue = document.createElement("p"); venue.textContent = "📍 " + date.venue;
+    const when = document.createElement("p"); when.textContent = "🗓 " + new Date(date.starts_at).toLocaleString();
+    const host = hostMap.get(date.host_user_id);
+    const by = document.createElement("p"); by.className = "fine";
+    by.textContent = "Organised by " + (host?.display_name || host?.username || "Amora member");
+    const status = document.createElement("span"); status.className = "group-date-status"; status.textContent = date.status === "cancelled" ? "Cancelled" : membership.status[0].toUpperCase() + membership.status.slice(1);
+    card.append(title, venue, when, by, status);
+    if (date.description) { const details = document.createElement("p"); details.textContent = date.description; card.append(details); }
+    if (date.status === "planned" && membership.status === "invited" && new Date(date.starts_at) > new Date()) {
+      for (const [value,labelText] of [["accepted","Accept invitation"],["declined","Decline"]]) {
+        const button = document.createElement("button"); button.type = "button"; button.className = "btn " + (value === "accepted" ? "primary" : "secondary"); button.textContent = labelText;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          const { error: responseError } = await supabase.rpc("respond_amora_group_date", { p_group_date_id: date.id, p_response: value });
+          if (responseError) { showToast(responseError.message || "Could not update invitation."); button.disabled = false; return; }
+          showToast(value === "accepted" ? "You're in! Invitation accepted." : "Invitation declined.");
+          await renderAmoraGroupDates(user);
+        });
+        card.append(button);
+      }
+    }
+    if (date.status === "planned" && date.host_user_id === user.id) {
+      const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn secondary"; cancel.textContent = "Cancel group date";
+      cancel.addEventListener("click", async () => {
+        if (!confirm("Cancel this group date and notify invitees in their invitation list?")) return;
+        cancel.disabled = true;
+        const { error: cancelError } = await supabase.rpc("cancel_amora_group_date", { p_group_date_id: date.id });
+        if (cancelError) { showToast(cancelError.message || "Could not cancel group date."); cancel.disabled = false; return; }
+        showToast("Group date cancelled.");
+        await renderAmoraGroupDates(user);
+      });
+      card.append(cancel);
+    }
+    list.append(card);
+  }
+}
+
+const groupDateForm = document.getElementById("groupDateForm");
+groupDateForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("createGroupDateButton");
+  const invitees = [...document.querySelectorAll('input[name="groupDateInvitee"]:checked')].map(item => item.value);
+  if (invitees.length < 1 || invitees.length > 5) { showToast("Choose between 1 and 5 matched members."); return; }
+  const startsAt = new Date(document.getElementById("groupDateStartsAt").value);
+  if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) { showToast("Choose a date and time in the future."); return; }
+  button.disabled = true; button.textContent = "Creating…";
+  try {
+    const { data, error } = await supabase.rpc("create_amora_group_date", {
+      p_title: document.getElementById("groupDateTitle").value.trim(),
+      p_venue: document.getElementById("groupDateVenue").value.trim(),
+      p_starts_at: startsAt.toISOString(),
+      p_description: document.getElementById("groupDateDescription").value.trim(),
+      p_invitee_ids: invitees
+    });
+    if (error) throw error;
+    groupDateForm.reset();
+    showToast("Group date invitations sent!");
+    const { data: { user } } = await supabase.auth.getUser();
+    await loadAmoraGroupDates();
+  } catch (error) {
+    console.error("Create group date error:", error);
+    showToast(error.message || "Could not create group date.");
+  } finally {
+    button.disabled = false; button.textContent = "Create invitations";
+  }
+});
+document.getElementById("refreshGroupDates")?.addEventListener("click", loadAmoraGroupDates);
