@@ -43,7 +43,7 @@ grant execute on function public.undo_last_amora_pass() to authenticated;
 create or replace function public.get_amora_likes_received()
 returns table (id uuid, display_name text, username text, avatar_url text, country text, is_super_like boolean, liked_at timestamptz)
 language sql stable security definer set search_path = ''
-as $
+as $$
   select p.id, p.display_name, p.username, p.avatar_url, p.country,
          (s.id is not null) as is_super_like, l.created_at
   from public.profile_likes l
@@ -53,7 +53,7 @@ as $
     and p.is_discoverable = true and p.visibility in ('public','members')
     and not exists (select 1 from public.user_blocks b where (b.blocker_id = l.from_user_id and b.blocked_user_id = (select auth.uid())) or (b.blocker_id = (select auth.uid()) and b.blocked_user_id = l.from_user_id))
   order by l.created_at desc limit 50;
-$;
+$$;
 revoke all on function public.get_amora_likes_received() from public, anon;
 grant execute on function public.get_amora_likes_received() to authenticated;
 
@@ -73,7 +73,7 @@ for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = u
 
 create or replace function public.save_amora_discovery_location(p_latitude double precision, p_longitude double precision, p_share_approximate boolean default false)
 returns void language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if p_latitude is null or p_longitude is null or p_latitude not between -90 and 90 or p_longitude not between -180 and 180 then
     raise exception 'Invalid location coordinates';
@@ -83,24 +83,24 @@ begin
   on conflict (user_id) do update set latitude = excluded.latitude, longitude = excluded.longitude,
     share_approximate = excluded.share_approximate, updated_at = now();
 end;
-$;
+$$;
 revoke all on function public.save_amora_discovery_location(double precision,double precision,boolean) from public, anon;
 grant execute on function public.save_amora_discovery_location(double precision,double precision,boolean) to authenticated;
 
 create or replace function public.set_amora_nearby_sharing(p_share boolean)
 returns void language sql security definer set search_path = ''
-as $
+as $$
   update public.member_discovery_locations
   set share_approximate = coalesce(p_share,false), updated_at = now()
   where user_id = (select auth.uid());
-$;
+$$;
 revoke all on function public.set_amora_nearby_sharing(boolean) from public, anon;
 grant execute on function public.set_amora_nearby_sharing(boolean) to authenticated;
 
 create or replace function public.get_amora_nearby(p_radius_km integer default 50)
 returns table(id uuid, display_name text, username text, avatar_url text, country text, distance_km integer)
 language sql stable security definer set search_path = ''
-as $
+as $$
   with mine as (
     select latitude, longitude from public.member_discovery_locations where user_id = (select auth.uid())
   ), distances as (
@@ -122,7 +122,7 @@ as $
   from distances d
   where d.exact_distance <= greatest(1, least(coalesce(p_radius_km,50),200))
   order by d.exact_distance asc limit 50;
-$;
+$$;
 revoke all on function public.get_amora_nearby(integer) from public, anon;
 grant execute on function public.get_amora_nearby(integer) to authenticated;
 
