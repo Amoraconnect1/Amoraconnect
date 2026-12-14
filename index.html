@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=62">
+  <link rel="stylesheet" href="styles.css?v=63">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=4">
@@ -27,6 +27,7 @@
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="group-dates" class="nav-link">Group Dates</button>
+      <button data-page="communities" class="nav-link">Communities</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
@@ -40,6 +41,7 @@
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="group-dates">♡ <span>Group Dates</span></button>
+    <button type="button" data-page="communities">◎ <span>Communities</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
@@ -189,6 +191,38 @@
       </div>
     </section>
   </div>
+</section>
+
+
+<section class="page section-wrap amora-communities-page" id="communities">
+  <div class="section-heading">
+    <span class="eyebrow">Find your people</span>
+    <h1>Interest Communities</h1>
+    <p>Meet members who enjoy the same things. Join a community, share a thought and start conversations around your interests.</p>
+  </div>
+  <section class="communities-create-panel">
+    <div><h2>Create a community</h2><p class="fine">Start a welcoming space around a shared interest.</p></div>
+    <form id="amoraCommunityCreateForm" class="community-create-form">
+      <label>Community name<input id="amoraCommunityName" maxlength="60" placeholder="e.g. Anime Lovers" required></label>
+      <label>Choose a topic<select id="amoraCommunityTopic" required>
+        <option value="">Choose a topic</option><option>Music</option><option>Movies & Anime</option><option>Food & Cooking</option><option>Travel</option><option>Fitness & Wellness</option><option>Books & Learning</option><option>Gaming</option><option>Photography & Art</option><option>Faith & Values</option><option>Other</option>
+      </select></label>
+      <label>About this community<textarea id="amoraCommunityDescription" maxlength="300" rows="2" placeholder="What brings members together?" required></textarea></label>
+      <button class="btn primary" id="amoraCreateCommunityButton" type="submit">Create community</button>
+    </form>
+  </section>
+  <div class="communities-toolbar">
+    <div><h2>Explore communities</h2><p class="fine">Join the conversations that interest you.</p></div>
+    <input id="amoraCommunitySearch" type="search" placeholder="Search communities…" aria-label="Search communities">
+  </div>
+  <div id="amoraCommunitiesGrid" class="amora-communities-grid"><p class="fine">Loading communities…</p></div>
+  <section class="community-detail-panel" id="amoraCommunityDetail" hidden>
+    <div class="community-detail-heading"><div><button type="button" id="amoraBackToCommunities" class="btn secondary">← All communities</button><h2 id="amoraCommunityDetailName"></h2><p id="amoraCommunityDetailDescription" class="fine"></p></div><button type="button" id="amoraCommunityMembershipButton" class="btn primary"></button></div>
+    <div id="amoraCommunityPostComposer" class="community-post-composer" hidden>
+      <form id="amoraCommunityPostForm"><label for="amoraCommunityPostText">Share with the community</label><textarea id="amoraCommunityPostText" maxlength="1000" rows="3" placeholder="Write something kind and relevant…" required></textarea><button class="btn primary" type="submit" id="amoraCommunityPostButton">Post</button></form>
+    </div>
+    <div id="amoraCommunityPosts" class="community-posts-list"><p class="fine">Loading posts…</p></div>
+  </section>
 </section>
 
 <section class="page section-wrap amora-group-dates-page" id="group-dates">
@@ -828,6 +862,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=62"></script>
+  <script src="app.js?v=63"></script>
 </body>
                                                                                                 </html>
