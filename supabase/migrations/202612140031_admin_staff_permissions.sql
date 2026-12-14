@@ -38,7 +38,7 @@ declare v_permissions text[];
 begin
  if not public.is_amora_admin() then raise exception 'Owner administrator access required' using errcode='42501'; end if;
  if p_user_id is null or p_user_id=(select auth.uid()) then raise exception 'Choose another member account for staff access'; end if;
- if p_role not in ('moderator','support','trust_safety') then raise exception 'Invalid staff role'; end if;
+ if p_role is null or p_role not in ('moderator','support','trust_safety') then raise exception 'Invalid staff role'; end if;
  if p_permissions is null or cardinality(p_permissions)<1 or cardinality(p_permissions)>6 then raise exception 'Choose between one and six permission scopes'; end if;
  if exists(select 1 from unnest(p_permissions) p where p not in ('support','moderation','verification','member_lookup','payments_view','health_view')) then
   raise exception 'One or more permission scopes are not allowed';
