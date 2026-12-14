@@ -418,12 +418,71 @@
         <p class="fine">This is an initial draft, not the final legal terms. Have the final terms and privacy notice reviewed before launch.</p>
       </div>
     </section>
-    <section class="page section-wrap" id="moments">
-  <div class="section-heading">
-    <span class="eyebrow">Share your world</span>
-    <h1>Amora Moments</h1>
-    <p>Share special moments with the Amora community.</p>
+    <section class="page section-wrap moments-page" id="moments">
+
+  <div class="moments-heading">
+    <div class="moments-camera">📸</div>
+    <div>
+      <h1>Moments</h1>
+      <p>Share your moments, like and comment! ♡</p>
+    </div>
   </div>
+
+  <div class="moments-composer" id="momentComposer">
+    <div class="moments-upload-area">
+      <label for="momentMedia" class="moments-file-label">
+        <span class="upload-cloud">☁</span>
+        <strong>Click to upload</strong>
+        <span>or choose a file</span>
+        <small>Pictures and videos</small>
+      </label>
+      <input type="file" id="momentMedia"
+        accept="image/*,video/mp4,video/webm,video/quicktime"
+        hidden>
+    </div>
+
+    <div class="moments-compose-fields">
+      <h2>Share a Moment</h2>
+      <p>Post a photo or video and let your community see it.</p>
+
+      <textarea id="momentCaption" maxlength="500"
+        placeholder="Say something about this... 💕"></textarea>
+
+      <p id="momentFileName" class="moment-file-name">
+        No file selected
+      </p>
+
+      <button class="btn primary full" id="momentPostButton"
+        type="button">➤ Post Moment</button>
+    </div>
+  </div>
+
+  <div class="moments-filters">
+    <button type="button" class="moment-filter active"
+      data-moment-filter="all">🔥 All Moments</button>
+    <button type="button" class="moment-filter"
+      data-moment-filter="image">▧ Photos</button>
+    <button type="button" class="moment-filter"
+      data-moment-filter="video">▷ Videos</button>
+    <button type="button" class="moment-filter"
+      data-moment-filter="mine">♙ My Moments</button>
+  </div>
+
+  <p id="momentsStatus" class="moments-status">
+    Loading Moments...
+  </p>
+
+  <div id="momentsFeed" class="moments-feed"></div>
+
+  <nav class="moments-mobile-nav" aria-label="Amora navigation">
+    <button type="button" data-page="home">⌂<span>Home</span></button>
+    <button type="button" data-page="discover">⌕<span>Discover</span></button>
+    <button type="button" data-page="moments" class="active">📸<span>Moments</span></button>
+    <button type="button" data-page="messages">☏<span>Messages</span></button>
+    <button type="button" data-page="plans">♛<span>Premium</span></button>
+  </nav>
+
+</section>
 
   <div class="feature-card">
     <h2>Create a Moment</h2>
