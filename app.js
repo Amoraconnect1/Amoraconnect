@@ -35,9 +35,16 @@ function navigate(pageId) {
     pageId = "home";
     showToast("Please log in to access Amora features.");
   }
-  if (amoraAuthenticated && pageId === "home") pageId = "discover";
+  if (amoraAuthenticated && ["home", "login", "signup"].includes(pageId)) pageId = "discover";
   const target = document.getElementById(pageId);
   if (!target) return;
+
+  // Remember the member's current section so refresh returns to the same place.
+  try {
+    localStorage.setItem("amoraLastPage", pageId);
+  } catch (error) {
+    console.warn("Could not save the current Amora page.", error);
+  }
 
   pages.forEach(page => {
     page.classList.toggle("active", page.id === pageId);
@@ -2521,7 +2528,17 @@ async function startAuth() {
     } = await supabase.auth.getSession();
 
     updateAmoraAccess(session?.user || null);
-    navigate(session?.user ? "discover" : "home");
+    let savedPage = "home";
+    try {
+      savedPage = localStorage.getItem("amoraLastPage") || "home";
+    } catch (error) {
+      console.warn("Could not restore the last Amora page.", error);
+    }
+    const memberPublicPages = ["home", "login", "signup"];
+    const pageToRestore = session?.user
+      ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
+      : (memberPublicPages.includes(savedPage) ? savedPage : "home");
+    navigate(pageToRestore);
     if (session?.user) {
       showToast("You're signed in to Amora.");
     }
