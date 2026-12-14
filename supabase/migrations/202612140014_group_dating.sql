@@ -142,7 +142,7 @@ returns table(user_id uuid, display_name text, username text, avatar_url text, s
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.amora_group_date_members m
@@ -157,7 +157,7 @@ begin
   where m.group_date_id = p_group_date_id
   order by case m.status when 'accepted' then 1 when 'invited' then 2 else 3 end, p.display_name;
 end;
-$;
+$$;
 
 revoke all on function public.get_amora_group_date_roster(uuid) from public, anon;
 grant execute on function public.get_amora_group_date_roster(uuid) to authenticated;
