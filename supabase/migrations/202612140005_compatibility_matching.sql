@@ -66,17 +66,12 @@ with me as (
   from candidates c cross join me
 ), scored as (
   select m.*,
-    round((
+    round(
       coalesce((shared_count / nullif(interest_union,0))*100,0)*0.40 +
       coalesce((personality_same / nullif(personality_common,0))*100,0)*0.30 +
       coalesce((lifestyle_shared / nullif(lifestyle_union,0))*100,0)*0.15 +
       coalesce(intention_score,0)*0.15
-    ) / nullif(
-      (case when interest_union > 0 then 0.40 else 0 end) +
-      (case when personality_common > 0 then 0.30 else 0 end) +
-      (case when lifestyle_union > 0 then 0.15 else 0 end) +
-      (case when intention_score is not null then 0.15 else 0 end), 0
-    ))::integer as score,
+    )::integer as score,
     array_remove(array[
       case when interest_union > 0 and shared_count > 0 then 'Shared interests' end,
       case when personality_common > 0 and personality_same > 0 then 'Similar personality' end,
