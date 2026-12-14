@@ -1323,6 +1323,120 @@ async function openConversation(conversationId, memberName, user, avatarUrl = ""
   // Keep the chat keyboard closed until the member taps the composer.
 }
 
+async function loadLikedMemberHighlights(user) {
+  const strip = document.getElementById("likedMembersHighlights");
+  if (!strip) return;
+  strip.replaceChildren();
+  strip.hidden = true;
+  if (!user) return;
+
+  try {
+    const { data: likes, error: likesError } = await supabase
+      .from("profile_likes")
+      .select("to_user_id")
+      .eq("from_user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (likesError) throw likesError;
+
+    const likedIds = [...new Set((likes || []).map(item => item.to_user_id).filter(Boolean))];
+    if (!likedIds.length) return;
+
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url")
+      .in("id", likedIds);
+    if (profilesError) throw profilesError;
+
+    const { data: moments, error: momentsError } = await supabase
+      .from("moments")
+      .select("id, user_id, media_path, media_type, caption, created_at")
+      .in("user_id", likedIds)
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (momentsError) throw momentsError;
+
+    const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+    const latestMomentByUser = new Map();
+    for (const moment of moments || []) {
+      if (!latestMomentByUser.has(moment.user_id)) latestMomentByUser.set(moment.user_id, moment);
+    }
+
+    strip.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "liked-highlights-heading";
+    heading.textContent = "People you liked";
+    const rail = document.createElement("div");
+    rail.className = "liked-highlights-rail";
+
+    for (const userId of likedIds) {
+      const profile = profileMap.get(userId);
+      if (!profile) continue;
+      const memberName = profile.display_name || profile.username || "Amora member";
+      const card = document.createElement("div");
+      card.className = "liked-highlight-card";
+
+      const avatarWrap = document.createElement("div");
+      avatarWrap.className = "liked-highlight-avatar";
+      if (profile.avatar_url) {
+        const avatar = document.createElement("img");
+        avatar.src = profile.avatar_url;
+        avatar.alt = memberName;
+        avatar.loading = "lazy";
+        avatarWrap.append(avatar);
+      } else {
+        avatarWrap.textContent = (memberName.trim()[0] || "♡").toUpperCase();
+      }
+
+      const name = document.createElement("strong");
+      name.textContent = memberName;
+      name.title = memberName;
+      card.append(avatarWrap, name);
+
+      const moment = latestMomentByUser.get(userId);
+      if (moment) {
+        const postWrap = document.createElement("div");
+        postWrap.className = "liked-highlight-post";
+        const { data: signed, error: signedError } = await supabase.storage
+          .from("moments")
+          .createSignedUrl(moment.media_path, 3600);
+        if (!signedError && signed?.signedUrl) {
+          if (moment.media_type === "video") {
+            const videoLabel = document.createElement("span");
+            videoLabel.className = "liked-highlight-video";
+            videoLabel.textContent = "▶ New video";
+            postWrap.append(videoLabel);
+          } else {
+            const postImage = document.createElement("img");
+            postImage.src = signed.signedUrl;
+            postImage.alt = "Latest post";
+            postImage.loading = "lazy";
+            postWrap.append(postImage);
+          }
+        }
+        const caption = document.createElement("small");
+        caption.textContent = moment.caption || (moment.media_type === "video" ? "New video" : "New photo");
+        postWrap.append(caption);
+        card.append(postWrap);
+      } else {
+        const noPost = document.createElement("small");
+        noPost.className = "liked-highlight-no-post";
+        noPost.textContent = "No new post";
+        card.append(noPost);
+      }
+      rail.append(card);
+    }
+
+    if (rail.children.length) {
+      strip.append(heading, rail);
+      strip.hidden = false;
+    }
+  } catch (error) {
+    console.error("Liked member highlights error:", error);
+    strip.hidden = true;
+  }
+}
+
 async function loadMatchedConversations(user) {
   const list = document.getElementById("conversationsList");
   const chatWindow = document.getElementById("chatWindow");
@@ -1331,6 +1445,7 @@ async function loadMatchedConversations(user) {
 
   if (!list || !user || !supabase) return;
 
+  await loadLikedMemberHighlights(user);
   list.replaceChildren();
 
   if (chatWindow) chatWindow.hidden = true;
