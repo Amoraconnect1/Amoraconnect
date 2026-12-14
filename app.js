@@ -65,6 +65,10 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
+    loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
+  }
+
 }
 
 // HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
