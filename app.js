@@ -1623,7 +1623,7 @@ momentPostButton?.addEventListener("click", async () => {
 
   } finally {
     momentPostButton.disabled = false;
-    momentPostButton.textContent = "Share Moment";
+    momentPostButton.textContent = "➤ Post Moment";
   }
 });
 // OPEN MEMBER PROFILE FROM MOMENT
