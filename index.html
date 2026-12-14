@@ -1154,6 +1154,11 @@
     <div id="amoraAdminStaffList" class="amora-admin-staff-list" aria-live="polite"></div>
     <p class="fine">Security note: staff assignments are recorded separately from owner accounts. Existing sensitive admin operations remain owner-only until each tool is explicitly upgraded to enforce its matching scope.</p>
   </div>
+  <div class="profile-panel amora-admin-staff-audit-panel">
+    <div class="admin-verification-toolbar"><div><h2>Staff access audit trail</h2><p class="fine">Owner-only history of staff permission grants, changes and revocations.</p></div><button type="button" class="btn secondary" id="refreshAmoraStaffAudit">Refresh audit</button></div>
+    <p id="amoraStaffAuditStatus" class="verification-status" role="status" aria-live="polite">Waiting for the staff audit migration.</p>
+    <div id="amoraStaffAuditList" class="amora-admin-staff-list" aria-live="polite"></div>
+  </div>
   <div class="profile-panel amora-admin-health-panel">
     <div class="admin-verification-toolbar"><div><h2>Platform health</h2><p class="fine">Basic checks of this app session, backend connection and installed PWA worker.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminHealth">Run checks</button></div>
     <p id="amoraAdminHealthStatus" class="verification-status" role="status" aria-live="polite">Run a health check when ready.</p>
