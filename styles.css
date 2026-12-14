@@ -1812,3 +1812,14 @@
 .amora-account-form small{color:var(--muted)}
 .amora-account-form .btn{justify-self:start}
 .amora-account-form .amora-safety-status{margin:0}
+
+
+/* Notifications */
+.amora-notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:0 auto 18px;color:var(--muted)}
+.amora-notification-toolbar>div{display:flex;gap:8px;flex-wrap:wrap}
+.notification-item{max-width:900px;margin:12px auto;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.notification-item.is-unread{border-color:var(--purple);box-shadow:inset 3px 0 0 var(--pink)}
+.notification-item h4{margin:0 0 6px}.notification-item p{margin:0 0 8px;color:var(--muted)}
+.notification-item small{display:block;color:var(--muted);margin-bottom:10px}
+.notification-icon{position:relative;white-space:nowrap}
+@media(max-width:600px){.amora-notification-toolbar{align-items:flex-start;flex-direction:column}.amora-notification-toolbar>div{width:100%}.amora-notification-toolbar .btn{flex:1}}
