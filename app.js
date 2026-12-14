@@ -1003,7 +1003,7 @@ discoverApplyFilters?.addEventListener("click", () => {
     const verifiedMatch = !verifiedOnly || card.dataset.verified === "true";
     const genderMatch = gender === "any" || card.dataset.gender === gender;
     const age = Number(card.dataset.age || 0);
-    const ageMatch = !age || age <= maxAge;
+    const ageMatch = maxAge >= 80 ? true : age > 0 && age <= maxAge;
     card.hidden = !(locationMatch && onlineMatch && verifiedMatch && genderMatch && ageMatch);
     if (!card.hidden) shown++;
   });
