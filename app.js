@@ -1995,7 +1995,7 @@ function scheduleAmoraCallChannelReconnect(conversationId,user,failedChannel) {
   amoraCallChannelReconnectTimer=setTimeout(async()=>{
     amoraCallChannelReconnectTimer=null;
     if(activeConversationId!==conversationId||activeChatPartnerId==null||amoraCallUserId!==user.id)return;
-    if(amoraCallChannel===failedChannel){
+    if(failedChannel&&amoraCallChannel===failedChannel){
       amoraCallChannel=null;
       amoraCallChannelReady=false;
       try{await supabase.removeChannel(failedChannel);}catch(error){console.warn("Could not remove interrupted call channel:",error);}
