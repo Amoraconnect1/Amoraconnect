@@ -2913,3 +2913,38 @@ if (
 
 // START APPLICATION
 startAuth();
+
+
+/* Keep the active chat fitted to Android's visible viewport while the keyboard is open. */
+(function setupAmoraKeyboardLayout(){
+  const root=document.documentElement;
+  const updateVisibleViewport=()=>{
+    const vv=window.visualViewport;
+    const height=vv?vv.height:window.innerHeight;
+    const top=vv?vv.offsetTop:0;
+    root.style.setProperty("--amora-visible-height",Math.round(height)+"px");
+    root.style.setProperty("--amora-visible-top",Math.round(top)+"px");
+    if(document.activeElement?.id==="messageInput"){
+      const composer=document.querySelector("#messages.chat-view-active .amora-message-composer");
+      composer?.scrollIntoView({block:"end",behavior:"auto"});
+    }
+  };
+  window.visualViewport?.addEventListener("resize",updateVisibleViewport);
+  window.visualViewport?.addEventListener("scroll",updateVisibleViewport);
+  window.addEventListener("resize",updateVisibleViewport);
+  document.addEventListener("focusin",event=>{
+    if(event.target?.id!=="messageInput")return;
+    updateVisibleViewport();
+    requestAnimationFrame(()=>{
+      updateVisibleViewport();
+      const messages=document.getElementById("chatMessages");
+      if(messages)messages.scrollTop=messages.scrollHeight;
+      event.target.scrollIntoView({block:"nearest",behavior:"auto"});
+    });
+  });
+  document.addEventListener("focusout",event=>{
+    if(event.target?.id!=="messageInput")return;
+    requestAnimationFrame(updateVisibleViewport);
+  });
+  updateVisibleViewport();
+})();
