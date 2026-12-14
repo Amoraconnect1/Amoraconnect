@@ -966,6 +966,61 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
     });
   } catch (error) { panel.textContent = error.message || "Could not load likes."; }
 });
+
+document.getElementById("discoverNearby")?.addEventListener("click", () => {
+  const panel = document.getElementById("discoverNearbyPanel");
+  if (panel) panel.hidden = !panel.hidden;
+});
+document.getElementById("discoverFindNearby")?.addEventListener("click", async () => {
+  const results = document.getElementById("discoverNearbyResults");
+  if (!results) return;
+  if (!navigator.geolocation) { results.textContent = "Location services are not supported on this device."; return; }
+  results.textContent = "Requesting your location permission...";
+  navigator.geolocation.getCurrentPosition(async position => {
+    try {
+      const { latitude, longitude } = position.coords;
+      const share = !!document.getElementById("discoverShareNearby")?.checked;
+      const { error: saveError } = await supabase.rpc("save_amora_discovery_location", {
+        p_latitude: latitude, p_longitude: longitude, p_share_approximate: share
+      });
+      if (saveError) throw saveError;
+      const { data: people, error } = await supabase.rpc("get_amora_nearby", { p_radius_km: 50 });
+      if (error) throw error;
+      results.replaceChildren();
+      const note = document.createElement("p");
+      note.textContent = share
+        ? "Approximate distance sharing is on. Your exact location is never shown."
+        : "Your location is used privately to find nearby members. You are not sharing your distance.";
+      results.append(note);
+      if (!people?.length) { const empty = document.createElement("p"); empty.textContent = "No nearby members have chosen to share their approximate distance yet."; results.append(empty); return; }
+      people.forEach(person => {
+        const item = document.createElement("p");
+        item.textContent = (person.display_name || person.username || "Amora member") + " · about " + person.distance_km + " km away";
+        results.append(item);
+      });
+    } catch (error) {
+      results.textContent = error.message || "Nearby search could not be completed.";
+    }
+  }, error => {
+    results.textContent = error.code === 1
+      ? "Location permission was declined. You can enable it in your phone's site settings."
+      : "Could not get your location. Check your phone's location services and try again.";
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+});
+document.getElementById("discoverStopNearby")?.addEventListener("click", async () => {
+  const results = document.getElementById("discoverNearbyResults");
+  try {
+    const { error } = await supabase.rpc("set_amora_nearby_sharing", { p_share: false });
+    if (error) throw error;
+    const checkbox = document.getElementById("discoverShareNearby");
+    if (checkbox) checkbox.checked = false;
+    if (results) results.textContent = "You are no longer sharing your approximate distance.";
+    showToast("Nearby location sharing stopped.");
+  } catch (error) {
+    if (results) results.textContent = error.message || "Could not update location sharing.";
+  }
+});
+
 document.getElementById("discoverTravelMode")?.addEventListener("click", () => {
   const panel = document.getElementById("discoverTravelPanel");
   if (panel) panel.hidden = !panel.hidden;
