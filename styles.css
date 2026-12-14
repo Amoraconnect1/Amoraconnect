@@ -1997,3 +1997,11 @@
 @media (max-width: 560px) {
   .amora-admin-member-search-row { grid-template-columns: 1fr; }
 }
+
+/* Admin payment and revenue reporting */
+.amora-admin-payment-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.amora-admin-payments-table-wrap { width:100%; overflow-x:auto; margin-top:12px; }
+.amora-admin-payments-table { width:100%; border-collapse:collapse; min-width:560px; }
+.amora-admin-payments-table th,.amora-admin-payments-table td { padding:11px 10px; text-align:left; border-bottom:1px solid var(--border,rgba(128,128,128,.25)); }
+.amora-admin-payments-table th { font-size:.82rem; opacity:.75; }
+@media(max-width:720px){.amora-admin-payment-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
