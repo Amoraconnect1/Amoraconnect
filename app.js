@@ -1967,6 +1967,7 @@ async function loadAdminVerification(user) {
     await refreshAmoraAdminPayments();
     await refreshAmoraAdminSupport();
     await loadAmoraAdminStaff();
+    await loadAmoraStaffAudit();
     await loadAmoraGlobalSettings();
     await loadAdminRiskQueue(user);
     if (!queue || !status) return;
@@ -6307,7 +6308,7 @@ document.getElementById("amoraAdminStaffForm")?.addEventListener("submit",async 
   const {error}=await supabase.rpc("admin_set_staff_permissions",{p_user_id:userId,p_role:role,p_permissions:permissions});
   if(error)throw error;
   form.reset();document.querySelector('input[name="amoraStaffScope"][value="support"]').checked=true;
-  showToast("Staff permissions saved. Access remains limited to enabled scopes.");
+  showToast("Staff permission record saved. Staff tools remain locked until scope enforcement is completed.");
   await loadAmoraAdminStaff();
  }catch(error){showToast(error.message||"Could not save staff permissions.");}
  finally{button.disabled=false;}
@@ -6348,3 +6349,29 @@ document.getElementById("amoraGlobalSettingsForm")?.addEventListener("submit",as
  }catch(error){showToast(error.message||"Could not save global settings.");document.getElementById("amoraGlobalSettingsStatus").textContent=error.message||"Settings could not be saved.";}
  finally{button.disabled=false;}
 });
+
+
+// OWNER-ONLY STAFF PERMISSION AUDIT HISTORY.
+async function loadAmoraStaffAudit(){
+ const status=document.getElementById("amoraStaffAuditStatus"),list=document.getElementById("amoraStaffAuditList");
+ if(!status||!list)return;
+ list.replaceChildren();
+ if(!amoraVerificationAdmin||!supabase){status.textContent="Owner administrator access required.";return;}
+ status.textContent="Loading staff access audit history…";
+ try{
+  const {data,error}=await supabase.rpc("admin_list_staff_permission_audit",{p_limit:50});
+  if(error)throw error;
+  if(!Array.isArray(data)||!data.length){status.textContent="No staff permission changes recorded.";return;}
+  for(const item of data){
+   const card=document.createElement("article");card.className="amora-admin-staff-item";
+   const heading=document.createElement("strong");
+   heading.textContent=String(item.action||"change").replaceAll("_"," ")+" · "+(item.target_user_id||"deleted account");
+   const details=document.createElement("p");
+   details.textContent=(item.role||"role unavailable")+" · Scopes: "+(Array.isArray(item.permissions)?item.permissions.join(", "):"none");
+   const actor=document.createElement("small");actor.textContent="Changed by "+(item.actor_id||"system")+" · "+new Date(item.created_at).toLocaleString("en-KE");
+   card.append(heading,details,actor);list.append(card);
+  }
+  status.textContent=data.length+" recent staff permission event(s).";
+ }catch(error){console.error("Staff permission audit:",error);status.textContent="Audit history unavailable: "+(error.message||"apply the staged staff audit migration in development.");}
+}
+document.getElementById("refreshAmoraStaffAudit")?.addEventListener("click",loadAmoraStaffAudit);
