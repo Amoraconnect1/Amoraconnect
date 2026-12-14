@@ -40,7 +40,7 @@ create policy "Members can view comments on active approved moments or own pendi
 on public.moment_comments for select to authenticated
 using (
   (user_id = (select auth.uid()) and moderation_status = 'pending'
-    and exists (select 1 from public.moments m where m.id = moment_comments.moment_id and m.user_id = (select auth.uid()) and m.expires_at > now()))
+    and exists (select 1 from public.moments m where m.id = moment_comments.moment_id and m.moderation_status = 'approved' and m.expires_at > now()))
   or
   (moderation_status = 'approved' and exists (
     select 1 from public.moments m
