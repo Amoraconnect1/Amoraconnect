@@ -1,5 +1,5 @@
--- DEV-ONLY schema snapshot for AmoraConnect. Copies schema and policies only; no member rows or auth users.
--- Do not apply this snapshot to production. Use the ordered migrations in supabase/migrations for production changes.
+-- DEV-ONLY schema snapshot for AmoraConnect. Schema and policies only; no member rows or auth users.
+-- Do not apply this snapshot to production. Use ordered files in supabase/migrations for production changes.
 create schema if not exists private;
 grant usage on schema private to authenticated;
 
@@ -159,13 +159,9 @@ alter table public."private_user_details" add constraint "private_user_details_a
 
 alter table public."private_user_details" add constraint "private_user_details_pkey" PRIMARY KEY (user_id);
 
-alter table public."private_user_details" add constraint "private_user_details_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table public."profiles" add constraint "profiles_bio_length" CHECK (char_length(bio) <= 300);
 
 alter table public."profiles" add constraint "profiles_display_name_length" CHECK (char_length(display_name) >= 1 AND char_length(display_name) <= 40);
-
-alter table public."profiles" add constraint "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."profiles" add constraint "profiles_pkey" PRIMARY KEY (id);
 
@@ -178,8 +174,6 @@ alter table public."membership_subscriptions" add constraint "membership_subscri
 alter table public."membership_subscriptions" add constraint "membership_subscriptions_plan_check" CHECK (plan = ANY (ARRAY['plus'::text, 'vip'::text, 'premium'::text]));
 
 alter table public."membership_subscriptions" add constraint "membership_subscriptions_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'active'::text, 'expired'::text, 'cancelled'::text]));
-
-alter table public."membership_subscriptions" add constraint "membership_subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."membership_payments" add constraint "membership_payments_amount_kes_check" CHECK (amount_kes = ANY (ARRAY[299, 499, 799]));
 
@@ -195,31 +189,17 @@ alter table public."membership_payments" add constraint "membership_payments_ref
 
 alter table public."membership_payments" add constraint "membership_payments_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text, 'refunded'::text]));
 
-alter table public."membership_payments" add constraint "membership_payments_subscription_id_fkey" FOREIGN KEY (subscription_id) REFERENCES membership_subscriptions(id) ON DELETE SET NULL;
-
-alter table public."membership_payments" add constraint "membership_payments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table public."profile_skin_selections" add constraint "profile_skin_selections_pkey" PRIMARY KEY (user_id);
 
 alter table public."profile_skin_selections" add constraint "profile_skin_selections_skin_id_format" CHECK (skin_id ~ '^[a-z0-9-]{2,60}$'::text);
 
-alter table public."profile_skin_selections" add constraint "profile_skin_selections_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."moment_likes" add constraint "moment_likes_moment_id_fkey" FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE;
-
 alter table public."moment_likes" add constraint "moment_likes_pkey" PRIMARY KEY (moment_id, user_id);
-
-alter table public."moment_likes" add constraint "moment_likes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."moment_comments" add constraint "moment_comments_content_check" CHECK (char_length(btrim(content)) >= 1 AND char_length(btrim(content)) <= 500);
 
 alter table public."moment_comments" add constraint "moment_comments_moderation_status_check" CHECK (moderation_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]));
 
-alter table public."moment_comments" add constraint "moment_comments_moment_id_fkey" FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE;
-
 alter table public."moment_comments" add constraint "moment_comments_pkey" PRIMARY KEY (id);
-
-alter table public."moment_comments" add constraint "moment_comments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."moments" add constraint "moments_caption_check" CHECK (char_length(caption) <= 500);
 
@@ -229,17 +209,11 @@ alter table public."moments" add constraint "moments_moderation_status_check" CH
 
 alter table public."moments" add constraint "moments_pkey" PRIMARY KEY (id);
 
-alter table public."moments" add constraint "moments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."profile_likes" add constraint "profile_likes_from_user_id_fkey" FOREIGN KEY (from_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table public."profile_likes" add constraint "profile_likes_not_self" CHECK (from_user_id <> to_user_id);
 
 alter table public."profile_likes" add constraint "profile_likes_one_per_pair" UNIQUE (from_user_id, to_user_id);
 
 alter table public."profile_likes" add constraint "profile_likes_pkey" PRIMARY KEY (id);
-
-alter table public."profile_likes" add constraint "profile_likes_to_user_id_fkey" FOREIGN KEY (to_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."matches" add constraint "matches_distinct_users" CHECK (user_a < user_b);
 
@@ -247,21 +221,11 @@ alter table public."matches" add constraint "matches_one_pair" UNIQUE (user_a, u
 
 alter table public."matches" add constraint "matches_pkey" PRIMARY KEY (id);
 
-alter table public."matches" add constraint "matches_user_a_fkey" FOREIGN KEY (user_a) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."matches" add constraint "matches_user_b_fkey" FOREIGN KEY (user_b) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."notifications" add constraint "notifications_match_id_fkey" FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE;
-
 alter table public."notifications" add constraint "notifications_one_match_notice" UNIQUE (user_id, match_id, type);
 
 alter table public."notifications" add constraint "notifications_pkey" PRIMARY KEY (id);
 
 alter table public."notifications" add constraint "notifications_type_check" CHECK (type = 'new_match'::text);
-
-alter table public."notifications" add constraint "notifications_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."conversations" add constraint "conversations_match_id_fkey" FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE;
 
 alter table public."conversations" add constraint "conversations_match_id_key" UNIQUE (match_id);
 
@@ -269,11 +233,7 @@ alter table public."conversations" add constraint "conversations_pkey" PRIMARY K
 
 alter table public."messages" add constraint "messages_body_check" CHECK (char_length(btrim(body)) >= 1 AND char_length(btrim(body)) <= 5000);
 
-alter table public."messages" add constraint "messages_conversation_id_fkey" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE;
-
 alter table public."messages" add constraint "messages_pkey" PRIMARY KEY (id);
-
-alter table public."messages" add constraint "messages_sender_id_fkey" FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."member_reports" add constraint "member_reports_details_check" CHECK (char_length(details) <= 1000);
 
@@ -283,29 +243,17 @@ alter table public."member_reports" add constraint "member_reports_pkey" PRIMARY
 
 alter table public."member_reports" add constraint "member_reports_reason_check" CHECK (reason = ANY (ARRAY['fake_profile'::text, 'harassment'::text, 'inappropriate_content'::text, 'spam'::text, 'underage'::text, 'scam'::text, 'other'::text]));
 
-alter table public."member_reports" add constraint "member_reports_reported_user_id_fkey" FOREIGN KEY (reported_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."member_reports" add constraint "member_reports_reporter_id_fkey" FOREIGN KEY (reporter_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table public."member_reports" add constraint "member_reports_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text]));
-
-alter table public."user_blocks" add constraint "user_blocks_blocked_user_id_fkey" FOREIGN KEY (blocked_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table public."user_blocks" add constraint "user_blocks_blocker_id_fkey" FOREIGN KEY (blocker_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."user_blocks" add constraint "user_blocks_not_self" CHECK (blocker_id <> blocked_user_id);
 
 alter table public."user_blocks" add constraint "user_blocks_pkey" PRIMARY KEY (blocker_id, blocked_user_id);
-
-alter table public."profile_passes" add constraint "profile_passes_from_user_id_fkey" FOREIGN KEY (from_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."profile_passes" add constraint "profile_passes_not_self" CHECK (from_user_id <> to_user_id);
 
 alter table public."profile_passes" add constraint "profile_passes_one_per_pair" UNIQUE (from_user_id, to_user_id);
 
 alter table public."profile_passes" add constraint "profile_passes_pkey" PRIMARY KEY (id);
-
-alter table public."profile_passes" add constraint "profile_passes_to_user_id_fkey" FOREIGN KEY (to_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public."profile_skin_purchases" add constraint "profile_skin_purchases_amount_kes_check" CHECK (amount_kes = 70);
 
@@ -321,9 +269,61 @@ alter table public."profile_skin_purchases" add constraint "profile_skin_purchas
 
 alter table public."profile_skin_purchases" add constraint "profile_skin_purchases_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text]));
 
-alter table public."profile_skin_purchases" add constraint "profile_skin_purchases_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table public."profile_skin_purchases" add constraint "profile_skin_purchases_user_id_skin_id_key" UNIQUE (user_id, skin_id);
+
+alter table public."private_user_details" add constraint "private_user_details_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profiles" add constraint "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."membership_subscriptions" add constraint "membership_subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."membership_payments" add constraint "membership_payments_subscription_id_fkey" FOREIGN KEY (subscription_id) REFERENCES membership_subscriptions(id) ON DELETE SET NULL;
+
+alter table public."membership_payments" add constraint "membership_payments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_skin_selections" add constraint "profile_skin_selections_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."moment_likes" add constraint "moment_likes_moment_id_fkey" FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE;
+
+alter table public."moment_likes" add constraint "moment_likes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."moment_comments" add constraint "moment_comments_moment_id_fkey" FOREIGN KEY (moment_id) REFERENCES moments(id) ON DELETE CASCADE;
+
+alter table public."moment_comments" add constraint "moment_comments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."moments" add constraint "moments_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_likes" add constraint "profile_likes_from_user_id_fkey" FOREIGN KEY (from_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_likes" add constraint "profile_likes_to_user_id_fkey" FOREIGN KEY (to_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."matches" add constraint "matches_user_a_fkey" FOREIGN KEY (user_a) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."matches" add constraint "matches_user_b_fkey" FOREIGN KEY (user_b) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."notifications" add constraint "notifications_match_id_fkey" FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE;
+
+alter table public."notifications" add constraint "notifications_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."conversations" add constraint "conversations_match_id_fkey" FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE;
+
+alter table public."messages" add constraint "messages_conversation_id_fkey" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE;
+
+alter table public."messages" add constraint "messages_sender_id_fkey" FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."member_reports" add constraint "member_reports_reported_user_id_fkey" FOREIGN KEY (reported_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."member_reports" add constraint "member_reports_reporter_id_fkey" FOREIGN KEY (reporter_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."user_blocks" add constraint "user_blocks_blocked_user_id_fkey" FOREIGN KEY (blocked_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."user_blocks" add constraint "user_blocks_blocker_id_fkey" FOREIGN KEY (blocker_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_passes" add constraint "profile_passes_from_user_id_fkey" FOREIGN KEY (from_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_passes" add constraint "profile_passes_to_user_id_fkey" FOREIGN KEY (to_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public."profile_skin_purchases" add constraint "profile_skin_purchases_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 CREATE UNIQUE INDEX profiles_username_lower_unique ON public.profiles USING btree (lower(username));
 
@@ -535,38 +535,24 @@ end;
 $function$;
 
 
--- Restrict block-status checks to pairs that include the signed-in caller.
 create or replace function private.are_users_blocked(user_one uuid, user_two uuid)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = ''
+returns boolean language plpgsql stable security definer set search_path = ''
 as $$
 begin
   if (select auth.uid()) is null
      or ((select auth.uid()) <> user_one and (select auth.uid()) <> user_two) then
     raise exception 'You may only check block status involving your own account.' using errcode = '42501';
   end if;
-  return exists (
-    select 1 from public.user_blocks b
+  return exists (select 1 from public.user_blocks b
     where (b.blocker_id = user_one and b.blocked_user_id = user_two)
-       or (b.blocker_id = user_two and b.blocked_user_id = user_one)
-  );
+       or (b.blocker_id = user_two and b.blocked_user_id = user_one));
 end;
 $$;
 revoke all on function private.are_users_blocked(uuid,uuid) from public, anon;
 grant execute on function private.are_users_blocked(uuid,uuid) to authenticated;
-
 create or replace function public.are_users_blocked(user_one uuid, user_two uuid)
-returns boolean
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select private.are_users_blocked(user_one,user_two);
-$$;
+returns boolean language sql stable security invoker set search_path = ''
+as $$ select private.are_users_blocked(user_one,user_two); $$;
 revoke all on function public.are_users_blocked(uuid,uuid) from public, anon;
 grant execute on function public.are_users_blocked(uuid,uuid) to authenticated;
 
@@ -775,9 +761,7 @@ CREATE TRIGGER on_match_create_notifications AFTER INSERT ON matches FOR EACH RO
 
 do $$
 begin
-  if not exists (select 1 from pg_publication where pubname='supabase_realtime') then
-    create publication supabase_realtime;
-  end if;
+  if not exists (select 1 from pg_publication where pubname='supabase_realtime') then create publication supabase_realtime; end if;
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messages') then
     alter publication supabase_realtime add table public.messages;
   end if;
