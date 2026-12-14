@@ -65,7 +65,8 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {\n    loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));\n  }\n  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {\n    loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
+    loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));\n  }\n  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSafetyTools === "function") {
     loadAmoraSafetyTools().catch(error => console.warn("Could not load safety tools:", error));
   }
   if (pageId === "group-dates" && amoraAuthenticated && typeof loadAmoraGroupDates === "function") {
@@ -5277,6 +5278,87 @@ document.getElementById("amoraEventCategoryFilter")?.addEventListener("change", 
 
 
 // ACCOUNT SECURITY AND PRIVACY CONTROLS — authenticated Supabase operations.
+async function loadAmoraMembershipManager() {
+  const summary = document.getElementById("amoraMembershipSummary");
+  const facts = document.getElementById("amoraMembershipFacts");
+  const notice = document.getElementById("amoraMembershipNotice");
+  const paymentsHost = document.getElementById("amoraMembershipPayments");
+  if (!summary || !facts || !paymentsHost || !supabase) return;
+  summary.textContent = "Loading your membership…";
+  facts.replaceChildren();
+  paymentsHost.textContent = "Loading payment history…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in to view membership details.");
+    const { data: subscriptions, error: subscriptionError } = await supabase
+      .from("membership_subscriptions")
+      .select("plan,status,current_period_start,current_period_end,created_at")
+      .eq("user_id", user.id).order("created_at", { ascending: false }).limit(10);
+    if (subscriptionError) throw subscriptionError;
+    const now = Date.now();
+    const active = (subscriptions || []).find(item =>
+      item.status === "active" &&
+      (!item.current_period_start || new Date(item.current_period_start).getTime() <= now) &&
+      (!item.current_period_end || new Date(item.current_period_end).getTime() > now)
+    );
+    const plan = active?.plan || "free";
+    const title = plan.charAt(0).toUpperCase() + plan.slice(1);
+    summary.textContent = title + " membership";
+    const addFact = (label, value) => {
+      const item = document.createElement("div");
+      item.className = "amora-membership-fact";
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      const span = document.createElement("span");
+      span.textContent = value;
+      item.append(strong, span);
+      facts.append(item);
+    };
+    addFact("Plan", title);
+    addFact("Status", active ? "Active" : "Free / no active paid plan");
+    if (active?.current_period_start) addFact("Period started", new Date(active.current_period_start).toLocaleDateString());
+    if (active?.current_period_end) addFact("Current period ends", new Date(active.current_period_end).toLocaleDateString());
+    if (notice) notice.textContent = active?.current_period_end
+      ? "Your current paid period is scheduled to end on " + new Date(active.current_period_end).toLocaleDateString() + ". Renewal settings will be shown only when confirmed by the payment provider."
+      : active ? "Your membership is active. A fixed period end is not recorded on this subscription."
+      : "You are currently on Amora Free. Choose a paid plan whenever you're ready.";
+    const { data: payments, error: paymentError } = await supabase
+      .from("membership_payments").select("plan,status,reference")
+      .eq("user_id", user.id).limit(10);
+    if (paymentError) throw paymentError;
+    paymentsHost.replaceChildren();
+    if (!payments?.length) {
+      const empty = document.createElement("p");
+      empty.className = "fine";
+      empty.textContent = "No membership payments recorded yet.";
+      paymentsHost.append(empty);
+    } else {
+      payments.forEach(payment => {
+        const row = document.createElement("div");
+        row.className = "amora-payment-history-row";
+        const detail = document.createElement("div");
+        const planName = document.createElement("strong");
+        planName.textContent = (payment.plan || "Membership").toString().toUpperCase();
+        const reference = document.createElement("small");
+        reference.textContent = payment.reference ? "Reference: " + payment.reference : "Payment reference unavailable";
+        detail.append(planName, reference);
+        const statusText = document.createElement("span");
+        statusText.className = "amora-payment-status " + (payment.status === "successful" ? "is-success" : payment.status === "failed" ? "is-failed" : "");
+        statusText.textContent = (payment.status || "pending").toString().replace(/_/g, " ");
+        row.append(detail, statusText);
+        paymentsHost.append(row);
+      });
+    }
+  } catch (error) {
+    summary.textContent = "Membership details unavailable";
+    facts.textContent = error.message || "Could not load your membership.";
+    paymentsHost.textContent = "Payment history could not be loaded. Please refresh or contact Amora support.";
+    if (notice) notice.textContent = "If a payment has just completed, allow the payment confirmation process to finish before checking again.";
+  }
+}
+document.getElementById("amoraRefreshMembership")?.addEventListener("click", () => loadAmoraMembershipManager());
+
 async function loadAmoraAccountControls() {
   const status = document.getElementById("amoraDiscoverVisibilityStatus");
   const button = document.getElementById("amoraToggleProfileVisibility");
