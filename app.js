@@ -561,9 +561,9 @@ const alreadySeen = new Set([
 
     status.textContent = "Discover members and find your connection.";
 
-    profiles.forEach(profile => {
+    profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
-      card.className = "profile-card";
+      card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
       card.append(createMemberAvatar(profile, skin));
@@ -838,6 +838,33 @@ discoverSearch?.addEventListener("input", () => {
   } else {
     status.textContent = "Discover members and find your connection.";
   }
+});
+
+// DISCOVER FILTERS — supported filters use fields currently present in member cards.
+const discoverLocation = document.getElementById("discoverLocation");
+const discoverOnlineOnly = document.getElementById("discoverOnlineOnly");
+const discoverApplyFilters = document.getElementById("discoverApplyFilters");
+const discoverAdvancedToggle = document.getElementById("discoverAdvancedToggle");
+discoverApplyFilters?.addEventListener("click", () => {
+  const location = (discoverLocation?.value || "").toLowerCase();
+  const onlineOnly = !!discoverOnlineOnly?.checked;
+  const cards = [...(document.getElementById("profileGrid")?.children || [])];
+  let shown = 0;
+  cards.forEach(card => {
+    const text = card.textContent.toLowerCase();
+    const locationMatch = !location || text.includes(location);
+    const onlineMatch = !onlineOnly || text.includes("online");
+    card.hidden = !(locationMatch && onlineMatch);
+    if (!card.hidden) shown++;
+  });
+  const status = document.getElementById("discoverStatus");
+  if (status) status.textContent = shown ? `${shown} member${shown === 1 ? "" : "s"} match your filters.` : "No members match these filters.";
+});
+discoverAdvancedToggle?.addEventListener("click", () => {
+  document.getElementById("discoverFilters")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("discoverSeeMore")?.addEventListener("click", () => {
+  document.getElementById("profileGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 
 // AMORA PROFILE SKIN SELECTION
