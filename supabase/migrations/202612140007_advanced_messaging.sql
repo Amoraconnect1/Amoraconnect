@@ -102,6 +102,22 @@ using (
     select 1 from public.conversations c
     join public.matches m on m.id = c.match_id
     where c.id::text = (storage.foldername(name))[1]
+      and (storage.foldername(name))[2] in (m.user_a::text,m.user_b::text)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Members can delete their own chat uploads" on storage.objects;
+create policy "Members can delete their own chat uploads"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'chat-media'
+  and (storage.foldername(name))[2] = (select auth.uid())::text
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = (storage.foldername(name))[1]
       and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
       and not public.are_users_blocked(m.user_a,m.user_b)
   )
