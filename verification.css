@@ -1,0 +1,12 @@
+.amora-verification-panel{margin-top:18px}
+.verification-status{padding:12px 14px;margin:14px 0;border-radius:12px;background:#ffffff0d;border:1px solid var(--line);color:var(--muted);font-weight:650}
+.verification-status.is-approved{color:#16834b;background:#1dbb6815;border-color:#25a86666}
+.verification-status.is-pending{color:#c58b22;background:#e6a32314;border-color:#e6a32366}
+.verification-status.is-rejected{color:#d45c75;background:#d45c7514;border-color:#d45c7566}
+.verification-form{display:grid;gap:12px}
+.verification-form label{display:grid;gap:8px;font-weight:700}
+.verification-form input[type=file]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#100c1b;color:var(--muted)}
+.verification-form small{color:var(--muted);line-height:1.5}
+.verification-consent{display:flex!important;grid-template-columns:auto 1fr;align-items:flex-start;font-weight:500!important}
+.verification-consent input{margin-top:4px}
+:root[data-amora-theme="light"] .verification-form input[type=file]{background:#fff;color:#382d43;border-color:#e5dbea}
