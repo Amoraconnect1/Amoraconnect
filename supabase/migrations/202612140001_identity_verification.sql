@@ -31,13 +31,13 @@ using (auth.uid() = user_id);
 drop policy if exists "Members can submit their own verification request" on public.verification_requests;
 create policy "Members can submit their own verification request"
 on public.verification_requests for insert to authenticated
-with check (auth.uid() = user_id and status = 'pending' and reviewer_id is null and reviewed_at is null);
+with check (auth.uid() = user_id and status = 'pending' and reviewer_id is null and reviewed_at is null and review_note is null and split_part(selfie_path, '/', 1) = auth.uid()::text);
 
 drop policy if exists "Members can resubmit rejected verification" on public.verification_requests;
 create policy "Members can resubmit rejected verification"
 on public.verification_requests for update to authenticated
 using (auth.uid() = user_id and status = 'rejected')
-with check (auth.uid() = user_id and status = 'pending' and reviewer_id is null and reviewed_at is null);
+with check (auth.uid() = user_id and status = 'pending' and reviewer_id is null and reviewed_at is null and review_note is null and split_part(selfie_path, '/', 1) = auth.uid()::text);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('verification-selfies', 'verification-selfies', false, 5242880, array['image/jpeg','image/png','image/webp'])
