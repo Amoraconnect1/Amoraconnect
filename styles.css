@@ -1538,3 +1538,35 @@
 :root[data-amora-theme="light"] #messages.chat-view-active{background:#f7f5fb!important}
 :root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-app{background:#f7f5fb!important}
 :root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-panel{background:#f7f5fb!important}
+
+
+/* Final light-mode correction for the active conversation screen.
+   Keep the message history light as well as the header and composer. */
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-app,
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-panel,
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-window{
+  background:#f7f5fb!important;
+  color:#382d43!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active #chatMessages.amora-chat-messages{
+  background-color:#f7f5fb!important;
+  background-image:radial-gradient(#6d527b0d 1px,transparent 1px)!important;
+  color:#382d43!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active #chatMessages .chat-message.received{
+  background:#fff!important;color:#382d43!important;border:1px solid #e9e1ee!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active #chatMessages .chat-message.sent{
+  background:linear-gradient(135deg,#c64b9b,#8952c8)!important;color:#fff!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active #chatMessages .chat-message.received small{color:#8b8093!important}
+:root[data-amora-theme="light"] #messages.chat-view-active #chatMessages .chat-message.sent small{color:#ffffffcc!important}
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-chat-header,
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-message-composer{
+  background:#fff!important;color:#382d43!important;border-color:#e8dfed!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-message-composer input{
+  background:#f7f3fa!important;color:#382d43!important;border:1px solid #e2d7e9!important;
+}
+:root[data-amora-theme="light"] #messages.chat-view-active .amora-message-composer input::placeholder{color:#8b8093!important}
+:root[data-amora-theme="light"] #messages.chat-view-active .chat-back-button{color:#75406e!important}
