@@ -77,6 +77,9 @@ function navigate(pageId) {
   if (pageId === "events" && amoraAuthenticated && typeof loadAmoraEvents === "function") {
     loadAmoraEvents().catch(error => console.warn("Could not load events:", error));
   }
+  if (pageId === "music-discovery" && amoraAuthenticated && typeof loadAmoraMusicDiscovery === "function") {
+    loadAmoraMusicDiscovery().catch(error => console.warn("Could not load music discovery:", error));
+  }
 
 }
 
@@ -4849,6 +4852,57 @@ document.getElementById("amoraCommunityPostForm")?.addEventListener("submit", as
   } catch (error) { showToast(error.message || "Could not share your post."); }
   finally { button.disabled = false; }
 });
+
+
+/* AMORA MUSIC DISCOVERY */
+async function loadAmoraMusicDiscovery() {
+  const feed = document.getElementById("amoraMusicFeed");
+  const matches = document.getElementById("amoraMusicMatches");
+  if (!feed || !matches || !supabase) return;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) { feed.textContent = "Log in to discover music."; matches.replaceChildren(); return; }
+  feed.textContent = "Loading songs…"; matches.textContent = "Finding shared music tastes…";
+  const [{ data: shares, error: shareError }, { data: details, error: detailsError }, { data: ownDetails }] = await Promise.all([
+    supabase.from("amora_music_shares").select("id,user_id,title,artist,music_url,note,created_at").order("created_at",{ascending:false}).limit(60),
+    supabase.from("member_profile_public_details").select("user_id,favorite_music").not("favorite_music","is",null).neq("favorite_music",""),
+    supabase.from("member_profile_public_details").select("favorite_music").eq("user_id",user.id).maybeSingle()
+  ]);
+  if (shareError) throw shareError;
+  if (detailsError) console.warn("Music taste matching unavailable until profile migrations are ready:",detailsError.message);
+  const ids=[...new Set((shares||[]).map(item=>item.user_id).concat((details||[]).map(item=>item.user_id)))];
+  const {data:profiles,error:profileError}=ids.length?await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",ids).eq("is_discoverable",true).in("visibility",["public","members"]):{data:[],error:null};
+  if(profileError) throw profileError;
+  const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
+  feed.replaceChildren();
+  for(const item of shares||[]){
+    const person=profileMap.get(item.user_id); if(!person) continue;
+    const card=document.createElement("article"); card.className="amora-music-card";
+    const title=document.createElement("h3"); title.textContent=item.title;
+    const artist=document.createElement("p"); artist.className="music-artist"; artist.textContent="by "+item.artist;
+    const author=document.createElement("small"); author.textContent="Shared by "+(person.display_name||person.username||"Amora member");
+    card.append(title,artist,author);
+    if(item.note){const note=document.createElement("p");note.textContent=item.note;card.append(note);}
+    if(item.music_url){const link=document.createElement("a");link.href=item.music_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open song ↗";card.append(link);}
+    if(item.user_id===user.id){const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="Delete";remove.addEventListener("click",async()=>{if(!confirm("Delete this song share?"))return;remove.disabled=true;const {error}=await supabase.rpc("delete_amora_music_share",{p_share_id:item.id});if(error){showToast(error.message||"Could not delete song.");remove.disabled=false;return;}showToast("Song share deleted.");await loadAmoraMusicDiscovery();});card.append(remove);}
+    feed.append(card);
+  }
+  if(!feed.children.length) feed.textContent="No songs shared yet. Be the first to add one!";
+  matches.replaceChildren();
+  const mine=(ownDetails?.favorite_music||"").toLowerCase().split(/[,;|]/).map(v=>v.trim()).filter(v=>v.length>1);
+  const ranked=(details||[]).filter(row=>row.user_id!==user.id&&profileMap.has(row.user_id)).map(row=>{const theirs=(row.favorite_music||"").toLowerCase();const common=mine.filter(tag=>theirs.includes(tag)||tag.includes(theirs));return {row,common};}).filter(x=>x.common.length).sort((a,b)=>b.common.length-a.common.length).slice(0,12);
+  for(const item of ranked){const person=profileMap.get(item.row.user_id);const card=document.createElement("article");card.className="amora-music-match-card";const name=document.createElement("strong");name.textContent=person.display_name||person.username||"Amora member";const taste=document.createElement("p");taste.textContent="Shared taste: "+item.common.join(", ");card.append(name,taste);matches.append(card);}
+  if(!matches.children.length) matches.textContent=mine.length?"No similar music tastes found yet. Add artists or genres to your profile's Favourite music field.":"Add your favourite artists or genres to My Profile to find people with similar taste.";
+}
+document.getElementById("amoraMusicShareForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();const button=document.getElementById("amoraMusicShareButton");button.disabled=true;
+  try{
+    const rawUrl=document.getElementById("amoraMusicUrl").value.trim();let safeUrl=null;
+    if(rawUrl){const parsed=new URL(rawUrl);if(parsed.protocol!=="https:")throw new Error("Music links must use HTTPS.");safeUrl=parsed.toString();}
+    const {error}=await supabase.rpc("create_amora_music_share",{p_title:document.getElementById("amoraMusicTitle").value.trim(),p_artist:document.getElementById("amoraMusicArtist").value.trim(),p_music_url:safeUrl,p_note:document.getElementById("amoraMusicNote").value.trim()||null});
+    if(error)throw error;event.currentTarget.reset();showToast("Your song was shared!");await loadAmoraMusicDiscovery();
+  }catch(error){showToast(error.message||"Could not share this song.");}finally{button.disabled=false;}
+});
+document.getElementById("amoraMusicRefresh")?.addEventListener("click",()=>loadAmoraMusicDiscovery().catch(error=>showToast(error.message||"Could not refresh music.")));
 
 /* AMORA EVENTS & GROUP MEETUPS */
 async function loadAmoraEvents() {
