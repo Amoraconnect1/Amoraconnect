@@ -1636,6 +1636,19 @@ async function setupMessageUpdates(conversationId) {
         );
       }
     )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${conversationId}`
+      },
+      async () => {
+        if (activeConversationId !== conversationId) return;
+        await loadConversationMessages(conversationId, { id: activeChatUserId });
+      }
+    )
     .subscribe();
 }
 
