@@ -480,6 +480,13 @@
       </div>
     </details>
   </div>
+
+    <div class="profile-panel admin-verification-entry" id="adminVerificationEntry" hidden>
+      <span class="eyebrow">AMORA ADMIN</span>
+      <h2>Verification review</h2>
+      <p>Review member selfie requests and approve or reject them securely.</p>
+      <button type="button" class="btn secondary full" data-page="admin-verification">Open review queue</button>
+    </div>
 </section>
 
 <section class="page section-wrap discover-page" id="discover">
@@ -615,6 +622,12 @@
 
 </section>
 
+
+  
+<section class="page section-wrap amora-admin-page" id="admin-verification">
+  <div class="section-heading"><span class="eyebrow">AMORA ADMINISTRATION</span><h1>Identity verification queue</h1><p>Only approved Amora administrators can view private verification selfies and make decisions.</p></div>
+  <div class="profile-panel admin-verification-panel"><div class="admin-verification-toolbar"><h2>Pending requests</h2><button type="button" class="btn secondary" id="refreshVerificationQueue">Refresh</button></div><p id="adminVerificationStatus" class="verification-status" role="status" aria-live="polite">Checking administrator access…</p><div id="adminVerificationQueue" class="admin-verification-queue"></div></div>
+</section>
 
   </main>
 
