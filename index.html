@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css?v=51">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
-  <link rel="stylesheet" href="discover.css?v=3">
+  <link rel="stylesheet" href="discover.css?v=4">
   <link rel="stylesheet" href="verification.css?v=3">
 </head>
 <body>
@@ -552,22 +552,31 @@
   <div class="discover-layout">
     <aside class="discover-filter-panel" id="discoverFilters">
       <h2>♧ &nbsp; Gender</h2>
-      <label><input type="radio" name="discoverGender" value="any" checked> Any</label>
-      <label><input type="radio" name="discoverGender" value="male"> Male</label>
-      <label><input type="radio" name="discoverGender" value="female"> Female</label>
-      <label><input type="radio" name="discoverGender" value="other"> Other</label>
+      <select id="discoverGender"><option value="any">Any gender</option><option value="male">Male</option><option value="female">Female</option><option value="nonbinary">Non-binary</option></select>
       <h2>▦ &nbsp; Age Range</h2>
       <div class="discover-age-labels"><span>18</span><span>40+</span></div>
-      <input class="discover-range" type="range" min="18" max="40" value="40" aria-label="Maximum age">
+      <input class="discover-range" id="discoverMaxAge" type="range" min="18" max="80" value="80" aria-label="Maximum age"><output id="discoverMaxAgeValue">80+</output>
       <h2>♧ &nbsp; Location</h2>
       <select id="discoverLocation"><option value="">Any Location</option><option>Kenya</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option></select>
       <label class="discover-switch-row"><span><i></i> Online Now</span><input type="checkbox" id="discoverOnlineOnly"></label>
-      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly" disabled title="Verification filter will be enabled when member verification is available"></label>
+      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly"></label>
       <button type="button" class="discover-apply-button" id="discoverApplyFilters">⌕ &nbsp; Apply Filters</button>
       <p class="discover-filter-note">Some filters become active as members complete these profile details.</p>
     </aside>
     <div class="discover-results">
       <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search people by name, bio or location..."></label>
+      <div class="discover-power-tools">
+        <button type="button" class="discover-tool-button" id="discoverUndo">↶ Undo last pass</button>
+        <button type="button" class="discover-tool-button" id="discoverWhoLiked">♡ Who liked me</button>
+        <button type="button" class="discover-tool-button" id="discoverTravelMode">✈ Travel Mode</button>
+        <button type="button" class="discover-tool-button" id="discoverBoost">✦ Boost profile</button>
+      </div>
+      <div id="discoverLikesPanel" class="discover-likes-panel" hidden></div>
+      <div id="discoverTravelPanel" class="discover-likes-panel" hidden>
+        <label>Travel destination <input id="discoverTravelDestination" type="text" maxlength="80" placeholder="e.g. Mombasa, Kenya"></label>
+        <button type="button" class="discover-tool-button" id="discoverSaveTravel">Save destination</button>
+        <button type="button" class="discover-tool-button" id="discoverClearTravel">Turn off Travel Mode</button>
+      </div>
       <div class="discover-match-tabs" role="group" aria-label="Match recommendations">
         <button type="button" class="active" data-match-filter="all" aria-pressed="true">All matches</button>
         <button type="button" data-match-filter="daily" aria-pressed="false">Daily picks</button>
@@ -695,6 +704,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=47"></script>
+  <script src="app.js?v=48"></script>
 </body>
                                                                                                 </html>
