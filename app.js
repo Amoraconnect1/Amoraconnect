@@ -1049,108 +1049,6 @@ async function loadMyProfile(user) {
   }
 }
 
-// AMORA MEMBER DASHBOARD
-async function loadMemberDashboard(user) {
-  if (!user || !supabase) return;
-
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("display_name, username, bio, avatar_url")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    const welcome = document.getElementById("dashboardWelcome");
-    const profileStatus = document.getElementById("dashboardProfileStatus");
-
-    if (!data) return;
-    const { data: subscription, error: subscriptionError } = await supabase
-  .from("membership_subscriptions")
-  .select("plan, status")
-  .eq("user_id", user.id)
-  .eq("status", "active")
-  .order("created_at", { ascending: false })
-  .limit(1)
-  .maybeSingle();
-
-if (subscriptionError) throw subscriptionError;
-
-const currentPlan = subscription?.plan || "free";
-
-const planNames = {
-  free: "Free Member",
-  plus: "Plus Member",
-  vip: "VIP Member",
-  premium: "Premium Member"
-};
-
-const planElement = document.getElementById("dashboardPlan");
-const badgeElement = document.getElementById("dashboardBadge");
-
-if (planElement) {
-  planElement.textContent = planNames[currentPlan] || "Free Member";
-}
-
-if (badgeElement) {
-  badgeElement.textContent = currentPlan.toUpperCase();
-}
-const profileBadge = document.getElementById("profileMembershipBadge");
-
-if (profileBadge) {
-  profileBadge.textContent = currentPlan.toUpperCase() + " MEMBER";
-  profileBadge.className = "membership-badge " + currentPlan + "-badge";
-}
-    if (welcome) {
-      welcome.textContent =
-        `Welcome back, ${data.display_name || data.username || "Member"}!`;
-    }
-
-    if (profileStatus) {
-      const complete =
-        data.display_name && data.username && data.bio && data.avatar_url;
-
-      profileStatus.textContent = complete
-        ? "Your profile is looking good!"
-        : "Your profile needs a little more information.";
-      const matchesElement = document.getElementById("dashboardMatches");
-
-if (matchesElement) {
-  const { count, error: matchesError } = await supabase
-    .from("matches")
-    .select("id", { count: "exact", head: true })
-    .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
-
-  if (matchesError) throw matchesError;
-
-  const totalMatches = count || 0;
-  matchesElement.textContent =
-    `${totalMatches} ${totalMatches === 1 ? "match" : "matches"}`;
-}
-      const notificationElement =
-  document.getElementById("dashboardNotifications");
-
-if (notificationElement) {
-  const { count, error: notificationError } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .is("read_at", null);
-
-  if (notificationError) throw notificationError;
-
-  notificationElement.textContent = count
-    ? `${count} unread notification${count === 1 ? "" : "s"}`
-    : "You're all caught up.";
-}
-    }
-
-  } catch (error) {
-    console.error("Dashboard loading error:", error);
-  }
-}
-
 // AMORA PRIVATE MESSAGING
 let activeConversationId = null;
 let messageChannel = null;
@@ -1810,7 +1708,6 @@ async function loadNotifications(user) {
         }
 
         await loadNotifications(user);
-        await loadMemberDashboard(user);
       });
 
       item.append(button);
@@ -2566,7 +2463,6 @@ profileForm?.addEventListener("submit", async event => {
     }
 
     await loadMyProfile(user);
-    await loadMemberDashboard(user);
     await loadDiscover(user);
 
     if (photo && profilePhotoInput) profilePhotoInput.value = "";
@@ -2665,7 +2561,6 @@ async function startAuth() {
     if (session?.user) {
   await startPresence(session.user);
     }
-    await loadMemberDashboard(session?.user || null);
     if (session?.user) {
   await loadMatchedConversations(session.user);
     }
@@ -2727,7 +2622,6 @@ if (chatWindow) chatWindow.hidden = true;
         showToast("Welcome to Amora.");
         loadDiscover(sessionNow.user);
         loadMyProfile(sessionNow.user);
-        loadMemberDashboard(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
