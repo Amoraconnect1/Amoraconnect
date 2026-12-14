@@ -1783,7 +1783,8 @@ async function loadMoments(user) {
 
       const card = document.createElement("article");
       card.className = "moment-card";
-
+card.dataset.mediaType = moment.media_type;
+card.dataset.userId = moment.user_id;
       const media = moment.media_type === "video"
         ? document.createElement("video")
         : document.createElement("img");
@@ -2059,6 +2060,39 @@ comments.forEach(comment => {
     status.textContent = "Could not load Moments. Please try again.";
   }
 }
+// AMORA MOMENTS - FILE NAME AND FEED FILTERS
+const momentMediaInput = document.getElementById("momentMedia");
+const momentFileName = document.getElementById("momentFileName");
+
+momentMediaInput?.addEventListener("change", () => {
+  const file = momentMediaInput.files?.[0];
+  if (momentFileName) {
+    momentFileName.textContent = file
+      ? file.name
+      : "No file selected";
+  }
+});
+
+document.querySelectorAll("[data-moment-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    const filter = button.dataset.momentFilter;
+
+    document.querySelectorAll("[data-moment-filter]").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    document.querySelectorAll("#momentsFeed .moment-card").forEach(card => {
+      const isMine = card.dataset.userId === window.amoraCurrentUserId;
+      const matches =
+        filter === "all" ||
+        (filter === "image" && card.dataset.mediaType === "image") ||
+        (filter === "video" && card.dataset.mediaType === "video") ||
+        (filter === "mine" && isMine);
+
+      card.hidden = !matches;
+    });
+  });
+});
 // PROFILE PHOTO PREVIEW
 const profilePhotoInput = document.getElementById("profilePhoto");
 const profilePhotoPreview = document.getElementById("profilePhotoPreview");
