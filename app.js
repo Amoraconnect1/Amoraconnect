@@ -1312,6 +1312,8 @@ async function openConversation(conversationId, memberName, user, avatarUrl = ""
   if (chatWindow) chatWindow.hidden = false;
   chatApp?.classList.add("chat-open");
   await loadConversationMessages(conversationId, user);
+  const messageInput = document.getElementById("messageInput");
+  if (messageInput) messageInput.focus({ preventScroll: true });
 }
 
 async function loadMatchedConversations(user) {
