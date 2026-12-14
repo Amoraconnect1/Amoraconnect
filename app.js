@@ -1438,11 +1438,17 @@ async function loadMyProfile(user) {
       data.is_discoverable !== false;
     const { data: matchProfile, error: matchProfileError } = await supabase
       .from("member_match_profiles")
-      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers")
+      .select("relationship_intention, preferred_intentions, interests, lifestyle_tags, personality_answers, gender, birth_date, preferred_genders")
       .eq("user_id", user.id)
       .maybeSingle();
     if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
     document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
+    document.getElementById("matchGender").value = matchProfile?.gender || "";
+    document.getElementById("matchBirthDate").value = matchProfile?.birth_date || "";
+    const preferredGenders = matchProfile?.preferred_genders || ["male", "female", "nonbinary"];
+    [...document.getElementById("matchPreferredGenders").options].forEach(option => {
+      option.selected = preferredGenders.includes(option.value);
+    });
     const preferred = matchProfile?.preferred_intentions || ["serious", "casual"];
     document.getElementById("matchSeekSerious").checked = preferred.includes("serious");
     document.getElementById("matchSeekCasual").checked = preferred.includes("casual");
@@ -2879,9 +2885,22 @@ profileForm?.addEventListener("submit", async event => {
     if (document.getElementById("matchSeekSerious").checked) preferredIntentions.push("serious");
     if (document.getElementById("matchSeekCasual").checked) preferredIntentions.push("casual");
     if (!preferredIntentions.length) throw new Error("Choose at least one dating intention you are open to.");
+    const preferredGendersToSave = [...document.getElementById("matchPreferredGenders").selectedOptions].map(option => option.value);
+    if (!preferredGendersToSave.length) throw new Error("Choose at least one gender preference.");
+    const birthDateToSave = document.getElementById("matchBirthDate").value || null;
+    if (birthDateToSave) {
+      const birthDate = new Date(birthDateToSave + "T00:00:00");
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) age--;
+      if (!Number.isFinite(age) || age < 18) throw new Error("Amora is for adults aged 18 and over.");
+    }
     const intention = document.getElementById("matchIntention").value || null;
     const matchDetails = {
       user_id: user.id,
+      gender: document.getElementById("matchGender").value || null,
+      birth_date: birthDateToSave,
+      preferred_genders: preferredGendersToSave,
       relationship_intention: intention,
       preferred_intentions: preferredIntentions,
       interests: cleanTags(document.getElementById("matchInterests").value, 12),
