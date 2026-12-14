@@ -5989,3 +5989,46 @@ function initializeAmoraPushControls() {
     enable.disabled = false;
   }
 }
+
+
+/* PRIVATE MEMBER SUPPORT REQUESTS */
+document.getElementById("amoraSupportTicketForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById("amoraSupportSubmit");
+  const status = document.getElementById("amoraSupportStatus");
+  if (!supabase) {
+    status.textContent = "Support is not connected yet. Please try again after signing in.";
+    return;
+  }
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    status.textContent = "Please sign in again before sending a support request.";
+    return;
+  }
+  const values = {
+    user_id: user.id,
+    category: document.getElementById("amoraSupportCategory").value,
+    subject: document.getElementById("amoraSupportSubject").value.trim(),
+    message: document.getElementById("amoraSupportMessage").value.trim()
+  };
+  if (values.subject.length < 4 || values.message.length < 15) {
+    status.textContent = "Please add a clear subject and at least 15 characters of detail.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Sending your request securely…";
+  try {
+    const { error } = await supabase.from("amora_support_tickets").insert(values);
+    if (error) throw error;
+    form.reset();
+    status.textContent = "Your support request has been received. You can return to this form if you need to send another.";
+    showToast("Support request sent.");
+  } catch (error) {
+    console.error("Amora support request:", error);
+    status.textContent = "We could not send your request. Please try again later.";
+    showToast("Support request could not be sent.");
+  } finally {
+    button.disabled = false;
+  }
+});
