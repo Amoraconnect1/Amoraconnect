@@ -739,6 +739,33 @@ actions.append(passButton, likeButton, blockButton, reportButton);
   }
 }
 
+// DISCOVER MEMBER SEARCH
+const discoverSearch = document.getElementById("discoverSearch");
+
+discoverSearch?.addEventListener("input", () => {
+  const query = discoverSearch.value.trim().toLowerCase();
+  const grid = document.getElementById("profileGrid");
+  const status = document.getElementById("discoverStatus");
+
+  if (!grid || !status) return;
+
+  let visible = 0;
+
+  [...grid.children].forEach(card => {
+    const matches = card.textContent.toLowerCase().includes(query);
+    card.hidden = !matches;
+    if (matches) visible++;
+  });
+
+  if (query) {
+    status.textContent = visible
+      ? `${visible} member${visible === 1 ? "" : "s"} found.`
+      : "No members match your search.";
+  } else {
+    status.textContent = "Discover members and find your connection.";
+  }
+});
+
 // AMORA PROFILE SKIN SELECTION
 async function loadProfileSkins(user) {
   if (!supabase) return;
