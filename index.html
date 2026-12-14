@@ -158,18 +158,16 @@
     <div>
       <span class="eyebrow">YOUR PRIVATE SPACE</span>
       <h1>Messages</h1>
-      <p>Good conversations start here.</p>
+      <p>Chat with your matches and connections</p>
     </div>
-    <span class="messages-secure-label">♡ Private chats</span>
+    <label class="messages-top-search"><span>⌕</span><input id="messageSearchHeader" type="search" placeholder="Search messages..." autocomplete="off"></label>
+    <button class="messages-new-chat" type="button" data-page="discover" aria-label="Find people to message" title="Find people">↗</button>
   </div>
 
   <div class="amora-chat-app" id="amoraChatApp">
     <aside class="amora-chat-sidebar">
       <div class="amora-chat-sidebar-head">
-        <div>
-          <h2>Chats</h2>
-          <p>Your matches and conversations</p>
-        </div>
+        <div><h2>Chats</h2><p>Your matches and conversations</p></div>
         <span class="chat-head-heart">♥</span>
       </div>
       <label class="chat-search">
@@ -186,11 +184,10 @@
         <header class="amora-chat-header">
           <button type="button" id="backToConversations" class="chat-back-button" aria-label="Back to conversations">‹</button>
           <div class="chat-header-avatar" id="chatMemberAvatar">♡</div>
-          <div class="chat-header-details">
-            <h2 id="chatMemberName">Conversation</h2>
-            <p id="chatMemberStatus">Amora member</p>
+          <div class="chat-header-details"><h2 id="chatMemberName">Conversation</h2><p id="chatMemberStatus">Amora member</p></div>
+          <div class="chat-header-actions">
+            <button type="button" id="refreshMessagesButton" class="chat-refresh-button" aria-label="Refresh messages" title="Refresh messages">↻</button>
           </div>
-          <button type="button" class="chat-refresh-button" id="refreshMessagesButton" aria-label="Refresh messages" title="Refresh messages">↻</button>
         </header>
         <div id="chatMessages" class="amora-chat-messages"></div>
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
