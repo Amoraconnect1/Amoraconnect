@@ -3277,7 +3277,29 @@ async function loadNotifications(user) {
     list.textContent = "You have no notifications yet.";
     return;
   }
+  const { data: displayPrefs } = await supabase.from("member_notification_preferences")
+    .select("group_notifications").eq("user_id", user.id).maybeSingle();
+  const groupEnabled = displayPrefs?.group_notifications !== false;
+  const categoryLabels = {
+    new_match: "Likes & matches", new_message: "Messages",
+    moment_like: "Moments", moment_comment: "Moments",
+    community_post: "Communities & events", community_join: "Communities & events",
+    event_rsvp: "Communities & events", event_cancelled: "Communities & events",
+    music_share: "Music discovery"
+  };
+  const grouped = new Map();
   for (const notification of data) {
+    const key = groupEnabled ? (categoryLabels[notification.type] || "Amora updates") : "All notifications";
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(notification);
+  }
+  for (const [groupName, groupItems] of grouped) {
+    const group = document.createElement("section");
+    group.className = "amora-notification-group";
+    const groupHeading = document.createElement("h3");
+    groupHeading.textContent = groupName + (groupEnabled && groupItems.length > 1 ? " · " + groupItems.length : "");
+    group.append(groupHeading);
+    for (const notification of groupItems) {
     const item = document.createElement("article");
     item.className = "notification-item" + (notification.read_at ? " is-read" : " is-unread");
     const title = document.createElement("h4");
@@ -3311,7 +3333,9 @@ async function loadNotifications(user) {
       });
       item.append(button);
     }
-    list.append(item);
+    group.append(item);
+    }
+    list.append(group);
   }
 }
 document.getElementById("amoraRefreshNotifications")?.addEventListener("click", async () => {
@@ -5782,7 +5806,9 @@ const amoraNotificationPreferenceFields = {
   moments: "amoraPrefMoments",
   community_activity: "amoraPrefCommunity",
   music_discovery: "amoraPrefMusic",
-  product_updates: "amoraPrefUpdates"
+  product_updates: "amoraPrefUpdates",
+  group_notifications: "amoraPrefGroupNotifications",
+  quiet_hours_enabled: "amoraPrefQuietHours"
 };
 
 async function loadAmoraNotificationPreferences() {
@@ -5798,11 +5824,11 @@ async function loadAmoraNotificationPreferences() {
     return;
   }
 
-  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = true);
+  form.querySelectorAll("input").forEach(input => input.disabled = true);
   saveButton.disabled = true;
   status.textContent = "Loading your saved preferences…";
   const { data, error } = await supabase.from("member_notification_preferences")
-    .select("likes_matches, messages, moments, community_activity, music_discovery, product_updates")
+    .select("likes_matches, messages, moments, community_activity, music_discovery, product_updates, group_notifications, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone")
     .eq("user_id", user.id).maybeSingle();
 
   if (error) {
@@ -5813,9 +5839,13 @@ async function loadAmoraNotificationPreferences() {
 
   Object.entries(amoraNotificationPreferenceFields).forEach(([field, id]) => {
     const input = document.getElementById(id);
-    if (input) input.checked = data ? data[field] !== false : field !== "product_updates";
+    if (input) input.checked = data ? data[field] !== false : !["product_updates", "quiet_hours_enabled"].includes(field);
   });
-  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = false);
+  const quietStart = document.getElementById("amoraQuietHoursStart");
+  const quietEnd = document.getElementById("amoraQuietHoursEnd");
+  if (quietStart) quietStart.value = data?.quiet_hours_start || "22:00";
+  if (quietEnd) quietEnd.value = data?.quiet_hours_end || "08:00";
+  form.querySelectorAll("input").forEach(input => input.disabled = false);
   saveButton.disabled = false;
   status.textContent = data ? "Your saved preferences are loaded." : "Default preferences are on. Save to keep them on your account.";
 }
@@ -5835,9 +5865,12 @@ document.getElementById("amoraNotificationPreferencesForm")?.addEventListener("s
   Object.entries(amoraNotificationPreferenceFields).forEach(([field, id]) => {
     values[field] = document.getElementById(id)?.checked === true;
   });
+  values.quiet_hours_start = document.getElementById("amoraQuietHoursStart")?.value || "22:00";
+  values.quiet_hours_end = document.getElementById("amoraQuietHoursEnd")?.value || "08:00";
+  values.quiet_hours_timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   button.disabled = true;
-  form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = true);
+  form.querySelectorAll("input").forEach(input => input.disabled = true);
   status.textContent = "Saving your preferences…";
   try {
     const { error } = await supabase.from("member_notification_preferences")
@@ -5852,4 +5885,14 @@ document.getElementById("amoraNotificationPreferencesForm")?.addEventListener("s
     button.disabled = false;
     form.querySelectorAll('input[type="checkbox"]').forEach(input => input.disabled = false);
   }
+});
+
+
+// Receive navigation requests from the service worker after a push alert is tapped.
+navigator.serviceWorker?.addEventListener("message", event => {
+  if (event.data?.type !== "AMORA_NOTIFICATION_NAVIGATE") return;
+  const allowedPages = ["notifications", "discover", "messages", "moments", "communities", "events", "music-discovery"];
+  if (!allowedPages.includes(event.data.page)) return;
+  if (amoraAuthenticated) navigate(event.data.page);
+  else showToast("Please sign in to open this Amora notification.");
 });
