@@ -5907,3 +5907,84 @@ navigator.serviceWorker?.addEventListener("message", event => {
   if (amoraAuthenticated) navigate(event.data.page);
   else showToast("Please sign in to open this Amora notification.");
 });
+
+
+/* OPTIONAL WEB PUSH — permission is requested only after an explicit click. */
+const AMORA_VAPID_PUBLIC_KEY = ""; // Set only the public VAPID key after configuring the development sender.
+function amoraDecodeVapidKey(base64Url) {
+  const padding = "=".repeat((4 - base64Url.length % 4) % 4);
+  const raw = atob((base64Url + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, char => char.charCodeAt(0));
+}
+async function amoraManagePush(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke("manage-push-subscription", {
+    body: { action, ...payload }
+  });
+  if (error) throw new Error(data?.error || error.message || "Push subscription request failed.");
+  if (!data?.ok) throw new Error(data?.error || "Push subscription request failed.");
+  return data;
+}
+function initializeAmoraPushControls() {
+  const enable = document.getElementById("amoraEnablePushButton");
+  const disable = document.getElementById("amoraDisablePushButton");
+  const status = document.getElementById("amoraPushStatus");
+  if (!enable || !disable || !status || enable.dataset.bound === "true") return;
+  enable.dataset.bound = "true";
+
+  enable.addEventListener("click", async () => {
+    enable.disabled = true;
+    status.textContent = "Checking browser support…";
+    try {
+      if (!supabase) throw new Error("Please sign in and try again.");
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        throw new Error("This browser does not support Web Push. Try installing Amora in a supported browser.");
+      }
+      if (!AMORA_VAPID_PUBLIC_KEY) {
+        throw new Error("Push delivery is not configured yet. Your permission has not been requested.");
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error(permission === "denied"
+        ? "Notifications are blocked in your browser settings."
+        : "Notification permission was not granted.");
+      const registration = await navigator.serviceWorker.register("./service-worker.js");
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: amoraDecodeVapidKey(AMORA_VAPID_PUBLIC_KEY)
+        });
+      }
+      const result = await amoraManagePush("save", { subscription: subscription.toJSON() });
+      status.textContent = result.message || "This device is registered for push alerts.";
+      showToast("Push alerts enabled on this device.");
+    } catch (error) {
+      status.textContent = error.message || "Could not enable push alerts.";
+    } finally {
+      enable.disabled = false;
+    }
+  });
+
+  disable.addEventListener("click", async () => {
+    disable.disabled = true;
+    status.textContent = "Disconnecting this device…";
+    try {
+      if (!("serviceWorker" in navigator)) throw new Error("Service workers are not supported in this browser.");
+      const registration = await navigator.serviceWorker.getRegistration("./");
+      const subscription = await registration?.pushManager?.getSubscription();
+      if (subscription) {
+        await amoraManagePush("remove", { endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+      }
+      status.textContent = "Push alerts are turned off on this device.";
+    } catch (error) {
+      status.textContent = error.message || "Could not disconnect this device.";
+    } finally {
+      disable.disabled = false;
+    }
+  });
+
+  if (!AMORA_VAPID_PUBLIC_KEY) {
+    status.textContent = "Push delivery is not configured yet. No permission prompt will appear until setup is complete.";
+    enable.disabled = false;
+  }
+}
