@@ -1665,3 +1665,18 @@
 .amora-safety-actions{display:flex;gap:8px;flex-wrap:wrap}
 .amora-safety-disclaimer{font-size:.78rem!important;opacity:.72!important}
 :root[data-amora-theme="light"] .amora-safety-form{background:#f7f1f8}
+
+/* Blocked-member manager and safer unmatching */
+.amora-blocked-manager{padding:14px 0 4px;border-top:1px solid var(--border-color,rgba(128,128,128,.22));}
+.amora-blocked-manager-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.amora-blocked-members-list{display:grid;gap:10px;margin-top:10px;}
+.amora-blocked-member,.amora-conversation-entry{display:flex;align-items:center;gap:10px;min-width:0;}
+.amora-blocked-member{justify-content:space-between;padding:10px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:14px;}
+.amora-blocked-identity{display:flex;align-items:center;gap:10px;min-width:0;}
+.amora-blocked-identity strong{overflow-wrap:anywhere;}
+.amora-blocked-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--surface-2,#eee);font-weight:700;}
+.amora-blocked-avatar img{width:100%;height:100%;object-fit:cover;}
+.amora-conversation-entry{width:100%;padding:4px 0;}
+.amora-conversation-entry .conversation-button{flex:1;min-width:0;}
+.amora-unmatch-button{flex:0 0 auto;padding:8px 11px;font-size:.82rem;}
+@media(max-width:420px){.amora-conversation-entry{align-items:stretch;gap:6px}.amora-unmatch-button{padding:7px 8px;font-size:.76rem}}
