@@ -71,6 +71,9 @@ function navigate(pageId) {
   if (pageId === "group-dates" && amoraAuthenticated && typeof loadAmoraGroupDates === "function") {
     loadAmoraGroupDates().catch(error => console.warn("Could not load group dates:", error));
   }
+  if (pageId === "communities" && amoraAuthenticated && typeof loadAmoraCommunities === "function") {
+    loadAmoraCommunities().catch(error => console.warn("Could not load communities:", error));
+  }
 
 }
 
@@ -4711,3 +4714,135 @@ groupDateForm?.addEventListener("submit", async event => {
   }
 });
 document.getElementById("refreshGroupDates")?.addEventListener("click", loadAmoraGroupDates);
+
+/* AMORA INTEREST COMMUNITIES */
+let activeAmoraCommunity = null;
+let activeAmoraCommunityJoined = false;
+
+async function loadAmoraCommunities(searchTerm = "") {
+  const grid = document.getElementById("amoraCommunitiesGrid");
+  if (!grid || !supabase) return;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) { grid.textContent = "Log in to explore communities."; return; }
+  grid.replaceChildren();
+  const { data: communities, error } = await supabase.from("amora_communities")
+    .select("id,name,slug,topic,description,created_by,created_at")
+    .eq("is_active", true).order("name", { ascending: true });
+  if (error) throw error;
+  const { data: memberships, error: membershipError } = await supabase.from("amora_community_members")
+    .select("community_id").eq("user_id", user.id);
+  if (membershipError) throw membershipError;
+  const joinedIds = new Set((memberships || []).map(item => item.community_id));
+  const filtered = (communities || []).filter(item => {
+    const text = (item.name + " " + item.topic + " " + item.description).toLowerCase();
+    return text.includes(searchTerm.trim().toLowerCase());
+  });
+  if (!filtered.length) { grid.textContent = "No communities found. Try another search or create one."; return; }
+  const counts = await supabase.rpc("get_amora_community_member_counts", { p_community_ids: filtered.map(item => item.id) });
+  if (counts.error) throw counts.error;
+  const countMap = new Map((counts.data || []).map(item => [item.community_id, item.member_count]));
+  const icons = {"Music":"🎵","Movies & Anime":"🎬","Food & Cooking":"🍜","Travel":"✈️","Fitness & Wellness":"💪","Books & Learning":"📚","Gaming":"🎮","Photography & Art":"🎨","Faith & Values":"🤝","Other":"💬"};
+  for (const community of filtered) {
+    const card = document.createElement("article"); card.className = "amora-community-card";
+    const icon = document.createElement("div"); icon.className = "community-topic-icon"; icon.textContent = icons[community.topic] || "♡";
+    const title = document.createElement("h3"); title.textContent = community.name;
+    const topic = document.createElement("span"); topic.className = "community-topic-tag"; topic.textContent = community.topic;
+    const desc = document.createElement("p"); desc.textContent = community.description;
+    const meta = document.createElement("small"); meta.textContent = (countMap.get(community.id) || 0) + " members";
+    const open = document.createElement("button"); open.type = "button"; open.className = "btn " + (joinedIds.has(community.id) ? "primary" : "secondary"); open.textContent = joinedIds.has(community.id) ? "Open community" : "View community";
+    open.addEventListener("click", () => openAmoraCommunity(community, joinedIds.has(community.id)));
+    card.append(icon, topic, title, desc, meta, open); grid.append(card);
+  }
+}
+
+async function openAmoraCommunity(community, joined) {
+  activeAmoraCommunity = community;
+  activeAmoraCommunityJoined = joined;
+  document.getElementById("amoraCommunitiesGrid").hidden = true;
+  document.querySelector(".communities-create-panel").hidden = true;
+  document.querySelector(".communities-toolbar").hidden = true;
+  const detail = document.getElementById("amoraCommunityDetail"); detail.hidden = false;
+  document.getElementById("amoraCommunityDetailName").textContent = community.name;
+  document.getElementById("amoraCommunityDetailDescription").textContent = community.description + " · " + community.topic;
+  const memberButton = document.getElementById("amoraCommunityMembershipButton");
+  memberButton.textContent = joined ? "Leave community" : "Join community";
+  memberButton.className = "btn " + (joined ? "secondary" : "primary");
+  document.getElementById("amoraCommunityPostComposer").hidden = !joined;
+  memberButton.onclick = async () => {
+    memberButton.disabled = true;
+    const { error } = await supabase.rpc(joined ? "leave_amora_community" : "join_amora_community", { p_community_id: community.id });
+    if (error) { showToast(error.message || "Could not update membership."); memberButton.disabled = false; return; }
+    showToast(joined ? "You left the community." : "Welcome to the community!");
+    await openAmoraCommunity(community, !joined);
+    await loadAmoraCommunities(document.getElementById("amoraCommunitySearch").value);
+  };
+  await loadAmoraCommunityPosts(community.id, joined);
+}
+
+async function loadAmoraCommunityPosts(communityId, joined) {
+  const list = document.getElementById("amoraCommunityPosts"); list.replaceChildren();
+  if (!joined) { list.textContent = "Join this community to read and share its posts."; return; }
+  const { data: posts, error } = await supabase.from("amora_community_posts")
+    .select("id,community_id,user_id,body,created_at")
+    .eq("community_id", communityId).order("created_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  const ids = [...new Set((posts || []).map(post => post.user_id))];
+  const { data: profiles, error: profileError } = ids.length
+    ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids)
+    : { data: [], error: null };
+  if (profileError) throw profileError;
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  if (!posts?.length) { list.textContent = "No posts yet. Start the conversation with a friendly introduction."; return; }
+  for (const post of posts) {
+    const card = document.createElement("article"); card.className = "community-post-card";
+    const profile = profileMap.get(post.user_id);
+    const author = document.createElement("strong"); author.textContent = profile?.display_name || profile?.username || "Amora member";
+    const date = document.createElement("small"); date.textContent = new Date(post.created_at).toLocaleString();
+    const body = document.createElement("p"); body.textContent = post.body;
+    card.append(author, date, body); list.append(card);
+  }
+}
+
+document.getElementById("amoraBackToCommunities")?.addEventListener("click", () => {
+  document.getElementById("amoraCommunityDetail").hidden = true;
+  document.getElementById("amoraCommunitiesGrid").hidden = false;
+  document.querySelector(".communities-create-panel").hidden = false;
+  document.querySelector(".communities-toolbar").hidden = false;
+});
+document.getElementById("amoraCommunitySearch")?.addEventListener("input", event => {
+  loadAmoraCommunities(event.target.value).catch(error => console.warn("Community search failed:", error));
+});
+document.getElementById("amoraCommunityCreateForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("amoraCreateCommunityButton"); button.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("create_amora_community", {
+      p_name: document.getElementById("amoraCommunityName").value.trim(),
+      p_topic: document.getElementById("amoraCommunityTopic").value,
+      p_description: document.getElementById("amoraCommunityDescription").value.trim()
+    });
+    if (error) throw error;
+    event.currentTarget.reset();
+    showToast("Your community has been created!");
+    await loadAmoraCommunities();
+    const { data: community, error: getError } = await supabase.from("amora_communities").select("id,name,slug,topic,description,created_by,created_at").eq("id", data).single();
+    if (getError) throw getError;
+    await openAmoraCommunity(community, true);
+  } catch (error) { showToast(error.message || "Could not create community."); }
+  finally { button.disabled = false; }
+});
+document.getElementById("amoraCommunityPostForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeAmoraCommunity || !activeAmoraCommunityJoined) return;
+  const button = document.getElementById("amoraCommunityPostButton"); button.disabled = true;
+  try {
+    const { error } = await supabase.rpc("create_amora_community_post", {
+      p_community_id: activeAmoraCommunity.id,
+      p_body: document.getElementById("amoraCommunityPostText").value.trim()
+    });
+    if (error) throw error;
+    event.currentTarget.reset(); showToast("Your post was shared.");
+    await loadAmoraCommunityPosts(activeAmoraCommunity.id, true);
+  } catch (error) { showToast(error.message || "Could not share your post."); }
+  finally { button.disabled = false; }
+});
