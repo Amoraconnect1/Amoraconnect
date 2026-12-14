@@ -1879,3 +1879,25 @@
 .amora-danger-zone .amora-delete-acknowledgement input{margin-top:3px;flex:0 0 auto}
 .amora-danger-zone .btn.danger{justify-self:start;background:#b42335;color:#fff;border-color:#b42335}
 .amora-danger-zone .amora-safety-status{margin:0}
+
+
+/* Notification preference controls */
+.amora-notification-preferences{display:grid;gap:0}
+.amora-notification-preferences-intro,.amora-notification-availability-note{color:var(--muted);line-height:1.55;margin:0 0 12px}
+.amora-notification-option{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.amora-notification-option>span:first-child{display:grid;gap:4px;min-width:0}
+.amora-notification-option strong{font-size:.94rem}
+.amora-notification-option small{color:var(--muted);line-height:1.4;font-size:.82rem}
+.amora-notification-option input{position:absolute;opacity:0;width:1px;height:1px}
+.amora-switch{position:relative;flex:0 0 46px;width:46px;height:27px;border-radius:999px;background:var(--line);transition:background .18s ease}
+.amora-switch:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s ease}
+.amora-notification-option input:checked+.amora-switch{background:var(--purple,#9b5de5)}
+.amora-notification-option input:checked+.amora-switch:after{transform:translateX(19px)}
+.amora-notification-option input:focus-visible+.amora-switch{outline:3px solid var(--pink,#e879b9);outline-offset:3px}
+.amora-notification-option input:disabled+.amora-switch{opacity:.5}
+.amora-notification-essential{display:grid;gap:5px;margin:16px 0;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(34,197,94,.07)}
+.amora-notification-essential strong{font-size:.9rem}
+.amora-notification-essential span{font-size:.82rem;color:var(--muted);line-height:1.5}
+.amora-notification-preferences-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+.amora-notification-availability-note{font-size:.78rem;margin:12px 0 0}
+@media(max-width:520px){.amora-notification-option{gap:10px;padding:13px 2px}.amora-notification-preferences-actions .btn{flex:1}}
