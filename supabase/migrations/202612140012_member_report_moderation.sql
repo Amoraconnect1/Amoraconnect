@@ -84,4 +84,10 @@ $$;
 revoke all on function public.admin_review_member_report(uuid,text,text) from public, anon;
 grant execute on function public.admin_review_member_report(uuid,text,text) to authenticated;
 
+-- The member report form writes through the authenticated client. RLS limits
+-- reads to the reporter and inserts to reports created by that reporter.
+revoke all on public.member_reports from anon;
+revoke truncate, references, trigger on public.member_reports from authenticated;
+grant select, insert on public.member_reports to authenticated;
+
 commit;
