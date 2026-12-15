@@ -225,3 +225,99 @@
  :root[data-amora-theme="light"] .hc-cta{margin-inline:12px}
 }
 :root[data-amora-theme="dark"]{color-scheme:dark}
+
+
+/* AMORA LIGHT-ONLY EXPERIENCE — consistent surfaces across every feature. */
+:root[data-amora-theme="light"] {
+  color-scheme: light !important;
+  --bg:#f7f5f7 !important;
+  --panel:#ffffff !important;
+  --panel2:#fbf8fb !important;
+  --text:#292332 !important;
+  --muted:#777080 !important;
+  --line:#e9e2e9 !important;
+  --amora-section-bg:#f7f5f7 !important;
+  --amora-section-surface:#ffffff !important;
+  --amora-section-surface-2:#fbf8fb !important;
+  --amora-section-border:#e9e2e9 !important;
+  --amora-section-muted:#777080 !important;
+}
+:root[data-amora-theme="light"] body,
+:root[data-amora-theme="light"] main,
+:root[data-amora-theme="light"] .page:not(#home),
+:root[data-amora-theme="light"] .section-wrap {
+  color:#292332 !important;
+  background-color:#f7f5f7 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  article,aside,section,details,fieldset, .profile-panel,.feature-card,.feature,
+  .profile-card,.plan-card,.terms-card,.auth-card,.skin-card,.moment-card,
+  .community-card,.event-card,.group-date-card,.help-card,.support-card,
+  .dashboard-card,.admin-verification-card,.admin-verification-panel,
+  .amora-settings-group,.amora-settings-list,.amora-settings-content,
+  .amora-notification-toolbar,.notification-card,.amora-chat-app,
+  .amora-chat-sidebar,.amora-chat-panel,.amora-chat-window,
+  .amora-chat-header,.amora-chat-welcome,.amora-conversation-list,
+  .amora-chat-messages,.amora-message-composer,.chat-search,
+  .amora-profile-modal-panel,.amora-profile-modal-heading,
+  .events-create-panel,.music-share-panel,.music-feed-section,
+  .music-match-section,.communities-create-panel,.group-date-panel,
+  .amora-admin-metric,.admin-verification-queue,.amora-admin-activity-list,
+  .amora-admin-staff-list,.amora-admin-health-list
+) {
+  color:#302637 !important;
+  background-color:#ffffff !important;
+  border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  h1,h2,h3,h4,h5,strong,legend,label,summary,th
+) { color:#302637 !important; }
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  p,small,.fine,.muted,.description,.helper-text,.empty-state,.empty-message,
+  .loading-state,.chat-list-loading,.verification-status
+) { color:#777080; }
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  select,textarea
+) {
+  color:#302637 !important;
+  background:#ffffff !important;
+  border-color:#e5dce5 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) input::placeholder,
+:root[data-amora-theme="light"] .page:not(#home) textarea::placeholder {
+  color:#9a909e !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  button.btn.secondary,button.secondary,.text-link,.chat-tool-button,
+  .chat-refresh-button,.chat-back-button,.discover-tool-button
+) {
+  color:#65586a !important;
+  background:#ffffff !important;
+  border-color:#e5dce5 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .btn.primary,.primary,.nav-cta,.amora-theme-option.is-selected
+) {
+  color:#ffffff !important;
+  background:linear-gradient(110deg,#e94f87,#a66bc5) !important;
+  border-color:transparent !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .amora-chat-messages,.chat-messages,.conversation-messages
+) { background:#faf7fa !important; }
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .message-bubble.received,.incoming-message,.chat-message.received
+) { color:#302637 !important; background:#ffffff !important; border-color:#eee7ed !important; }
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .message-bubble.sent,.outgoing-message,.chat-message.sent
+) { color:#ffffff !important; background:linear-gradient(110deg,#e94f87,#a66bc5) !important; }
+:root[data-amora-theme="light"] .amora-theme-option[data-amora-theme="dark"] { display:none !important; }
+:root[data-amora-theme="light"] .amora-theme-option[data-amora-theme="light"] {
+  color:#c83d75 !important; background:#fff0f5 !important; border-color:#f0d5e1 !important;
+}
+:root[data-amora-theme="light"] :is(.modal,.modal-content,.dialog,.popover,.dropdown-menu,
+  .amora-modal,.amora-profile-modal,.amora-lightbox,.amora-picker,.amora-menu-panel) {
+  color:#302637 !important; background:#ffffff !important; border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] .footer { color:#777080 !important; background:#ffffff !important; }
