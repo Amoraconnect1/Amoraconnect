@@ -119,3 +119,30 @@
  :root[data-amora-theme="dark"] #messages .amora-chat-app{grid-template-columns:1fr;min-height:calc(100svh - 145px)}
  :root[data-amora-theme="dark"] #messages .amora-chat-sidebar{border-right:0!important;border-bottom:1px solid #34313a!important}
 }
+
+
+/* Mobile inbox: keep the conversation list and open chat as separate screens. */
+@media(max-width:700px){
+  :root[data-amora-theme="dark"] #messages .amora-chat-app{
+    display:block!important;min-height:calc(100svh - 142px)!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-app:not(.chat-open) .amora-chat-sidebar{
+    display:block!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-app:not(.chat-open) .amora-chat-panel{
+    display:none!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-app.chat-open .amora-chat-sidebar{
+    display:none!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-app.chat-open .amora-chat-panel{
+    display:block!important;min-height:calc(100svh - 142px)!important;
+    border:0!important;border-radius:0!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-app.chat-open .amora-chat-window{
+    min-height:calc(100svh - 142px)!important;
+  }
+  :root[data-amora-theme="dark"] #messages .amora-chat-header{
+    position:sticky;top:0;z-index:5;
+  }
+}
