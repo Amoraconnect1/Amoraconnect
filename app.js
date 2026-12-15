@@ -1319,6 +1319,7 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
     ]);
     if (error) throw error;
     if (authError) throw authError;
+    if (!authData?.user) throw new Error("Please sign in again.");
     if (!people?.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
     panel.replaceChildren();
     const title = document.createElement("h3"); title.textContent = "People who liked you"; panel.append(title);
@@ -1347,12 +1348,12 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
         try {
           const { error: likeError } = await supabase.rpc("send_amora_like", { p_to_user_id: person.id });
           if (likeError) throw likeError;
-          item.remove();
           const firstUser = authData.user.id < person.id ? authData.user.id : person.id;
           const secondUser = authData.user.id < person.id ? person.id : authData.user.id;
           const { data: match, error: matchError } = await supabase.from("matches").select("id")
             .eq("user_a", firstUser).eq("user_b", secondUser).maybeSingle();
           if (matchError) throw matchError;
+          item.remove();
           if (match) {
             showToast("It's a match! You can start chatting.");
             await loadMatchedConversations(authData.user);
