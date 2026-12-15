@@ -885,6 +885,7 @@ async function loadDiscover(user) {
       card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
       card.dataset.discoverIndex = String(profileIndex);
       card.dataset.astrologyCompatible = String(profile.astrology_compatible === true);
+      card.dataset.zodiacSign = profile.zodiac_sign || "";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
       const avatarStack = document.createElement("div");
@@ -1369,6 +1370,7 @@ function applyAmoraAstrologyMode(){
     return Number(a.dataset.discoverIndex||0)-Number(b.dataset.discoverIndex||0);
   });
   cards.forEach(card=>grid.append(card));
+  return cards.filter(card=>card.dataset.astrologyCompatible==="true").length;
 }
 document.getElementById("discoverAstrologyMode")?.addEventListener("click",()=>{
   amoraAstrologyModeEnabled=!amoraAstrologyModeEnabled;
@@ -1378,7 +1380,8 @@ document.getElementById("discoverAstrologyMode")?.addEventListener("click",()=>{
     button.textContent=amoraAstrologyModeEnabled?"♈ Astrology Mode: On":"♈ Astrology Mode: Off";
     button.setAttribute("aria-pressed",String(amoraAstrologyModeEnabled));
   }
-  applyAmoraAstrologyMode();
+  const zodiacMatches=applyAmoraAstrologyMode();
+  if(amoraAstrologyModeEnabled&&zodiacMatches===0)showToast("No zodiac data is available in these recommendations yet. Add your birth date and complete your dating profile.");
   if(status)status.textContent=amoraAstrologyModeEnabled
     ?"Astrology Mode is on: zodiac-compatible profiles appear first. This is for fun, not a measure of real compatibility."
     :"Astrology Mode is off. Profiles are back in their usual recommendation order.";
@@ -5619,6 +5622,8 @@ async function enhanceAmoraGalleryPhoto(file) {
   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
   const context=canvas.getContext("2d");
   if(!context){bitmap.close?.();throw new Error("Could not prepare the photo for enhancement.");}
+  context.fillStyle="#ffffff";
+  context.fillRect(0,0,canvas.width,canvas.height);
   context.filter="brightness(1.05) contrast(1.08) saturate(1.07)";
   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
   bitmap.close?.();
