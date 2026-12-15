@@ -956,9 +956,9 @@
       <div class="amora-settings-list">
         <form id="amoraChangePasswordForm" class="amora-account-form">
           <h3>Change password</h3>
-          <label>New password<input id="amoraNewPassword" type="password" minlength="10" autocomplete="new-password" required></label>
-          <label>Confirm new password<input id="amoraConfirmPassword" type="password" minlength="10" autocomplete="new-password" required></label>
-          <small>Use at least 10 characters. You may be asked to sign in again if your session is old.</small>
+          <label>New password<input id="amoraNewPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+          <label>Confirm new password<input id="amoraConfirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+          <small>Use 12–128 characters and at least 3 character types: lowercase, uppercase, numbers or symbols. You may be asked to sign in again if your session is old.</small>
           <button type="submit" class="btn secondary">Update password</button>
           <p id="amoraPasswordStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
         </form>
@@ -1229,7 +1229,7 @@
     <form id="signupForm">
       <label>Display name<input name="name" type="text" placeholder="What should we call you?" required maxlength="40"></label>
       <label>Email address<input name="email" type="email" placeholder="you@example.com" required></label>
-      <label>Password<input name="password" type="password" placeholder="Create a password" minlength="8" required></label>
+      <label>Password<input name="password" type="password" placeholder="Create a strong password" minlength="12" maxlength="128" autocomplete="new-password" required></label><small class="muted">Use 12–128 characters and at least 3 character types: lowercase, uppercase, numbers or symbols.</small>
       <label class="check"><input type="checkbox" required> I confirm that I am 18 or older.</label>
       <label class="check"><input type="checkbox" required> I agree to the <a href="#" data-page="terms">Terms and Community Rules</a>.</label>
       <button class="btn primary full" type="submit">Create account</button>
@@ -1534,7 +1534,7 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=118"></script>
+  <script src="app.js?v=119"></script>
   <script src="messages-experience.js?v=1"></script>
 </body>
                                                                                                 </html>
