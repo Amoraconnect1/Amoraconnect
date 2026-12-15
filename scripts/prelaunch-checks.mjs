@@ -149,6 +149,23 @@ assert.ok(webhookSource.includes('ownerData.user.email.toLowerCase() !== String(
   "Webhook does not verify the paying customer's email");
 assert.ok(webhookSource.includes("process_amora_membership_payment"), "Webhook atomic membership processing is missing");
 
+const deletionPath = "supabase/functions/delete-account/index.ts";
+const deletionSource = read(deletionPath);
+assert.ok(deletionSource.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app"),
+  "Account deletion CORS does not allow the protected pre-launch preview");
+assert.ok(deletionSource.includes("auth.admin.deleteUser(user.id, false)"),
+  "Account deletion must remove only the verified authenticated user");
+assert.ok(deletionSource.includes("auth_time") && deletionSource.includes("10 * 60"),
+  "Account deletion must require recent password reauthentication");
+assert.ok(deletionSource.includes('body.confirmationPhrase !== "DELETE MY AMORA ACCOUNT"'),
+  "Account deletion confirmation phrase is not enforced server-side");
+assert.ok(deletionSource.includes("amora_list_owned_storage_objects"),
+  "Account deletion must enumerate owned media before deleting the account");
+assert.ok(html.includes('id="amoraDeleteAccountForm"') && html.includes('id="amoraDeleteAccountNoRefund"'),
+  "Secure account deletion form or non-refundable purchase acknowledgement is missing");
+assert.ok(app.includes('functions.invoke("delete-account"') && app.includes("auth.signInWithPassword"),
+  "Client account deletion must reauthenticate and call the protected Edge Function");
+
 console.log("PASS: " + htmlIds.length + " unique HTML IDs, " + cachedFiles.length + " precached assets, " +
   Object.values(tierSkins).flat().length + " tier skins, " + rpcNames.length + " app RPC definitions, " +
   storageRefs.length + " storage buckets.");
