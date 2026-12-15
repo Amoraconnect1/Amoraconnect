@@ -1022,7 +1022,29 @@
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Dating preferences</h2></summary>
       <div class="amora-settings-list">
         <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Choose gender preferences, dating intention, interests and lifestyle in your profile setup.</small></div><button type="button" class="btn secondary" data-page="profile">Edit preferences</button></div>
-        <div class="amora-settings-row"><div><strong>Age and distance filters</strong><small>These filters are not yet applied to Discover, so Amora will not pretend they are active.</small></div><span class="amora-settings-status">Not active yet</span></div>
+        <form id="amoraDiscoveryPreferencesForm" class="amora-account-form amora-discovery-preferences-form">
+          <h3>Age and distance filters</h3>
+          <p class="fine">Choose the ages you want to discover. Distance is approximate and only uses location when both members choose to share it.</p>
+          <div class="amora-preference-fields">
+            <label for="amoraPreferredMinAge">Minimum age
+              <input id="amoraPreferredMinAge" type="number" min="18" max="99" value="18" required>
+            </label>
+            <label for="amoraPreferredMaxAge">Maximum age
+              <input id="amoraPreferredMaxAge" type="number" min="18" max="99" value="99" required>
+            </label>
+            <label for="amoraPreferredMaxDistance">Maximum distance
+              <select id="amoraPreferredMaxDistance">
+                <option value="">Any distance</option>
+                <option value="10">10 km</option><option value="25">25 km</option>
+                <option value="50">50 km</option><option value="100">100 km</option>
+                <option value="250">250 km</option><option value="500">500 km</option>
+                <option value="1000">1,000 km</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn primary" id="amoraSaveDiscoveryPreferences">Save Discover preferences</button>
+          <p id="amoraDiscoveryPreferencesStatus" class="verification-status" role="status" aria-live="polite">Preferences will load when you open Settings.</p>
+        </form>
       </div>
     </details>
 
@@ -1483,6 +1505,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=96"></script>
+  <script src="app.js?v=97"></script>
 </body>
                                                                                                 </html>
