@@ -2206,6 +2206,27 @@ async function loadMyProfile(user) {
       if (photoPlaceholder) photoPlaceholder.style.display = "block";
     }
 
+    // Show the member's selected skin on their own profile photo as well as Discover cards.
+    const profileFrame = document.querySelector(".profile-avatar-frame");
+    if (profileFrame) {
+      profileFrame.querySelectorAll(".avatar-skin-overlay").forEach(node => node.remove());
+      const { data: ownSkinSelection, error: ownSkinError } = await supabase
+        .from("profile_skin_selections").select("skin_id").eq("user_id", user.id).maybeSingle();
+      if (ownSkinError) console.warn("Your profile skin could not be loaded:", ownSkinError.message);
+      const ownSkinId = ownSkinSelection?.skin_id || "classic-crown";
+      const skinPreview = createMemberAvatar(data, ownSkinId);
+      const skinOverlay = skinPreview.querySelector(".avatar-skin-overlay");
+      if (skinOverlay) {
+        skinOverlay.style.position = "absolute";
+        skinOverlay.style.inset = "0";
+        skinOverlay.style.width = "100%";
+        skinOverlay.style.height = "100%";
+        skinOverlay.style.pointerEvents = "none";
+        skinOverlay.style.zIndex = "2";
+        profileFrame.append(skinOverlay);
+      }
+    }
+
   } catch (error) {
     console.error("Profile loading error:", error);
     showToast("Could not load your profile.");
