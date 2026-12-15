@@ -828,6 +828,7 @@ async function loadDiscover(user) {
       const card = document.createElement("article");
       card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
       card.dataset.matchScore = String(profile.compatibility_score ?? 0);
+      card.dataset.country = profile.country || "";
       card.dataset.verified = String(profile.is_verified === true);
       card.dataset.gender = profile.gender || "";
       card.dataset.age = profile.age ? String(profile.age) : "";
@@ -1213,15 +1214,21 @@ actions.append(passButton, likeButton, superLikeButton, blockButton, reportButto
     const travelInput = document.getElementById("discoverTravelDestination");
     if (travelInput && travelDestination) travelInput.value = travelDestination;
     if (travelDestination) {
-      const destination = travelDestination.toLowerCase();
+      // Accept "Mombasa, Kenya" as a destination and match the country
+      // stored on member profiles, rather than searching for the whole phrase.
+      const destinationParts = travelDestination.split(",").map(part => part.trim().toLowerCase()).filter(Boolean);
+      const destinationCountry = destinationParts.length > 1 ? destinationParts[destinationParts.length - 1] : destinationParts[0];
       let destinationCount = 0;
       [...grid.children].forEach(card => {
-        card.hidden = !card.textContent.toLowerCase().includes(destination);
+        const country = (card.dataset.country || "").toLowerCase();
+        const textMatch = card.textContent.toLowerCase().includes(travelDestination.toLowerCase());
+        const countryMatch = !!destinationCountry && (country === destinationCountry || country.includes(destinationCountry));
+        card.hidden = !(textMatch || countryMatch);
         if (!card.hidden) destinationCount++;
       });
       status.textContent = destinationCount
-        ? `Travel Mode: ${destinationCount} profile(s) match ${travelDestination}.`
-        : `Travel Mode is on for ${travelDestination}, but no matching profiles are listed yet.`;
+        ? `Passport Mode: showing ${destinationCount} profile(s) in or matching ${travelDestination}.`
+        : `Passport Mode is on for ${travelDestination}, but no matching profiles are in the current recommendations.`;
     }
 
   } catch (error) {
