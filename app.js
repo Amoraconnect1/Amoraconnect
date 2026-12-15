@@ -2462,8 +2462,8 @@ async function setupAmoraCallChannel(conversationId,user,partnerId=activeChatPar
         const candidate=new RTCIceCandidate(payload.candidate);
         if(amoraCallPeer?.remoteDescription) await amoraCallPeer.addIceCandidate(candidate);
         else amoraPendingCandidates.push(candidate);
-      } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();}
-      else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();}
+      } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();if(amoraSpeedDateSession)showAmoraSpeedDateDecision();}
+      else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)showAmoraSpeedDateDecision();}
       else if(payload.type==="busy"){showToast("This member is already on another call.");await finishAmoraCallLocal();}
     } catch(error){console.error("Amora call signal error:",error);showToast("The call could not connect. Please try again.");await finishAmoraCallLocal();}
   });
@@ -2588,7 +2588,179 @@ async function finishAmoraCallLocal() {
 async function endAmoraCall(notify=true) {
   if(notify&&amoraCallChannel){try{await sendAmoraCallSignal(amoraCallRole==="receiver"&&amoraPendingOffer?"reject":"end");}catch(error){console.warn(error);}}
   await finishAmoraCallLocal();
+  if(amoraSpeedDateSession) showAmoraSpeedDateDecision();
 }
+
+let amoraSpeedDateSession = null;
+let amoraSpeedDatePollTimer = null;
+let amoraSpeedDateCountdown = null;
+function stopAmoraSpeedDatePolling(){
+  if(amoraSpeedDatePollTimer){clearTimeout(amoraSpeedDatePollTimer);amoraSpeedDatePollTimer=null;}
+}
+function stopAmoraSpeedDateCountdown(){
+  if(amoraSpeedDateCountdown){clearInterval(amoraSpeedDateCountdown);amoraSpeedDateCountdown=null;}
+}
+function showAmoraSpeedDateDecision(){
+  if(!amoraSpeedDateSession)return;
+  stopAmoraSpeedDateCountdown();
+  const decision=document.getElementById("amoraSpeedDateDecision");
+  const start=document.getElementById("amoraSpeedDateStartVideo");
+  const status=document.getElementById("amoraSpeedDateStatus");
+  if(decision)decision.hidden=false;
+  if(start)start.hidden=true;
+  if(status)status.textContent="Your speed date has ended. Choose Like or Pass. A match is created only if you both Like.";
+}
+function startAmoraSpeedDateCountdown(endsAt){
+  stopAmoraSpeedDateCountdown();
+  const status=document.getElementById("amoraSpeedDateStatus");
+  const tick=()=>{
+    const seconds=Math.max(0,Math.ceil((new Date(endsAt).getTime()-Date.now())/1000));
+    if(status)status.textContent=`Video date in progress · ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")} remaining`;
+    if(seconds<=0){
+      stopAmoraSpeedDateCountdown();
+      endAmoraCall(true).catch(error=>console.warn("Could not finish timed speed date:",error));
+    }
+  };
+  tick();
+  amoraSpeedDateCountdown=setInterval(tick,1000);
+}
+function scheduleAmoraSpeedDatePoll(user){
+  stopAmoraSpeedDatePolling();
+  amoraSpeedDatePollTimer=setTimeout(()=>refreshAmoraSpeedDateStatus(user).catch(error=>{
+    console.warn("Speed date status refresh failed:",error);
+    scheduleAmoraSpeedDatePoll(user);
+  }),2500);
+}
+async function refreshAmoraSpeedDateStatus(user){
+  if(!user)return;
+  const status=document.getElementById("amoraSpeedDateStatus");
+  const join=document.getElementById("amoraSpeedDateJoin");
+  const leave=document.getElementById("amoraSpeedDateLeave");
+  const start=document.getElementById("amoraSpeedDateStartVideo");
+  const decision=document.getElementById("amoraSpeedDateDecision");
+  const like=document.getElementById("amoraSpeedDateLike");
+  const pass=document.getElementById("amoraSpeedDatePass");
+  if(!status||!join||!leave||!start||!decision)return;
+  const {data,error}=await supabase.rpc("get_amora_speed_date_status");
+  if(error)throw error;
+  if(data?.state==="waiting"){
+    amoraSpeedDateSession=null;
+    join.hidden=true;leave.hidden=false;start.hidden=true;decision.hidden=true;
+    status.textContent="Searching for a compatible member… You can leave the queue at any time.";
+    scheduleAmoraSpeedDatePoll(user);
+    return;
+  }
+  if(data?.state==="session"){
+    amoraSpeedDateSession=data;
+    join.hidden=true;leave.hidden=false;decision.hidden=data.status!=="awaiting_decision";
+    amoraCallUserId=user.id;
+    if(data.partner_id){
+      const topic=`amora-speed-date:${data.session_id}`;
+      if(amoraCallChannelTopic!==topic){
+        await setupAmoraCallChannel(data.session_id,user,data.partner_id,"amora-speed-date");
+      }
+    }
+    if(data.status==="active"){
+      start.hidden=data.participant_a!==user.id;
+      if(data.participant_a!==user.id)status.textContent=`Connected with ${data.partner_name||"another member"}. Waiting for them to start the video date…`;
+      else if(!amoraCallChannelReady)status.textContent="Preparing your private video room…";
+      else status.textContent=`You're paired with ${data.partner_name||"another member"}. Start your 3-minute video date.`;
+      startAmoraSpeedDateCountdown(data.ends_at);
+      scheduleAmoraSpeedDatePoll(user);
+      return;
+    }
+    start.hidden=true;
+    if(data.status==="awaiting_decision"){
+      decision.hidden=false;
+      const alreadyLiked=data.liked_by_me===true;
+      if(like){like.disabled=alreadyLiked;like.textContent=alreadyLiked?"✓ Liked":"♡ Like";}
+      if(pass)pass.disabled=alreadyLiked;
+      status.textContent=alreadyLiked
+        ? (data.liked_by_them?"You both liked each other! Finishing your match…":"You liked them. Waiting for their decision…")
+        : (data.liked_by_them?"They liked you! Choose Like to match or Pass.":"Your date ended. Choose Like or Pass.");
+      scheduleAmoraSpeedDatePoll(user);
+      return;
+    }
+  }
+  stopAmoraSpeedDatePolling();
+  stopAmoraSpeedDateCountdown();
+  join.hidden=false;leave.hidden=true;start.hidden=true;decision.hidden=true;
+  if(data?.state==="matched"){
+    status.textContent="It's a match! You both liked each other. Open Messages to start chatting.";
+    showToast("It's a match from Speed Dating!");
+    await loadMatchedConversations(user);
+  }else if(data?.state==="passed"){
+    status.textContent="This speed date ended without a mutual Like. You can meet someone else.";
+  }else if(data?.state==="expired"){
+    status.textContent="The decision window expired. Join again when you're ready.";
+  }else if(data?.state==="cancelled"){
+    status.textContent="This speed date was ended. You can join the queue again.";
+  }else{
+    amoraSpeedDateSession=null;
+    status.textContent="Join the queue when you're ready to meet a compatible member.";
+  }
+  if(like){like.disabled=false;like.textContent="♡ Like";}
+  if(pass)pass.disabled=false;
+}
+async function leaveAmoraSpeedDate(user){
+  stopAmoraSpeedDatePolling();
+  stopAmoraSpeedDateCountdown();
+  if(amoraCallPeer)await endAmoraCall(true);
+  const {error}=await supabase.rpc("leave_amora_speed_date");
+  if(error)throw error;
+  if(amoraCallChannelTopic?.startsWith("amora-speed-date:")&&amoraCallChannel){
+    try{await supabase.removeChannel(amoraCallChannel);}catch(error){console.warn("Speed date channel cleanup failed:",error);}
+    amoraCallChannel=null;amoraCallChannelReady=false;amoraCallChannelTopic=null;amoraCallPartnerId=null;
+  }
+  amoraSpeedDateSession=null;
+  await refreshAmoraSpeedDateStatus(user);
+}
+document.getElementById("amoraSpeedDateJoin")?.addEventListener("click",async()=>{
+  const {data:authData}=await supabase.auth.getUser();
+  const user=authData?.user;
+  if(!user){showToast("Sign in to join Speed Dating.");return;}
+  const join=document.getElementById("amoraSpeedDateJoin");
+  if(join)join.disabled=true;
+  try{
+    const {error}=await supabase.rpc("join_amora_speed_date_queue");
+    if(error)throw error;
+    await refreshAmoraSpeedDateStatus(user);
+  }catch(error){
+    showToast(error.message||"Could not join Speed Dating.");
+  }finally{if(join)join.disabled=false;}
+});
+document.getElementById("amoraSpeedDateLeave")?.addEventListener("click",async()=>{
+  const {data:authData}=await supabase.auth.getUser();
+  if(!authData?.user)return;
+  try{await leaveAmoraSpeedDate(authData.user);}catch(error){showToast(error.message||"Could not leave Speed Dating.");}
+});
+document.getElementById("amoraSpeedDateStartVideo")?.addEventListener("click",async()=>{
+  if(!amoraSpeedDateSession)return;
+  try{
+    const {data:authData}=await supabase.auth.getUser();
+    if(!authData?.user)throw new Error("Please sign in again.");
+    amoraCallUserId=authData.user.id;
+    await setupAmoraCallChannel(amoraSpeedDateSession.session_id,authData.user,amoraSpeedDateSession.partner_id,"amora-speed-date");
+    await startAmoraCall("video",{channelId:amoraSpeedDateSession.session_id,partnerId:amoraSpeedDateSession.partner_id,topicPrefix:"amora-speed-date"});
+  }catch(error){showToast(error.message||"Could not start your video date.");}
+});
+async function respondToAmoraSpeedDate(likeChoice){
+  if(!amoraSpeedDateSession)return;
+  const like=document.getElementById("amoraSpeedDateLike");
+  const pass=document.getElementById("amoraSpeedDatePass");
+  if(like)like.disabled=true;if(pass)pass.disabled=true;
+  try{
+    const {error}=await supabase.rpc("respond_amora_speed_date",{p_session_id:amoraSpeedDateSession.session_id,p_like:likeChoice});
+    if(error)throw error;
+    const {data:authData}=await supabase.auth.getUser();
+    await refreshAmoraSpeedDateStatus(authData?.user||null);
+  }catch(error){
+    showToast(error.message||"Your response could not be saved.");
+    if(like)like.disabled=false;if(pass)pass.disabled=false;
+  }
+}
+document.getElementById("amoraSpeedDateLike")?.addEventListener("click",()=>respondToAmoraSpeedDate(true));
+document.getElementById("amoraSpeedDatePass")?.addEventListener("click",()=>respondToAmoraSpeedDate(false));
 
 // AMORA PRIVATE MESSAGING
 let activeConversationId = null;
