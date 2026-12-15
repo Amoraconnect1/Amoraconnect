@@ -173,6 +173,10 @@ assert.ok(html.includes('id="amoraDiscoveryPreferencesForm"') &&
   html.includes('id="amoraPreferredMaxDistance"') &&
   html.includes('id="amoraDiscoveryPreferencesStatus"'),
   "Discover age and distance preference controls are missing");
+assert.ok(app.includes("user.user_metadata?.date_of_birth") &&
+  app.includes("birthDateSync") &&
+  app.includes("matchProfile?.birth_date || signupBirthDate"),
+  "Required signup date of birth must populate the compatibility profile for age matching");
 assert.ok(app.includes("async function loadAmoraDiscoveryPreferences()") &&
   app.includes('preferred_min_age: minAge') &&
   app.includes('preferred_max_age: maxAge') &&
