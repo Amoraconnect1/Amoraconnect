@@ -1,8 +1,13 @@
-# Development owner setup
+# Development owner and staff setup
 
-The schema-only development database intentionally contains no member accounts and no administrator account.
+The isolated development database intentionally starts with no member accounts and no administrator account.
 
-After a development test account has been created through the Amora signup flow, the project owner can assign that account as the first owner in the **development** Supabase SQL Editor. Replace the placeholder with the email used for the development account:
+## Create the development owner account
+
+1. Open the private pre-launch preview: https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app
+2. Sign up using an email account you control. This creates a development-only test member.
+3. In the **development** Supabase project (lirnvuitsjiwpumaugev), open Authentication → Users and copy that test account's email.
+4. In the development project's SQL Editor, run the following, replacing the placeholder:
 
 ```sql
 insert into public.amora_admins (user_id)
@@ -12,10 +17,20 @@ where lower(email) = lower('YOUR-DEV-ACCOUNT-EMAIL')
 on conflict (user_id) do nothing;
 ```
 
-Then sign out and back in to refresh the session and verify that the Admin Dashboard appears.
+5. Sign out and back in. The private Owner Admin Dashboard should appear.
+
+## Create a support staff test account
+
+1. Sign up a second development-only test member.
+2. Copy that account's UUID from Authentication → Users.
+3. As the owner, open Admin Dashboard → Staff permissions.
+4. Paste the UUID, choose a role, select **Support tickets**, and save.
+5. Sign in as that second account. The Staff Workspace should appear with the support inbox.
+
+Only the **Support tickets** scope currently unlocks a staff tool. Moderation, verification, member lookup, payment reports and platform health remain locked until their matching server-side permissions and screens are implemented and tested. Staff grants never make an account an owner.
 
 Important:
-- Do not run this on production during pre-launch.
-- Never grant administrator access to an account you do not control.
-- The owner table is not exposed to members.
-- Staff assignments are recorded separately. Staff must not be given owner access; staff-facing tools remain locked until each server-side permission scope is implemented and tested.
+- Do not run these steps on production during pre-launch.
+- Never grant owner access to an account you do not control.
+- Do not use real member data or real payment details in development.
+- The owner table and staff permission registry are not directly exposed to members.
