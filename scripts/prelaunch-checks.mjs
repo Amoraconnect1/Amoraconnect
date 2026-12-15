@@ -107,6 +107,15 @@ if (fs.existsSync(pushSubscriptionPath)) {
 } else {
   throw new Error("Tracked push subscription source is missing");
 }
+const pushSenderPath = "supabase/functions/send-push-notification/index.ts";
+if (fs.existsSync(pushSenderPath)) {
+  const pushSender = read(pushSenderPath);
+  assert.ok(pushSender.includes('rpc("get_amora_public_settings")'), "Push sender does not read platform settings");
+  assert.ok(pushSender.includes('skipped: "maintenance_mode"'), "Push sender does not respect maintenance mode");
+  assert.ok(pushSender.includes('skipped: "feature_disabled"'), "Push sender does not respect feature switches");
+} else {
+  throw new Error("Tracked push sender source is missing");
+}
 const webhookPath = "supabase/functions/paystack-webhook/index.ts";
 if (fs.existsSync(webhookPath)) {
   const webhook = read(webhookPath);
