@@ -2954,6 +2954,35 @@ loginForm.addEventListener("submit", async event => {
   }
 });
 
+// RESEND EMAIL CONFIRMATION — uses the current Amora page as the verified return URL.
+const resendConfirmationButton = document.getElementById("resendConfirmationButton");
+resendConfirmationButton?.addEventListener("click", async () => {
+  const email = String(loginForm?.elements?.email?.value || "").trim();
+  if (!email) {
+    showToast("Enter your email address above first.");
+    loginForm?.elements?.email?.focus();
+    return;
+  }
+  if (!authReady || !supabase) {
+    showToast("Amora is still connecting securely. Try again in a moment.");
+    return;
+  }
+  resendConfirmationButton.disabled = true;
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) throw error;
+    showToast("If this account still needs confirmation, a fresh email link has been sent.");
+  } catch (error) {
+    showToast(error.message || "We couldn't resend the confirmation email.");
+  } finally {
+    resendConfirmationButton.disabled = false;
+  }
+});
+
 // FOOTER YEAR
 const yearElement = document.getElementById("year");
 
