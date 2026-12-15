@@ -5084,9 +5084,22 @@ document.addEventListener("click", event => {
 });
 
 (function initializeAmoraTheme() {
+  // One-time migration: show the redesigned light appearance to existing users.
+  // After this migration, their Light/Dark choice is respected on future visits.
+  const appearanceVersion = "2";
   let saved = "light";
-  try { saved = localStorage.getItem("amoraTheme") || "dark"; }
-  catch (error) { console.warn("Could not read Amora appearance.", error); }
+  try {
+    const version = localStorage.getItem("amoraAppearanceVersion");
+    if (version !== appearanceVersion) {
+      localStorage.setItem("amoraTheme", "light");
+      localStorage.setItem("amoraAppearanceVersion", appearanceVersion);
+      saved = "light";
+    } else {
+      saved = localStorage.getItem("amoraTheme") || "light";
+    }
+  } catch (error) {
+    console.warn("Could not read Amora appearance.", error);
+  }
   applyAmoraTheme(saved, false);
 })();
 
