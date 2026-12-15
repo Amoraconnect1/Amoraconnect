@@ -2465,7 +2465,7 @@ async function setupAmoraCallChannel(conversationId,user,partnerId=activeChatPar
         else amoraPendingCandidates.push(candidate);
       } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
       else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
-      else if(payload.type==="busy"){showToast("This member is already on another call.");await finishAmoraCallLocal();}
+      else if(payload.type==="busy"){showToast("This member is already on another call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
     } catch(error){console.error("Amora call signal error:",error);showToast("The call could not connect. Please try again.");await finishAmoraCallLocal();}
   });
   try {
@@ -2563,7 +2563,7 @@ async function startAmoraCall(mode,options={}) {
     showAmoraCallStage("Calling… waiting for the other member",false,true);
     await sendAmoraCallSignal("offer",{mode,description:amoraCallPeer.localDescription.toJSON()});
     amoraCallTimer=setTimeout(()=>{showToast("No answer. Call ended.");endAmoraCall(true);},35000);
-  } catch(error){console.error("Amora call start error:",error);showToast(error.message||"Could not start the call.");await finishAmoraCallLocal();}
+  } catch(error){console.error("Amora call start error:",error);showToast(error.message||"Could not start the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
 }
 async function acceptAmoraCall() {
   if(!amoraPendingOffer||amoraCallRole!=="receiver")return;
@@ -2575,9 +2575,9 @@ async function acceptAmoraCall() {
     const answer=await amoraCallPeer.createAnswer();await amoraCallPeer.setLocalDescription(answer);
     await sendAmoraCallSignal("answer",{description:amoraCallPeer.localDescription.toJSON()});
     amoraPendingOffer=null;showAmoraCallStage("Connecting…",false,true);
-  } catch(error){console.error("Amora call accept error:",error);showToast(error.message||"Could not accept the call.");await finishAmoraCallLocal();}
+  } catch(error){console.error("Amora call accept error:",error);showToast(error.message||"Could not accept the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
 }
-async function declineAmoraCall(){try{await sendAmoraCallSignal("reject");}catch(error){console.warn(error);}await finishAmoraCallLocal();}
+async function declineAmoraCall(){try{await sendAmoraCallSignal("reject");}catch(error){console.warn(error);}await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
 async function finishAmoraCallLocal() {
   clearTimeout(amoraCallTimer);amoraCallTimer=null;
   clearTimeout(amoraCallRecoveryTimer);amoraCallRecoveryTimer=null;
@@ -2682,6 +2682,10 @@ async function refreshAmoraSpeedDateStatus(user){
     }
     start.hidden=true;
     if(data.status==="awaiting_decision"){
+      if(amoraCallChannelTopic?.startsWith("amora-speed-date:")&&amoraCallChannel){
+        try{await supabase.removeChannel(amoraCallChannel);}catch(error){console.warn("Speed date channel cleanup failed:",error);}
+        amoraCallChannel=null;amoraCallChannelReady=false;amoraCallChannelTopic=null;amoraCallPartnerId=null;
+      }
       decision.hidden=false;
       const alreadyLiked=data.liked_by_me===true;
       if(like){like.disabled=alreadyLiked;like.textContent=alreadyLiked?"✓ Liked":"♡ Like";}
