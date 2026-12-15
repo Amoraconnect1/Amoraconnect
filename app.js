@@ -2606,8 +2606,32 @@ async function sendAmoraCallSignal(type,extra={}) {
   const result=await amoraCallChannel.send({type:"broadcast",event:"call-signal",payload:{type,from:amoraCallUserId,to:amoraCallPartnerId,...extra}});
   if(result!=="ok")throw new Error("Call signal could not be delivered.");
 }
+// TURN credentials are short-lived and fetched only for an authenticated member.
+// If the TURN service is not configured yet, calls retain the existing STUN-only fallback.
+const AMORA_STUN_FALLBACK = [
+  {urls:"stun:stun.cloudflare.com:3478"},
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"}
+];
+let amoraIceServers = AMORA_STUN_FALLBACK;
+async function refreshAmoraIceServers() {
+  amoraIceServers = AMORA_STUN_FALLBACK;
+  if (!supabase?.functions?.invoke) return false;
+  try {
+    const {data,error} = await supabase.functions.invoke("amora-turn-credentials");
+    if (error) throw error;
+    if (!Array.isArray(data?.iceServers) || !data.iceServers.length) {
+      throw new Error("TURN service returned no ICE servers.");
+    }
+    amoraIceServers = data.iceServers;
+    return true;
+  } catch (error) {
+    console.info("Amora TURN relay is not available; using STUN fallback.", error?.message || error);
+    return false;
+  }
+}
 function createAmoraCallPeer() {
-  const peer=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  const peer=new RTCPeerConnection({iceServers:amoraIceServers});
   peer.onicecandidate=event=>{
     if(event.candidate)sendAmoraCallSignal("ice-candidate",{candidate:event.candidate.toJSON()}).catch(error=>console.warn("Call candidate not sent:",error.message));
   };
@@ -2660,6 +2684,7 @@ async function startAmoraCall(mode,options={}) {
   try {
     ensureAmoraCallUi();
     await setupAmoraCallChannel(channelId,{id:amoraCallUserId},partnerId,topicPrefix);
+    await refreshAmoraIceServers();
     amoraCallMode=mode;amoraCallRole="caller";
     await acquireAmoraCallMedia(mode);
     amoraCallPeer=createAmoraCallPeer();
@@ -2673,6 +2698,7 @@ async function startAmoraCall(mode,options={}) {
 async function acceptAmoraCall() {
   if(!amoraPendingOffer||amoraCallRole!=="receiver")return;
   try {
+    await refreshAmoraIceServers();
     await acquireAmoraCallMedia(amoraCallMode);amoraCallPeer=createAmoraCallPeer();
     amoraLocalStream.getTracks().forEach(track=>amoraCallPeer.addTrack(track,amoraLocalStream));
     await amoraCallPeer.setRemoteDescription(new RTCSessionDescription(amoraPendingOffer));
