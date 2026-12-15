@@ -176,3 +176,19 @@
 }
 :root[data-amora-theme="dark"] .amora-incognito-setting span{display:grid;gap:4px}
 :root[data-amora-theme="dark"] .amora-incognito-setting small{color:#bdb7c4;line-height:1.45}
+
+
+/* Video Speed Dating panel */
+:root[data-amora-theme="dark"] .amora-speed-date-card{
+  margin:14px 0 18px;padding:18px;border:1px solid #453247;border-radius:20px;
+  background:linear-gradient(135deg,#241c2b,#1b1b22 72%);box-shadow:0 12px 30px #0004
+}
+:root[data-amora-theme="dark"] .amora-speed-date-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+:root[data-amora-theme="dark"] .amora-speed-date-kicker{font-size:.66rem;letter-spacing:.12em;font-weight:800;color:#f18bb0}
+:root[data-amora-theme="dark"] .amora-speed-date-heading h3{margin:5px 0;font-size:1.05rem}
+:root[data-amora-theme="dark"] .amora-speed-date-heading p{margin:0;max-width:540px;font-size:.84rem;line-height:1.5}
+:root[data-amora-theme="dark"] .amora-speed-date-live{padding:5px 9px;border-radius:999px;background:#39232d;color:#ff9bb2;font-size:.65rem;font-weight:900;letter-spacing:.08em}
+:root[data-amora-theme="dark"] .amora-speed-date-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+:root[data-amora-theme="dark"] .amora-speed-date-status{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#24222b;color:#d4ced9!important;font-size:.82rem}
+:root[data-amora-theme="dark"] .amora-speed-date-actions button{min-height:40px}
+@media(max-width:480px){:root[data-amora-theme="dark"] .amora-speed-date-actions button{flex:1 1 100%}}
