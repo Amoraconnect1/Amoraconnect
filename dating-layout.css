@@ -167,3 +167,115 @@ input,select,textarea{accent-color:#ed65aa}
 #discover .discover-grid .avatar-skin-wrap[role="button"],#discover .discover-grid h3[role="button"]{cursor:pointer}
 #discover .discover-grid .avatar-skin-wrap[role="button"]:focus-visible,#discover .discover-grid h3[role="button"]:focus-visible{outline:3px solid #f18ac4;outline-offset:3px}
 @media(max-width:600px){.amora-profile-modal{padding:8px}.amora-profile-modal-panel{max-height:94vh;padding:13px;border-radius:18px}.amora-profile-modal-heading{top:-13px;margin:-13px -13px 12px;padding:11px 13px}}
+
+
+/* AMORA GLOBAL SECTION SYSTEM — match every section to the Discover visual language.
+   Shared shell, typography, surfaces, controls and spacing; section-specific layouts remain intact. */
+:root{
+  --amora-section-bg:#171021;
+  --amora-section-surface:#21182d;
+  --amora-section-surface-2:#2a1e37;
+  --amora-section-border:#ffffff20;
+  --amora-section-pink:#f05aa8;
+  --amora-section-purple:#a879ef;
+  --amora-section-muted:#c6b9d1;
+}
+.page:not(#home){
+  color:#fffaff;
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(100,43,112,.16),transparent 42%),
+    transparent;
+}
+.page:not(#home):not(#discover){
+  min-height:calc(100vh - 130px);
+}
+.page:not(#home):not(#discover) .section-wrap{
+  width:100%;
+  max-width:1540px;
+  margin-inline:auto;
+}
+.page:not(#home):not(#discover) .section-heading{
+  max-width:760px;
+  margin:0 auto 30px;
+  text-align:left;
+}
+.page:not(#home):not(#discover) .section-heading h1,
+.page:not(#home):not(#discover) h1{
+  color:#fffaff;
+  letter-spacing:-.045em;
+}
+.page:not(#home):not(#discover) .section-heading p,
+.page:not(#home):not(#discover) .muted,
+.page:not(#home):not(#discover) .fine{
+  color:var(--amora-section-muted);
+}
+.page:not(#home):not(#discover) :is(
+  .feature,.feature-card,.profile-card,.plan-card,.terms-card,.auth-card,
+  .amora-chat-app,.amora-chat-sidebar,.amora-chat-panel,
+  .amora-notification-toolbar,.notification-card,.moment-card,.moment-item,
+  .community-card,.event-card,.group-date-card,.skin-card,
+  .settings-card,.help-card,.admin-card,.staff-card,
+  .verification-card,.support-card,.dashboard-card,
+  [class$="-panel"],[class$="-card"]
+){
+  border:1px solid var(--amora-section-border);
+  border-radius:20px;
+  background:linear-gradient(155deg,#2a1d36,#17111f);
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+}
+.page:not(#home):not(#discover) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
+  color:#fffaff;
+  background:#15101e;
+  border:1px solid #ffffff26;
+  border-radius:13px;
+}
+.page:not(#home):not(#discover) :is(input,select,textarea):focus{
+  outline:none;
+  border-color:var(--amora-section-pink);
+  box-shadow:0 0 0 3px rgba(240,90,168,.16);
+}
+.page:not(#home):not(#discover) :is(button.btn,.btn.primary,.primary){
+  background:linear-gradient(110deg,var(--amora-section-pink),var(--amora-section-purple));
+  color:#fff;
+  border:0;
+  box-shadow:0 7px 22px rgba(228,75,156,.2);
+}
+.page:not(#home):not(#discover) :is(button.btn.secondary,.btn.secondary,.secondary){
+  background:#ffffff0b;
+  color:#fff;
+  border:1px solid #ffffff2b;
+  box-shadow:none;
+}
+.page:not(#home):not(#discover) :is(.eyebrow,.text-link,a:not(.brand)){
+  color:#ff9bcf;
+}
+.page:not(#home):not(#discover) :is(.tag,.badge,.status-pill){
+  border-color:#ff83c344;
+  background:#ff70b810;
+  color:#ffabd2;
+}
+.page:not(#home):not(#discover) hr,
+.page:not(#home):not(#discover) :is(.divider,.section-divider){
+  border-color:#ffffff18;
+}
+.page:not(#home):not(#discover) :is(.empty-state,.empty-message,.loading-state){
+  border:1px dashed #ffffff28;
+  border-radius:18px;
+  background:#ffffff06;
+  color:var(--amora-section-muted);
+  padding:22px;
+}
+.page:not(#home):not(#discover) :is(.toolbar,.page-toolbar,.section-toolbar){
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+@media(max-width:680px){
+  .page:not(#home):not(#discover) .section-heading{
+    margin-bottom:22px;
+  }
+  .page:not(#home):not(#discover) :is(.feature,.feature-card,.profile-card,.plan-card,.terms-card,.auth-card,[class$="-card"]){
+    border-radius:16px;
+  }
+}
