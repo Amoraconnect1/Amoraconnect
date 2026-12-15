@@ -147,6 +147,14 @@
           <button type="button" id="messagesSearchButton" aria-label="Search conversations" title="Search">⌕</button>
         </div>
       </div>
+      <section class="amora-message-stories" aria-label="Notes and active conversations">
+        <div class="amora-message-stories-rail" id="amoraMessageStories">
+          <button type="button" class="amora-story-card amora-own-note" id="amoraCreateNote">
+            <span class="amora-story-avatar"><span>＋</span></span>
+            <strong>Your note</strong>
+          </button>
+        </div>
+      </section>
       <label class="chat-search">
         <span aria-hidden="true">⌕</span>
         <input id="conversationSearch" type="search" placeholder="Search conversations" autocomplete="off">
@@ -154,6 +162,11 @@
       <div id="conversationsList" class="amora-conversation-list">
         <p class="chat-list-loading">Loading conversations...</p>
       </div>
+      <section class="amora-people-suggestions" aria-label="People you may know">
+        <div class="amora-people-suggestions-heading"><strong>People you may know</strong><button type="button" data-page="discover">See more</button></div>
+        <p>Discover new people and make your next connection on Amora.</p>
+        <button type="button" class="amora-discover-people-button" data-page="discover">＋ Explore Discover</button>
+      </section>
     </aside>
 
     <section class="amora-chat-panel">
@@ -1504,5 +1517,6 @@
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js?v=103"></script>
+  <script src="messages-experience.js?v=1"></script>
 </body>
                                                                                                 </html>
