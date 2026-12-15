@@ -77,6 +77,9 @@ assert.ok(sql.includes("policy amora_maintenance_gate_storage"), "Private storag
 assert.ok(sql.includes("policy amora_feature_moments_storage"), "Moments storage feature gate is missing");
 assert.ok(sql.includes("security_invoker=true"), "Public settings view must use invoker security");
 assert.ok(sql.includes("function public.send_amora_like"), "Discover mutation guard migration is missing");
+assert.ok(sql.includes("function public.amora_current_membership_plan"), "Owner premium entitlement migration is missing");
+assert.ok(sql.includes("then 'premium' else coalesce"), "Owner accounts must receive free Premium entitlements");
+assert.ok(sql.includes("p_response='accepted' and not public.is_amora_admin()"), "Group Date acceptance must respect the feature switch");
 assert.ok(sql.includes("policy amora_feature_"), "Database feature RLS policies are missing");
 assert.ok(sql.includes("function public.is_amora_staff_scope"), "Staff permission scope checker is missing");
 assert.ok(sql.includes("function public.get_amora_staff_access"), "Staff access RPC is missing");
