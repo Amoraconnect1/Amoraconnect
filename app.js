@@ -723,6 +723,47 @@ function createMemberAvatar(profile, skinId) {
 
   return wrapper;
 }
+// VISUAL INTEREST PICKER
+const AMORA_INTEREST_OPTIONS = [
+  ["music","🎵","Music"],["travel","✈️","Travel"],["football","⚽","Football"],["anime","🎌","Anime"],
+  ["cooking","🍳","Cooking"],["fitness","🏋️","Fitness"],["gaming","🎮","Gaming"],["movies","🎬","Movies"],
+  ["books","📚","Books"],["photography","📷","Photography"],["fashion","👗","Fashion"],["nature","🌿","Nature"],
+  ["art","🎨","Art"],["dance","💃","Dance"],["food","🍜","Food"],["technology","💻","Technology"],
+  ["business","💼","Business"],["pets","🐾","Pets"],["hiking","🥾","Hiking"],["beach","🏖️","Beach"],
+  ["family","🏡","Family"],["volunteering","🤝","Volunteering"],["coffee","☕","Coffee"],["nightlife","🌙","Nightlife"]
+];
+function getAmoraInterestEmoji(value){
+  const match=AMORA_INTEREST_OPTIONS.find(item=>item[0]===String(value||"").trim().toLowerCase());
+  return match?.[1]||"✨";
+}
+function renderAmoraInterestPicker(){
+  const input=document.getElementById("matchInterests");
+  const picker=document.getElementById("amoraInterestPicker");
+  if(!input||!picker)return;
+  const selected=input.value.split(",").map(value=>value.trim()).filter(Boolean);
+  picker.replaceChildren();
+  AMORA_INTEREST_OPTIONS.forEach(([value,emoji,label])=>{
+    const active=selected.some(item=>item.toLowerCase()===value);
+    const chip=document.createElement("button");
+    chip.type="button";
+    chip.className="amora-interest-chip"+(active?" selected":"");
+    chip.setAttribute("aria-pressed",String(active));
+    chip.textContent=`${emoji} ${label}`;
+    chip.addEventListener("click",()=>{
+      const current=input.value.split(",").map(item=>item.trim()).filter(Boolean);
+      const index=current.findIndex(item=>item.toLowerCase()===value);
+      if(index>=0)current.splice(index,1);
+      else if(current.length>=12){showToast("Choose up to 12 interests.");return;}
+      else current.push(value);
+      input.value=current.join(", ");
+      renderAmoraInterestPicker();
+    });
+    picker.append(chip);
+  });
+}
+document.getElementById("matchInterests")?.addEventListener("input",renderAmoraInterestPicker);
+renderAmoraInterestPicker();
+
 // DISCOVER MEMBERS
 
 async function loadDiscover(user) {
@@ -936,9 +977,17 @@ async function loadDiscover(user) {
         card.append(daily);
       }
       if (profile.shared_interests?.length) {
-        const shared = document.createElement("p");
-        shared.className = "amora-shared-interests";
-        shared.textContent = "You both like: " + profile.shared_interests.slice(0, 4).join(", ");
+        const shared = document.createElement("div");
+        shared.className = "amora-shared-interest-chips";
+        const sharedLabel = document.createElement("small");
+        sharedLabel.textContent = "You both like";
+        shared.append(sharedLabel);
+        profile.shared_interests.slice(0, 4).forEach(value => {
+          const chip = document.createElement("span");
+          chip.className = "amora-shared-interest-chip";
+          chip.textContent = `${getAmoraInterestEmoji(value)} ${value}`;
+          shared.append(chip);
+        });
         card.append(shared);
       }
       if (profile.match_reasons?.length) {
@@ -2296,6 +2345,7 @@ async function loadMyProfile(user) {
     document.getElementById("matchSeekSerious").checked = preferred.includes("serious");
     document.getElementById("matchSeekCasual").checked = preferred.includes("casual");
     document.getElementById("matchInterests").value = (matchProfile?.interests || []).join(", ");
+    renderAmoraInterestPicker();
     document.getElementById("matchLifestyle").value = (matchProfile?.lifestyle_tags || []).join(", ");
     const answers = matchProfile?.personality_answers || {};
     document.getElementById("matchWeekend").value = answers.weekend || "";
