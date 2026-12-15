@@ -1,19 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Amora">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Amora dating app">
   <defs>
-    <linearGradient id="heart" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff72bd"/>
-      <stop offset="100%" stop-color="#8b5cf6"/>
-    </linearGradient>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="10"/>
-    </filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#40172f"/><stop offset="1" stop-color="#170f24"/></linearGradient>
+    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8eaa"/><stop offset=".52" stop-color="#f04478"/><stop offset="1" stop-color="#c52d68"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1f5"/><stop offset="1" stop-color="#ffd0df"/></linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#171126"/>
-  <circle cx="256" cy="218" r="160" fill="#b24de8" opacity=".2" filter="url(#soft)"/>
-  <path d="M256 365 111 224C22 129 145 39 256 145 367 39 490 129 401 224Z" fill="url(#heart)"/>
-  <circle cx="210" cy="204" r="39" fill="#fff"/>
-  <circle cx="302" cy="204" r="39" fill="#fff"/>
-  <path d="M143 300c10-51 38-77 67-77s57 26 67 77Z" fill="#fff"/>
-  <path d="M235 300c10-51 38-77 67-77s57 26 67 77Z" fill="#fff"/>
-  <text x="256" y="435" text-anchor="middle" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="800" letter-spacing="5">AMORA</text>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="244" r="190" fill="#f04478" opacity=".12"/>
+  <path d="M256 407 105 270C9 182 75 75 169 91c39 7 68 34 87 63 19-29 48-56 87-63 94-16 160 91 64 179Z" fill="url(#rose)"/>
+  <path d="M161 222c0-34 25-61 57-61 22 0 40 12 52 32 12-20 30-32 52-32 32 0 57 27 57 61 0 48-56 91-109 126-53-35-109-78-109-126Z" fill="url(#glow)"/>
+  <path d="M194 231c8-12 20-19 34-19m56 0c14 0 26 7 34 19" fill="none" stroke="#a62d5c" stroke-width="10" stroke-linecap="round"/>
+  <path d="M218 282c22 21 54 21 76 0" fill="none" stroke="#a62d5c" stroke-width="10" stroke-linecap="round"/>
+  <path d="m389 105 9 23 23 9-23 9-9 23-9-23-23-9 23-9Z" fill="#ffd9e5"/>
 </svg>
