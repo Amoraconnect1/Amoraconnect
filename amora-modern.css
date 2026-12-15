@@ -321,3 +321,24 @@
   color:#302637 !important; background:#ffffff !important; border-color:#e9e2e9 !important;
 }
 :root[data-amora-theme="light"] .footer { color:#777080 !important; background:#ffffff !important; }
+
+
+/* Keep even the homepage hero and profile feature banners in the light palette. */
+:root[data-amora-theme="light"] #home .hc-hero {
+  background:#fff !important;
+}
+:root[data-amora-theme="light"] #home .hc-hero-shade {
+  background:linear-gradient(90deg,#fff 0%,#fff 30%,rgba(255,255,255,.94) 44%,rgba(255,255,255,.25) 78%,rgba(255,255,255,.08) 100%),
+             linear-gradient(0deg,rgba(255,255,255,.12),transparent 45%) !important;
+}
+:root[data-amora-theme="light"] #home .hc-hero-copy h1,
+:root[data-amora-theme="light"] #home .hc-hero-copy h1 span { color:#302637 !important; }
+:root[data-amora-theme="light"] #home .hc-hero-copy>p:not(.fine) { color:#655a69 !important; }
+:root[data-amora-theme="light"] #home .hc-hero-copy .fine { color:#777080 !important; }
+:root[data-amora-theme="light"] #home .hc-hero .eyebrow { color:#c83d75 !important; }
+:root[data-amora-theme="light"] #profile .profile-hero-card {
+  color:#302637 !important;
+  background:linear-gradient(120deg,#fff0f5,#f8eefa) !important;
+  border:1px solid #efdce7 !important;
+}
+:root[data-amora-theme="light"] #profile .profile-hero-card :is(h2,p,strong) { color:#302637 !important; }
