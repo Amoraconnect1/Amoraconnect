@@ -146,3 +146,10 @@
     position:sticky;top:0;z-index:5;
   }
 }
+
+
+/* Inline messaging safety guidance */
+:root[data-amora-theme="dark"] .amora-message-safety-hint{
+  flex:1 0 100%;order:20;padding:2px 4px;color:#aaa5b0!important;
+  font-size:.7rem;line-height:1.4
+}
