@@ -1,5 +1,5 @@
 /* AMORA MODERN DATING EXPERIENCE — shared responsive design system.
-   Light mode is the polished default; the existing dark preference remains available. */
+   Light appearance is enforced across every section and feature. */
 :root[data-amora-theme="light"]{
   color-scheme:light;
   --bg:#f7f5f7;--panel:#fff;--panel2:#fbf8fb;--text:#292332;--muted:#777080;
