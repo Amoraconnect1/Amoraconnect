@@ -50,6 +50,14 @@ Deno.serve(async (req) => {
     if (!selected) return json({ error: "Choose a valid membership plan or skin." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: platformSettings, error: settingsError } = await admin.rpc("get_amora_public_settings");
+    if (settingsError) throw settingsError;
+    if (platformSettings?.maintenance_mode === true) {
+      return json({ error: "Amora is temporarily under maintenance. Please try again later." }, 503);
+    }
+    if (platformSettings?.premium_memberships_enabled === false) {
+      return json({ error: "Paid memberships and premium purchases are temporarily unavailable." }, 503);
+    }
     const reference = `AMORA-${crypto.randomUUID()}`;
 
     const paymentRow = isSkinPurchase
