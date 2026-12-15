@@ -2144,7 +2144,7 @@ async function loadMyProfile(user) {
       .maybeSingle();
     if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
     const signupBirthDate = typeof user.user_metadata?.date_of_birth === "string" &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(user.user_metadata.date_of_birth)
+      /^\d{4}-\d{2}-\d{2}$/.test(user.user_metadata.date_of_birth)
       ? user.user_metadata.date_of_birth : "";
     if (!matchProfileError && signupBirthDate && !matchProfile?.birth_date) {
       const birthDateSync = matchProfile
