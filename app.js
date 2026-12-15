@@ -32,7 +32,40 @@ function showToast(message) {
   showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 4200);
 }
 
+let amoraPublicSettings = {
+  discover_enabled: true, moments_enabled: true, communities_enabled: true,
+  group_dates_enabled: true, events_enabled: true, music_enabled: true,
+  premium_memberships_enabled: true, maintenance_mode: false
+};
+
+async function loadAmoraPublicSettings() {
+  if (!supabase) return;
+  try {
+    const { data, error } = await supabase.rpc("get_amora_public_settings");
+    if (error) throw error;
+    if (data && typeof data === "object") amoraPublicSettings = { ...amoraPublicSettings, ...data };
+  } catch (error) {
+    console.warn("Amora public settings could not be refreshed; using safe defaults.", error);
+  }
+}
+
+const AMORA_PAGE_FEATURES = {
+  discover: "discover_enabled", moments: "moments_enabled",
+  communities: "communities_enabled", amoraCommunityDetail: "communities_enabled",
+  "group-dates": "group_dates_enabled", events: "events_enabled",
+  "music-discovery": "music_enabled", plans: "premium_memberships_enabled"
+};
+
 function navigate(pageId) {
+  const isOwner = amoraVerificationAdmin;
+  if (!isOwner && amoraPublicSettings.maintenance_mode &&
+      !["maintenance", "login", "terms", "help"].includes(pageId)) {
+    pageId = "maintenance";
+  } else if (!isOwner && AMORA_PAGE_FEATURES[pageId] &&
+      amoraPublicSettings[AMORA_PAGE_FEATURES[pageId]] === false) {
+    pageId = amoraAuthenticated ? "discover" : "home";
+    showToast("This Amora feature is temporarily unavailable.");
+  }
   if (pageId === "admin-dashboard" && !amoraVerificationAdmin) {
     pageId = amoraAuthenticated ? "discover" : "home";
     showToast("Administrator access is required.");
@@ -4516,6 +4549,7 @@ async function startAuth() {
     );
 
     authReady = true;
+    await loadAmoraPublicSettings();
 
     const {
       data: { session }
@@ -6344,7 +6378,7 @@ document.getElementById("amoraAdminStaffForm")?.addEventListener("submit",async 
 
 
 // OWNER-ONLY GLOBAL FEATURE SETTINGS. Server RPC validates the owner on every read/write.
-const AMORA_GLOBAL_FEATURE_KEYS=["discover_enabled","moments_enabled","communities_enabled","group_dates_enabled","events_enabled","music_enabled","premium_memberships_enabled"];
+const AMORA_GLOBAL_FEATURE_KEYS=["discover_enabled","moments_enabled","communities_enabled","group_dates_enabled","events_enabled","music_enabled","premium_memberships_enabled","maintenance_mode"];
 async function loadAmoraGlobalSettings(){
  const status=document.getElementById("amoraGlobalSettingsStatus"),form=document.getElementById("amoraGlobalSettingsForm");
  if(!status||!form)return;
@@ -6372,8 +6406,9 @@ document.getElementById("amoraGlobalSettingsForm")?.addEventListener("submit",as
  try{
   const {error}=await supabase.rpc("admin_set_global_settings",{p_settings:settings});
   if(error)throw error;
-  showToast("Global settings saved to the central settings store.");
-  document.getElementById("amoraGlobalSettingsStatus").textContent="Saved successfully. Feature-wide enforcement remains to be connected and tested before launch.";
+  await loadAmoraPublicSettings();
+  showToast("Global settings saved and refreshed across this app session.");
+  document.getElementById("amoraGlobalSettingsStatus").textContent="Saved. Feature routes and maintenance mode now follow the central settings.";
  }catch(error){showToast(error.message||"Could not save global settings.");document.getElementById("amoraGlobalSettingsStatus").textContent=error.message||"Settings could not be saved.";}
  finally{button.disabled=false;}
 });
