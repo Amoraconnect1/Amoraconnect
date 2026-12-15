@@ -1352,7 +1352,7 @@
 <section class="page section-wrap amora-admin-page" id="admin-dashboard">
   <div class="section-heading"><span class="eyebrow">PRIVATE OWNER CONTROL CENTRE</span><h1>AmoraConnect Admin Dashboard</h1><p>Manage the platform from one private workspace. Administrative access is verified by Amora's database permissions.</p></div>
   <div class="profile-panel amora-admin-overview">
-    <div class="admin-verification-toolbar"><div><h2>Platform overview</h2><p class="fine">Live queue counts are loaded from administrator-only database functions.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminOverview">Refresh overview</button></div>
+    <div class="admin-verification-toolbar"><div><h2>Platform overview</h2><p class="fine">Queue counts and operational summaries are loaded from administrator-only database functions.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminOverview">Refresh overview</button></div>
     <p id="amoraAdminOverviewStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification…</p>
     <div class="amora-admin-metric-grid">
       <article class="amora-admin-metric"><span>Member reports</span><strong id="amoraAdminReportCount">—</strong><small>Awaiting moderation</small></article>
@@ -1371,7 +1371,7 @@
   </div>
   <div class="profile-panel amora-admin-payments-panel">
     <div class="admin-verification-toolbar"><div><h2>Payments & revenue</h2><p class="fine">Verified membership payment records only. All amounts are in Kenyan shillings.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminPayments">Refresh payments</button></div>
-    <p id="amoraAdminPaymentsStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and reporting setup.</p>
+    <p id="amoraAdminPaymentsStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification.</p>
     <div class="amora-admin-metric-grid amora-admin-payment-metrics">
       <article class="amora-admin-metric"><span>All-time revenue</span><strong id="amoraAdminRevenueAll">—</strong><small>Successful membership payments</small></article>
       <article class="amora-admin-metric"><span>This month</span><strong id="amoraAdminRevenueMonth">—</strong><small>Successful payments received</small></article>
@@ -1386,17 +1386,17 @@
   <div class="profile-panel amora-admin-support-panel">
     <div class="admin-verification-toolbar"><div><h2>Support Centre</h2><p class="fine">Review member support requests and send private replies.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminSupport">Refresh inbox</button></div>
     <div class="amora-admin-support-filters"><label for="amoraAdminSupportFilter">Ticket status</label><select id="amoraAdminSupportFilter"><option value="all">All tickets</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
-    <p id="amoraAdminSupportStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and support migration.</p>
+    <p id="amoraAdminSupportStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification.</p>
     <div id="amoraAdminSupportQueue" class="admin-verification-queue" aria-live="polite"></div>
   </div>
   <div class="profile-panel amora-admin-activity-panel">
     <div class="admin-verification-toolbar"><div><h2>Admin activity log</h2><p class="fine">A private, timestamped record of support replies and ticket status changes.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminActivity">Refresh log</button></div>
-    <p id="amoraAdminActivityStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification and activity-log migration.</p>
+    <p id="amoraAdminActivityStatus" class="verification-status" role="status" aria-live="polite">Waiting for administrator verification.</p>
     <div id="amoraAdminActivityList" class="amora-admin-activity-list" aria-live="polite"></div>
   </div>
   <div class="profile-panel amora-admin-global-settings">
-    <div class="admin-verification-toolbar"><div><h2>Global platform settings</h2><p class="fine">Owner-only feature controls. Changes are stored centrally for the app to read after the settings migration is installed.</p></div><button type="button" class="btn secondary" id="refreshAmoraGlobalSettings">Reload settings</button></div>
-    <p id="amoraGlobalSettingsStatus" class="verification-status" role="status" aria-live="polite">Waiting for owner verification and settings migration.</p>
+    <div class="admin-verification-toolbar"><div><h2>Global platform settings</h2><p class="fine">Owner-only feature controls. Changes are enforced by the app and its database permissions.</p></div><button type="button" class="btn secondary" id="refreshAmoraGlobalSettings">Reload settings</button></div>
+    <p id="amoraGlobalSettingsStatus" class="verification-status" role="status" aria-live="polite">Waiting for owner verification.</p>
     <form id="amoraGlobalSettingsForm" class="amora-global-settings-form">
       <fieldset><legend>Platform feature switches</legend>
         <label><input type="checkbox" name="amoraGlobalFeature" value="discover_enabled" checked> Discover</label>
@@ -1454,7 +1454,7 @@
       <button type="button" class="btn secondary" data-page="moments">Preview Moments</button>
       <button type="button" class="btn secondary" data-page="plans">Preview membership plans</button>
     </div>
-    <p class="fine">Payment reporting, member account actions and support-ticket replies are not shown as active controls until their protected server-side services are implemented and verified.</p>
+    <p class="fine">Payment reporting and support-ticket replies are available to the owner in this development environment. Member account actions and the remaining staff scopes stay locked until their protected tools are tested.</p>
   </div>
 </section>
 
