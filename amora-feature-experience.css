@@ -178,3 +178,10 @@
  :root[data-amora-theme="light"] .global-feature-nav .nav-feature-icon{font-size:1.22rem}
  :root[data-amora-theme="light"] .global-feature-nav button>span:not(.nav-feature-icon){font-size:.61rem;line-height:1.15}
 }
+
+
+/* Retired standalone sections: kept out of navigation while their data/code remain available for a future redesign. */
+#group-dates,
+#communities,
+#events,
+#music-discovery{display:none!important}
