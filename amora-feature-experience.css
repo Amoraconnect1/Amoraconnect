@@ -285,3 +285,124 @@
 :root[data-amora-theme="light"] .modal-backdrop { background:rgba(38,24,39,.42) !important; }
 :root[data-amora-theme="light"] :is(.plan-card,.amora-help-card,.amora-help-faq) :is(h1,h2,h3,p,li,small) { color:#302637; }
 :root[data-amora-theme="light"] :is(.plan-card,.amora-help-card,.amora-help-faq) .fine { color:#777080; }
+
+
+/* Messages inbox refresh — photo-first dating-app layout, entirely light. */
+:root[data-amora-theme="light"] #messages{
+  max-width:1180px;margin:0 auto;padding:clamp(12px,2.5vw,28px) clamp(10px,2vw,22px) 92px;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-app{
+  display:grid;grid-template-columns:minmax(0,1fr);min-height:680px;
+  border:0;border-radius:22px;background:#fff;box-shadow:0 12px 34px rgba(46,27,43,.07);
+}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar{
+  min-width:0;padding:clamp(14px,2vw,24px);background:#fff!important;
+  border:0;border-radius:22px;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar-head h2{
+  margin:0;color:#28232b;font-size:clamp(1.65rem,3vw,2rem);font-weight:900;letter-spacing:-.045em;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar-head p{
+  margin:3px 0 0;color:#8a808b;font-size:.88rem;
+}
+:root[data-amora-theme="light"] #messages .chat-inbox-actions{display:flex;align-items:center;gap:9px}
+:root[data-amora-theme="light"] #messages .chat-inbox-actions button{
+  display:grid;place-items:center;width:42px;height:42px;border:1px solid #eee6ed;border-radius:50%;
+  background:#fff;color:#574b5c;font-size:1.28rem;box-shadow:0 3px 10px rgba(46,27,43,.045);
+}
+:root[data-amora-theme="light"] #messages .chat-inbox-actions button:active{background:#fff0f5;color:#d63e79}
+:root[data-amora-theme="light"] #messages .chat-search{
+  display:flex;align-items:center;gap:10px;min-height:46px;margin:0 0 18px;padding:0 15px;
+  border:1px solid #eee7ed;border-radius:15px;background:#f8f6f8;color:#918795;
+}
+:root[data-amora-theme="light"] #messages .chat-search input{
+  width:100%;min-width:0;min-height:44px;padding:0;border:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;color:#28232b!important;font:inherit;
+}
+:root[data-amora-theme="light"] #messages .liked-members-highlights{
+  display:block;margin:0 -2px 18px;padding:2px 0 12px;background:transparent!important;
+}
+:root[data-amora-theme="light"] #messages .liked-highlights-heading{
+  margin:0 0 12px;color:#342b37;font-size:.98rem;font-weight:850;
+}
+:root[data-amora-theme="light"] #messages .liked-highlights-rail{
+  display:flex;gap:16px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin;
+  scrollbar-color:#e8dce5 transparent;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-card{
+  display:flex;flex:0 0 72px;flex-direction:column;align-items:center;gap:7px;min-width:0;
+  padding:0;border:0;background:transparent;text-align:center;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-avatar{
+  position:relative;width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;
+  border:2px solid #e8dce5;border-radius:50%;background:#fff0f5;color:#b83b70;
+  box-shadow:0 0 0 3px #fff;overflow:visible;font-weight:800;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-avatar.has-new-post{
+  border:2px solid #e94f87;box-shadow:0 0 0 2px #fff,0 0 0 4px #9a63c7;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-avatar img{
+  width:100%;height:100%;object-fit:cover;border-radius:50%;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-online{
+  position:absolute;right:0;bottom:1px;width:13px;height:13px;border:2px solid #fff;border-radius:50%;background:#28b86a;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-new-post{
+  position:absolute;right:-4px;top:-4px;display:grid;place-items:center;width:19px;height:19px;
+  border:2px solid #fff;border-radius:50%;background:#ec4d83;color:#fff;font-size:.65rem;
+}
+:root[data-amora-theme="light"] #messages .liked-highlight-card strong{
+  max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#514756;font-size:.75rem;font-weight:700;
+}
+:root[data-amora-theme="light"] #messages .amora-conversation-list{
+  display:flex;flex-direction:column;gap:0;background:#fff;
+}
+:root[data-amora-theme="light"] #messages .amora-conversation-entry{
+  display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #f3eef2;
+}
+:root[data-amora-theme="light"] #messages .conversation-button{
+  display:flex;align-items:center;gap:13px;min-width:0;width:100%;min-height:76px;padding:9px 7px;
+  border:0;border-radius:14px;background:transparent;color:#28232b;text-align:left;
+}
+:root[data-amora-theme="light"] #messages .conversation-button:hover,
+:root[data-amora-theme="light"] #messages .conversation-button.active{background:#fff5f8}
+:root[data-amora-theme="light"] #messages .conversation-avatar{
+  position:relative;display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;
+  overflow:hidden;border-radius:50%;background:#f8eaf1;color:#b83b70;font-size:1.05rem;font-weight:800;
+}
+:root[data-amora-theme="light"] #messages .conversation-avatar img{width:100%;height:100%;object-fit:cover}
+:root[data-amora-theme="light"] #messages .conversation-details{
+  display:flex;flex:1;flex-direction:column;gap:5px;min-width:0;
+}
+:root[data-amora-theme="light"] #messages .conversation-details strong{
+  overflow:hidden;color:#29232c;font-size:.98rem;font-weight:800;text-overflow:ellipsis;white-space:nowrap;
+}
+:root[data-amora-theme="light"] #messages .conversation-details small{
+  overflow:hidden;color:#8a818c;font-size:.86rem;text-overflow:ellipsis;white-space:nowrap;
+}
+:root[data-amora-theme="light"] #messages .conversation-meta{flex:0 0 auto;color:#9b919d;font-size:.72rem}
+:root[data-amora-theme="light"] #messages .conversation-presence{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#35b977}
+:root[data-amora-theme="light"] #messages .amora-unmatch-button{
+  padding:6px 9px;border:1px solid #f0dfe8;border-radius:999px;background:#fff;color:#a45c7b;font-size:.7rem;
+}
+:root[data-amora-theme="light"] #messages .chat-list-loading{padding:20px 8px;color:#8a818c}
+:root[data-amora-theme="light"] #messages .amora-chat-panel{background:#fff!important}
+:root[data-amora-theme="light"] #messages .amora-chat-welcome{
+  min-height:440px;border-top:1px solid #f2ebf1;background:#fff!important;color:#514756;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-welcome h2{color:#28232b}
+:root[data-amora-theme="light"] #messages .amora-chat-welcome p{color:#8a818c}
+@media(max-width:760px){
+  :root[data-amora-theme="light"] #messages{padding:10px 9px 90px}
+  :root[data-amora-theme="light"] #messages .amora-chat-app{min-height:calc(100svh - 145px);border-radius:0;box-shadow:none}
+  :root[data-amora-theme="light"] #messages .amora-chat-sidebar{padding:13px 11px}
+  :root[data-amora-theme="light"] #messages .amora-chat-sidebar-head{margin-bottom:13px}
+  :root[data-amora-theme="light"] #messages .liked-highlights-rail{gap:13px}
+  :root[data-amora-theme="light"] #messages .conversation-button{min-height:72px;padding:8px 3px;gap:11px}
+  :root[data-amora-theme="light"] #messages .conversation-avatar{width:52px;height:52px;flex-basis:52px}
+  :root[data-amora-theme="light"] #messages .conversation-details small{max-width:62vw}
+  :root[data-amora-theme="light"] #messages .amora-chat-panel{min-height:calc(100svh - 150px)}
+}
