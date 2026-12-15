@@ -741,6 +741,7 @@ async function loadDiscover(user) {
 
   status.textContent = "Finding members...";
   await refreshAmoraEntitlements(user);
+  refreshAmoraSpeedDateStatus(user).catch(error=>console.warn("Speed Dating could not be restored:",error));
 
   try {
     const recommendationResult = await supabase.rpc("get_amora_recommendations");
@@ -2594,6 +2595,7 @@ async function endAmoraCall(notify=true) {
 let amoraSpeedDateSession = null;
 let amoraSpeedDatePollTimer = null;
 let amoraSpeedDateCountdown = null;
+let amoraSpeedDateStartReadyAt = 0;
 function stopAmoraSpeedDatePolling(){
   if(amoraSpeedDatePollTimer){clearTimeout(amoraSpeedDatePollTimer);amoraSpeedDatePollTimer=null;}
 }
@@ -2651,6 +2653,7 @@ async function refreshAmoraSpeedDateStatus(user){
     return;
   }
   if(data?.state==="session"){
+    if(amoraSpeedDateSession?.session_id!==data.session_id)amoraSpeedDateStartReadyAt=Date.now()+5000;
     amoraSpeedDateSession=data;
     join.hidden=true;leave.hidden=false;decision.hidden=data.status!=="awaiting_decision";
     amoraCallUserId=user.id;
@@ -2662,8 +2665,9 @@ async function refreshAmoraSpeedDateStatus(user){
     }
     if(data.status==="active"){
       start.hidden=data.participant_a!==user.id;
+      start.disabled=Date.now()<amoraSpeedDateStartReadyAt;
       if(data.participant_a!==user.id)status.textContent=`Connected with ${data.partner_name||"another member"}. Waiting for them to start the video date…`;
-      else if(!amoraCallChannelReady)status.textContent="Preparing your private video room…";
+      else if(start.disabled||!amoraCallChannelReady)status.textContent="Preparing your private video room and giving your partner time to connect…";
       else status.textContent=`You're paired with ${data.partner_name||"another member"}. Start your 3-minute video date.`;
       startAmoraSpeedDateCountdown(data.ends_at);
       scheduleAmoraSpeedDatePoll(user);
@@ -2686,17 +2690,22 @@ async function refreshAmoraSpeedDateStatus(user){
   stopAmoraSpeedDateCountdown();
   join.hidden=false;leave.hidden=true;start.hidden=true;decision.hidden=true;
   if(data?.state==="matched"){
+    amoraSpeedDateSession=null;
     status.textContent="It's a match! You both liked each other. Open Messages to start chatting.";
     showToast("It's a match from Speed Dating!");
     await loadMatchedConversations(user);
   }else if(data?.state==="passed"){
+    amoraSpeedDateSession=null;
     status.textContent="This speed date ended without a mutual Like. You can meet someone else.";
   }else if(data?.state==="expired"){
+    amoraSpeedDateSession=null;
     status.textContent="The decision window expired. Join again when you're ready.";
   }else if(data?.state==="cancelled"){
+    amoraSpeedDateSession=null;
     status.textContent="This speed date was ended. You can join the queue again.";
   }else{
     amoraSpeedDateSession=null;
+    amoraSpeedDateStartReadyAt=0;
     status.textContent="Join the queue when you're ready to meet a compatible member.";
   }
   if(like){like.disabled=false;like.textContent="♡ Like";}
