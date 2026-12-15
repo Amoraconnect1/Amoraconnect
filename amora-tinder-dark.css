@@ -1,0 +1,121 @@
+/* Amora dark dating experience — original Amora branding with familiar swipe-app patterns.
+   This is an independent implementation, not copied Tinder source or assets. */
+:root[data-amora-theme="dark"]{
+ color-scheme:dark;
+ --bg:#101014;--panel:#1b1b22;--panel2:#23232b;--text:#f7f5f8;--muted:#aaa5b0;
+ --pink:#ff416c;--purple:#a855f7;--line:#34313a;--radius:20px;
+ --amora-section-bg:#101014;--amora-section-surface:#1b1b22;--amora-section-surface-2:#23232b;
+ --amora-section-border:#34313a;--amora-section-muted:#aaa5b0;
+ background:#101014;color:#f7f5f8;
+}
+:root[data-amora-theme="dark"] body{background:#101014!important;color:#f7f5f8!important;background-image:none!important}
+:root[data-amora-theme="dark"] :is(h1,h2,h3,h4,strong,label,legend){color:#fff}
+:root[data-amora-theme="dark"] :is(p,small,.fine,.muted,.eyebrow){color:#aaa5b0}
+:root[data-amora-theme="dark"] a,:root[data-amora-theme="dark"] .text-link{color:#ff6688}
+:root[data-amora-theme="dark"] .topbar{
+ background:#15151bed!important;color:#fff!important;border-bottom:1px solid #302d36!important;
+ box-shadow:0 6px 28px #0005!important;backdrop-filter:blur(18px)
+}
+:root[data-amora-theme="dark"] .brand,:root[data-amora-theme="dark"] .nav button{color:#f8f5f8!important}
+:root[data-amora-theme="dark"] .nav button:hover,:root[data-amora-theme="dark"] .nav .active{background:#30232b!important;color:#ff6b91!important}
+:root[data-amora-theme="dark"] .nav .nav-cta,:root[data-amora-theme="dark"] .btn.primary,
+:root[data-amora-theme="dark"] button.primary{
+ color:#fff!important;background:linear-gradient(115deg,#ff416c,#e83e8c)!important;border:0!important;
+ box-shadow:0 8px 24px #ff416c30!important
+}
+:root[data-amora-theme="dark"] .menu-toggle{color:#fff}
+:root[data-amora-theme="dark"] .global-feature-nav{
+ position:fixed!important;z-index:1000;top:auto!important;bottom:0!important;left:0;right:0;
+ min-height:70px;padding:8px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom))!important;
+ display:flex;justify-content:space-around;align-items:center;gap:4px;
+ background:#17171df5!important;border-top:1px solid #35313a!important;border-bottom:0!important;
+ box-shadow:0 -8px 30px #0006!important;backdrop-filter:blur(18px)
+}
+:root[data-amora-theme="dark"] .global-feature-nav button{
+ flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ border:0!important;border-radius:14px!important;background:transparent!important;color:#96919d!important;
+ font-size:.68rem;font-weight:700;padding:5px 2px
+}
+:root[data-amora-theme="dark"] .global-feature-nav button.selected{
+ color:#ff5d83!important;background:#32212a!important;box-shadow:none!important
+}
+:root[data-amora-theme="dark"] .global-feature-nav .nav-feature-icon{font-size:1.3rem;line-height:1}
+:root[data-amora-theme="dark"] main{padding-bottom:90px}
+:root[data-amora-theme="dark"] .footer{background:#15151b!important;color:#aaa5b0!important;border-top:1px solid #302d36}
+:root[data-amora-theme="dark"] .page:not(#home){background:transparent!important;color:#f7f5f8!important}
+:root[data-amora-theme="dark"] .page:not(#home) :is(
+ .profile-panel,.feature,.feature-card,.profile-card,.plan-card,.terms-card,.auth-card,
+ .amora-chat-app,.amora-chat-sidebar,.amora-chat-panel,.amora-notification-toolbar,
+ .notification-card,.moment-card,.moment-item,.community-card,.event-card,.group-date-card,
+ .skin-card,.settings-card,.help-card,.admin-card,.staff-card,.verification-card,.support-card,
+ .dashboard-card,.amora-help-card,.events-create-panel,.music-share-panel,.music-feed-section,
+ .music-match-section,.communities-create-panel,.group-date-panel,.amora-admin-metric,
+ .amora-settings-group,.amora-profile-modal-panel,.discover-card,.discovery-card,.match-card
+){
+ color:#f7f5f8!important;background:#1b1b22!important;border:1px solid #34313a!important;
+ border-radius:20px;box-shadow:0 12px 32px #0003!important
+}
+:root[data-amora-theme="dark"] .page:not(#home) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+ color:#fff!important;background:#25242c!important;border:1px solid #45404b!important;border-radius:12px
+}
+:root[data-amora-theme="dark"] .page:not(#home) :is(input,select,textarea)::placeholder{color:#928b98}
+:root[data-amora-theme="dark"] .page:not(#home) :is(input,select,textarea):focus{
+ outline:none;border-color:#ff6489!important;box-shadow:0 0 0 3px #ff416c26!important
+}
+:root[data-amora-theme="dark"] .page:not(#home) :is(.btn.secondary,.secondary){
+ color:#f6f1f5!important;background:#292730!important;border:1px solid #45404b!important;box-shadow:none!important
+}
+:root[data-amora-theme="dark"] .page:not(#home) :is(.tag,.badge,.status-pill){
+ color:#ff9bb2!important;background:#39232d!important;border-color:#603447!important
+}
+:root[data-amora-theme="dark"] .page:not(#home) :is(.empty-state,.empty-message,.loading-state){
+ color:#aaa5b0!important;background:#1a191f!important;border-color:#34313a!important
+}
+:root[data-amora-theme="dark"] .section-wrap{padding:32px clamp(14px,3vw,44px)}
+:root[data-amora-theme="dark"] .section-heading h1{letter-spacing:-.04em}
+:root[data-amora-theme="dark"] .hc-hero{background:#17151d!important}
+:root[data-amora-theme="dark"] .hc-hero-shade{background:linear-gradient(90deg,#0d0c11eF 0%,#0d0c11a8 48%,#0d0c110d 100%)!important}
+:root[data-amora-theme="dark"] .hc-benefits,:root[data-amora-theme="dark"] .hc-how,:root[data-amora-theme="dark"] .hc-cta{
+ background:#17171d!important;color:#fff!important
+}
+:root[data-amora-theme="dark"] .hc-benefits article,:root[data-amora-theme="dark"] .hc-steps article{
+ background:#222129!important;border:1px solid #39343f!important;color:#fff!important
+}
+:root[data-amora-theme="dark"] #messages .amora-chat-app{background:#17171d!important;border:1px solid #34313a!important}
+:root[data-amora-theme="dark"] #messages .amora-chat-sidebar,:root[data-amora-theme="dark"] #messages .amora-chat-panel{
+ background:#1b1b22!important;color:#fff!important
+}
+:root[data-amora-theme="dark"] #messages .amora-conversation-list,
+:root[data-amora-theme="dark"] #messages .amora-conversation-item,
+:root[data-amora-theme="dark"] #messages .liked-members-highlights,
+:root[data-amora-theme="dark"] #messages .amora-people-suggestions{background:#1b1b22!important;color:#fff!important;border-color:#34313a!important}
+:root[data-amora-theme="dark"] #messages .amora-chat-header{background:#1b1b22!important;border-color:#34313a!important}
+:root[data-amora-theme="dark"] #messages .amora-chat-messages{background:#15151b!important}
+:root[data-amora-theme="dark"] #messages .amora-message-composer{background:#1b1b22!important;border-color:#34313a!important}
+:root[data-amora-theme="dark"] #messages .amora-message-composer input{background:#292730!important;color:#fff!important}
+:root[data-amora-theme="dark"] #discover .discover-profile-card,
+:root[data-amora-theme="dark"] #discover .profile-card,
+:root[data-amora-theme="dark"] #discover .discover-card{
+ background:#1b1b22!important;color:#fff!important;border-color:#34313a!important
+}
+:root[data-amora-theme="dark"] #discover .discover-actions button{
+ box-shadow:0 8px 24px #0007!important
+}
+:root[data-amora-theme="dark"] #settings .amora-settings-group{background:#1b1b22!important;border-color:#34313a!important}
+:root[data-amora-theme="dark"] #settings .amora-settings-row,
+:root[data-amora-theme="dark"] #settings .amora-settings-toggle-row{border-color:#34313a!important}
+:root[data-amora-theme="dark"] .modal,:root[data-amora-theme="dark"] .modal-content,
+:root[data-amora-theme="dark"] .popover,:root[data-amora-theme="dark"] .dropdown-menu{
+ color:#fff!important;background:#222129!important;border-color:#45404b!important
+}
+:root[data-amora-theme="dark"] hr{border-color:#39343f!important}
+@media(min-width:900px){
+ :root[data-amora-theme="dark"] .global-feature-nav{left:50%;right:auto;transform:translateX(-50%);width:min(620px,70vw);border:1px solid #39343f!important;border-bottom:0!important;border-radius:18px 18px 0 0}
+}
+@media(max-width:700px){
+ :root[data-amora-theme="dark"] .topbar{height:58px!important;padding-inline:14px!important}
+ :root[data-amora-theme="dark"] .global-feature-nav{min-height:66px!important}
+ :root[data-amora-theme="dark"] .section-wrap{padding:22px 12px}
+ :root[data-amora-theme="dark"] #messages .amora-chat-app{grid-template-columns:1fr;min-height:calc(100svh - 145px)}
+ :root[data-amora-theme="dark"] #messages .amora-chat-sidebar{border-right:0!important;border-bottom:1px solid #34313a!important}
+}
