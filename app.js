@@ -805,13 +805,19 @@ async function loadDiscover(user) {
     });
 
 
-    const { data: skinSelections, error: skinError } = await supabase
-      .rpc("get_amora_visible_profile_skin_selections", { p_user_ids: memberIds });
+    const [skinResult, membershipResult] = await Promise.all([
+      supabase.rpc("get_amora_visible_profile_skin_selections", { p_user_ids: memberIds }),
+      supabase.rpc("get_amora_visible_profile_memberships", { p_user_ids: memberIds })
+    ]);
 
-    if (skinError) console.warn(skinError);
+    if (skinResult.error) console.warn(skinResult.error);
+    if (membershipResult.error) console.warn("Membership labels are awaiting database setup:", membershipResult.error.message);
 
     const skinMap = new Map(
-      (skinSelections || []).map(item => [item.user_id, item.skin_id])
+      (skinResult.data || []).map(item => [item.user_id, item.skin_id])
+    );
+    const membershipMap = new Map(
+      (membershipResult.data || []).map(item => [item.user_id, String(item.plan || "").toLowerCase()])
     );
 
     status.textContent = matchingReady
@@ -828,11 +834,22 @@ async function loadDiscover(user) {
       card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
+      const avatarStack = document.createElement("div");
+      avatarStack.className = "discover-avatar-stack";
       const profileAvatar = createMemberAvatar(profile, skin);
       profileAvatar.setAttribute("role", "button");
       profileAvatar.setAttribute("tabindex", "0");
       profileAvatar.setAttribute("aria-label", "View " + (profile.display_name || profile.username) + "'s full profile");
-      card.append(profileAvatar);
+      avatarStack.append(profileAvatar);
+      const membershipPlan = membershipMap.get(profile.id);
+      if (["plus", "vip", "premium"].includes(membershipPlan)) {
+        const membershipLabel = document.createElement("span");
+        membershipLabel.className = "membership-badge " + membershipPlan + "-badge";
+        membershipLabel.textContent = membershipPlan.toUpperCase();
+        membershipLabel.setAttribute("aria-label", membershipPlan.toUpperCase() + " membership");
+        avatarStack.append(membershipLabel);
+      }
+      card.append(avatarStack);
 
       const name = document.createElement("h3");
       name.textContent = profile.display_name || profile.username;
@@ -1466,6 +1483,13 @@ async function loadProfileSkins(user) {
       .eq("status", "successful").maybeSingle();
     if (purchaseError) console.warn("Skin purchase lookup:", purchaseError);
     ownsObsidian = !!purchase;
+  }
+
+  const ownMembershipLabel = document.getElementById("profileMembershipBadge");
+  if (ownMembershipLabel) {
+    ownMembershipLabel.className = "membership-badge " + currentPlan + "-badge";
+    ownMembershipLabel.textContent = ["plus", "vip", "premium"].includes(currentPlan) ? currentPlan.toUpperCase() : "";
+    ownMembershipLabel.hidden = !["plus", "vip", "premium"].includes(currentPlan);
   }
 
   document.querySelectorAll(".skin-card[data-skin-id]").forEach(card => {
