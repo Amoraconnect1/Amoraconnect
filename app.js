@@ -5274,7 +5274,10 @@ async function saveAmoraProfileMedia(userId) {
     if(upErr) throw upErr;
     const {data:urlData}=supabase.storage.from("profile-media").getPublicUrl(path);
     const {error:rowErr}=await supabase.from("member_profile_gallery").insert({user_id:userId,storage_path:path,public_url:urlData.publicUrl,caption:(captions[i]||"").slice(0,120),position:(count||0)+i});
-    if(rowErr) throw rowErr;
+    if(rowErr) {
+      await supabase.storage.from("profile-media").remove([path]);
+      throw rowErr;
+    }
   }
   if(files.length){input.value="";await renderOwnProfileGallery(userId);}
   const voice=voiceInput?.files?.[0];
