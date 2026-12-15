@@ -2463,8 +2463,8 @@ async function setupAmoraCallChannel(conversationId,user,partnerId=activeChatPar
         const candidate=new RTCIceCandidate(payload.candidate);
         if(amoraCallPeer?.remoteDescription) await amoraCallPeer.addIceCandidate(candidate);
         else amoraPendingCandidates.push(candidate);
-      } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();if(amoraSpeedDateSession)showAmoraSpeedDateDecision();}
-      else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)showAmoraSpeedDateDecision();}
+      } else if(payload.type==="reject"){showToast("Your call was declined.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
+      else if(payload.type==="end"){showToast("The other member ended the call.");await finishAmoraCallLocal();if(amoraSpeedDateSession)await finishAmoraSpeedDateDecision();}
       else if(payload.type==="busy"){showToast("This member is already on another call.");await finishAmoraCallLocal();}
     } catch(error){console.error("Amora call signal error:",error);showToast("The call could not connect. Please try again.");await finishAmoraCallLocal();}
   });
@@ -2589,7 +2589,7 @@ async function finishAmoraCallLocal() {
 async function endAmoraCall(notify=true) {
   if(notify&&amoraCallChannel){try{await sendAmoraCallSignal(amoraCallRole==="receiver"&&amoraPendingOffer?"reject":"end");}catch(error){console.warn(error);}}
   await finishAmoraCallLocal();
-  if(amoraSpeedDateSession) showAmoraSpeedDateDecision();
+  if(amoraSpeedDateSession) await finishAmoraSpeedDateDecision();
 }
 
 let amoraSpeedDateSession = null;
@@ -2611,6 +2611,13 @@ function showAmoraSpeedDateDecision(){
   if(decision)decision.hidden=false;
   if(start)start.hidden=true;
   if(status)status.textContent="Your speed date has ended. Choose Like or Pass. A match is created only if you both Like.";
+}
+async function finishAmoraSpeedDateDecision(){
+  if(!amoraSpeedDateSession)return;
+  const {error}=await supabase.rpc("finish_amora_speed_date",{p_session_id:amoraSpeedDateSession.session_id});
+  if(error){showToast(error.message||"Could not finish the speed date.");return;}
+  const {data:authData}=await supabase.auth.getUser();
+  await refreshAmoraSpeedDateStatus(authData?.user||null);
 }
 function startAmoraSpeedDateCountdown(endsAt){
   stopAmoraSpeedDateCountdown();
@@ -2657,13 +2664,13 @@ async function refreshAmoraSpeedDateStatus(user){
     amoraSpeedDateSession=data;
     join.hidden=true;leave.hidden=false;decision.hidden=data.status!=="awaiting_decision";
     amoraCallUserId=user.id;
-    if(data.partner_id){
-      const topic=`amora-speed-date:${data.session_id}`;
-      if(amoraCallChannelTopic!==topic){
-        await setupAmoraCallChannel(data.session_id,user,data.partner_id,"amora-speed-date");
-      }
-    }
     if(data.status==="active"){
+      if(data.partner_id){
+        const topic=`amora-speed-date:${data.session_id}`;
+        if(amoraCallChannelTopic!==topic){
+          await setupAmoraCallChannel(data.session_id,user,data.partner_id,"amora-speed-date");
+        }
+      }
       start.hidden=data.participant_a!==user.id;
       start.disabled=Date.now()<amoraSpeedDateStartReadyAt;
       if(data.participant_a!==user.id)status.textContent=`Connected with ${data.partner_name||"another member"}. Waiting for them to start the video date…`;
