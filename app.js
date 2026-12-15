@@ -2688,6 +2688,10 @@ async function refreshAmoraSpeedDateStatus(user){
   }
   stopAmoraSpeedDatePolling();
   stopAmoraSpeedDateCountdown();
+  if(amoraCallChannelTopic?.startsWith("amora-speed-date:")&&amoraCallChannel){
+    try{await supabase.removeChannel(amoraCallChannel);}catch(error){console.warn("Speed date channel cleanup failed:",error);}
+    amoraCallChannel=null;amoraCallChannelReady=false;amoraCallChannelTopic=null;amoraCallPartnerId=null;
+  }
   join.hidden=false;leave.hidden=true;start.hidden=true;decision.hidden=true;
   if(data?.state==="matched"){
     amoraSpeedDateSession=null;
