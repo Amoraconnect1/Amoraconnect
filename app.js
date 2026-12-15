@@ -5062,7 +5062,7 @@ if (
 
 // AMORA APPEARANCE: only Light and Dark modes
 function applyAmoraTheme(theme, persist = true) {
-  const selected = theme === "light" ? "light" : "dark";
+  const selected = "light";
   document.documentElement.setAttribute("data-amora-theme", selected);
   document.querySelectorAll("[data-amora-theme]").forEach(button => {
     if (button.tagName !== "BUTTON") return;
@@ -5086,7 +5086,7 @@ document.addEventListener("click", event => {
 (function initializeAmoraTheme() {
   // One-time migration: show the redesigned light appearance to existing users.
   // After this migration, their Light/Dark choice is respected on future visits.
-  const appearanceVersion = "2";
+  const appearanceVersion = "3";
   let saved = "light";
   try {
     const version = localStorage.getItem("amoraAppearanceVersion");
@@ -5095,12 +5095,12 @@ document.addEventListener("click", event => {
       localStorage.setItem("amoraAppearanceVersion", appearanceVersion);
       saved = "light";
     } else {
-      saved = localStorage.getItem("amoraTheme") || "light";
+      saved = "light";
     }
   } catch (error) {
     console.warn("Could not read Amora appearance.", error);
   }
-  applyAmoraTheme(saved, false);
+  applyAmoraTheme("light", false);
 })();
 
 // START APPLICATION
