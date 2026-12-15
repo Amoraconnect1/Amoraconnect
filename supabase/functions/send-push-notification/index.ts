@@ -53,6 +53,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: platformSettings, error: platformSettingsError } = await admin.rpc("get_amora_public_settings");
+  if (platformSettingsError) return json({ error: "Could not load platform settings." }, 500);
+  if (platformSettings?.maintenance_mode === true) {
+    return json({ ok: true, sent: 0, skipped: "maintenance_mode" }, 200);
+  }
   const { data: notification, error: notificationError } = await admin
     .from("notifications").select("id,user_id,type").eq("id", notificationId).maybeSingle();
   if (notificationError) return json({ error: "Could not load notification." }, 500);
@@ -67,6 +72,16 @@ Deno.serve(async (req: Request) => {
   if (preferencesError) return json({ error: "Could not load notification preferences." }, 500);
 
   const type = String(notification.type || "");
+  const featureKey = type === "new_match" ? "discover_enabled"
+    : type === "moment_like" || type === "moment_comment" ? "moments_enabled"
+    : type === "community_post" || type === "community_join" ? "communities_enabled"
+    : type === "event_rsvp" || type === "event_cancelled" ? "events_enabled"
+    : type === "music_share" ? "music_enabled"
+    : type.startsWith("group_") || type.startsWith("group_date") ? "group_dates_enabled"
+    : null;
+  if (featureKey && platformSettings?.[featureKey] === false) {
+    return json({ ok: true, sent: 0, skipped: "feature_disabled" }, 200);
+  }
   let preferenceKey = "product_updates";
   if (type === "new_match") preferenceKey = "likes_matches";
   else if (type === "new_message") preferenceKey = "messages";
