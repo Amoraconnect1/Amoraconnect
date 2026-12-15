@@ -84,6 +84,10 @@ assert.ok(sql.includes("policy amora_feature_"), "Database feature RLS policies 
 assert.ok(sql.includes("function public.is_amora_staff_scope"), "Staff permission scope checker is missing");
 assert.ok(sql.includes("function public.get_amora_staff_access"), "Staff access RPC is missing");
 assert.ok(sql.includes("Support permission required"), "Support RPCs do not enforce staff support scope");
+assert.ok(html.includes('value="support" checked'), "Support scope must remain available for staff");
+for (const scope of ["moderation","verification","member_lookup","payments_view","health_view"]) {
+  assert.ok(html.includes('value="' + scope + '" disabled'), "Unavailable staff scope must remain disabled: " + scope);
+}
 assert.ok(app.includes('rpc("get_amora_staff_access")'), "Client does not load staff permission scopes");
 assert.ok(app.includes('id="staff-dashboard"') || app.includes('staff-dashboard'), "Staff workspace route is missing");
 assert.ok(html.includes('id="staff-dashboard"'), "Staff workspace page is missing");
