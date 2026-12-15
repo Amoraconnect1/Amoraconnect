@@ -62,6 +62,7 @@ for (const [page, key] of Object.entries({
   assert.ok(app.includes(pageToken + ': "' + key + '"'), "Missing feature route guard: " + page);
 }
 assert.ok(app.includes("maintenance_mode"), "Maintenance mode is not wired into the app");
+assert.ok(app.includes('input.value!=="maintenance_mode"'), "Owner settings must default maintenance mode to off");
 assert.ok(html.includes('id="maintenance"'), "Member maintenance page is missing");
 assert.ok(html.includes('value="maintenance_mode"'), "Owner maintenance switch is missing");
 assert.ok(sql.includes("function public.is_amora_feature_enabled"), "Database feature guard is missing");
