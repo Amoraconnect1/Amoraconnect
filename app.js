@@ -5064,7 +5064,8 @@ if (
 
 // AMORA APPEARANCE: only Light and Dark modes
 function applyAmoraTheme(theme, persist = true) {
-  const selected = "light";
+  // Amora now uses a consistent dark dating-app appearance across all sections.
+  const selected = "dark";
   document.documentElement.setAttribute("data-amora-theme", selected);
   document.querySelectorAll("[data-amora-theme]").forEach(button => {
     if (button.tagName !== "BUTTON") return;
@@ -5073,7 +5074,7 @@ function applyAmoraTheme(theme, persist = true) {
     button.classList.toggle("is-selected", active);
   });
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = selected === "light" ? "#f7f5fb" : "#171126";
+  if (themeColor) themeColor.content = "#101014";
   if (persist) {
     try { localStorage.setItem("amoraTheme", selected); }
     catch (error) { console.warn("Could not save Amora appearance.", error); }
@@ -5086,23 +5087,14 @@ document.addEventListener("click", event => {
 });
 
 (function initializeAmoraTheme() {
-  // One-time migration: show the redesigned light appearance to existing users.
-  // After this migration, their Light/Dark choice is respected on future visits.
-  const appearanceVersion = "3";
-  let saved = "light";
+  const appearanceVersion = "4";
   try {
-    const version = localStorage.getItem("amoraAppearanceVersion");
-    if (version !== appearanceVersion) {
-      localStorage.setItem("amoraTheme", "light");
-      localStorage.setItem("amoraAppearanceVersion", appearanceVersion);
-      saved = "light";
-    } else {
-      saved = "light";
-    }
+    localStorage.setItem("amoraTheme", "dark");
+    localStorage.setItem("amoraAppearanceVersion", appearanceVersion);
   } catch (error) {
-    console.warn("Could not read Amora appearance.", error);
+    console.warn("Could not save Amora appearance.", error);
   }
-  applyAmoraTheme("light", false);
+  applyAmoraTheme("dark", false);
 })();
 
 // START APPLICATION
