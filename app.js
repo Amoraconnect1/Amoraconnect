@@ -2143,6 +2143,15 @@ async function loadMyProfile(user) {
       .eq("user_id", user.id)
       .maybeSingle();
     if (matchProfileError) console.warn("Compatibility profile is not available until its migration is applied:", matchProfileError.message);
+    const signupBirthDate = typeof user.user_metadata?.date_of_birth === "string" &&
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(user.user_metadata.date_of_birth)
+      ? user.user_metadata.date_of_birth : "";
+    if (!matchProfileError && signupBirthDate && !matchProfile?.birth_date) {
+      const birthDateSync = matchProfile
+        ? await supabase.from("member_match_profiles").update({ birth_date: signupBirthDate }).eq("user_id", user.id)
+        : await supabase.from("member_match_profiles").insert({ user_id: user.id, birth_date: signupBirthDate });
+      if (birthDateSync.error) console.warn("Signup date of birth could not be copied into the compatibility profile:", birthDateSync.error.message);
+    }
     document.getElementById("matchIntention").value = matchProfile?.relationship_intention || "";
     const { data: publicDetails } = await supabase.from("member_profile_public_details").select("*").eq("user_id", user.id).maybeSingle();
     document.getElementById("profileFavoriteMusic").value = publicDetails?.favorite_music || "";
@@ -2156,7 +2165,7 @@ async function loadMyProfile(user) {
     await renderOwnProfileGallery(user.id);
 
     document.getElementById("matchGender").value = matchProfile?.gender || "";
-    document.getElementById("matchBirthDate").value = matchProfile?.birth_date || "";
+    document.getElementById("matchBirthDate").value = matchProfile?.birth_date || signupBirthDate || "";
     const preferredGenders = matchProfile?.preferred_genders || ["male", "female", "nonbinary"];
     [...document.getElementById("matchPreferredGenders").options].forEach(option => {
       option.selected = preferredGenders.includes(option.value);
