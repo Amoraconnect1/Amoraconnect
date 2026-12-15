@@ -1313,14 +1313,58 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
   if (panel.hidden) return;
   panel.textContent = "Loading people who liked you...";
   try {
-    const { data: people, error } = await supabase.rpc("get_amora_likes_received");
+    const [{ data: people, error }, { data: authData, error: authError }] = await Promise.all([
+      supabase.rpc("get_amora_likes_received"),
+      supabase.auth.getUser()
+    ]);
     if (error) throw error;
+    if (authError) throw authError;
     if (!people?.length) { panel.textContent = "No likes yet. Your next connection could be around the corner."; return; }
     panel.replaceChildren();
     const title = document.createElement("h3"); title.textContent = "People who liked you"; panel.append(title);
     people.forEach(person => {
-      const item = document.createElement("p");
-      item.textContent = (person.display_name || person.username || "Amora member") + (person.country ? " · " + person.country : "") + (person.is_super_like ? " · ⭐ Super Like" : "");
+      const item = document.createElement("article");
+      item.className = "likes-you-item";
+      const identity = document.createElement("div");
+      identity.className = "likes-you-identity";
+      if (person.avatar_url) {
+        const avatar = document.createElement("img");
+        avatar.src = person.avatar_url; avatar.alt = ""; avatar.loading = "lazy";
+        identity.append(avatar);
+      }
+      const name = document.createElement("strong");
+      name.textContent = (person.display_name || person.username || "Amora member") +
+        (person.is_super_like ? " · ⭐ Super Like" : "");
+      const country = document.createElement("small");
+      country.textContent = person.country || "Amora member";
+      identity.append(name, country);
+      const likeBack = document.createElement("button");
+      likeBack.type = "button";
+      likeBack.className = "btn primary";
+      likeBack.textContent = "♡ Like back";
+      likeBack.addEventListener("click", async () => {
+        likeBack.disabled = true;
+        try {
+          const { error: likeError } = await supabase.rpc("send_amora_like", { p_to_user_id: person.id });
+          if (likeError) throw likeError;
+          item.remove();
+          const firstUser = authData.user.id < person.id ? authData.user.id : person.id;
+          const secondUser = authData.user.id < person.id ? person.id : authData.user.id;
+          const { data: match, error: matchError } = await supabase.from("matches").select("id")
+            .eq("user_a", firstUser).eq("user_b", secondUser).maybeSingle();
+          if (matchError) throw matchError;
+          if (match) {
+            showToast("It's a match! You can start chatting.");
+            await loadMatchedConversations(authData.user);
+          } else {
+            showToast("Like sent.");
+          }
+        } catch (likeError) {
+          showToast(likeError.message || "Could not like this member back.");
+          likeBack.disabled = false;
+        }
+      });
+      item.append(identity, likeBack);
       panel.append(item);
     });
   } catch (error) { panel.textContent = error.message || "Could not load likes."; }
