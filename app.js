@@ -833,6 +833,14 @@ async function loadDiscover(user) {
     }
 
     const memberIds = profiles.map(profile => profile.id);
+    const { data: astrologyRows, error: astrologyError } = await supabase.rpc("get_amora_astrology_compatibility", { p_user_ids: memberIds });
+    if (astrologyError) console.warn("Astrology Mode details are unavailable:", astrologyError.message);
+    const astrologyMap = new Map((astrologyRows || []).map(item => [item.user_id, item]));
+    profiles = profiles.map(profile => ({
+      ...profile,
+      zodiac_sign: astrologyMap.get(profile.id)?.zodiac_sign || null,
+      astrology_compatible: astrologyMap.get(profile.id)?.is_compatible === true
+    }));
     const [profileExtrasResult, galleryResult] = await Promise.all([
       supabase.from("member_profile_public_details").select("user_id, favorite_music, education, occupation, languages, prompt_one, prompt_one_answer, prompt_two, prompt_two_answer, voice_intro_path").in("user_id", memberIds),
       supabase.from("member_profile_gallery").select("user_id, public_url, caption, position").in("user_id", memberIds).order("position", { ascending: true })
@@ -875,6 +883,8 @@ async function loadDiscover(user) {
       card.dataset.gender = profile.gender || "";
       card.dataset.age = profile.age ? String(profile.age) : "";
       card.dataset.dailyPick = profile.is_daily_pick ? "true" : "false";
+      card.dataset.discoverIndex = String(profileIndex);
+      card.dataset.astrologyCompatible = String(profile.astrology_compatible === true);
 
       const skin = skinMap.get(profile.id) || "classic-crown";
       const avatarStack = document.createElement("div");
@@ -964,6 +974,18 @@ async function loadDiscover(user) {
       tag.textContent = profile.is_verified ? "✓ Verified member" : "Amora member";
       if (profile.is_verified) tag.classList.add("verified-member-tag");
       card.append(tag);
+      if (profile.zodiac_sign) {
+        const zodiac = document.createElement("span");
+        zodiac.className = "amora-zodiac-badge";
+        zodiac.textContent = `✧ ${profile.zodiac_sign}`;
+        card.append(zodiac);
+      }
+      if (profile.astrology_compatible) {
+        const zodiacMatch = document.createElement("span");
+        zodiacMatch.className = "amora-zodiac-match";
+        zodiacMatch.textContent = "♈ Zodiac match · For fun";
+        card.append(zodiacMatch);
+      }
       if (Number.isFinite(profile.compatibility_score)) {
         const compatibility = document.createElement("span");
         compatibility.className = "amora-compatibility-score";
@@ -1304,6 +1326,7 @@ actions.append(passButton, likeButton, priorityButton, superLikeButton, blockBut
       grid.append(card);
     });
 
+    applyAmoraAstrologyMode();
     const travelDestination = localStorage.getItem("amoraTravelDestination");
     const travelInput = document.getElementById("discoverTravelDestination");
     if (travelInput && travelDestination) travelInput.value = travelDestination;
@@ -1331,6 +1354,35 @@ actions.append(passButton, likeButton, priorityButton, superLikeButton, blockBut
     showToast(error.message || "Discover could not load.");
   }
 }
+
+// Astrology Mode sorts zodiac-compatible profiles first; it is entertainment, not a prediction.
+let amoraAstrologyModeEnabled = false;
+function applyAmoraAstrologyMode(){
+  const grid=document.getElementById("profileGrid");
+  if(!grid)return;
+  const cards=[...grid.children];
+  cards.sort((a,b)=>{
+    if(amoraAstrologyModeEnabled){
+      const compatible=Number(b.dataset.astrologyCompatible==="true")-Number(a.dataset.astrologyCompatible==="true");
+      if(compatible)return compatible;
+    }
+    return Number(a.dataset.discoverIndex||0)-Number(b.dataset.discoverIndex||0);
+  });
+  cards.forEach(card=>grid.append(card));
+}
+document.getElementById("discoverAstrologyMode")?.addEventListener("click",()=>{
+  amoraAstrologyModeEnabled=!amoraAstrologyModeEnabled;
+  const button=document.getElementById("discoverAstrologyMode");
+  const status=document.getElementById("discoverStatus");
+  if(button){
+    button.textContent=amoraAstrologyModeEnabled?"♈ Astrology Mode: On":"♈ Astrology Mode: Off";
+    button.setAttribute("aria-pressed",String(amoraAstrologyModeEnabled));
+  }
+  applyAmoraAstrologyMode();
+  if(status)status.textContent=amoraAstrologyModeEnabled
+    ?"Astrology Mode is on: zodiac-compatible profiles appear first. This is for fun, not a measure of real compatibility."
+    :"Astrology Mode is off. Profiles are back in their usual recommendation order.";
+});
 
 // Discover profile detail modal controls
 const discoverProfileModal = document.getElementById("amoraDiscoverProfileModal");
