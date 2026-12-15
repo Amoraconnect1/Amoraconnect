@@ -52,6 +52,29 @@ sqlFiles.push(read("supabase/dev/CORE_SCHEMA_SNAPSHOT.sql"));
 const sql = sqlFiles.join("\n");
 const rpcNames = [...new Set([...app.matchAll(/\.rpc\(["']([a-zA-Z0-9_]+)["']\)/g)].map((m) => m[1]))];
 for (const name of rpcNames) assert.ok(sql.toLowerCase().includes("function public." + name.toLowerCase() + "("), "No SQL definition found for app RPC: " + name);
+assert.ok(app.includes("const AMORA_PAGE_FEATURES"), "Client feature-route guards are missing");
+for (const [page, key] of Object.entries({
+  discover:"discover_enabled", moments:"moments_enabled", communities:"communities_enabled",
+  amoraCommunityDetail:"communities_enabled", "group-dates":"group_dates_enabled",
+  events:"events_enabled", "music-discovery":"music_enabled", plans:"premium_memberships_enabled"
+})) {
+  assert.ok(app.includes(page + ': "' + key + '"'), "Missing feature route guard: " + page);
+}
+assert.ok(app.includes("maintenance_mode"), "Maintenance mode is not wired into the app");
+assert.ok(html.includes('id="maintenance"'), "Member maintenance page is missing");
+assert.ok(html.includes('value="maintenance_mode"'), "Owner maintenance switch is missing");
+assert.ok(sql.includes("function public.is_amora_feature_enabled"), "Database feature guard is missing");
+assert.ok(sql.includes("policy amora_maintenance_gate"), "Database maintenance RLS gate is missing");
+assert.ok(sql.includes("policy amora_feature_"), "Database feature RLS policies are missing");
+const checkoutPath = "supabase/functions/initialize-paystack-payment/index.ts";
+if (fs.existsSync(checkoutPath)) {
+  const checkout = read(checkoutPath);
+  assert.ok(checkout.includes('rpc("get_amora_public_settings")'), "Paystack checkout does not read platform flags");
+  assert.ok(checkout.includes("platformSettings?.maintenance_mode"), "Paystack checkout does not enforce maintenance mode");
+  assert.ok(checkout.includes("platformSettings?.premium_memberships_enabled"), "Paystack checkout does not enforce paid-membership settings");
+} else {
+  throw new Error("Tracked Paystack checkout source is missing");
+}
 const storageRefs = [...new Set([...app.matchAll(/storage\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]))];
 const buckets = new Set(["avatars","moments","verification-selfies","chat-media","profile-media"]);
 for (const bucket of storageRefs) assert.ok(buckets.has(bucket), "Storage bucket missing: " + bucket);
