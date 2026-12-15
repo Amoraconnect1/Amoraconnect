@@ -93,6 +93,15 @@ if (fs.existsSync(checkoutPath)) {
 } else {
   throw new Error("Tracked Paystack checkout source is missing");
 }
+const webhookPath = "supabase/functions/paystack-webhook/index.ts";
+if (fs.existsSync(webhookPath)) {
+  const webhook = read(webhookPath);
+  assert.ok(webhook.includes("process_amora_membership_payment"), "Paystack webhook must use atomic membership activation");
+  assert.ok(webhook.includes("PAYSTACK_SECRET_KEY"), "Paystack webhook secret lookup is missing");
+  assert.ok(webhook.includes("x-paystack-signature"), "Paystack webhook signature verification is missing");
+} else {
+  throw new Error("Tracked Paystack webhook source is missing");
+}
 const storageRefs = [...new Set([...app.matchAll(/storage\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]))];
 const buckets = new Set(["avatars","moments","verification-selfies","chat-media","profile-media"]);
 for (const bucket of storageRefs) assert.ok(buckets.has(bucket), "Storage bucket missing: " + bucket);
