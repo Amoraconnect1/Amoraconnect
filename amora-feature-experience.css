@@ -185,3 +185,103 @@
 #communities,
 #events,
 #music-discovery{display:none!important}
+
+
+/* LIGHT THEME FINISH — neutralise legacy dark-only surfaces in every feature. */
+:root[data-amora-theme="light"] {
+  color-scheme: light !important;
+}
+:root[data-amora-theme="light"] body,
+:root[data-amora-theme="light"] main,
+:root[data-amora-theme="light"] .page,
+:root[data-amora-theme="light"] .section-wrap {
+  color: #302637;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .amora-account-form,.amora-membership-manager,.amora-membership-history,
+  .amora-membership-fact,.amora-payment-status,.amora-help-card,.amora-help-faq,
+  .amora-help-safety,.amora-global-settings-form,.amora-settings-group,
+  .amora-settings-list,.amora-settings-content,.amora-notification-option,
+  .amora-notification-essential,.amora-support-ticket-form,.amora-admin-support-filters,
+  .amora-admin-support-ticket,.amora-admin-metric,.amora-admin-activity-list,
+  .amora-admin-staff-list,.amora-admin-health-list,.admin-verification-card,
+  .admin-verification-panel,.admin-verification-queue,.profile-panel,
+  .dashboard-card,.feature-card,.terms-card,.skin-card,.moment-card,
+  .amora-better-profile-section,.amora-safety-panel,.amora-active-date-plan,
+  .amora-profile-gallery-preview figure,.amora-profile-prompt,.amora-overdue-date-alert
+) {
+  color:#302637 !important;
+  background:#fff !important;
+  border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .amora-account-form,.amora-membership-manager,.amora-membership-history,
+  .amora-help-card,.amora-help-faq,.amora-help-safety,.amora-safety-panel,
+  .amora-better-profile-section,.amora-admin-support-ticket
+) :is(h1,h2,h3,h4,p,label,small,strong,span,li) {
+  color:inherit;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .amora-account-form,.amora-global-settings-form,.amora-support-ticket-form,
+  .amora-admin-support-ticket,.amora-settings-content
+) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  color:#302637 !important;
+  background:#fff !important;
+  border-color:#e5dce5 !important;
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .amora-account-form,.amora-global-settings-form,.amora-support-ticket-form,
+  .amora-admin-support-ticket,.amora-settings-content
+) :is(input,select,textarea)::placeholder { color:#9a909e !important; }
+
+:root[data-amora-theme="light"] #messages :is(
+  .amora-conversation-starters,.amora-starter-options button,
+  .chat-sticker-picker,.chat-sticker-picker button,
+  .typing-indicator,.chat-typing-indicator,.amora-chat-welcome,
+  .amora-conversation-list,.amora-conversation-item,.conversation-item
+) {
+  color:#302637 !important;
+  background:#fff !important;
+  border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] #messages .amora-chat-messages { background:#faf7fa !important; }
+:root[data-amora-theme="light"] #messages .amora-message-composer {
+  background:#fff !important; border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] #messages .amora-message-composer :is(input,textarea) {
+  color:#302637 !important;background:#fff !important;border-color:#e5dce5 !important;
+}
+:root[data-amora-theme="light"] #messages .amora-message-composer .chat-tool-button {
+  color:#65586a !important;background:#f8f3f8 !important;border-color:#e5dce5 !important;
+}
+:root[data-amora-theme="light"] .amora-call-stage {
+  color:#302637 !important;
+  background:linear-gradient(145deg,#fff7fb,#f4edf8) !important;
+}
+:root[data-amora-theme="light"] .amora-call-video-area { background:#eee8ef !important; }
+:root[data-amora-theme="light"] .amora-call-stage-head button,
+:root[data-amora-theme="light"] .amora-call-header-button {
+  color:#65586a !important;background:#fff !important;border:1px solid #e5dce5 !important;
+}
+:root[data-amora-theme="light"] .amora-call-controls :is(button,.amora-call-accept,.amora-call-decline) { color:#fff !important; }
+:root[data-amora-theme="light"] .amora-call-decline { background:#d83c62 !important; }
+:root[data-amora-theme="light"] .amora-call-accept { background:#159b62 !important; }
+:root[data-amora-theme="light"] .amora-danger-zone {
+  color:#7f2634 !important;background:#fff7f7 !important;border-color:#f0cfd4 !important;
+}
+:root[data-amora-theme="light"] .amora-danger-zone .btn.danger {
+  color:#fff !important;background:#b42335 !important;border-color:#b42335 !important;
+}
+:root[data-amora-theme="light"] .amora-overdue-date-alert,
+:root[data-amora-theme="light"] .amora-overdue-date-alert>strong {
+  color:#8b3442 !important;background:#fff5f5 !important;
+}
+:root[data-amora-theme="light"] .health-ok { color:#176b3a !important;background:#e8f7ee !important; }
+:root[data-amora-theme="light"] .health-warn { color:#80520c !important;background:#fff4d9 !important; }
+:root[data-amora-theme="light"] :is(.amora-lightbox,.amora-modal,.modal-content,.dialog,.popover,.dropdown-menu) {
+  color:#302637 !important;background:#fff !important;border-color:#e9e2e9 !important;
+}
+:root[data-amora-theme="light"] .amora-lightbox-backdrop,
+:root[data-amora-theme="light"] .modal-backdrop { background:rgba(38,24,39,.42) !important; }
+:root[data-amora-theme="light"] :is(.plan-card,.amora-help-card,.amora-help-faq) :is(h1,h2,h3,p,li,small) { color:#302637; }
+:root[data-amora-theme="light"] :is(.plan-card,.amora-help-card,.amora-help-faq) .fine { color:#777080; }
