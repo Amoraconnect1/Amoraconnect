@@ -66,6 +66,16 @@ assert.ok(html.includes('id="maintenance"'), "Member maintenance page is missing
 assert.ok(html.includes('value="maintenance_mode"'), "Owner maintenance switch is missing");
 assert.ok(sql.includes("function public.is_amora_feature_enabled"), "Database feature guard is missing");
 assert.ok(sql.includes("policy amora_maintenance_gate"), "Database maintenance RLS gate is missing");
+assert.ok(sql.includes("function public.is_amora_app_available"), "Database maintenance helper is missing");
+assert.ok(sql.includes("is_amora_feature_enabled('discover_enabled')"), "Discover server-side feature guard is missing");
+assert.ok(sql.includes("is_amora_feature_enabled('communities_enabled')"), "Communities server-side feature guard is missing");
+assert.ok(sql.includes("is_amora_feature_enabled('events_enabled')"), "Events server-side feature guard is missing");
+assert.ok(sql.includes("is_amora_feature_enabled('group_dates_enabled')"), "Group Dates server-side feature guard is missing");
+assert.ok(sql.includes("is_amora_feature_enabled('music_enabled')"), "Music server-side feature guard is missing");
+assert.ok(sql.includes("policy amora_maintenance_gate_storage"), "Private storage maintenance gate is missing");
+assert.ok(sql.includes("policy amora_feature_moments_storage"), "Moments storage feature gate is missing");
+assert.ok(sql.includes("security_invoker=true"), "Public settings view must use invoker security");
+assert.ok(sql.includes("function public.send_amora_like"), "Discover mutation guard migration is missing");
 assert.ok(sql.includes("policy amora_feature_"), "Database feature RLS policies are missing");
 assert.ok(sql.includes("function public.is_amora_staff_scope"), "Staff permission scope checker is missing");
 assert.ok(sql.includes("function public.get_amora_staff_access"), "Staff access RPC is missing");
