@@ -4,7 +4,7 @@ The isolated development database intentionally starts with no member accounts a
 
 ## Create the development owner account
 
-1. Open the private pre-launch preview: https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app
+1. Open the pre-launch preview: https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app
 2. Sign up using an email account you control. This creates a development-only test member.
 3. In the **development** Supabase project (lirnvuitsjiwpumaugev), open Authentication → Users and copy that test account's email.
 4. In the development project's SQL Editor, run the following, replacing the placeholder:
