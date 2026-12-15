@@ -11,7 +11,14 @@ In the **development** Supabase project, add this secret using Supabase Project 
 
 - `PAYSTACK_SECRET_KEY`: use a Paystack **TEST** secret key only.
 
+Never paste any secret key into chat or commit it to GitHub.
+
 Never paste the key into GitHub, source code, screenshots, or ChatGPT. The live secret must remain in the production project's secret store and must not be copied into development.
+
+## Development preview and Auth redirects
+The branch preview is `https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app`. In the development Supabase project, add this URL (and its wildcard path) under Authentication → URL Configuration → Redirect URLs. Keep the production site's redirect settings separate.
+
+The development checkout and push-subscription Edge Functions allow this preview origin. The checkout callback returns to the same preview origin after Paystack.
 
 ## Development webhook
 Use this endpoint only in Paystack **Test mode**:
