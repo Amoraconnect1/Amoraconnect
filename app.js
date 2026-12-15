@@ -4855,6 +4855,8 @@ signupForm.addEventListener("submit", async event => {
       password,
 
       options: {
+        // Return email-confirmation links to the exact Amora page the member signed up from.
+        emailRedirectTo: window.location.origin + window.location.pathname,
         data: {
           username,
           display_name: displayName,
