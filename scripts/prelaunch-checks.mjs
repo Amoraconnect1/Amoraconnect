@@ -67,6 +67,13 @@ assert.ok(html.includes('value="maintenance_mode"'), "Owner maintenance switch i
 assert.ok(sql.includes("function public.is_amora_feature_enabled"), "Database feature guard is missing");
 assert.ok(sql.includes("policy amora_maintenance_gate"), "Database maintenance RLS gate is missing");
 assert.ok(sql.includes("policy amora_feature_"), "Database feature RLS policies are missing");
+assert.ok(sql.includes("function public.is_amora_staff_scope"), "Staff permission scope checker is missing");
+assert.ok(sql.includes("function public.get_amora_staff_access"), "Staff access RPC is missing");
+assert.ok(sql.includes("Support permission required"), "Support RPCs do not enforce staff support scope");
+assert.ok(app.includes('rpc("get_amora_staff_access")'), "Client does not load staff permission scopes");
+assert.ok(app.includes('id="staff-dashboard"') || app.includes('staff-dashboard'), "Staff workspace route is missing");
+assert.ok(html.includes('id="staff-dashboard"'), "Staff workspace page is missing");
+assert.ok(html.includes('id="amoraStaffDashboardNav"'), "Staff workspace navigation is missing");
 const checkoutPath = "supabase/functions/initialize-paystack-payment/index.ts";
 if (fs.existsSync(checkoutPath)) {
   const checkout = read(checkoutPath);
