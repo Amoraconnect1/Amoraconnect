@@ -5055,7 +5055,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=27") 
+     .register("./service-worker.js?v=28") 
       .catch(() => {});
   });
 }
@@ -5084,7 +5084,7 @@ document.addEventListener("click", event => {
 });
 
 (function initializeAmoraTheme() {
-  let saved = "dark";
+  let saved = "light";
   try { saved = localStorage.getItem("amoraTheme") || "dark"; }
   catch (error) { console.warn("Could not read Amora appearance.", error); }
   applyAmoraTheme(saved, false);
