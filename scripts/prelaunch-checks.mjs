@@ -190,7 +190,7 @@ assert.ok(discoveryMigration.includes("preferred_min_age") &&
   discoveryMigration.includes("me.preferred_max_distance_km") &&
   discoveryMigration.includes("candidate_shares_location"),
   "Discover migration must enforce age and privacy-aware distance preferences");
-assert.ok(sw.includes('"./app.js?v=97"'), "service worker must precache updated Discover preferences script");
+assert.ok(sw.includes('"./app.js?v=' + appVersion + '"'), "service worker must precache the current Discover preferences script");
 assert.ok(html.includes('id="amoraSettingsVisibilityForm"') &&
   html.includes('id="amoraSettingsProfileVisibility"') &&
   html.includes('id="amoraSettingsVisibilityStatus"'),
