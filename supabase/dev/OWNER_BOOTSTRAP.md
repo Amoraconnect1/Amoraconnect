@@ -17,7 +17,7 @@ where lower(email) = lower('YOUR-DEV-ACCOUNT-EMAIL')
 on conflict (user_id) do nothing;
 ```
 
-5. Sign out and back in. The private Owner Admin Dashboard should appear.
+5. Sign out and back in. The private Owner Admin Dashboard should appear. Owner accounts receive Premium entitlements for free, including premium profile skins and premium feature limits; no membership purchase is required for the owner account.
 
 ## Create a support staff test account
 
