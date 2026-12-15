@@ -3162,18 +3162,18 @@ messageInput?.addEventListener("input", async () => {
 function getAmoraMessageSafetyWarnings(message) {
   const warnings = [];
   const text = String(message || "");
-  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(text) ||
-      /(?:\\+?\\d[\\d .()\\-]{7,}\\d)/.test(text)) {
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text) ||
+      /(?:\+?\d[\d .()\-]{7,}\d)/.test(text)) {
     warnings.push("This may contain an email address or phone number. Share contact details only when you trust the person.");
   }
-  if (/\\b(?:otp|one[- ]time code|verification code|login code|password|pin|mpesa pin|m-pesa pin|bank details)\\b/i.test(text)) {
+  if (/\b(?:otp|one[- ]time code|verification code|login code|password|pin|mpesa pin|m-pesa pin|bank details)\b/i.test(text)) {
     warnings.push("Never share passwords, PINs, OTPs or banking credentials with another member.");
   }
-  if (/\\b(?:send|transfer|pay|deposit|loan|borrow)\\b.{0,60}\\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\\b/i.test(text) ||
-      /\\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\\b.{0,60}\\b(?:send|transfer|pay|deposit|loan|borrow)\\b/i.test(text)) {
+  if (/\b(?:send|transfer|pay|deposit|loan|borrow)\b.{0,60}\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\b/i.test(text) ||
+      /\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\b.{0,60}\b(?:send|transfer|pay|deposit|loan|borrow)\b/i.test(text)) {
     warnings.push("Be cautious with requests involving money, transfers, gift cards or cryptocurrency. Never send money to someone you have not independently verified.");
   }
-  if (/\\b(?:threaten|hurt you|blackmail|expose your|share your photos|send nudes|you owe me)\\b/i.test(text)) {
+  if (/\b(?:threaten|hurt you|blackmail|expose your|share your photos|send nudes|you owe me)\b/i.test(text)) {
     warnings.push("This may involve coercion, threats or intimate-image pressure. Keep a record and use Amora's block and report tools if needed.");
   }
   return warnings;
