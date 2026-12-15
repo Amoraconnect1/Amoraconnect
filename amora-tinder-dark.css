@@ -153,3 +153,15 @@
   flex:1 0 100%;order:20;padding:2px 4px;color:#aaa5b0!important;
   font-size:.7rem;line-height:1.4
 }
+
+
+/* Actionable Likes You cards */
+:root[data-amora-theme="dark"] .likes-you-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px;margin:10px 0;border:1px solid #34313a;border-radius:15px;background:#222129
+}
+:root[data-amora-theme="dark"] .likes-you-identity{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:3px 10px;min-width:0}
+:root[data-amora-theme="dark"] .likes-you-identity img{grid-row:span 2;width:44px;height:44px;border-radius:50%;object-fit:cover}
+:root[data-amora-theme="dark"] .likes-you-identity strong,:root[data-amora-theme="dark"] .likes-you-identity small{overflow-wrap:anywhere}
+:root[data-amora-theme="dark"] .likes-you-item .btn{white-space:nowrap;padding:9px 12px}
+@media(max-width:480px){:root[data-amora-theme="dark"] .likes-you-item{align-items:flex-start;flex-direction:column}:root[data-amora-theme="dark"] .likes-you-item .btn{width:100%}}
