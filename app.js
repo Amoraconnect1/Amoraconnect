@@ -5,6 +5,7 @@ const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
 let amoraVerificationAdmin = false;
+let amoraStaffPermissions = [];
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
@@ -13,11 +14,12 @@ function updateAmoraAccess(user) {
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     const page = control.dataset.page;
     if (page === "admin-dashboard") { control.hidden = !amoraVerificationAdmin; return; }
+    if (page === "staff-dashboard") { control.hidden = !amoraAuthenticated || !amoraStaffPermissions.includes("support"); return; }
     const publicNav = ["home", "login", "signup", "help"].includes(page);
     control.hidden = amoraAuthenticated ? publicNav : !publicNav;
   });
   document.querySelectorAll("[data-page]").forEach(control => {
-    if (control.closest("#mainNav") || control.classList.contains("brand") || control.id === "amoraAdminDashboardNav") return;
+    if (control.closest("#mainNav") || control.classList.contains("brand") || control.id === "amoraAdminDashboardNav" || control.id === "amoraStaffDashboardNav") return;
     const page = control.dataset.page;
     const publicAction = ["home", "login", "signup", "help"].includes(page);
     control.hidden = !amoraAuthenticated && !publicAction;
@@ -65,6 +67,10 @@ function navigate(pageId) {
       amoraPublicSettings[AMORA_PAGE_FEATURES[pageId]] === false) {
     pageId = amoraAuthenticated && amoraPublicSettings.discover_enabled !== false ? "discover" : "home";
     showToast("This Amora feature is temporarily unavailable.");
+  }
+  if (pageId === "staff-dashboard" && !amoraVerificationAdmin && !amoraStaffPermissions.includes("support")) {
+    pageId = amoraAuthenticated ? "discover" : "home";
+    showToast("Staff support permission is required.");
   }
   if (pageId === "admin-dashboard" && !amoraVerificationAdmin) {
     pageId = amoraAuthenticated ? "discover" : "home";
@@ -1921,12 +1927,13 @@ async function refreshAmoraAdminPayments() {
 document.getElementById("refreshAmoraAdminPayments")?.addEventListener("click",refreshAmoraAdminPayments);
 
 
-async function refreshAmoraAdminSupport() {
-  const status=document.getElementById("amoraAdminSupportStatus");
-  const queue=document.getElementById("amoraAdminSupportQueue");
-  const filter=document.getElementById("amoraAdminSupportFilter");
+async function refreshAmoraAdminSupport(prefix="amoraAdmin") {
+  const status=document.getElementById(prefix+"SupportStatus");
+  const queue=document.getElementById(prefix+"SupportQueue");
+  const filter=document.getElementById(prefix+"SupportFilter");
   if(!status||!queue) return;
-  if(!amoraVerificationAdmin||!supabase){status.textContent="Administrator access required.";queue.replaceChildren();return;}
+  const canAccess = amoraVerificationAdmin || (prefix==="amoraStaff" && amoraStaffPermissions.includes("support"));
+  if(!canAccess||!supabase){status.textContent="Support permission required.";queue.replaceChildren();return;}
   status.textContent="Loading private support tickets…";queue.replaceChildren();
   try{
     const {data,error}=await supabase.rpc("admin_list_support_tickets",{p_status:filter?.value||"all"});
@@ -1949,7 +1956,7 @@ async function refreshAmoraAdminSupport() {
       const save=document.createElement("button");save.type="button";save.className="btn primary";save.textContent="Send reply & save";
       const result=document.createElement("p");result.className="verification-status";result.setAttribute("role","status");
       save.addEventListener("click",async()=>{
-        if(!amoraVerificationAdmin)return;
+        if(!amoraVerificationAdmin && !amoraStaffPermissions.includes("support"))return;
         const text=reply.value.trim();
         if(text.length<2){result.textContent="Please write a reply before saving.";return;}
         save.disabled=true;result.textContent="Saving securely…";
@@ -1965,8 +1972,10 @@ async function refreshAmoraAdminSupport() {
     }
   }catch(error){console.error("Admin support inbox:",error);status.textContent="Support inbox unavailable: "+(error.message||"apply the staged support admin migration in development.");}
 }
-document.getElementById("refreshAmoraAdminSupport")?.addEventListener("click",refreshAmoraAdminSupport);
-document.getElementById("amoraAdminSupportFilter")?.addEventListener("change",refreshAmoraAdminSupport);
+document.getElementById("refreshAmoraAdminSupport")?.addEventListener("click",()=>refreshAmoraAdminSupport("amoraAdmin"));
+document.getElementById("amoraAdminSupportFilter")?.addEventListener("change",()=>refreshAmoraAdminSupport("amoraAdmin"));
+document.getElementById("refreshAmoraStaffSupport")?.addEventListener("click",()=>refreshAmoraAdminSupport("amoraStaff"));
+document.getElementById("amoraStaffSupportFilter")?.addEventListener("change",()=>refreshAmoraAdminSupport("amoraStaff"));
 
 // ADMIN DASHBOARD OVERVIEW — counts come only from existing administrator RPCs.
 async function refreshAmoraAdminOverview() {
@@ -4529,6 +4538,22 @@ async function startPresence(user) {
       }
     });
 }
+async function loadAmoraStaffAccess(user) {
+  amoraStaffPermissions = [];
+  if (!user || !supabase || amoraVerificationAdmin) {
+    updateAmoraAccess(user || null);
+    return;
+  }
+  try {
+    const { data, error } = await supabase.rpc("get_amora_staff_access");
+    if (error) throw error;
+    amoraStaffPermissions = Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.warn("Amora staff permissions could not be loaded.", error);
+  }
+  updateAmoraAccess(user);
+}
+
 // SUPABASE AUTHENTICATION
 async function startAuth() {
   try {
@@ -4591,14 +4616,17 @@ async function startAuth() {
     await loadIdentityVerification(session?.user || null);
     await loadPhoneVerification();
     await loadAdminVerification(session?.user || null);
+    await loadAmoraStaffAccess(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
     await verifyMembershipPayment();
     // Verified administrators land in their private control centre on every site visit.
     if (session?.user && amoraVerificationAdmin) navigate("admin-dashboard");
+    else if (session?.user && amoraStaffPermissions.includes("support")) navigate("staff-dashboard");
 
     supabase.auth.onAuthStateChange(async (event, sessionNow) => {
       if (event === "SIGNED_OUT") {
+        amoraStaffPermissions = [];
         updateAmoraAccess(null);
         if (amoraNotificationChannel) { supabase.removeChannel(amoraNotificationChannel); amoraNotificationChannel = null; amoraNotificationUserId = null; }
         const notificationBell = document.querySelector(".notification-icon");
@@ -4663,7 +4691,9 @@ if (chatWindow) chatWindow.hidden = true;
         loadIdentityVerification(sessionNow.user);
         loadPhoneVerification();
         await loadAdminVerification(sessionNow.user);
+        await loadAmoraStaffAccess(sessionNow.user);
         if (amoraVerificationAdmin) navigate("admin-dashboard");
+        else if (amoraStaffPermissions.includes("support")) navigate("staff-dashboard");
         loadMatchedConversations(sessionNow.user);
         loadReadReceiptPreference(sessionNow.user);
         loadProfileSkins(sessionNow.user);
