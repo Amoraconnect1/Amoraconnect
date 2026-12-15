@@ -1,4 +1,4 @@
-const CACHE_NAME = "amora-auth-v108";
+const CACHE_NAME = "amora-auth-v109";
 
 const FILES = [
   "./",
