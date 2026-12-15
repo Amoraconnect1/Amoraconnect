@@ -2053,3 +2053,7 @@
 
 /* Staff access audit trail */
 .amora-admin-staff-audit-panel .amora-admin-staff-list{display:grid;gap:10px}
+
+.amora-preference-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.amora-discovery-preferences-form .verification-status{margin:0}
+@media(max-width:620px){.amora-preference-fields{grid-template-columns:1fr}}
