@@ -166,6 +166,27 @@ assert.ok(html.includes('id="amoraDeleteAccountForm"') && html.includes('id="amo
 assert.ok(app.includes('functions.invoke("delete-account"') && app.includes("auth.signInWithPassword"),
   "Client account deletion must reauthenticate and call the protected Edge Function");
 
+const discoveryMigration = read("supabase/migrations/202612150017_discover_age_distance_preferences.sql");
+assert.ok(html.includes('id="amoraDiscoveryPreferencesForm"') &&
+  html.includes('id="amoraPreferredMinAge"') &&
+  html.includes('id="amoraPreferredMaxAge"') &&
+  html.includes('id="amoraPreferredMaxDistance"') &&
+  html.includes('id="amoraDiscoveryPreferencesStatus"'),
+  "Discover age and distance preference controls are missing");
+assert.ok(app.includes("async function loadAmoraDiscoveryPreferences()") &&
+  app.includes('preferred_min_age: minAge') &&
+  app.includes('preferred_max_age: maxAge') &&
+  app.includes('preferred_max_distance_km: maxDistance') &&
+  app.includes('loadAmoraDiscoveryPreferences().catch'),
+  "Discover age and distance preferences must load and save");
+assert.ok(discoveryMigration.includes("preferred_min_age") &&
+  discoveryMigration.includes("preferred_max_age") &&
+  discoveryMigration.includes("preferred_max_distance_km") &&
+  discoveryMigration.includes("me.preferred_min_age") &&
+  discoveryMigration.includes("me.preferred_max_distance_km") &&
+  discoveryMigration.includes("candidate_shares_location"),
+  "Discover migration must enforce age and privacy-aware distance preferences");
+assert.ok(sw.includes('"./app.js?v=97"'), "service worker must precache updated Discover preferences script");
 assert.ok(html.includes('id="amoraSettingsVisibilityForm"') &&
   html.includes('id="amoraSettingsProfileVisibility"') &&
   html.includes('id="amoraSettingsVisibilityStatus"'),
