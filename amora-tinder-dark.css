@@ -232,3 +232,16 @@
 :root[data-amora-theme="dark"] #discoverAstrologyMode[aria-pressed="true"]{
   border-color:#a66bd3!important;background:#35253f!important;color:#e8c9ff!important
 }
+
+
+/* Optional local photo enhancement */
+:root[data-amora-theme="dark"] .amora-photo-enhance-toggle{
+  display:flex;align-items:flex-start;gap:9px;margin:8px 0 14px;padding:12px 13px;
+  border:1px solid #493b4c;border-radius:14px;background:#24212a;color:#eee5ef
+}
+:root[data-amora-theme="dark"] .amora-photo-enhance-toggle input{
+  width:18px;height:18px;flex:0 0 auto;margin-top:2px;accent-color:#d36b9f
+}
+:root[data-amora-theme="dark"] .amora-photo-enhance-toggle small{
+  display:block;margin-top:3px;color:#bcb3c2;font-size:.75rem
+}
