@@ -58,7 +58,7 @@ for (const [page, key] of Object.entries({
   amoraCommunityDetail:"communities_enabled", "group-dates":"group_dates_enabled",
   events:"events_enabled", "music-discovery":"music_enabled", plans:"premium_memberships_enabled"
 })) {
-  const pageToken = /^[A-Za-z_$][\\w$]*$/.test(page) ? page : '"' + page + '"';
+  const pageToken = page.includes("-") ? '"' + page + '"' : page;
   assert.ok(app.includes(pageToken + ': "' + key + '"'), "Missing feature route guard: " + page);
 }
 assert.ok(app.includes("maintenance_mode"), "Maintenance mode is not wired into the app");
