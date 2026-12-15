@@ -5250,7 +5250,7 @@ function isAmoraPasswordStrong(password) {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) return false;
   const characterGroups = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/]
     .filter(pattern => pattern.test(password)).length;
-  return characterGroups >= 3 && !/(.)\\1{5,}/.test(password) && !/^\\s|\\s$/.test(password);
+  return characterGroups >= 3 && !/(.)\1{5,}/.test(password) && !/^\s|\s$/.test(password);
 }
 const AMORA_PASSWORD_REQUIREMENT = "Use 12–128 characters, include at least 3 of: lowercase, uppercase, number or symbol, and avoid long repeated characters.";
 
