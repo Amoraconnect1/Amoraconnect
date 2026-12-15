@@ -5218,6 +5218,16 @@ if (chatWindow) chatWindow.hidden = true;
   }
 }
 
+// AMORA PASSWORD BASELINE — client-side guard for the free Supabase tier.
+// Supabase's breached-password database check is a paid Auth feature; this does not replace it.
+function isAmoraPasswordStrong(password) {
+  if (typeof password !== "string" || password.length < 12 || password.length > 128) return false;
+  const characterGroups = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/]
+    .filter(pattern => pattern.test(password)).length;
+  return characterGroups >= 3 && !/(.)\\1{5,}/.test(password) && !/^\\s|\\s$/.test(password);
+}
+const AMORA_PASSWORD_REQUIREMENT = "Use 12–128 characters, include at least 3 of: lowercase, uppercase, number or symbol, and avoid long repeated characters.";
+
 // SIGNUP
 signupForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -5267,8 +5277,9 @@ signupForm.addEventListener("submit", async event => {
     return;
   }
 
-  if (password.length < 8) {
-    showToast("Your password must contain at least 8 characters.");
+  if (!isAmoraPasswordStrong(password)) {
+    showToast(AMORA_PASSWORD_REQUIREMENT);
+    signupForm.querySelector('input[name="password"]')?.focus();
     return;
   }
 
@@ -6638,7 +6649,7 @@ document.getElementById("amoraChangePasswordForm")?.addEventListener("submit", a
   const password = document.getElementById("amoraNewPassword").value;
   const confirmation = document.getElementById("amoraConfirmPassword").value;
   const status = document.getElementById("amoraPasswordStatus");
-  if (password.length < 10) { status.textContent = "Use at least 10 characters."; return; }
+  if (!isAmoraPasswordStrong(password)) { status.textContent = AMORA_PASSWORD_REQUIREMENT; return; }
   if (password !== confirmation) { status.textContent = "The passwords do not match."; return; }
   button.disabled = true;
   try {
