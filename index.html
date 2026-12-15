@@ -34,6 +34,7 @@
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="help" class="nav-link">Help</button>
       <button data-page="admin-dashboard" class="nav-link" id="amoraAdminDashboardNav" hidden>Admin Dashboard</button>
+      <button data-page="staff-dashboard" class="nav-link" id="amoraStaffDashboardNav" hidden>Staff Workspace</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
       <button id="installAppButton" class="nav-link" hidden>
@@ -1324,6 +1325,30 @@
 
 
   
+<section class="page section-wrap amora-admin-page" id="staff-dashboard">
+  <div class="section-heading">
+    <span class="eyebrow">AMORA STAFF WORKSPACE</span>
+    <h1>Support desk</h1>
+    <p>This workspace only shows tools granted to your account. Your access is limited to the support permission assigned by the owner.</p>
+  </div>
+  <div class="profile-panel amora-admin-support-panel">
+    <div class="admin-verification-toolbar">
+      <div><h2>Member support inbox</h2><p class="fine">Read member support requests, reply privately and update ticket status.</p></div>
+      <button type="button" class="btn secondary" id="refreshAmoraStaffSupport">Refresh inbox</button>
+    </div>
+    <div class="amora-admin-support-filters">
+      <label for="amoraStaffSupportFilter">Ticket status</label>
+      <select id="amoraStaffSupportFilter">
+        <option value="all">All tickets</option><option value="open">Open</option>
+        <option value="in_progress">In progress</option><option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+    <p id="amoraStaffSupportStatus" class="verification-status" role="status" aria-live="polite">Checking your support permission…</p>
+    <div id="amoraStaffSupportQueue" class="admin-verification-queue" aria-live="polite"></div>
+  </div>
+</section>
+
 <section class="page section-wrap amora-admin-page" id="admin-dashboard">
   <div class="section-heading"><span class="eyebrow">PRIVATE OWNER CONTROL CENTRE</span><h1>AmoraConnect Admin Dashboard</h1><p>Manage the platform from one private workspace. Administrative access is verified by Amora's database permissions.</p></div>
   <div class="profile-panel amora-admin-overview">
@@ -1447,6 +1472,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=93"></script>
+  <script src="app.js?v=94"></script>
 </body>
                                                                                                 </html>
