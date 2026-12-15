@@ -5899,6 +5899,64 @@ async function loadAmoraMembershipManager() {
 }
 document.getElementById("amoraRefreshMembership")?.addEventListener("click", () => loadAmoraMembershipManager());
 
+async function loadAmoraSettingsVisibility() {
+  const select = document.getElementById("amoraSettingsProfileVisibility");
+  const status = document.getElementById("amoraSettingsVisibilityStatus");
+  const button = document.getElementById("amoraSaveVisibility");
+  if (!select || !status || !button || !supabase) return;
+  select.disabled = true;
+  button.disabled = true;
+  status.textContent = "Loading your privacy settings…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const { data, error } = await supabase.from("profiles")
+      .select("visibility").eq("id", user.id).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Your profile privacy settings could not be found.");
+    select.value = ["public", "members", "private"].includes(data.visibility) ? data.visibility : "members";
+    status.textContent = "Your saved profile visibility is loaded.";
+    select.disabled = false;
+    button.disabled = false;
+  } catch (error) {
+    status.textContent = error.message || "Could not load profile privacy settings.";
+  }
+}
+document.getElementById("amoraSettingsVisibilityForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const select = document.getElementById("amoraSettingsProfileVisibility");
+  const status = document.getElementById("amoraSettingsVisibilityStatus");
+  const button = document.getElementById("amoraSaveVisibility");
+  const visibility = select?.value;
+  if (!["public", "members", "private"].includes(visibility)) {
+    status.textContent = "Choose a valid profile visibility option.";
+    return;
+  }
+  button.disabled = true;
+  select.disabled = true;
+  status.textContent = "Saving your privacy settings…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const { data, error } = await supabase.from("profiles")
+      .update({ visibility, updated_at: new Date().toISOString() })
+      .eq("id", user.id).select("visibility").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Amora could not confirm the privacy change. Refresh and try again.");
+    status.textContent = "Profile visibility saved.";
+    showToast("Your profile privacy setting has been saved.");
+  } catch (error) {
+    status.textContent = error.message || "Could not save profile visibility.";
+    showToast(error.message || "Could not save profile visibility.");
+  } finally {
+    button.disabled = false;
+    select.disabled = false;
+  }
+});
+
 async function loadAmoraAccountControls() {
   const status = document.getElementById("amoraDiscoverVisibilityStatus");
   const button = document.getElementById("amoraToggleProfileVisibility");
