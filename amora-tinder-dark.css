@@ -165,3 +165,14 @@
 :root[data-amora-theme="dark"] .likes-you-identity strong,:root[data-amora-theme="dark"] .likes-you-identity small{overflow-wrap:anywhere}
 :root[data-amora-theme="dark"] .likes-you-item .btn{white-space:nowrap;padding:9px 12px}
 @media(max-width:480px){:root[data-amora-theme="dark"] .likes-you-item{align-items:flex-start;flex-direction:column}:root[data-amora-theme="dark"] .likes-you-item .btn{width:100%}}
+
+/* Incognito privacy control */
+:root[data-amora-theme="dark"] .amora-incognito-setting{
+  display:flex;align-items:flex-start;gap:11px;padding:13px 14px;margin:12px 0;
+  border:1px solid #393541;border-radius:14px;background:#211f28;color:#f6f3f8;
+}
+:root[data-amora-theme="dark"] .amora-incognito-setting input{
+  width:19px;height:19px;flex:0 0 19px;margin:2px 0 0;accent-color:#ec4899;
+}
+:root[data-amora-theme="dark"] .amora-incognito-setting span{display:grid;gap:4px}
+:root[data-amora-theme="dark"] .amora-incognito-setting small{color:#bdb7c4;line-height:1.45}
