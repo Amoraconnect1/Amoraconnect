@@ -1146,6 +1146,22 @@
         <button type="button" class="discover-tool-button" id="discoverBoost">✦ Boost profile</button>
       </div>
       <div id="discoverEntitlementStatus" class="discover-entitlement-status" hidden aria-live="polite"></div>
+      <section id="amoraSpeedDatePanel" class="amora-speed-date-card" aria-label="Video Speed Dating">
+        <div class="amora-speed-date-heading">
+          <div><span class="amora-speed-date-kicker">MEET SOMEONE NEW</span><h3>3-minute Video Speed Dating</h3><p>Meet a compatible member face-to-face. Like each other to create a match.</p></div>
+          <span class="amora-speed-date-live">LIVE</span>
+        </div>
+        <div class="amora-speed-date-actions">
+          <button type="button" class="btn primary" id="amoraSpeedDateJoin">Join Speed Dating</button>
+          <button type="button" class="btn secondary" id="amoraSpeedDateLeave" hidden>Leave</button>
+          <button type="button" class="btn primary" id="amoraSpeedDateStartVideo" hidden>Start video date</button>
+        </div>
+        <p id="amoraSpeedDateStatus" class="amora-speed-date-status" aria-live="polite">Join the queue when you're ready to meet a compatible member.</p>
+        <div id="amoraSpeedDateDecision" class="amora-speed-date-actions" hidden>
+          <button type="button" class="btn primary" id="amoraSpeedDateLike">♡ Like</button>
+          <button type="button" class="btn secondary" id="amoraSpeedDatePass">✕ Pass</button>
+        </div>
+      </section>
       <div id="discoverLikesPanel" class="discover-likes-panel" hidden></div>
       <div id="discoverNearbyPanel" class="discover-likes-panel" hidden><label><input type="checkbox" id="discoverShareNearby"> Share my approximate distance with nearby members</label><p>Your exact coordinates stay private. Other members only see an approximate distance, rounded to 5 km.</p><button type="button" class="discover-tool-button" id="discoverFindNearby">Find nearby members</button><button type="button" class="discover-tool-button" id="discoverStopNearby">Stop sharing my location</button><div id="discoverNearbyResults"></div></div>
       <div id="discoverTravelPanel" class="discover-likes-panel" hidden>
