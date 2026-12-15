@@ -1,10 +1,19 @@
-/* Small Messages controls that reuse Amora's existing matched-member highlights. */
+/* Small Messages controls that reuse Amora's existing liked-member highlights. */
 (() => {
   const strip = document.getElementById("likedMembersHighlights");
   if (!strip) return;
   const refresh = () => {
-    const rail = strip.querySelector(".liked-highlights-rail");
-    if (!rail || rail.querySelector(".amora-own-note-card")) return;
+    let rail = strip.querySelector(".liked-highlights-rail");
+    if (!rail) {
+      strip.replaceChildren();
+      const heading = document.createElement("div");
+      heading.className = "liked-highlights-heading";
+      heading.textContent = "People you liked";
+      rail = document.createElement("div");
+      rail.className = "liked-highlights-rail";
+      strip.append(heading,rail);
+    }
+    if (rail.querySelector(".amora-own-note-card")) return;
     const card = document.createElement("button");
     card.type = "button";
     card.className = "liked-highlight-card amora-own-note-card";
@@ -23,11 +32,11 @@
         if (value.trim()) localStorage.setItem("amoraLocalMessageNote", value.trim().slice(0,60));
         else localStorage.removeItem("amoraLocalMessageNote");
       } catch {}
-      label.textContent = "Your note";
       avatar.textContent = value.trim() ? "✓" : "+";
       card.title = value.trim() || "Add your note";
     });
     rail.prepend(card);
+    strip.hidden = false;
   };
   new MutationObserver(refresh).observe(strip,{childList:true,subtree:true});
   refresh();
