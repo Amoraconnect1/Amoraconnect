@@ -6406,7 +6406,7 @@ document.getElementById("amoraAdminStaffForm")?.addEventListener("submit",async 
   const {error}=await supabase.rpc("admin_set_staff_permissions",{p_user_id:userId,p_role:role,p_permissions:permissions});
   if(error)throw error;
   form.reset();document.querySelector('input[name="amoraStaffScope"][value="support"]').checked=true;
-  showToast("Staff permission record saved. Staff tools remain locked until scope enforcement is completed.");
+  showToast("Staff permissions saved. The support scope unlocks the support workspace; other scopes remain locked.");
   await loadAmoraAdminStaff();
  }catch(error){showToast(error.message||"Could not save staff permissions.");}
  finally{button.disabled=false;}
