@@ -3158,6 +3158,27 @@ messageInput?.addEventListener("input", async () => {
   }, 1200);
 });
 // SEND PRIVATE MESSAGE
+// Local, privacy-first message screening. Message text is not sent to an AI service.
+function getAmoraMessageSafetyWarnings(message) {
+  const warnings = [];
+  const text = String(message || "");
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(text) ||
+      /(?:\\+?\\d[\\d .()\\-]{7,}\\d)/.test(text)) {
+    warnings.push("This may contain an email address or phone number. Share contact details only when you trust the person.");
+  }
+  if (/\\b(?:otp|one[- ]time code|verification code|login code|password|pin|mpesa pin|m-pesa pin|bank details)\\b/i.test(text)) {
+    warnings.push("Never share passwords, PINs, OTPs or banking credentials with another member.");
+  }
+  if (/\\b(?:send|transfer|pay|deposit|loan|borrow)\\b.{0,60}\\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\\b/i.test(text) ||
+      /\\b(?:money|cash|mpesa|m-pesa|crypto|bitcoin|gift card|fee)\\b.{0,60}\\b(?:send|transfer|pay|deposit|loan|borrow)\\b/i.test(text)) {
+    warnings.push("Be cautious with requests involving money, transfers, gift cards or cryptocurrency. Never send money to someone you have not independently verified.");
+  }
+  if (/\\b(?:threaten|hurt you|blackmail|expose your|share your photos|send nudes|you owe me)\\b/i.test(text)) {
+    warnings.push("This may involve coercion, threats or intimate-image pressure. Keep a record and use Amora's block and report tools if needed.");
+  }
+  return warnings;
+}
+
 const sendMessageForm = document.getElementById("sendMessageForm");
 
 sendMessageForm?.addEventListener("submit", async event => {
@@ -3172,6 +3193,19 @@ sendMessageForm?.addEventListener("submit", async event => {
   const message = messageInput?.value.trim();
 
   if (!message) return;
+
+  const safetyWarnings = getAmoraMessageSafetyWarnings(message);
+  if (safetyWarnings.length) {
+    const proceed = window.confirm(
+      "Amora Safety Check\n\n" +
+      safetyWarnings.map(item => "• " + item).join("\n") +
+      "\n\nReview your message before sending. Only continue if you are comfortable sharing it."
+    );
+    if (!proceed) {
+      messageInput.focus();
+      return;
+    }
+  }
 
   const sendButton = sendMessageForm.querySelector(
     'button[type="submit"]'
