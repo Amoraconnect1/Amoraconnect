@@ -5279,7 +5279,7 @@ async function saveAmoraProfileMedia(userId) {
   if(files.length){input.value="";await renderOwnProfileGallery(userId);}
   const voice=voiceInput?.files?.[0];
   if(voice){
-    if(!["audio/webm","audio/ogg","audio/mpeg","audio/mp4"].includes(voice.type)||voice.size>5*1024*1024) throw new Error("Voice intro must be WEBM, OGG, MP3 or M4A under 5 MB.");
+    if(!["audio/webm","audio/ogg","audio/mpeg","audio/mp4"].includes(voice.type)||voice.size>10*1024*1024) throw new Error("Voice intro must be WEBM, OGG, MP3 or M4A under 5 MB.");
     const {data:old}=await supabase.from("member_match_profiles").select("voice_intro_path").eq("user_id",userId).maybeSingle();
     const ext=voice.type==="audio/mpeg"?"mp3":voice.type==="audio/mp4"?"m4a":voice.type.split("/")[1];
     const path=userId+"/voice-intro-"+Date.now()+"."+ext;
