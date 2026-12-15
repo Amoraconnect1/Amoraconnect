@@ -128,6 +128,27 @@ if (fs.existsSync(webhookPath)) {
 const storageRefs = [...new Set([...app.matchAll(/storage\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]))];
 const buckets = new Set(["avatars","moments","verification-selfies","chat-media","profile-media"]);
 for (const bucket of storageRefs) assert.ok(buckets.has(bucket), "Storage bucket missing: " + bucket);
+// Keep displayed membership prices, client configuration, and server-side checkout amounts aligned.
+const expectedPlans = { free: 0, plus: 299, vip: 499, premium: 799 };
+assert.ok(app.includes('const AMORA_PLAN_PRICES_KES = { free: 0, plus: 299, vip: 499, premium: 799 }'),
+  "Client membership price map does not match the approved KES prices");
+for (const [plan, price] of Object.entries(expectedPlans)) {
+  assert.ok(html.includes('data-plan="' + plan + '"'), "Missing membership plan card: " + plan);
+  assert.ok(html.includes('data-price-kes="' + price + '"'), "Displayed price does not match " + plan);
+}
+const checkoutSource = read("supabase/functions/initialize-paystack-payment/index.ts");
+for (const [plan, price] of Object.entries({ plus: 299, vip: 499, premium: 799 })) {
+  assert.ok(checkoutSource.includes(plan + ': { amountKes: ' + price + ', amountKobo: ' + (price * 100) + ' }'),
+    "Paystack checkout amount does not match " + plan);
+}
+assert.ok(checkoutSource.includes('currency: "KES"'), "Paystack checkout must charge in KES");
+const webhookSource = read("supabase/functions/paystack-webhook/index.ts");
+assert.ok(webhookSource.includes('verified.data.currency !== "KES"'), "Webhook does not verify KES currency");
+assert.ok(webhookSource.includes('Number(verified.data.amount) !== expectedKobo'), "Webhook does not verify the paid amount");
+assert.ok(webhookSource.includes('ownerData.user.email.toLowerCase() !== String(verified.data.customer.email).toLowerCase()'),
+  "Webhook does not verify the paying customer's email");
+assert.ok(webhookSource.includes("process_amora_membership_payment"), "Webhook atomic membership processing is missing");
+
 console.log("PASS: " + htmlIds.length + " unique HTML IDs, " + cachedFiles.length + " precached assets, " +
   Object.values(tierSkins).flat().length + " tier skins, " + rpcNames.length + " app RPC definitions, " +
   storageRefs.length + " storage buckets.");
