@@ -167,6 +167,9 @@ assert.ok(app.includes('functions.invoke("delete-account"') && app.includes("aut
   "Client account deletion must reauthenticate and call the protected Edge Function");
 
 const discoveryMigration = read("supabase/migrations/202612150017_discover_age_distance_preferences.sql");
+assert.ok(html.includes("open the Support page and submit a ticket") &&
+  html.includes("in-app support workflow"),
+  "Help Centre must direct members to the existing in-app support ticket flow");
 assert.ok(html.includes('id="amoraDiscoveryPreferencesForm"') &&
   html.includes('id="amoraPreferredMinAge"') &&
   html.includes('id="amoraPreferredMaxAge"') &&
