@@ -90,8 +90,18 @@ if (fs.existsSync(checkoutPath)) {
   assert.ok(checkout.includes('rpc("get_amora_public_settings")'), "Paystack checkout does not read platform flags");
   assert.ok(checkout.includes("platformSettings?.maintenance_mode"), "Paystack checkout does not enforce maintenance mode");
   assert.ok(checkout.includes("platformSettings?.premium_memberships_enabled"), "Paystack checkout does not enforce paid-membership settings");
+  assert.ok(checkout.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app"), "Paystack checkout does not allow the isolated preview origin");
+  assert.ok(checkout.includes('callback_url: origin === "https://amoraconnect1.github.io"'), "Paystack callback does not preserve the GitHub Pages path");
+
 } else {
   throw new Error("Tracked Paystack checkout source is missing");
+}
+const pushSubscriptionPath = "supabase/functions/manage-push-subscription/index.ts";
+if (fs.existsSync(pushSubscriptionPath)) {
+  const pushSubscription = read(pushSubscriptionPath);
+  assert.ok(pushSubscription.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app"), "Push subscription does not allow the isolated preview origin");
+} else {
+  throw new Error("Tracked push subscription source is missing");
 }
 const webhookPath = "supabase/functions/paystack-webhook/index.ts";
 if (fs.existsSync(webhookPath)) {
