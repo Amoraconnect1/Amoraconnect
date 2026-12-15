@@ -113,6 +113,9 @@ function navigate(pageId) {
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSettingsVisibility === "function") {
     loadAmoraSettingsVisibility().catch(error => console.warn("Could not load profile privacy settings:", error));
   }
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraDiscoveryPreferences === "function") {
+    loadAmoraDiscoveryPreferences().catch(error => console.warn("Could not load Discover preferences:", error));
+  }
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {
     loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
     loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));
@@ -5957,6 +5960,83 @@ document.getElementById("amoraSettingsVisibilityForm")?.addEventListener("submit
   } finally {
     button.disabled = false;
     select.disabled = false;
+  }
+});
+
+async function loadAmoraDiscoveryPreferences() {
+  const form = document.getElementById("amoraDiscoveryPreferencesForm");
+  const minAge = document.getElementById("amoraPreferredMinAge");
+  const maxAge = document.getElementById("amoraPreferredMaxAge");
+  const maxDistance = document.getElementById("amoraPreferredMaxDistance");
+  const status = document.getElementById("amoraDiscoveryPreferencesStatus");
+  const button = document.getElementById("amoraSaveDiscoveryPreferences");
+  if (!form || !minAge || !maxAge || !maxDistance || !status || !button || !supabase) return;
+  form.querySelectorAll("input, select, button").forEach(control => { control.disabled = true; });
+  status.textContent = "Loading your Discover preferences…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const { data, error } = await supabase.from("member_match_profiles")
+      .select("preferred_min_age, preferred_max_age, preferred_max_distance_km")
+      .eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    minAge.value = String(data?.preferred_min_age ?? 18);
+    maxAge.value = String(data?.preferred_max_age ?? 99);
+    maxDistance.value = data?.preferred_max_distance_km == null ? "" : String(data.preferred_max_distance_km);
+    status.textContent = "Your Discover preferences are loaded.";
+  } catch (error) {
+    status.textContent = error.message || "Could not load Discover preferences.";
+  } finally {
+    form.querySelectorAll("input, select, button").forEach(control => { control.disabled = false; });
+  }
+}
+document.getElementById("amoraDiscoveryPreferencesForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const minAgeInput = document.getElementById("amoraPreferredMinAge");
+  const maxAgeInput = document.getElementById("amoraPreferredMaxAge");
+  const distanceInput = document.getElementById("amoraPreferredMaxDistance");
+  const status = document.getElementById("amoraDiscoveryPreferencesStatus");
+  const button = document.getElementById("amoraSaveDiscoveryPreferences");
+  const minAge = Number(minAgeInput.value);
+  const maxAge = Number(maxAgeInput.value);
+  const maxDistance = distanceInput.value === "" ? null : Number(distanceInput.value);
+  if (!Number.isInteger(minAge) || !Number.isInteger(maxAge) || minAge < 18 || maxAge > 99 || minAge > maxAge) {
+    status.textContent = "Choose an age range from 18 to 99, with the minimum no higher than the maximum.";
+    return;
+  }
+  if (maxDistance !== null && ![10, 25, 50, 100, 250, 500, 1000].includes(maxDistance)) {
+    status.textContent = "Choose a valid maximum distance.";
+    return;
+  }
+  form.querySelectorAll("input, select, button").forEach(control => { control.disabled = true; });
+  status.textContent = "Saving your Discover preferences…";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("Please sign in again.");
+    const values = {
+      preferred_min_age: minAge,
+      preferred_max_age: maxAge,
+      preferred_max_distance_km: maxDistance,
+      updated_at: new Date().toISOString()
+    };
+    const { data: existing, error: lookupError } = await supabase.from("member_match_profiles")
+      .select("user_id").eq("user_id", user.id).maybeSingle();
+    if (lookupError) throw lookupError;
+    const result = existing
+      ? await supabase.from("member_match_profiles").update(values).eq("user_id", user.id).select("user_id").maybeSingle()
+      : await supabase.from("member_match_profiles").insert({ user_id: user.id, ...values }).select("user_id").maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw new Error("Amora could not confirm the saved preferences. Please refresh and try again.");
+    status.textContent = "Age and distance preferences saved. Discover will use them for new recommendations.";
+    showToast("Your Discover preferences have been saved.");
+  } catch (error) {
+    status.textContent = error.message || "Could not save Discover preferences.";
+    showToast(error.message || "Could not save Discover preferences.");
+  } finally {
+    form.querySelectorAll("input, select, button").forEach(control => { control.disabled = false; });
   }
 });
 
