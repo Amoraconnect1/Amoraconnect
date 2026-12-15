@@ -192,3 +192,29 @@
 :root[data-amora-theme="dark"] .amora-speed-date-status{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#24222b;color:#d4ced9!important;font-size:.82rem}
 :root[data-amora-theme="dark"] .amora-speed-date-actions button{min-height:40px}
 @media(max-width:480px){:root[data-amora-theme="dark"] .amora-speed-date-actions button{flex:1 1 100%}}
+
+
+/* Visual interests: selectable profile tags and shared-interest highlights */
+:root[data-amora-theme="dark"] .amora-interest-picker{
+  display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px
+}
+:root[data-amora-theme="dark"] .amora-interest-chip,
+:root[data-amora-theme="dark"] .amora-shared-interest-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #49404f;
+  border-radius:999px;background:#25232c;color:#e8e1ec;font-size:.78rem;font-weight:700
+}
+:root[data-amora-theme="dark"] .amora-interest-chip.selected{
+  border-color:#c65b92;background:#3a2434;color:#ffb4ce
+}
+:root[data-amora-theme="dark"] .amora-interest-chip:focus-visible{
+  outline:2px solid #ff6b91;outline-offset:2px
+}
+:root[data-amora-theme="dark"] .amora-shared-interest-chips{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0
+}
+:root[data-amora-theme="dark"] .amora-shared-interest-chips small{
+  flex-basis:100%;color:#bdb5c4;font-size:.72rem
+}
+:root[data-amora-theme="dark"] .amora-shared-interest-chip{
+  padding:5px 9px;background:#30232e;border-color:#594050;color:#ffd3e0;font-size:.7rem
+}
