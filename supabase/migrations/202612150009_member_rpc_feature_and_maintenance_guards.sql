@@ -13,13 +13,10 @@ declare
   v_limit integer;
   v_used integer;
   v_ends timestamptz;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in first.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
   select max(ends_at) into v_ends from public.amora_profile_boosts
@@ -40,8 +37,7 @@ begin
   returning ends_at into v_ends;
   return v_ends;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.cancel_amora_event(p_event_id uuid)
  RETURNS void
@@ -49,13 +45,10 @@ CREATE OR REPLACE FUNCTION public.cancel_amora_event(p_event_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'auth'
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   update public.amora_events
   set status='cancelled',updated_at=now()
@@ -63,8 +56,7 @@ begin
     and status='planned' and starts_at>now();
   if not found then raise exception 'You cannot cancel this event.'; end if;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.cancel_amora_group_date(p_group_date_id uuid)
  RETURNS void
@@ -72,21 +64,17 @@ CREATE OR REPLACE FUNCTION public.cancel_amora_group_date(p_group_date_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'auth'
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   update public.amora_group_dates
   set status = 'cancelled'
   where id = p_group_date_id and host_user_id = auth.uid() and status = 'planned' and starts_at > now();
   if not found then raise exception 'You cannot cancel this group date.'; end if;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.create_amora_community(p_name text, p_topic text, p_description text)
  RETURNS uuid
@@ -95,16 +83,13 @@ CREATE OR REPLACE FUNCTION public.create_amora_community(p_name text, p_topic te
  SET search_path TO 'public', 'auth'
 AS $function$
 declare v_user uuid:=auth.uid(); v_id uuid; v_slug text; v_base text;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('communities_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if v_user is null then raise exception 'Sign in to create a community.'; end if;
   if char_length(trim(coalesce(p_name,''))) not between 3 and 60 then raise exception 'Community name must be 3–60 characters.'; end if;
   if char_length(trim(coalesce(p_description,''))) not between 10 and 300 then raise exception 'Description must be 10–300 characters.'; end if;
@@ -116,8 +101,7 @@ begin
   values(trim(p_name),v_slug,p_topic,trim(p_description),v_user) returning id into v_id;
   insert into public.amora_community_members(community_id,user_id) values(v_id,v_user);
   return v_id;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.create_amora_community_post(p_community_id uuid, p_body text)
  RETURNS uuid
@@ -126,23 +110,19 @@ CREATE OR REPLACE FUNCTION public.create_amora_community_post(p_community_id uui
  SET search_path TO 'public', 'auth'
 AS $function$
 declare v_id uuid;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('communities_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   if char_length(trim(coalesce(p_body,''))) not between 1 and 1000 then raise exception 'Post must be 1–1000 characters.'; end if;
   if not exists(select 1 from public.amora_community_members where community_id=p_community_id and user_id=auth.uid()) then raise exception 'Join this community before posting.'; end if;
   insert into public.amora_community_posts(community_id,user_id,body) values(p_community_id,auth.uid(),trim(p_body)) returning id into v_id;
   return v_id;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.create_amora_event(p_title text, p_category text, p_venue text, p_starts_at timestamp with time zone, p_description text, p_capacity integer DEFAULT NULL::integer)
  RETURNS uuid
@@ -153,16 +133,13 @@ AS $function$
 declare
   v_user uuid := auth.uid();
   v_event_id uuid;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('events_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if v_user is null then raise exception 'Sign in to host an event.'; end if;
   if char_length(trim(coalesce(p_title,''))) not between 3 and 80 then
     raise exception 'Event name must be 3–80 characters.';
@@ -192,8 +169,7 @@ begin
   values(v_event_id,v_user,'going');
   return v_event_id;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.create_amora_group_date(p_title text, p_venue text, p_starts_at timestamp with time zone, p_description text, p_invitee_ids uuid[])
  RETURNS uuid
@@ -206,16 +182,13 @@ declare
   v_date_id uuid;
   v_invitee uuid;
   v_unique_ids uuid[];
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('group_dates_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if v_user is null then raise exception 'Sign in to create a group date.'; end if;
   if char_length(trim(coalesce(p_title,''))) not between 2 and 80 then raise exception 'Enter a date name between 2 and 80 characters.'; end if;
   if char_length(trim(coalesce(p_venue,''))) not between 2 and 160 then raise exception 'Enter a venue between 2 and 160 characters.'; end if;
@@ -247,8 +220,7 @@ begin
   select v_date_id,x,'invited' from unnest(v_unique_ids) x;
   return v_date_id;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.create_amora_music_share(p_title text, p_artist text, p_music_url text DEFAULT NULL::text, p_note text DEFAULT NULL::text)
  RETURNS uuid
@@ -257,16 +229,13 @@ CREATE OR REPLACE FUNCTION public.create_amora_music_share(p_title text, p_artis
  SET search_path TO ''
 AS $function$
 declare v_id uuid;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('music_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
  if (select auth.uid()) is null then raise exception 'Sign in to share music.'; end if;
  if char_length(trim(coalesce(p_title,''))) not between 1 and 100 then raise exception 'Song title must be 1–100 characters.'; end if;
  if char_length(trim(coalesce(p_artist,''))) not between 1 and 100 then raise exception 'Artist name must be 1–100 characters.'; end if;
@@ -275,8 +244,7 @@ begin
  insert into public.amora_music_shares(user_id,title,artist,music_url,note)
  values((select auth.uid()),trim(p_title),trim(p_artist),nullif(trim(p_music_url),''),nullif(trim(p_note),'')) returning id into v_id;
  return v_id;
-end;$function$
-
+end;$function$;
 
 CREATE OR REPLACE FUNCTION public.delete_amora_music_share(p_share_id uuid)
  RETURNS void
@@ -284,17 +252,13 @@ CREATE OR REPLACE FUNCTION public.delete_amora_music_share(p_share_id uuid)
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
  delete from public.amora_music_shares where id=p_share_id and user_id=(select auth.uid());
  if not found then raise exception 'Song share not found.'; end if;
-end;$function$
-
+end;$function$;
 
 CREATE OR REPLACE FUNCTION public.get_amora_entitlement_status()
  RETURNS jsonb
@@ -316,13 +280,10 @@ declare
   v_boost_until timestamptz;
   v_today date := (now() at time zone 'utc')::date;
   v_month date := date_trunc('month', now() at time zone 'utc')::date;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in to view membership benefits.'; end if;
   v_plan := public.amora_current_membership_plan();
   v_likes_limit := case v_plan when 'plus' then 100 when 'vip' then 200 when 'premium' then null else 25 end;
@@ -365,8 +326,7 @@ begin
     'resets_at_utc', (date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'
   );
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_amora_group_date_roster(p_group_date_id uuid)
  RETURNS TABLE(user_id uuid, display_name text, username text, avatar_url text, status text)
@@ -374,16 +334,13 @@ CREATE OR REPLACE FUNCTION public.get_amora_group_date_roster(p_group_date_id uu
  SECURITY DEFINER
  SET search_path TO 'public', 'auth'
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('group_dates_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if auth.uid() is null or not exists (
     select 1 from public.amora_group_date_members m
     where m.group_date_id = p_group_date_id and m.user_id = auth.uid()
@@ -397,8 +354,7 @@ begin
   where m.group_date_id = p_group_date_id
   order by case m.status when 'accepted' then 1 when 'invited' then 2 else 3 end, p.display_name;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.join_amora_community(p_community_id uuid)
  RETURNS void
@@ -406,21 +362,17 @@ CREATE OR REPLACE FUNCTION public.join_amora_community(p_community_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'auth'
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('communities_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   if not exists(select 1 from public.amora_communities where id=p_community_id and is_active) then raise exception 'This community is not available.'; end if;
   insert into public.amora_community_members(community_id,user_id) values(p_community_id,auth.uid()) on conflict do nothing;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.leave_amora_community(p_community_id uuid)
  RETURNS void
@@ -428,17 +380,13 @@ CREATE OR REPLACE FUNCTION public.leave_amora_community(p_community_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'auth'
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   delete from public.amora_community_members where community_id=p_community_id and user_id=auth.uid();
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.leave_amora_event(p_event_id uuid)
  RETURNS void
@@ -447,13 +395,10 @@ CREATE OR REPLACE FUNCTION public.leave_amora_event(p_event_id uuid)
  SET search_path TO 'public', 'auth'
 AS $function$
 declare v_user uuid := auth.uid();
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Sign in first.'; end if;
   if exists(select 1 from public.amora_events where id=p_event_id and host_user_id=v_user) then
     raise exception 'The event host cannot leave their own event. Cancel it instead.';
@@ -461,8 +406,7 @@ begin
   delete from public.amora_event_rsvps
   where event_id=p_event_id and user_id=v_user;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.mark_amora_conversation_read(p_conversation_id uuid)
  RETURNS integer
@@ -474,13 +418,10 @@ declare
   changed_count integer := 0;
   member_a uuid;
   member_b uuid;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   select m.user_a,m.user_b into member_a,member_b
   from public.conversations c
   join public.matches m on m.id = c.match_id
@@ -506,8 +447,7 @@ begin
 
   return changed_count;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.respond_amora_group_date(p_group_date_id uuid, p_response text)
  RETURNS void
@@ -516,13 +456,10 @@ CREATE OR REPLACE FUNCTION public.respond_amora_group_date(p_group_date_id uuid,
  SET search_path TO 'public', 'auth'
 AS $function$
 declare v_user uuid := auth.uid();
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Sign in first.'; end if;
   if p_response not in ('accepted','declined') then raise exception 'Invalid invitation response.'; end if;
   update public.amora_group_date_members m
@@ -536,8 +473,7 @@ begin
     and d.starts_at > now();
   if not found then raise exception 'This invitation is no longer available.'; end if;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.rsvp_amora_event(p_event_id uuid)
  RETURNS void
@@ -551,16 +487,13 @@ declare
   v_blocked boolean;
   v_existing text;
   v_going integer;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
+begin
   if not public.is_amora_app_available() then
     raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
   end if;
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('events_enabled') then
     raise exception 'This Amora feature is temporarily unavailable.' using errcode='55000';
   end if;
-begin
   if v_user is null then raise exception 'Sign in first.'; end if;
   select * into v_event from public.amora_events
   where id = p_event_id for update;
@@ -592,8 +525,7 @@ begin
   on conflict(event_id,user_id) do update
     set status = 'going', updated_at = now();
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_amora_discovery_location(p_latitude double precision, p_longitude double precision, p_share_approximate boolean DEFAULT false)
  RETURNS void
@@ -601,13 +533,10 @@ CREATE OR REPLACE FUNCTION public.save_amora_discovery_location(p_latitude doubl
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if p_latitude is null or p_longitude is null or p_latitude not between -90 and 90 or p_longitude not between -180 and 180 then
     raise exception 'Invalid location coordinates';
   end if;
@@ -616,8 +545,7 @@ begin
   on conflict (user_id) do update set latitude = excluded.latitude, longitude = excluded.longitude,
     share_approximate = excluded.share_approximate, updated_at = now();
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.select_amora_profile_skin(p_skin_id text)
  RETURNS void
@@ -628,13 +556,10 @@ AS $function$
 declare
   v_plan text;
   v_allowed boolean := false;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if (select auth.uid()) is null then raise exception 'Please log in first.'; end if;
   if p_skin_id = 'obsidian-diamond' then
     select exists (
@@ -657,8 +582,7 @@ begin
   values ((select auth.uid()),p_skin_id,now())
   on conflict (user_id) do update set skin_id = excluded.skin_id, updated_at = now();
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.send_amora_like(p_to_user_id uuid)
  RETURNS boolean
@@ -671,13 +595,10 @@ declare
   v_plan text;
   v_limit integer;
   v_used integer;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in first.'; end if;
   if p_to_user_id is null or p_to_user_id = v_user then raise exception 'You cannot like this profile.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
@@ -700,8 +621,7 @@ begin
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   return true;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.send_amora_super_like(p_to_user_id uuid)
  RETURNS boolean
@@ -716,13 +636,10 @@ declare
   v_like_limit integer;
   v_super_used integer;
   v_like_used integer;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in first.'; end if;
   if p_to_user_id is null or p_to_user_id = v_user then raise exception 'You cannot Super Like this profile.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
@@ -755,8 +672,7 @@ begin
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   return true;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.undo_last_amora_pass()
  RETURNS boolean
@@ -770,13 +686,10 @@ declare
   v_limit integer;
   v_used integer;
   v_removed uuid;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in first.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
   v_plan := public.amora_current_membership_plan();
@@ -800,8 +713,7 @@ begin
   do update set used_count = public.member_entitlement_usage.used_count + 1, updated_at = now();
   return true;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.unmatch_amora_member(p_match_id uuid)
  RETURNS boolean
@@ -812,13 +724,10 @@ AS $function$
 declare
   removed_match_id uuid;
   current_user_id uuid := (select auth.uid());
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
-  if not public.is_amora_app_available() then
-    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
-  end if;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
   if current_user_id is null then
     raise exception 'Authentication required';
   end if;
@@ -839,6 +748,5 @@ begin
 
   return removed_match_id is not null;
 end;
-$function$
-
+$function$;
 commit;
