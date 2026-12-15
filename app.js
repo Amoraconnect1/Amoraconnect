@@ -6054,10 +6054,12 @@ document.getElementById("amoraRefreshMembership")?.addEventListener("click", () 
 
 async function loadAmoraSettingsVisibility() {
   const select = document.getElementById("amoraSettingsProfileVisibility");
+  const incognito = document.getElementById("amoraSettingsIncognito");
   const status = document.getElementById("amoraSettingsVisibilityStatus");
   const button = document.getElementById("amoraSaveVisibility");
-  if (!select || !status || !button || !supabase) return;
+  if (!select || !incognito || !status || !button || !supabase) return;
   select.disabled = true;
+  incognito.disabled = true;
   button.disabled = true;
   status.textContent = "Loading your privacy settings…";
   try {
@@ -6065,12 +6067,14 @@ async function loadAmoraSettingsVisibility() {
     if (authError) throw authError;
     if (!user) throw new Error("Please sign in again.");
     const { data, error } = await supabase.from("profiles")
-      .select("visibility").eq("id", user.id).maybeSingle();
+      .select("visibility, incognito_enabled").eq("id", user.id).maybeSingle();
     if (error) throw error;
     if (!data) throw new Error("Your profile privacy settings could not be found.");
     select.value = ["public", "members", "private"].includes(data.visibility) ? data.visibility : "members";
-    status.textContent = "Your saved profile visibility is loaded.";
+    incognito.checked = data.incognito_enabled === true;
+    status.textContent = "Your saved privacy settings are loaded.";
     select.disabled = false;
+    incognito.disabled = false;
     button.disabled = false;
   } catch (error) {
     status.textContent = error.message || "Could not load profile privacy settings.";
@@ -6078,8 +6082,8 @@ async function loadAmoraSettingsVisibility() {
 }
 document.getElementById("amoraSettingsVisibilityForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-  const form = event.currentTarget;
   const select = document.getElementById("amoraSettingsProfileVisibility");
+  const incognito = document.getElementById("amoraSettingsIncognito");
   const status = document.getElementById("amoraSettingsVisibilityStatus");
   const button = document.getElementById("amoraSaveVisibility");
   const visibility = select?.value;
@@ -6089,24 +6093,32 @@ document.getElementById("amoraSettingsVisibilityForm")?.addEventListener("submit
   }
   button.disabled = true;
   select.disabled = true;
+  incognito.disabled = true;
   status.textContent = "Saving your privacy settings…";
   try {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) throw new Error("Please sign in again.");
     const { data, error } = await supabase.from("profiles")
-      .update({ visibility, updated_at: new Date().toISOString() })
-      .eq("id", user.id).select("visibility").maybeSingle();
+      .update({
+        visibility,
+        incognito_enabled: incognito.checked,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", user.id).select("visibility, incognito_enabled").maybeSingle();
     if (error) throw error;
     if (!data) throw new Error("Amora could not confirm the privacy change. Refresh and try again.");
-    status.textContent = "Profile visibility saved.";
-    showToast("Your profile privacy setting has been saved.");
+    status.textContent = data.incognito_enabled
+      ? "Privacy saved. Your profile is hidden from new Discover views and new likes; existing matches can still see you."
+      : "Profile visibility and Incognito settings saved.";
+    showToast("Your privacy settings have been saved.");
   } catch (error) {
-    status.textContent = error.message || "Could not save profile visibility.";
-    showToast(error.message || "Could not save profile visibility.");
+    status.textContent = error.message || "Could not save privacy settings.";
+    showToast(error.message || "Could not save privacy settings.");
   } finally {
     button.disabled = false;
     select.disabled = false;
+    incognito.disabled = false;
   }
 });
 
