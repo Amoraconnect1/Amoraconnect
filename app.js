@@ -502,7 +502,7 @@ async function refreshAmoraEntitlements(user) {
     if (error) throw error;
     const label = value => value === null ? "Unlimited" : String(value);
     const plan = (data?.plan || "free").toUpperCase();
-    panel.textContent = `${plan} · Likes ${data.daily_likes_used}/${label(data.daily_likes_limit)} today · Super Likes ${data.daily_super_likes_used}/${label(data.daily_super_likes_limit)} today · Undo ${data.daily_undo_used}/${label(data.daily_undo_limit)} today · Boosts ${data.monthly_boost_used}/${data.monthly_boost_limit} this month`;
+    panel.textContent = `${plan} · Likes ${data.daily_likes_used}/${label(data.daily_likes_limit)} · Super Likes ${data.daily_super_likes_used}/${label(data.daily_super_likes_limit)} · Priority Likes ${data.daily_priority_likes_used || 0}/${label(data.daily_priority_likes_limit ?? 0)} · Undo ${data.daily_undo_used}/${label(data.daily_undo_limit)} · Boosts ${data.monthly_boost_used}/${data.monthly_boost_limit} this month`;
     return data;
   } catch (error) {
     console.warn("Membership entitlement status unavailable:", error);
@@ -965,9 +965,16 @@ async function loadDiscover(user) {
       likeButton.className = "btn primary";
       likeButton.textContent = "♡ Like";
 
+      const priorityButton = document.createElement("button");
+      priorityButton.type = "button";
+      priorityButton.className = "btn secondary discover-prioritylike";
+      priorityButton.textContent = "💎 Priority Like";
+      priorityButton.title = "VIP: 3 per day · Premium: 5 per day";
+
       passButton.addEventListener("click", async () => {
         passButton.disabled = true;
         likeButton.disabled = true;
+        priorityButton.disabled = true;
 
         try {
           const { error } = await supabase
@@ -996,12 +1003,14 @@ async function loadDiscover(user) {
           showToast(error.message || "Could not pass this profile.");
           passButton.disabled = false;
           likeButton.disabled = false;
+          priorityButton.disabled = false;
         }
       });
 
       likeButton.addEventListener("click", async () => {
         passButton.disabled = true;
         likeButton.disabled = true;
+        priorityButton.disabled = true;
 
         try {
           const { error } = await supabase.rpc("send_amora_like", {
@@ -1043,10 +1052,45 @@ async function loadDiscover(user) {
           showToast(error.message || "Could not send your like.");
           passButton.disabled = false;
           likeButton.disabled = false;
+          priorityButton.disabled = false;
         }
       });
 
       
+      priorityButton.addEventListener("click", async () => {
+        passButton.disabled = true;
+        likeButton.disabled = true;
+        priorityButton.disabled = true;
+        try {
+          const { error } = await supabase.rpc("send_amora_priority_like", {
+            p_to_user_id: profile.id
+          });
+          if (error) throw error;
+
+          const firstUser = user.id < profile.id ? user.id : profile.id;
+          const secondUser = user.id < profile.id ? profile.id : user.id;
+          const { data: match, error: matchError } = await supabase
+            .from("matches").select("id")
+            .eq("user_a", firstUser).eq("user_b", secondUser).maybeSingle();
+          if (matchError) throw matchError;
+
+          card.remove();
+          await refreshAmoraEntitlements(user);
+          if (match) {
+            showToast("It's a match! Your Priority Like connected you.");
+            await loadMatchedConversations(user);
+          } else {
+            showToast("Priority Like sent. You'll appear higher in their Likes You list.");
+          }
+          if (!grid.children.length) status.textContent = "You're all caught up!";
+        } catch (error) {
+          showToast(error.message || "Priority Like could not be sent.");
+          passButton.disabled = false;
+          likeButton.disabled = false;
+          priorityButton.disabled = false;
+        }
+      });
+
 const blockButton = document.createElement("button");
 blockButton.type = "button";
 blockButton.className = "btn secondary";
@@ -1158,7 +1202,7 @@ superLikeButton.addEventListener("click", async () => {
     superLikeButton.disabled = false;
   }
 });
-actions.append(passButton, likeButton, superLikeButton, blockButton, reportButton);
+actions.append(passButton, likeButton, priorityButton, superLikeButton, blockButton, reportButton);
 
       card.append(actions);
 
@@ -1314,7 +1358,7 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
   panel.textContent = "Loading people who liked you...";
   try {
     const [{ data: people, error }, { data: authData, error: authError }] = await Promise.all([
-      supabase.rpc("get_amora_likes_received"),
+      supabase.rpc("get_amora_likes_received_priority"),
       supabase.auth.getUser()
     ]);
     if (error) throw error;
@@ -1335,7 +1379,8 @@ document.getElementById("discoverWhoLiked")?.addEventListener("click", async () 
       }
       const name = document.createElement("strong");
       name.textContent = (person.display_name || person.username || "Amora member") +
-        (person.is_super_like ? " · ⭐ Super Like" : "");
+        (person.is_super_like ? " · ⭐ Super Like" : "") +
+        (person.is_priority ? " · 💎 Priority Like" : "");
       const country = document.createElement("small");
       country.textContent = person.country || "Amora member";
       identity.append(name, country);
