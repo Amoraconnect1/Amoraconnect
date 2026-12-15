@@ -20,7 +20,7 @@ Configure a database webhook on `public.notifications` for INSERT only, targetin
 4. Configure the public VAPID key in the client constant `AMORA_VAPID_PUBLIC_KEY`. The public key is not secret; never put the private key or service-role key in browser code.
 5. Test notification category preferences and quiet hours, permission grant/deny, subscribe/unsubscribe, logged-out behavior, two separate accounts, and real delivery on two devices.
 6. Push delivery checks platform maintenance/feature switches, the member's saved notification category preferences and quiet-hours window before sending. In-app notifications remain available when a push is skipped.
-7. The service worker precache must be kept in sync with the asset versions in index.html; this branch currently uses cache `amora-auth-v106`, app script `app.js?v=96` and styles `styles.css?v=83`.
+7. The service worker precache must be kept in sync with the asset versions in index.html; this branch currently uses cache `amora-auth-v107`, app script `app.js?v=96` and styles `styles.css?v=83`.
 8. Transient push provider failures return HTTP 502 so the webhook caller can detect a failed delivery attempt rather than receiving a false success.
 
 ## Deployment safety
