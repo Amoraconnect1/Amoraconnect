@@ -170,3 +170,11 @@
  :root[data-amora-theme="light"] #profile .profile-form-grid{grid-template-columns:1fr}
  :root[data-amora-theme="light"] #profile .profile-hero-top{align-items:center}
 }
+
+:root[data-amora-theme="light"] .global-feature-nav .nav-feature-icon{
+ display:block;font-size:1.2rem;line-height:1.1;font-weight:800;color:currentColor;
+}
+@media(max-width:760px){
+ :root[data-amora-theme="light"] .global-feature-nav .nav-feature-icon{font-size:1.22rem}
+ :root[data-amora-theme="light"] .global-feature-nav button>span:not(.nav-feature-icon){font-size:.61rem;line-height:1.15}
+}
