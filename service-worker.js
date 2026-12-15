@@ -1,4 +1,4 @@
-const CACHE_NAME = "amora-auth-v117";
+const CACHE_NAME = "amora-auth-v118";
 
 const FILES = [
   "./",
@@ -17,8 +17,10 @@ const FILES = [
   "./app.js?v=101",
   "./verification.css?v=3",
   "./manifest.webmanifest",
-  "./amora-launch.svg",
-  "./amora-icon-192.png",
+  "./amora-launch.svg?v=2",
+  "./amora-mark.svg?v=2",
+  "./icon.svg",
+  
   "./amora-icon-512.png",
   "./amora-logo.png"
 ];
@@ -65,8 +67,8 @@ self.addEventListener("push", event => {
     ? payload.page : "notifications";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "./amora-icon-192.png",
-    badge: "./amora-icon-192.png",
+    icon: "./amora-launch.svg?v=2",
+    badge: "./amora-launch.svg?v=2",
     tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "amora-notification",
     data: { page }
   }));
