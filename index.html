@@ -874,8 +874,21 @@
       <div class="amora-settings-list">
         <div class="amora-settings-row"><div><strong>Profile visibility</strong><small>Choose public, members-only or private.</small></div><button type="button" class="btn secondary" data-page="profile">Manage</button></div>
         <div class="amora-settings-row"><div><strong>Discover visibility</strong><small>Choose whether your profile appears in Discover.</small></div><button type="button" class="btn secondary" data-page="profile">Manage</button></div>
-        <div class="amora-settings-row"><div><strong>Online status and location</strong><small>Control which presence and location details are shown.</small></div><span class="amora-settings-status">More controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Who can message you</strong><small>Manage message access.</small></div><span class="amora-settings-status">More controls to be added</span></div>
+        <form id="amoraSettingsVisibilityForm" class="amora-account-form">
+          <h3>Profile visibility</h3>
+          <label for="amoraSettingsProfileVisibility">Who can view your profile?
+            <select id="amoraSettingsProfileVisibility" required>
+              <option value="members">Amora members only</option>
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
+          <small>Private profiles are excluded from public profile browsing. Discover visibility is controlled separately below.</small>
+          <button type="submit" class="btn secondary" id="amoraSaveVisibility">Save visibility</button>
+          <p id="amoraSettingsVisibilityStatus" class="amora-safety-status" role="status" aria-live="polite">Loading your privacy settings…</p>
+        </form>
+        <div class="amora-settings-row"><div><strong>Who can message you</strong><small>Messaging is limited to your Amora matches. Blocking a member prevents further interaction.</small></div><span class="amora-settings-status">Matches only</span></div>
+        <div class="amora-settings-row"><div><strong>Online status and precise location</strong><small>Amora does not publish your live online status or precise device location on your profile.</small></div><span class="amora-settings-status">Not shared</span></div>
         <div class="amora-blocked-manager">
           <div class="amora-blocked-manager-heading"><strong>Blocked members</strong><button type="button" class="btn secondary" id="refreshAmoraBlockedMembers">Refresh</button></div>
           <p id="amoraBlockedMembersStatus" class="amora-safety-status" role="status" aria-live="polite">Open Settings to view your blocked members.</p>
@@ -1008,10 +1021,8 @@
     <details class="profile-panel amora-settings-group" id="settings-dating">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Dating preferences</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Preferred age range</strong><small>Choose the age range you are interested in.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Preferred distance</strong><small>Choose how far away potential matches can be.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Set your discovery preferences.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Dating intention</strong><small>Serious dating, casual dating or both.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Choose gender preferences, dating intention, interests and lifestyle in your profile setup.</small></div><button type="button" class="btn secondary" data-page="profile">Edit preferences</button></div>
+        <div class="amora-settings-row"><div><strong>Age and distance filters</strong><small>These filters are not yet applied to Discover, so Amora will not pretend they are active.</small></div><span class="amora-settings-status">Not active yet</span></div>
       </div>
     </details>
 
