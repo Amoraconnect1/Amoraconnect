@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = [
   "https://amoraconnect1.github.io",
   "https://amoraconnect.vercel.app",
+  "https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app",
 ];
 const corsHeaders = (origin: string) => ({
   "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : "https://amoraconnect1.github.io",
@@ -114,9 +115,9 @@ Deno.serve(async (req) => {
         amount: selected.amountKobo,
         currency: "KES",
         reference,
-        callback_url: origin === "https://amoraconnect.vercel.app"
-          ? "https://amoraconnect.vercel.app/?payment=callback"
-          : "https://amoraconnect1.github.io/Amoraconnect/?payment=callback",
+        callback_url: origin === "https://amoraconnect1.github.io"
+          ? "https://amoraconnect1.github.io/Amoraconnect/?payment=callback"
+          : `${origin || "https://amoraconnect1.github.io/Amoraconnect"}/?payment=callback`,
         metadata: { user_id: userData.user.id, ...(isSkinPurchase ? { product: "obsidian-diamond" } : { plan }), platform: "Amora" },
       }),
     });
