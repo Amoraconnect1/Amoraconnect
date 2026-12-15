@@ -5610,15 +5610,39 @@ async function renderOwnProfileGallery(userId) {
   });
   if (!data?.length) host.textContent = "No extra photos added yet.";
 }
+async function enhanceAmoraGalleryPhoto(file) {
+  if(!window.createImageBitmap)throw new Error("Photo enhancement is not supported in this browser. Turn it off to upload the original.");
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,2048/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext("2d");
+  if(!context){bitmap.close?.();throw new Error("Could not prepare the photo for enhancement.");}
+  context.filter="brightness(1.05) contrast(1.08) saturate(1.07)";
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.9));
+  if(!blob)throw new Error("Photo enhancement could not create an image.");
+  const baseName=file.name.replace(/\\.[^.]+$/,"");
+  const enhanced=new File([blob],baseName+"-enhanced.jpg",{type:"image/jpeg",lastModified:Date.now()});
+  if(enhanced.size>10*1024*1024)throw new Error("The enhanced photo is over 10 MB. Choose a smaller original or turn enhancement off.");
+  return enhanced;
+}
+
 async function saveAmoraProfileMedia(userId) {
   const input = document.getElementById("profileGalleryPhotos"), voiceInput = document.getElementById("profileVoiceIntro");
-  const files = [...(input?.files || [])];
+  const sourceFiles = [...(input?.files || [])];
+  const enhancePhotos = document.getElementById("amoraAutoEnhanceGallery")?.checked === true;
+  const files = [];
   const { count, error: countError } = await supabase.from("member_profile_gallery").select("id", {count:"exact",head:true}).eq("user_id",userId);
   if (countError) throw new Error("Gallery database setup is not ready. Your profile details were saved.");
-  if ((count || 0) + files.length > 12) throw new Error("Your profile can contain up to 12 extra gallery photos.");
+  if ((count || 0) + sourceFiles.length > 12) throw new Error("Your profile can contain up to 12 extra gallery photos.");
   const captions = (document.getElementById("profileGalleryCaptions").value || "").split("|").map(x=>x.trim());
-  for (const [i,file] of files.entries()) {
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 10*1024*1024) throw new Error("Gallery photos must be JPG, PNG or WEBP under 10 MB each.");
+  for (const [i,sourceFile] of sourceFiles.entries()) {
+    if (!["image/jpeg","image/png","image/webp"].includes(sourceFile.type) || sourceFile.size > 10*1024*1024) throw new Error("Gallery photos must be JPG, PNG or WEBP under 10 MB each.");
+    const file = enhancePhotos ? await enhanceAmoraGalleryPhoto(sourceFile) : sourceFile;
+    files.push(file);
     const path = userId+"/gallery-"+Date.now()+"-"+i+"."+file.type.split("/")[1];
     const {error:upErr}=await supabase.storage.from("profile-media").upload(path,file,{contentType:file.type,upsert:false});
     if(upErr) throw upErr;
