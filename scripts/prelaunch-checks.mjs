@@ -166,6 +166,20 @@ assert.ok(html.includes('id="amoraDeleteAccountForm"') && html.includes('id="amo
 assert.ok(app.includes('functions.invoke("delete-account"') && app.includes("auth.signInWithPassword"),
   "Client account deletion must reauthenticate and call the protected Edge Function");
 
+assert.ok(html.includes('id="amoraSettingsVisibilityForm"') &&
+  html.includes('id="amoraSettingsProfileVisibility"') &&
+  html.includes('id="amoraSettingsVisibilityStatus"'),
+  "Member profile privacy settings form is missing");
+assert.ok(app.includes('async function loadAmoraSettingsVisibility()') &&
+  app.includes('from("profiles")') &&
+  app.includes('update({ visibility, updated_at: new Date().toISOString() })'),
+  "Profile visibility must load and save against the authenticated member profile");
+assert.ok(app.includes('loadAmoraSettingsVisibility().catch'),
+  "Profile privacy settings must load when Settings opens");
+assert.ok(!html.includes("Preference controls to be added") &&
+  !html.includes("More controls to be added"),
+  "Settings must not present unimplemented controls as available features");
+
 console.log("PASS: " + htmlIds.length + " unique HTML IDs, " + cachedFiles.length + " precached assets, " +
   Object.values(tierSkins).flat().length + " tier skins, " + rpcNames.length + " app RPC definitions, " +
   storageRefs.length + " storage buckets.");
