@@ -6424,7 +6424,7 @@ async function loadAmoraGlobalSettings(){
   const {data,error}=await supabase.rpc("admin_get_global_settings");if(error)throw error;
   const settings=data&&typeof data==="object"?data:{};
   form.querySelectorAll('input[name="amoraGlobalFeature"]').forEach(input=>{
-   input.checked=typeof settings[input.value]==="boolean"?settings[input.value]:true;
+   input.checked=typeof settings[input.value]==="boolean"?settings[input.value]:input.value!=="maintenance_mode";
   });
   status.textContent="Global settings loaded. Save to publish changes to the central settings store.";
  }catch(error){console.error("Global settings:",error);status.textContent="Settings unavailable: "+(error.message||"apply the staged global-settings migration in development.");}
