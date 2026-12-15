@@ -63,7 +63,7 @@ function navigate(pageId) {
     pageId = "maintenance";
   } else if (!isOwner && AMORA_PAGE_FEATURES[pageId] &&
       amoraPublicSettings[AMORA_PAGE_FEATURES[pageId]] === false) {
-    pageId = amoraAuthenticated ? "discover" : "home";
+    pageId = amoraAuthenticated && amoraPublicSettings.discover_enabled !== false ? "discover" : "home";
     showToast("This Amora feature is temporarily unavailable.");
   }
   if (pageId === "admin-dashboard" && !amoraVerificationAdmin) {
