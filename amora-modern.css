@@ -1,0 +1,227 @@
+/* AMORA MODERN DATING EXPERIENCE — shared responsive design system.
+   Light mode is the polished default; the existing dark preference remains available. */
+:root[data-amora-theme="light"]{
+  color-scheme:light;
+  --bg:#f7f5f7;--panel:#fff;--panel2:#fbf8fb;--text:#292332;--muted:#777080;
+  --pink:#e94f87;--purple:#8b63c7;--line:#e9e2e9;--radius:20px;
+  --amora-section-bg:#f7f5f7;--amora-section-surface:#fff;--amora-section-surface-2:#fbf8fb;
+  --amora-section-border:#e9e2e9;--amora-section-muted:#777080;
+}
+:root[data-amora-theme="light"] body{
+  background:#f7f5f7;color:#292332;
+  background-image:radial-gradient(ellipse at 50% -18%,#fce6ef 0,transparent 38%);
+}
+:root[data-amora-theme="light"] a,
+:root[data-amora-theme="light"] .text-link{color:#c83d75}
+:root[data-amora-theme="light"] .topbar{
+  height:70px;padding-inline:clamp(16px,4vw,64px);background:#ffffffed;
+  border-bottom:1px solid #eee7ed;box-shadow:0 4px 22px #38213d0a;backdrop-filter:blur(18px)
+}
+:root[data-amora-theme="light"] .brand{color:#302537;font-size:1.48rem}
+:root[data-amora-theme="light"] .nav button{color:#655a69;border-radius:999px}
+:root[data-amora-theme="light"] .nav button:hover,
+:root[data-amora-theme="light"] .nav .active{color:#c83d75;background:#fbedf3}
+:root[data-amora-theme="light"] .nav .nav-cta,
+:root[data-amora-theme="light"] .btn.primary{
+  color:#fff;background:linear-gradient(110deg,#e94f87,#a66bc5);
+  box-shadow:0 7px 20px #d94b8528
+}
+:root[data-amora-theme="light"] .menu-toggle{color:#47394a}
+:root[data-amora-theme="light"] .global-feature-nav{
+  top:70px;background:#ffffffed;border-bottom:1px solid #eee7ed;
+  box-shadow:0 5px 18px #38213d08;backdrop-filter:blur(18px)
+}
+:root[data-amora-theme="light"] .global-feature-nav button{color:#716778;border-radius:999px}
+:root[data-amora-theme="light"] .global-feature-nav button.selected{
+  color:#c83d75;background:#fbedf3;box-shadow:inset 0 0 0 1px #f3d6e2
+}
+:root[data-amora-theme="light"] .global-feature-nav .notification-icon{
+  color:#c83d75;background:#fff7fa;border-color:#f0dce6
+}
+:root[data-amora-theme="light"] .page:not(#home){
+  color:#292332;background:transparent
+}
+:root[data-amora-theme="light"] .page:not(#home) h1,
+:root[data-amora-theme="light"] .page:not(#home) h2,
+:root[data-amora-theme="light"] .page:not(#home) h3,
+:root[data-amora-theme="light"] .page:not(#home) strong{color:#302637}
+:root[data-amora-theme="light"] .page:not(#home) p,
+:root[data-amora-theme="light"] .page:not(#home) .fine,
+:root[data-amora-theme="light"] .page:not(#home) .muted{color:#777080}
+:root[data-amora-theme="light"] .page:not(#home) .eyebrow{color:#c83d75}
+:root[data-amora-theme="light"] .page:not(#home) .section-heading{text-align:left;margin:0 0 28px}
+:root[data-amora-theme="light"] .page:not(#home) .section-heading h1{
+  font-size:clamp(2rem,4vw,3rem);letter-spacing:-.045em;margin:8px 0
+}
+:root[data-amora-theme="light"] .section-wrap{padding:42px clamp(16px,4vw,64px)}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  .profile-panel,.feature,.feature-card,.profile-card,.plan-card,.terms-card,.auth-card,
+  .amora-chat-app,.amora-chat-sidebar,.amora-chat-panel,.amora-notification-toolbar,
+  .notification-card,.moment-card,.moment-item,.community-card,.event-card,
+  .group-date-card,.skin-card,.settings-card,.help-card,.admin-card,.staff-card,
+  .verification-card,.support-card,.dashboard-card,.amora-help-card,
+  .events-create-panel,.music-share-panel,.music-feed-section,.music-match-section,
+  .communities-create-panel,.group-date-panel,.amora-admin-metric,
+  .amora-settings-group,.amora-profile-modal-panel
+){
+  color:#302637;background:#fff;border:1px solid #e9e2e9;
+  border-radius:20px;box-shadow:0 8px 28px #39233d0a
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea
+){
+  color:#302637;background:#fff;border:1px solid #e5dce5;border-radius:12px
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(input,select,textarea):focus{
+  outline:none;border-color:#e879a2;box-shadow:0 0 0 3px #e94f8718
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(.btn.secondary,.secondary){
+  color:#55475b;background:#fff;border:1px solid #e5dce5;box-shadow:none
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(.btn.primary,.primary){
+  color:#fff;border:0;background:linear-gradient(110deg,#e94f87,#a66bc5)
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(.tag,.badge,.status-pill){
+  color:#b83b70;background:#fff1f6;border-color:#f2d6e2
+}
+:root[data-amora-theme="light"] .page:not(#home) :is(.empty-state,.empty-message,.loading-state){
+  color:#777080;background:#fcfafc;border:1px dashed #e5dce5;border-radius:16px
+}
+/* Photo-first Discover, with the same clean card language as mainstream dating apps. */
+:root[data-amora-theme="light"] #discover.discover-page{max-width:1540px;padding:0 clamp(14px,3vw,42px) 58px}
+:root[data-amora-theme="light"] #discover .discover-topline{
+  background:transparent;border:0;border-bottom:1px solid #eee7ed;border-radius:0;padding:13px 4px
+}
+:root[data-amora-theme="light"] #discover .discover-brandline{color:#302637}
+:root[data-amora-theme="light"] #discover .discover-brandline span{color:#c83d75}
+:root[data-amora-theme="light"] #discover .discover-heading-row{margin:24px 4px 20px}
+:root[data-amora-theme="light"] #discover .discover-heading-row h1{color:#302637}
+:root[data-amora-theme="light"] #discover .discover-heading-row p{color:#777080}
+:root[data-amora-theme="light"] #discover .discover-filter-panel{
+  background:#fff;border:1px solid #e9e2e9;border-radius:18px;box-shadow:0 8px 26px #39233d0a
+}
+:root[data-amora-theme="light"] #discover .discover-filter-panel h2,
+:root[data-amora-theme="light"] #discover .discover-switch-row{color:#514657}
+:root[data-amora-theme="light"] #discover .discover-filter-panel select{
+  color:#302637;background:#fff;border-color:#e5dce5
+}
+:root[data-amora-theme="light"] #discover .discover-filter-note,
+:root[data-amora-theme="light"] #discover .discover-age-labels{color:#8a808e}
+:root[data-amora-theme="light"] #discover .discover-search{
+  background:#fff;border:1px solid #e7dfe7;border-radius:999px;box-shadow:0 5px 18px #39233d08
+}
+:root[data-amora-theme="light"] #discover .discover-search input{color:#302637}
+:root[data-amora-theme="light"] #discover .discover-search input::placeholder{color:#9a909e}
+:root[data-amora-theme="light"] #discover .discover-status{color:#777080;background:#fff;border:1px solid #eee7ed}
+:root[data-amora-theme="light"] #discover .discover-tool-button,
+:root[data-amora-theme="light"] #discover .discover-match-tabs button{
+  color:#64586a;background:#fff;border:1px solid #e9e2e9;border-radius:999px
+}
+:root[data-amora-theme="light"] #discover .discover-match-tabs button.active{
+  color:#c83d75;background:#fff0f5;border-color:#f0d5e1
+}
+:root[data-amora-theme="light"] #discover .discover-grid>.profile-card,
+:root[data-amora-theme="light"] #discover .discover-grid>.discover-featured-card{
+  color:#302637;background:#fff;border:1px solid #e9e2e9;border-radius:18px;
+  box-shadow:0 7px 24px #39233d0b
+}
+:root[data-amora-theme="light"] #discover .discover-grid>.profile-card:hover{
+  border-color:#e8a0bd;box-shadow:0 14px 30px #39233d16
+}
+:root[data-amora-theme="light"] #discover .discover-grid .profile-card h3,
+:root[data-amora-theme="light"] #discover .discover-grid .discover-featured-card h3{color:#302637}
+:root[data-amora-theme="light"] #discover .discover-grid .profile-card>p{color:#777080}
+:root[data-amora-theme="light"] #discover .discover-grid .online-status{color:#7d7280}
+:root[data-amora-theme="light"] #discover .discover-grid .profile-card .tag{color:#b83b70;background:#fff1f6;border-color:#f2d6e2}
+:root[data-amora-theme="light"] #discover .discover-advanced-button,
+:root[data-amora-theme="light"] #discover .discover-apply-button{
+  color:#fff;background:linear-gradient(110deg,#e94f87,#a66bc5);border:0;border-radius:999px
+}
+/* Home remains image-led but uses the same rose brand and lighter content sections. */
+:root[data-amora-theme="light"] #home .hc-hero{border-radius:0 0 24px 24px}
+:root[data-amora-theme="light"] #home .hc-hero-copy h1 span{color:#ff91bd}
+:root[data-amora-theme="light"] #home .hc-benefits{
+  background:#fff;border:1px solid #eee7ed;box-shadow:0 8px 28px #39233d0b
+}
+:root[data-amora-theme="light"] #home .hc-benefits article{border-color:#eee7ed}
+:root[data-amora-theme="light"] #home .hc-benefits h3{color:#302637}
+:root[data-amora-theme="light"] #home .hc-benefits p{color:#777080}
+:root[data-amora-theme="light"] #home .hc-how-content h2,
+:root[data-amora-theme="light"] #home .hc-steps h3{color:#302637}
+:root[data-amora-theme="light"] #home .hc-how{background:#f7f5f7}
+:root[data-amora-theme="light"] #home .hc-subtitle,
+:root[data-amora-theme="light"] #home .hc-steps p{color:#777080}
+:root[data-amora-theme="light"] #home .hc-cta{border:1px solid #eadce5;background:linear-gradient(110deg,#fff,#fbedf3)}
+:root[data-amora-theme="light"] #home .hc-cta h2{color:#302637}
+:root[data-amora-theme="light"] #home .hc-cta p{color:#777080}
+/* Messages, Moments, account pages and control panels. */
+:root[data-amora-theme="light"] #messages .amora-chat-app{background:#fff;border-color:#e9e2e9}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar,
+:root[data-amora-theme="light"] #messages .amora-chat-panel{background:#fff}
+:root[data-amora-theme="light"] #messages .amora-chat-window{border-color:#eee7ed}
+:root[data-amora-theme="light"] #messages .amora-chat-header{background:#fff;border-bottom:1px solid #eee7ed}
+:root[data-amora-theme="light"] #messages .amora-chat-messages{background:#faf7fa}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar-head h2,
+:root[data-amora-theme="light"] #messages .chat-header-details h2{color:#302637}
+:root[data-amora-theme="light"] #messages .amora-chat-sidebar-head p,
+:root[data-amora-theme="light"] #messages .chat-header-details p{color:#827887}
+:root[data-amora-theme="light"] #messages .chat-search,
+:root[data-amora-theme="light"] #messages .amora-message-composer{background:#fff;border-color:#eee7ed}
+:root[data-amora-theme="light"] #messages .chat-search input,
+:root[data-amora-theme="light"] #messages #messageInput{color:#302637}
+:root[data-amora-theme="light"] #messages .amora-chat-welcome{color:#777080}
+:root[data-amora-theme="light"] #moments .moments-heading h1{color:#302637}
+:root[data-amora-theme="light"] #moments .moments-heading p{color:#777080}
+:root[data-amora-theme="light"] #moments .moments-filters button{background:#fff;color:#64586a;border:1px solid #e9e2e9;border-radius:999px}
+:root[data-amora-theme="light"] #moments .moments-filters button.active{background:#fff0f5;color:#c83d75;border-color:#f0d5e1}
+:root[data-amora-theme="light"] #profile .profile-hero-card{
+  color:#fff;background:linear-gradient(120deg,#633d66,#b94e83);border:0;border-radius:22px
+}
+:root[data-amora-theme="light"] #profile .profile-hero-card h2,
+:root[data-amora-theme="light"] #profile .profile-hero-card p{color:#fff}
+:root[data-amora-theme="light"] #profile .profile-panel,
+:root[data-amora-theme="light"] #settings .profile-panel,
+:root[data-amora-theme="light"] #admin-dashboard .profile-panel,
+:root[data-amora-theme="light"] #staff-dashboard .profile-panel{
+  background:#fff;border:1px solid #e9e2e9;color:#302637;box-shadow:0 8px 25px #39233d09
+}
+:root[data-amora-theme="light"] #profile .profile-panel h2,
+:root[data-amora-theme="light"] #settings .profile-panel h2,
+:root[data-amora-theme="light"] #admin-dashboard .profile-panel h2,
+:root[data-amora-theme="light"] #staff-dashboard .profile-panel h2{color:#302637}
+:root[data-amora-theme="light"] #profile .profile-panel p,
+:root[data-amora-theme="light"] #settings .profile-panel p,
+:root[data-amora-theme="light"] #admin-dashboard .profile-panel p,
+:root[data-amora-theme="light"] #staff-dashboard .profile-panel p{color:#777080}
+:root[data-amora-theme="light"] #plans .plan-card{background:#fff;color:#302637}
+:root[data-amora-theme="light"] #plans .plan-card h2{color:#302637}
+:root[data-amora-theme="light"] #plans .plan-card ul{color:#6f6474}
+:root[data-amora-theme="light"] #plans .plan-price{color:#c83d75!important}
+:root[data-amora-theme="light"] #plans .plan-card.featured{border:2px solid #e98ab0;box-shadow:0 12px 32px #d94b8519}
+:root[data-amora-theme="light"] .auth-wrap .auth-card{background:#fff;border:1px solid #e9e2e9;box-shadow:0 14px 40px #39233d12}
+:root[data-amora-theme="light"] .auth-wrap .auth-card h1{color:#302637}
+:root[data-amora-theme="light"] .auth-wrap .auth-card label{color:#514657}
+:root[data-amora-theme="light"] .auth-wrap .auth-card input:not([type=checkbox]){color:#302637;background:#fff;border-color:#e5dce5}
+:root[data-amora-theme="light"] .auth-wrap .auth-card .check{color:#777080}
+:root[data-amora-theme="light"] .footer{color:#777080;background:#fff;border-color:#eee7ed}
+:root[data-amora-theme="light"] .footer small{color:#8a808e}
+:root[data-amora-theme="light"] .footer a{color:#c83d75}
+:root[data-amora-theme="light"] .amora-profile-modal-panel{color:#302637;background:#fff;border-color:#e9e2e9}
+:root[data-amora-theme="light"] .amora-profile-modal-heading{background:#fff;border-color:#eee7ed}
+:root[data-amora-theme="light"] .amora-profile-modal-heading h2{color:#302637}
+:root[data-amora-theme="light"] .amora-profile-modal-heading button{color:#55475b;background:#fff;border-color:#e5dce5}
+@media(max-width:900px){
+ :root[data-amora-theme="light"] .nav{gap:0}
+ :root[data-amora-theme="light"] .nav button{padding:8px 9px;font-size:.8rem}
+}
+@media(max-width:680px){
+ :root[data-amora-theme="light"] .topbar{height:62px}
+ :root[data-amora-theme="light"] .nav{top:62px;background:#fff;border-color:#eee7ed}
+ :root[data-amora-theme="light"] .global-feature-nav{top:62px;justify-content:flex-start}
+ :root[data-amora-theme="light"] .section-wrap{padding:32px 14px}
+ :root[data-amora-theme="light"] #discover.discover-page{padding:0 12px 42px}
+ :root[data-amora-theme="light"] #discover .discover-filter-panel{box-shadow:0 6px 20px #39233d09}
+ :root[data-amora-theme="light"] .hc-benefits{margin-inline:12px}
+ :root[data-amora-theme="light"] .hc-cta{margin-inline:12px}
+}
+:root[data-amora-theme="dark"]{color-scheme:dark}
