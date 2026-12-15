@@ -1,10 +1,17 @@
 # AmoraConnect development environment
 
-This folder contains development-only setup material for the free Supabase project `lirnvuitsjiwpumaugev`.
+This folder contains development-only setup material for the free Supabase project lirnvuitsjiwpumaugev.
 
-- `CORE_SCHEMA_SNAPSHOT.sql` creates the original Amora database structure without copying member rows, messages, photos, payment records or auth users.
-- `OWNER_BOOTSTRAP.md` explains how to assign the first development owner after a test account signs up.
+- CORE_SCHEMA_SNAPSHOT.sql creates the original Amora database structure without copying member rows, messages, photos, payment records or auth users.
+- OWNER_BOOTSTRAP.md explains how to create the first development owner and a separate support-staff test account.
 
-Never apply the schema snapshot to production. Production changes must use the ordered migration files under `supabase/migrations`.
+The latest pre-launch migrations add:
+- owner-controlled public feature switches and maintenance mode;
+- row-level feature gates for Discover, Moments, Communities, Group Dates, Events, Music and paid memberships;
+- maintenance-mode restrictions for authenticated database and private storage access;
+- server-side guards for member RPCs and Paystack checkout;
+- a support-only staff workspace, with the other staff scopes still locked.
 
-The `amora-prelaunch` branch app is configured to use the development project's URL and publishable key. Do not replace these with production credentials until an explicit launch approval is given.
+Never apply the development schema snapshot or development-only test setup to production. Production changes must use the ordered migration files under supabase/migrations and require explicit launch approval.
+
+The amora-prelaunch branch app is configured to use the development project's URL and publishable key. Do not replace these with production credentials until an explicit approval to publish AmoraConnect.
