@@ -14,7 +14,7 @@ function response(body: Record<string, unknown>, status: number, origin: string 
   });
   if (origin && allowedOrigins.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info");
+    headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info, x-retry-count, traceparent, tracestate, baggage");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
   return new Response(JSON.stringify(body), { status, headers });
