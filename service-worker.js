@@ -13,7 +13,7 @@ const FILES = [
   "./vip-skins.svg",
   "./premium-skins.svg",
   "./premium.css?v=28",
-  "./app.js?v=96",
+  "./app.js?v=97",
   "./verification.css?v=3",
   "./manifest.webmanifest",
   "./amora-launch.svg",
