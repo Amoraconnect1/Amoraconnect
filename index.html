@@ -119,7 +119,16 @@
   </section>
 </section>
 
-    <section class="page section-wrap amora-notifications-page" id="notifications">
+    <section class="page section-wrap" id="maintenance">
+  <div class="section-heading">
+    <span class="eyebrow">AMORA CONNECT</span>
+    <h1>We'll be back soon</h1>
+    <p>AmoraConnect is temporarily unavailable while we carry out maintenance. Your account and profile information remain safe.</p>
+    <p class="fine">Please check back shortly. If you manage Amora, sign in with your owner account to access the private control centre.</p>
+    <button type="button" class="btn primary" data-page="login">Owner sign in</button>
+  </div>
+</section>
+<section class="page section-wrap amora-notifications-page" id="notifications">
   <div class="section-heading">
     <span class="eyebrow">Your activity</span>
     <h1>Notifications</h1>
@@ -1372,10 +1381,11 @@
         <label><input type="checkbox" name="amoraGlobalFeature" value="events_enabled" checked> Events</label>
         <label><input type="checkbox" name="amoraGlobalFeature" value="music_enabled" checked> Music discovery</label>
         <label><input type="checkbox" name="amoraGlobalFeature" value="premium_memberships_enabled" checked> Paid memberships</label>
+         <label class="amora-admin-scope"><input type="checkbox" name="amoraGlobalFeature" value="maintenance_mode"> Maintenance mode (members cannot access the app)</label>
       </fieldset>
       <button class="btn primary" type="submit">Save global settings</button>
     </form>
-    <p class="fine">Safety: switches are centrally saved but do not yet hide or block features across every client route. Full enforcement must be connected to each feature and its server policies before launch. Maintenance mode and payment prices are intentionally not editable here until their enforcement and checkout integration are verified.</p>
+    <p class="fine">Feature switches block their matching app routes for members. Maintenance mode blocks member pages while keeping sign-in and owner access available. Server-side enforcement for every feature endpoint remains part of the final security audit.</p>
   </div>
   <div class="profile-panel amora-admin-staff-panel">
     <div class="admin-verification-toolbar"><div><h2>Staff permissions & admin settings</h2><p class="fine">Owner-only staff access control. Staff grants do not automatically unlock owner-only tools.</p></div><button type="button" class="btn secondary" id="refreshAmoraAdminStaff">Refresh staff</button></div>
@@ -1437,6 +1447,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=92"></script>
+  <script src="app.js?v=93"></script>
 </body>
                                                                                                 </html>
