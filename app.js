@@ -3400,8 +3400,8 @@ chatMediaInput?.addEventListener("change", async () => {
   const videoTypes = ["video/mp4","video/webm","video/quicktime"];
   const kind = imageTypes.includes(file.type) ? "image" : videoTypes.includes(file.type) ? "video" : "";
   if (!kind) { showToast("Use a JPG, PNG, WEBP, GIF, MP4, WEBM or MOV file."); return; }
-  const limit = kind === "image" ? 12 * 1024 * 1024 : 20 * 1024 * 1024;
-  if (file.size > limit) { showToast(kind === "image" ? "Photos must be 12 MB or smaller." : "Videos must be 20 MB or smaller."); return; }
+  const limit = 20 * 1024 * 1024;
+  if (file.size > limit) { showToast("Photos and videos must be 20 MB or smaller."); return; }
   try {
     attachChatMediaButton.disabled = true;
     await uploadChatMedia(file, kind, null, conversationId);
@@ -5265,10 +5265,10 @@ async function saveAmoraProfileMedia(userId) {
   const files = [...(input?.files || [])];
   const { count, error: countError } = await supabase.from("member_profile_gallery").select("id", {count:"exact",head:true}).eq("user_id",userId);
   if (countError) throw new Error("Gallery database setup is not ready. Your profile details were saved.");
-  if ((count || 0) + files.length > 6) throw new Error("Your profile can contain up to 6 gallery photos.");
+  if ((count || 0) + files.length > 12) throw new Error("Your profile can contain up to 12 extra gallery photos.");
   const captions = (document.getElementById("profileGalleryCaptions").value || "").split("|").map(x=>x.trim());
   for (const [i,file] of files.entries()) {
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024) throw new Error("Gallery photos must be JPG, PNG or WEBP under 5 MB each.");
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 10*1024*1024) throw new Error("Gallery photos must be JPG, PNG or WEBP under 10 MB each.");
     const path = userId+"/gallery-"+Date.now()+"-"+i+"."+file.type.split("/")[1];
     const {error:upErr}=await supabase.storage.from("profile-media").upload(path,file,{contentType:file.type,upsert:false});
     if(upErr) throw upErr;
