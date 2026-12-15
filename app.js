@@ -2361,6 +2361,7 @@ let amoraCallChannel = null, amoraCallPeer = null, amoraLocalStream = null, amor
 let amoraCallMode = null, amoraCallRole = null, amoraPendingOffer = null, amoraPendingCandidates = [];
 let amoraCallTimer = null, amoraCallChannelReady = false, amoraCallUserId = null;
 let amoraCallRecoveryTimer = null;
+let amoraCallPartnerId = null, amoraCallChannelTopic = null;
 let amoraCallChannelReconnectTimer = null, amoraCallChannelReconnectAttempts = 0;
 
 function ensureAmoraCallUi() {
@@ -2432,18 +2433,21 @@ function scheduleAmoraCallChannelReconnect(conversationId,user,failedChannel) {
     }
   },delay);
 }
-async function setupAmoraCallChannel(conversationId,user) {
-  if(amoraCallChannel&&amoraCallChannelReady) return;
+async function setupAmoraCallChannel(conversationId,user,partnerId=activeChatPartnerId,topicPrefix="amora-call") {
+  const topic = `${topicPrefix}:${conversationId}`;
+  if(amoraCallChannel&&amoraCallChannelReady&&amoraCallChannelTopic===topic) return;
   if(amoraCallChannel) {
     const stale=amoraCallChannel;
     amoraCallChannel=null;
     try{await supabase.removeChannel(stale);}catch(error){console.warn("Could not clear stale call channel:",error);}
   }
   amoraCallUserId=user.id;
-  const channel=supabase.channel(`amora-call:${conversationId}`,{config:{private:true}});
+  amoraCallPartnerId=partnerId;
+  amoraCallChannelTopic=topic;
+  const channel=supabase.channel(topic,{config:{private:true}});
   amoraCallChannel=channel;
   channel.on("broadcast",{event:"call-signal"},async({payload})=>{
-    if(amoraCallChannel!==channel||!payload||payload.to!==amoraCallUserId||payload.from!==activeChatPartnerId)return;
+    if(amoraCallChannel!==channel||!payload||payload.to!==amoraCallUserId||payload.from!==amoraCallPartnerId)return;
     try {
       if(payload.type==="offer"){
         if(amoraCallPeer||amoraPendingOffer){await sendAmoraCallSignal("busy");return;}
@@ -2477,7 +2481,7 @@ async function setupAmoraCallChannel(conversationId,user) {
         } else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
           amoraCallChannelReady=false;
           clearTimeout(timeout);
-          if(amoraCallPeer||amoraPendingOffer) scheduleAmoraCallChannelReconnect(conversationId,user,channel);
+          if(topicPrefix==="amora-call"&&(amoraCallPeer||amoraPendingOffer)) scheduleAmoraCallChannelReconnect(conversationId,user,channel);
           reject(new Error("Secure call connection is unavailable."));
         }
       });
@@ -2492,8 +2496,8 @@ async function setupAmoraCallChannel(conversationId,user) {
   }
 }
 async function sendAmoraCallSignal(type,extra={}) {
-  if(!amoraCallChannel||!amoraCallChannelReady||!activeChatPartnerId||!amoraCallUserId)throw new Error("The secure call channel is not ready.");
-  const result=await amoraCallChannel.send({type:"broadcast",event:"call-signal",payload:{type,from:amoraCallUserId,to:activeChatPartnerId,...extra}});
+  if(!amoraCallChannel||!amoraCallChannelReady||!amoraCallPartnerId||!amoraCallUserId)throw new Error("The secure call channel is not ready.");
+  const result=await amoraCallChannel.send({type:"broadcast",event:"call-signal",payload:{type,from:amoraCallUserId,to:amoraCallPartnerId,...extra}});
   if(result!=="ok")throw new Error("Call signal could not be delivered.");
 }
 function createAmoraCallPeer() {
@@ -2540,13 +2544,16 @@ async function flushAmoraIceCandidates() {
   if(!amoraCallPeer?.remoteDescription)return;
   for(const candidate of amoraPendingCandidates.splice(0))await amoraCallPeer.addIceCandidate(candidate);
 }
-async function startAmoraCall(mode) {
-  if(!activeConversationId||!activeChatPartnerId||!amoraCallUserId){showToast("Open a matched conversation before calling.");return;}
+async function startAmoraCall(mode,options={}) {
+  const channelId=options.channelId||activeConversationId;
+  const partnerId=options.partnerId||activeChatPartnerId;
+  const topicPrefix=options.topicPrefix||"amora-call";
+  if(!channelId||!partnerId||!amoraCallUserId){showToast("Open a matched conversation or an active Speed Date before calling.");return;}
   if(amoraCallPeer||amoraPendingOffer){showToast("A call is already active.");return;}
   if(!window.isSecureContext){showToast("Calls require a secure HTTPS connection.");return;}
   try {
     ensureAmoraCallUi();
-    await setupAmoraCallChannel(activeConversationId,{id:amoraCallUserId});
+    await setupAmoraCallChannel(channelId,{id:amoraCallUserId},partnerId,topicPrefix);
     amoraCallMode=mode;amoraCallRole="caller";
     await acquireAmoraCallMedia(mode);
     amoraCallPeer=createAmoraCallPeer();
