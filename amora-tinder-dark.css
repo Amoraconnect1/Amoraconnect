@@ -218,3 +218,17 @@
 :root[data-amora-theme="dark"] .amora-shared-interest-chip{
   padding:5px 9px;background:#30232e;border-color:#594050;color:#ffd3e0;font-size:.7rem
 }
+
+
+/* Astrology Mode — playful zodiac labels, never a real compatibility claim */
+:root[data-amora-theme="dark"] .amora-zodiac-badge,
+:root[data-amora-theme="dark"] .amora-zodiac-match{
+  display:inline-flex;align-items:center;gap:5px;margin:5px 5px 2px 0;padding:5px 9px;
+  border:1px solid #4a3a56;border-radius:999px;background:#292333;color:#d9b8ff;font-size:.7rem;font-weight:800
+}
+:root[data-amora-theme="dark"] .amora-zodiac-match{
+  border-color:#68445b;background:#382531;color:#ffbfd4
+}
+:root[data-amora-theme="dark"] #discoverAstrologyMode[aria-pressed="true"]{
+  border-color:#a66bd3!important;background:#35253f!important;color:#e8c9ff!important
+}
