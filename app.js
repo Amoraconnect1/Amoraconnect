@@ -110,6 +110,9 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraSettingsVisibility === "function") {
+    loadAmoraSettingsVisibility().catch(error => console.warn("Could not load profile privacy settings:", error));
+  }
   if (pageId === "settings" && amoraAuthenticated && typeof loadAmoraAccountControls === "function") {
     loadAmoraAccountControls().catch(error => console.warn("Could not load account controls:", error));
     loadAmoraMembershipManager().catch(error => console.warn("Could not load membership manager:", error));
