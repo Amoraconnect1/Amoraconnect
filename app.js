@@ -4622,7 +4622,10 @@ async function startAuth() {
     await verifyMembershipPayment();
     // Verified administrators land in their private control centre on every site visit.
     if (session?.user && amoraVerificationAdmin) navigate("admin-dashboard");
-    else if (session?.user && amoraStaffPermissions.includes("support")) navigate("staff-dashboard");
+    else if (session?.user && amoraStaffPermissions.includes("support")) {
+      navigate("staff-dashboard");
+      await refreshAmoraAdminSupport("amoraStaff");
+    }
 
     supabase.auth.onAuthStateChange(async (event, sessionNow) => {
       if (event === "SIGNED_OUT") {
@@ -4693,7 +4696,10 @@ if (chatWindow) chatWindow.hidden = true;
         await loadAdminVerification(sessionNow.user);
         await loadAmoraStaffAccess(sessionNow.user);
         if (amoraVerificationAdmin) navigate("admin-dashboard");
-        else if (amoraStaffPermissions.includes("support")) navigate("staff-dashboard");
+        else if (amoraStaffPermissions.includes("support")) {
+          navigate("staff-dashboard");
+          await refreshAmoraAdminSupport("amoraStaff");
+        }
         loadMatchedConversations(sessionNow.user);
         loadReadReceiptPreference(sessionNow.user);
         loadProfileSkins(sessionNow.user);
