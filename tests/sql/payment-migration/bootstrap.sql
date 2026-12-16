@@ -22,6 +22,21 @@ CREATE TABLE auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid()
 );
 
+CREATE TABLE public.member_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  reporter_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  reported_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  reason text NOT NULL CHECK (reason IN ('fake_profile','harassment','inappropriate_content','spam','underage','scam','other')),
+  details text NOT NULL DEFAULT '' CHECK (char_length(details) <= 1000),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','reviewing','resolved','dismissed')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz NULL,
+  reviewed_by uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
+  review_note text NULL CHECK (review_note IS NULL OR char_length(review_note) <= 500),
+  anonymized_at timestamptz NULL,
+  CONSTRAINT member_reports_not_self CHECK (reporter_id <> reported_user_id)
+);
+
 CREATE TABLE public.membership_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
