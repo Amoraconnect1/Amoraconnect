@@ -162,6 +162,16 @@ using (
   and public.is_amora_admin()
 );
 
+-- Permit an owner to remove a failed or rejected selfie upload. The request
+-- row remains protected by its own rejected-only DELETE policy.
+drop policy if exists "Members delete own verification selfie" on storage.objects;
+create policy "Members delete own verification selfie"
+on storage.objects for delete to authenticated
+using (
+  bucket_id='verification-selfies'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+);
+
 commit;
 
 -- Isolated staging actor matrix:
