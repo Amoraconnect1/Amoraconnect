@@ -421,3 +421,11 @@ No production database or Edge Function changes were made.
 - [ ] Validate all three Storage buckets with owner/non-owner/matched/admin actors, public profile-media read behavior, and account-deletion cleanup.
 - [ ] Validate notification INSERT/UPDATE delivery through Realtime after publication change.
 - [ ] Validate service_role Edge Function operations after table ACL hardening and test default privileges for future public tables.
+
+
+### Notification event CHECK defect — 2026-12-16
+
+- [x] Confirmed production and development both restrict `notifications.type` to `new_match`.
+- [x] Compared all notification trigger source files and identified eight emitted event types.
+- [x] Created a production-specific CHECK compatibility draft to accept exactly those eight event types.
+- [ ] Apply and verify on isolated staging before installing event triggers; note source/dev also needs this correction.
