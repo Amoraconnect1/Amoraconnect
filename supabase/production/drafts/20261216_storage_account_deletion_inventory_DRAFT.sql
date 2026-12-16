@@ -36,12 +36,18 @@ begin
     where o.owner_id = p_user_id::text
        or o.owner = p_user_id
        or (
-         o.bucket_id in ('avatars','moments','profile-media','verification-selfies')
-         and pg_catalog.split_part(o.name,'/',1)=p_user_id::text
-       )
-       or (
-         o.bucket_id='chat-media'
-         and pg_catalog.split_part(o.name,'/',2)=p_user_id::text
+         o.owner_id is null
+         and o.owner is null
+         and (
+           (
+             o.bucket_id in ('avatars','moments','profile-media','verification-selfies')
+             and pg_catalog.split_part(o.name,'/',1)=p_user_id::text
+           )
+           or (
+             o.bucket_id='chat-media'
+             and pg_catalog.split_part(o.name,'/',2)=p_user_id::text
+           )
+         )
        )
     order by o.bucket_id, o.name;
 end;
