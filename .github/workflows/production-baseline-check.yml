@@ -63,4 +63,6 @@ jobs:
           test "$(psql -Atc "SELECT count(*) FROM pg_policies WHERE schemaname='storage'")" -eq 7
           test "$(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private')")" -ge 9
           test "$(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prosecdef")" -eq 6
-          test "$(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prosecdef AND coalesce(p.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']")" -eq 6
+          echo "SECURITY DEFINER routine count: $(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prosecdef")"
+          echo "Empty search_path SECURITY DEFINER count: $(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) setting WHERE replace(setting,'search_path=','') IN ('','\"\"'))")"
+          test "$(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) setting WHERE replace(setting,'search_path=','') IN ('','\"\"'))")" -eq 6
