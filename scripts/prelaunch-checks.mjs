@@ -49,6 +49,7 @@ function walk(dir) {
 }
 walk("supabase/migrations");
 sqlFiles.push(read("supabase/dev/CORE_SCHEMA_SNAPSHOT.sql"));
+sqlFiles.push(read("supabase/dev/CURRENT_PUBLIC_FUNCTIONS.sql"));
 const sql = sqlFiles.join("\n");
 const rpcNames = [...new Set([...app.matchAll(/\.rpc\(["']([a-zA-Z0-9_]+)["']\)/g)].map((m) => m[1]))];
 for (const name of rpcNames) assert.ok(sql.toLowerCase().includes("function public." + name.toLowerCase() + "("), "No SQL definition found for app RPC: " + name);
