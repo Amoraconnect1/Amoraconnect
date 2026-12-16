@@ -1,6 +1,5 @@
-name: Payment Edge Function Validation
-# Re-run Deno checks after payment lifecycle remediation updates.
-
+name: Payment Edge and Database Validation
+# Validate the payment Edge Functions and the draft migration on disposable PostgreSQL.
 on:
   push:
     branches:
@@ -8,6 +7,8 @@ on:
     paths:
       - "supabase/functions/initialize-paystack-payment/**"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql"
+      - "tests/sql/payment-migration/**"
       - ".github/workflows/payment-edge-check.yml"
   workflow_dispatch:
 
@@ -28,3 +29,39 @@ jobs:
         run: |
           deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
           deno check --no-lock supabase/functions/paystack-webhook/index.ts
+
+  postgres-migration-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_payment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_payment_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_payment_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build production-shaped disposable fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/bootstrap.sql
+      - name: Apply candidate migration to disposable database
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
+      - name: Assert constraints, idempotency, deletion safety and grants
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
