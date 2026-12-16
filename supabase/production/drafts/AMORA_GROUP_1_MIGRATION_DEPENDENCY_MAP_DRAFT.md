@@ -337,3 +337,102 @@ No migration wave is eligible for production until its exact preconditions and p
 ## Validation status
 
 The ordering is explicit and dependency-aware. Live read-only catalog checks confirm the production baseline differs materially from development. Integration validation remains blocked because there is no isolated production-shaped test database; the development project is already ahead of production and is not an acceptable substitute. No paid staging branch was created and no production SQL was run.
+
+
+## Object-level source mapping — 2026-12-16 (static extraction checkpoint)
+
+The seven candidate bundles were scanned against their embedded `-- SOURCE:` boundaries. This produces an exact source-file map for the 31 missing public tables and identifies the source migration families for the missing routines. It is a name/source map, not yet a full semantic approval of every column, constraint, trigger, policy, ACL, function body or storage predicate.
+
+### All 31 development-only public tables
+
+| Table | Source migration |
+|---|---|
+| `amora_admin_activity_log` | `20261214204709_admin_activity_log.sql` |
+| `amora_admin_staff_permission_audit` | `20261214204726_admin_staff_permission_audit.sql` |
+| `amora_admin_staff_permissions` | `20261214204714_admin_staff_permissions.sql` |
+| `amora_admins` | `20261214204316_identity_verification_admin_review.sql` |
+| `amora_communities` | `20261214204514_interest_communities.sql` |
+| `amora_community_members` | `20261214204514_interest_communities.sql` |
+| `amora_community_posts` | `20261214204514_interest_communities.sql` |
+| `amora_event_rsvps` | `20261214204519_events_group_meetups.sql` |
+| `amora_events` | `20261214204519_events_group_meetups.sql` |
+| `amora_group_date_members` | `20261214204507_group_dating.sql` |
+| `amora_group_dates` | `20261214204507_group_dating.sql` |
+| `amora_music_shares` | `20261214204526_music_discovery.sql` |
+| `amora_profile_boosts` | `20261214204600_membership_entitlements.sql` |
+| `amora_push_subscriptions` | `20261214204648_amora_push_subscriptions.sql` |
+| `amora_risk_flags` | `20261214204326_phone_and_risk_signals.sql` |
+| `amora_speed_date_queue` | `20261215214357_add_secure_speed_dating_sessions.sql` |
+| `amora_speed_date_sessions` | `20261215214357_add_secure_speed_dating_sessions.sql` |
+| `amora_support_ticket_audit` | `20261214204704_admin_support_centre.sql` |
+| `amora_support_tickets` | `20261214204652_amora_support_tickets.sql` |
+| `member_date_plans` | `20261214204439_safety_tools.sql` |
+| `member_discovery_locations` | `20261214204415_advanced_discover.sql` |
+| `member_entitlement_usage` | `20261214204600_membership_entitlements.sql` |
+| `member_match_profiles` | `20261214204333_compatibility_matching.sql` |
+| `member_message_preferences` | `20261214204422_advanced_messaging.sql` |
+| `member_notification_preferences` | `20261214204615_notification_preferences.sql` (extended by `20261214204642_notification_quiet_hours_and_grouping.sql`) |
+| `member_profile_gallery` | `20261214204434_better_profiles.sql` |
+| `member_profile_public_details` | `20261214204434_better_profiles.sql` |
+| `member_safety_settings` | `20261214204439_safety_tools.sql` |
+| `message_reactions` | `20261214204422_advanced_messaging.sql` |
+| `profile_super_likes` | `20261214204415_advanced_discover.sql` and `20261214204600_membership_entitlements.sql`; reconcile to one final definition |
+| `verification_requests` | `20261214204311_identity_verification.sql` |
+
+### Shared-table deltas and their source families
+
+| Existing production table | Missing production fields / behavior | Source migration family |
+|---|---|---|
+| `profiles` | `is_verified`, `incognito_enabled`; verified-flag protection and final visibility policies | `20261214204311_identity_verification.sql`, `20261214204316_identity_verification_admin_review.sql`, `20261215212822_add_incognito_profile_privacy.sql`, later incognito policy migrations |
+| `messages` | `message_type`, `media_path`, `media_mime_type`, `duration_seconds`, `read_at`; reactions, read RPC, preferences and private chat-media | `20261214204422_advanced_messaging.sql` plus final feature/maintenance guard migration |
+| `moments` | `expires_at`, backfill from `created_at + 24 hours`, active-only policies | `20261214204455_moments_24_hour_stories.sql` |
+| `notifications` | `moment_id`, `community_id`, `event_id`, `music_share_id`; nullable `match_id`; event type allowlist and partial unique indexes | `20261214204625_moment_notification_events.sql`, `20261214204631_community_event_notification_events.sql`, `20261214204637_music_discovery_notification_events.sql`; compatibility repair draft is required first |
+| `member_reports` | `reviewed_by`, `review_note`, admin list/review RPCs and risk trigger | `20261214204449_member_report_moderation.sql`, `20261214204326_phone_and_risk_signals.sql` |
+| `profile_likes` | `is_priority` and server-side priority-like/entitlement behavior | `20261215214101_add_priority_likes.sql` |
+
+### Missing routine family map
+
+The 68-name live inventory is reconciled to the source families below. Later migrations redefine earlier routines; the release must use the final guarded/visibility-aware definition, not the first definition in the original feature migration.
+
+| Routine family | Principal source migrations |
+|---|---|
+| Admin root, verification and risk review | `20261214204316_identity_verification_admin_review.sql`, `20261214204326_phone_and_risk_signals.sql` |
+| Match recommendations, likes received, nearby discovery, location privacy and pass undo | `20261214204333_compatibility_matching.sql`, `20261214204415_advanced_discover.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql`, `20261215045838_guard_feature_read_rpcs.sql`, `20261215045900_guard_discover_mutations.sql`, `20261215213356_enforce_incognito_across_discovery_endpoints.sql`, `20261215213452_complete_incognito_rls_visibility_rules.sql`, `20261215213630_restrict_member_discovery_helper_rpcs.sql` |
+| Message read receipts and block/unmatch | `20261214204422_advanced_messaging.sql`, `20261214204445_blocked_members_unmatching.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| Report moderation and risk review | `20261214204326_phone_and_risk_signals.sql`, `20261214204449_member_report_moderation.sql` |
+| Group dates | `20261214204507_group_dating.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql`, `20261215050548_group_date_feature_response_guard.sql` |
+| Communities | `20261214204514_interest_communities.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql`, `20261215045838_guard_feature_read_rpcs.sql` |
+| Events and RSVPs | `20261214204519_events_group_meetups.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql`, `20261215045838_guard_feature_read_rpcs.sql` |
+| Music shares | `20261214204526_music_discovery.sql`, `20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| Membership, entitlements, skins, likes and boosts | `20261214204600_membership_entitlements.sql`, `20261215050528_owner_premium_preview_entitlements.sql`, `20261215214101_add_priority_likes.sql` |
+| Account deletion storage inventory | `20261214204606_account_deletion_audit.sql` plus the reviewed account-deletion draft and Edge Function |
+| Notification preference, grouping and event producers | `20261214204615_notification_preferences.sql`, `20261214204621_notification_event_triggers.sql`, `20261214204625_moment_notification_events.sql`, `20261214204631_community_event_notification_events.sql`, `20261214204637_music_discovery_notification_events.sql`, `20261214204642_notification_quiet_hours_and_grouping.sql` |
+| Push subscription backend | `20261214204648_amora_push_subscriptions.sql` |
+| Support, admin reporting, staff scope and audit | `20261214204659_admin_payment_reporting.sql`, `20261214204704_admin_support_centre.sql`, `20261214204709_admin_activity_log.sql`, `20261214204714_admin_staff_permissions.sql`, `20261214204721_global_platform_settings.sql`, `20261214204726_admin_staff_permission_audit.sql`, `20261215045013_support_staff_scope_enforcement.sql` |
+| Feature flags, maintenance and public settings | `20261215044517_public_feature_flags_and_maintenance.sql`, `20261215044803_feature_flag_row_level_enforcement.sql`, `20261215044829_maintenance_row_level_gate.sql`, `20261215045345_public_flags_invoker_view.sql`, `20261215045422_public_flags_invoker_view_rls.sql` |
+| Speed Dating | `20261215214357_add_secure_speed_dating_sessions.sql` through `20261215215206_cancel_speed_dates_after_member_block.sql` |
+| Astrology compatibility | `20261215214907_add_astrology_compatibility_lookup.sql`, `20261215215104_limit_astrology_to_visible_adult_profiles.sql` |
+| Username availability and signup validation | `20261216072844_prevent_duplicate_username_signup_failures.sql`, `20261216072912_correct_signup_date_validation_regex.sql` |
+
+### Production-specific conflicts that are now explicit
+
+1. **Notification writes currently cannot work for the event families.** Production's `notifications.type` check only allows `new_match`; `match_id` is NOT NULL, while Moment/community/event/music producers omit it. The compatibility draft must make `match_id` nullable and allow exactly the exhaustively verified event types before event triggers are installed. Add event FKs and partial unique indexes only after their target tables exist.
+2. **Existing admin identity is not portable.** Create the admin registry empty. Provision the actual production owner out-of-band after identity verification; never copy the dev admin UUID.
+3. **Existing settings FK differs.** Keep production `amora_global_settings.updated_by ON DELETE SET NULL`; do not adopt the development `RESTRICT` behavior without a separate owner decision.
+4. **Payment history behavior is owner-approved.** Preserve payment rows by changing `membership_payments.user_id` to nullable `ON DELETE SET NULL`; this is implemented in the account-deletion draft and must be tested with disposable accounts.
+5. **Report retention is owner-approved.** On deletion of either report participant, anonymize both participant IDs, clear free text and reviewer identity/note, and retain only category/status/timestamps. Test the trigger on disposable accounts.
+6. **Candidate bundles are source snapshots, not production migrations.** They preserve dev migration order but include dev-specific assumptions and intermediate definitions. Do not apply them to production or mark them executable until all object-level differences are reconciled and tested.
+
+### Completion checkpoint
+
+- [x] All 31 missing public table names mapped to their originating source migration(s).
+- [x] Shared-table missing columns mapped to source migration families.
+- [x] Missing routine names reconciled to source migration families and later hardening chains.
+- [ ] Every routine signature/body, SECURITY DEFINER property, fixed search_path, EXECUTE grant and dependency verified against the final dev definition and production baseline.
+- [ ] Every table's columns, constraints, indexes, triggers, policies, grants and FK delete behavior compared predicate-by-predicate.
+- [ ] Every Storage bucket/object policy and Realtime policy fully reconciled.
+- [ ] Every candidate bundle converted into small production-specific migrations with preflight assertions and recovery notes.
+- [ ] Full SQL execution, idempotency, rollback/forward-fix and actor-matrix tests on an isolated production-shaped database.
+- [ ] Only after staging passes: owner approval, production backup and controlled production rollout.
+
+**Result:** the missing-object source mapping is now materially complete at the table/name-family level. Group 1 database migration implementation is NOT complete: production-specific SQL and runtime validation remain blocked by the missing isolated production-shaped test database. No production or development database was modified.
