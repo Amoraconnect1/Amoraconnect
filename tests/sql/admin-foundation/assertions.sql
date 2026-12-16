@@ -81,8 +81,8 @@ BEGIN
     INSERT INTO public.moments(user_id,media_path,media_type,created_at,expires_at)
     VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
             'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/too-long-expiry.jpg','image',
-            now(),now()+interval '25 hours');
-    RAISE EXCEPTION 'Moment expiry longer than 24 hours must be rejected';
+            now(),now()+interval '24 hours 1 second');
+    RAISE EXCEPTION 'Moment expiry even one second beyond 24 hours must be rejected';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 END
