@@ -470,3 +470,10 @@ No production database or Edge Function changes were made.
 - [x] Identified that owner metadata lookup alone may miss future service-role-created objects.
 - [x] Added a service-role-only path fallback for avatars, Moments, profile-media, verification-selfies and chat-media.
 - [ ] Test owner metadata present/absent, cross-user isolation, pagination over 500 objects and removal batches over 100 on isolated staging.
+
+
+### Exact routine signature/security contract — 2026-12-16
+
+- [x] Captured all 68 development routine full argument lists (including defaults), identity signatures, return types, SECURITY DEFINER flags, search_path settings and EXECUTE ACLs in `AMORA_GROUP_1_ROUTINE_CONTRACT.md`.
+- [ ] Compare final bundled definitions against the contract and verify all client argument/return shapes.
+- [ ] Complete per-function authorization and actor tests in isolated staging.
