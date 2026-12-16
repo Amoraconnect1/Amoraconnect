@@ -64,4 +64,112 @@ $service$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 
-SELECT 'storage inventory assertions passed' AS result;
+
+-- Uploads are allowed before deletion starts.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',false);
+INSERT INTO storage.objects (bucket_id,name) VALUES
+  ('avatars','30000000-0000-0000-0000-000000000001/pre-lock-avatar.jpg');
+INSERT INTO public.moments (user_id,moderation_status)
+VALUES (auth.uid(),'pending');
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- The service role obtains a single-flight deletion lock. A concurrent attempt is rejected.
+SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
+DO $lock$
+DECLARE
+  v_started boolean;
+BEGIN
+  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001') INTO v_started;
+  IF v_started IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'First account deletion lock should be acquired';
+  END IF;
+
+  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001') INTO v_started;
+  IF v_started IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Concurrent account deletion attempt should be rejected';
+  END IF;
+END
+$lock$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+
+DO $lock_privileges$
+BEGIN
+  IF has_table_privilege('authenticated','public.account_deletion_locks','SELECT')
+     OR has_table_privilege('anon','public.account_deletion_locks','SELECT') THEN
+    RAISE EXCEPTION 'Members and anonymous callers must not read deletion lock records';
+  END IF;
+  IF has_function_privilege('authenticated','public.amora_begin_account_deletion(uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.amora_cancel_account_deletion(uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.amora_begin_account_deletion(uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.amora_cancel_account_deletion(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Only service_role may begin or cancel account deletion';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.amora_member_media_upload_allowed()','EXECUTE')
+     OR has_function_privilege('anon','public.amora_member_media_upload_allowed()','EXECUTE') THEN
+    RAISE EXCEPTION 'Upload gate must be callable by authenticated members only';
+  END IF;
+END
+$lock_privileges$;
+
+-- While locked, the authenticated member cannot upload an avatar or create a Moment.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',false);
+DO $blocked$
+BEGIN
+  IF public.amora_member_media_upload_allowed() IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Upload gate should deny a member while deletion is locked';
+  END IF;
+
+  BEGIN
+    INSERT INTO storage.objects (bucket_id,name)
+    VALUES ('avatars','30000000-0000-0000-0000-000000000001/blocked-avatar.jpg');
+    RAISE EXCEPTION 'Expected avatar upload to be blocked during deletion';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.moments (user_id,moderation_status)
+    VALUES (auth.uid(),'pending');
+    RAISE EXCEPTION 'Expected Moment creation to be blocked during deletion';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$blocked$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- A failed deletion can safely cancel the lock and restore uploads.
+SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
+SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001');
+RESET ROLE;
+RESET request.jwt.claim.role;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',false);
+DO $unlocked$
+BEGIN
+  IF public.amora_member_media_upload_allowed() IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Upload gate should allow the member after cancellation';
+  END IF;
+
+  INSERT INTO storage.objects (bucket_id,name)
+  VALUES ('avatars','30000000-0000-0000-0000-000000000001/after-cancel-avatar.jpg');
+END
+$unlocked$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SELECT 'storage inventory and deletion-lock assertions passed' AS result;
