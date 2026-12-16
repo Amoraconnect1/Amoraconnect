@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - production-release-2026-12-16
+      - amora/remaining-work-2026-12-16
     paths:
       - "supabase/functions/initialize-paystack-payment/**"
       - "supabase/functions/paystack-webhook/**"
