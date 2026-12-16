@@ -1,7 +1,7 @@
 -- AmoraConnect production notification type compatibility — DRAFT ONLY.
 -- The current production and development notifications_type_check permits only
 -- new_match, but checked-in event triggers insert seven additional event types.
--- Apply after all notification event producer functions/triggers are packaged.
+-- Apply after the notifications table/schema is ready, but BEFORE any event-producer trigger is installed or enabled. Run before candidate bundle 02 as a whole.
 
 begin;
 
