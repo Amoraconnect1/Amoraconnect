@@ -1,0 +1,119 @@
+# AmoraConnect — Master Unfinished Work Checklist
+
+**Purpose:** Track the ten remaining work groups one at a time. Keep this as the master checklist and update it as tasks are verified.
+**Working release branch:** `production-release-2026-12-16`
+**Live site:** https://amoraconnect1.github.io/Amoraconnect/
+**Rule:** Mark an item complete only after it has been tested or verified. Development implementation alone does not mean production-ready.
+
+## Group 1 — Database and backend compatibility
+- [ ] Build production-specific migrations from the actual production schema.
+- [ ] Add missing profile fields (including verification and incognito).
+- [ ] Add missing message fields (message type, media metadata and read receipts).
+- [ ] Add Moment expiry support.
+- [ ] Add required supporting tables for development features.
+- [ ] Add missing client RPCs and supporting database functions.
+- [ ] Add notification relationships and required triggers.
+- [ ] Review grants, RLS policies and storage policies for every feature.
+- [ ] Verify schema and RPC signatures against the release client.
+- [ ] Keep the development-only core schema snapshot out of production.
+
+## Group 2 — Supabase staging and production safety
+- [ ] Obtain the correct Supabase organization ID (the known project ID is not the organization ID).
+- [ ] Check the exact staging-branch cost.
+- [ ] Obtain explicit user approval before accepting any charge or creating a paid branch.
+- [ ] Create an isolated staging environment after approval.
+- [ ] Test the production-specific migration sequence in staging.
+- [ ] Verify existing production member and payment data is preserved.
+- [ ] Prepare and review the final production migration sequence.
+
+## Group 3 — Edge Functions and server services
+- [ ] Deploy and verify `delete-account` in production.
+- [ ] Deploy and verify `send-push-notification` in production.
+- [ ] Deploy and verify `manage-push-subscription` in production.
+- [ ] Deploy and verify `amora-turn-credentials` in production.
+- [ ] Confirm database prerequisites and secrets before deploying each function.
+- [ ] Verify authentication, authorization, CORS and error handling.
+- [ ] Test successful and unauthorized requests.
+
+## Group 4 — Authentication and member accounts
+- [ ] Test fresh signup on the production domain.
+- [ ] Test email confirmation and redirect.
+- [ ] Test login, logout and session persistence.
+- [ ] Test profile creation and completion.
+- [ ] Verify username availability and duplicate handling.
+- [ ] Test account deletion.
+- [ ] Verify blocking and account recovery behaviour.
+
+## Group 5 — Payments and memberships
+- [ ] Verify production Paystack live-mode configuration and settlement readiness.
+- [ ] Verify payment initialization and webhook signature validation.
+- [ ] Test successful, failed and duplicate payment callbacks.
+- [ ] Verify Free, Plus, VIP and Premium entitlements.
+- [ ] Verify prices: Free KSh 0; Plus KSh 299; VIP KSh 499; Premium KSh 799.
+- [ ] Verify subscription expiry and renewal behaviour.
+- [ ] Verify the non-refundable membership policy is correctly disclosed and enforced.
+- [ ] Test payment history and admin payment reporting.
+
+## Group 6 — Admin dashboard and moderation
+- [ ] Verify owner/admin account access.
+- [ ] Verify staff permission separation and least privilege.
+- [ ] Test member management.
+- [ ] Test verification request reviews.
+- [ ] Test member reports and moderation actions.
+- [ ] Test risk flags.
+- [ ] Test support tickets and replies.
+- [ ] Test payment and subscription reporting.
+- [ ] Test admin activity logs.
+- [ ] Test global settings, feature switches and maintenance mode.
+
+## Group 7 — Dating, matching and communication
+- [ ] Test Discover and recommendations.
+- [ ] Test likes, matches and unmatching.
+- [ ] Test Super Likes and priority likes.
+- [ ] Test rewind/undo pass.
+- [ ] Test Likes You and membership restrictions.
+- [ ] Test messaging between separate test accounts.
+- [ ] Test read receipts and conversation status.
+- [ ] Test photo and video messaging.
+- [ ] Test blocking, reporting and incognito visibility rules.
+
+## Group 8 — Social and premium features
+- [ ] Test Moments posting, viewing, liking, commenting and deletion.
+- [ ] Test profile skins and membership-tier access.
+- [ ] Verify skin prices and displayed categories.
+- [ ] Test profile verification.
+- [ ] Test communities and community posts.
+- [ ] Test events and event RSVPs.
+- [ ] Test group dates.
+- [ ] Test music sharing.
+- [ ] Test boosts and nearby discovery.
+- [ ] Test video speed dating.
+- [ ] Test astrology and compatibility features.
+- [ ] Test photo enhancement and profile gallery.
+
+## Group 9 — Notifications, media and PWA
+- [ ] Verify push notification provider credentials and VAPID configuration.
+- [ ] Test push subscription lifecycle and delivery on a real Android device.
+- [ ] Verify image, video and voice upload permissions.
+- [ ] Verify storage limits, file access and storage policies.
+- [ ] Test offline loading and service-worker caching.
+- [ ] Test PWA installation on Chrome Android.
+- [ ] Verify app icons, splash screen and navigation.
+- [ ] Recheck mobile layouts and interactive controls on target screen sizes.
+
+## Group 10 — Final quality assurance and publishing
+- [x] Development JavaScript and prelaunch checks passed (recorded in the project audit).
+- [x] Local mobile layout checks passed (recorded in the project audit).
+- [x] Existing GitHub Pages deployment pipeline verified (this verifies the existing production deployment, not the unreleased development client).
+- [ ] Run complete browser tests against the production-compatible release.
+- [ ] Test member journeys with multiple test accounts.
+- [ ] Test admin journeys and permissions.
+- [ ] Resolve release-blocking bugs.
+- [ ] Merge the approved release into `main`.
+- [ ] Publish the new version to GitHub Pages.
+- [ ] Verify the actual live version and its critical features.
+
+---
+
+## Working rule
+We will tackle **one group at a time**, in numerical order unless the user changes the order. Before moving to the next group, record what was changed, what was tested, what remains blocked, and the relevant commit or evidence. Do not claim 100% completion until all required release checks are verified.
