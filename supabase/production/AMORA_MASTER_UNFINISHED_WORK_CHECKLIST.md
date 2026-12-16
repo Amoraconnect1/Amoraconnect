@@ -514,3 +514,15 @@ No production database or Edge Function changes were made.
 - [x] Compared all 10 development private routine bodies against the candidate source; all 10 match.
 - [x] Documented the additional development-only `private.are_users_blocked` helper; production's existing public routine retains caller-participant scoping and is not broadened.
 - [ ] Validate private routine creation, grants and trigger invocation on isolated staging.
+
+
+### Live Edge Function deployment comparison — 2026-12-16
+
+- [x] Compared deployed Edge Function inventories: development has six active functions; production has two.
+- [x] Verified production `initialize-paystack-payment` source is byte-for-byte identical to development and current GitHub source.
+- [x] Verified production `paystack-webhook` source is byte-for-byte identical to development and current GitHub source.
+- [x] Confirmed production `verify_jwt=false` for both payment functions; their handlers enforce bearer-token validation/signature validation internally.
+- [ ] Deploy and test `delete-account` only after its database RPC, Storage inventory fallback, secrets and disposable account tests are ready.
+- [ ] Deploy and test `manage-push-subscription`, `send-push-notification` and `amora-turn-credentials` only after push/TURN secrets and DB prerequisites are verified.
+- [ ] Confirm the KSh 70 `obsidian-diamond` one-off skin purchase remains in product scope before release.
+- [ ] Verify production Paystack payment settlement and webhook replay/idempotency with disposable test references.
