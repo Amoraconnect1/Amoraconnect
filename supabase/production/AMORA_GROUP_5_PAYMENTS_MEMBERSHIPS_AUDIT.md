@@ -165,3 +165,10 @@ No production writes, Edge Function deployment, payment requests or secret reads
 - [ ] Compile/type-check and run isolated integration tests before considering any deployment.
 
 The source snapshot establishes a reviewable baseline. It does not fix the identified lifecycle defects and does not change the active production functions.
+
+
+### Deno CI validation — 2026-12-16
+
+- [x] GitHub Actions run `49807752623` completed successfully for commit `da05e24c8f8591a8115685f7822e2a5c62d441b8`.
+- [x] The `deno-check` job completed both payment Edge Function type-check steps successfully.
+- [ ] SQL migration execution and Paystack integration/concurrency tests remain outstanding; Deno type-check success is not runtime validation.
