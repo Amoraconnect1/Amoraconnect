@@ -8,7 +8,7 @@
 ## Group 1 — Database and backend compatibility
 - [x] Complete read-only production/development inventory and record object counts and missing object names in `supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md`.
 - [x] Create a preliminary feature/migration dependency map in `supabase/production/drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md`.
-- [ ] Read every source migration in full and extract all schema/security operations. (Source review is progressing in tranches; not yet complete.)
+- [x] Read and review all 80 post-baseline source migrations in full across tranches 2–4 and the four foundational feature migrations; see the tranche 2, 3 and 4 review documents. Source review is complete; production-baseline reconciliation and fixes remain open.
 - [x] Capture exact shared-table column-name differences for every table shared by production and development.
 - [x] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff (see `AMORA_GROUP_1_POLICY_AND_CATALOG_DIFF.md`).
 - [x] Confirm production notification constraint and missing event-specific foreign keys from the live catalog.
@@ -183,6 +183,19 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Read-only comparison confirms `notifications.match_id` is NOT NULL in both projects.
 - [x] Confirmed later Moment/community/event/music notification producers emit additional types and omit `match_id`; these inserts are incompatible with the current schema.
 - [x] Added a clearly marked draft correction: `drafts/20261216_notifications_schema_compatibility_DRAFT.sql`.
-- [ ] Exhaustively enumerate all notification producers across SQL, JavaScript and Edge Functions; confirm the complete type allowlist.
+- [x] Exhaustively enumerate SQL notification producers and all six Edge Function entry points; confirm the eight currently emitted types. No Edge Function inserts notification rows. Future push-routing labels are not current producers.
 - [ ] Test each notification event against a disposable database before considering any production rollout.
 - [ ] Do not execute the draft against production until the full notification migration sequence is approved.
+
+
+### Group 1 source review tranche 4 — 2026-12-16
+
+- [x] Cross-checked the source migration directory: 81 SQL files total, comprising one development core snapshot plus 80 post-baseline migrations. All 80 post-baseline migration filenames are now accounted for across the source-review tranches.
+- [x] Reviewed the four foundational group-date, community, event and music migrations and the remaining admin, feature-flag, maintenance, incognito, speed-date, astrology, index and signup-hardening migrations.
+- [x] Added `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_4.md` with the source findings and release dispositions.
+- [x] Confirmed the current SQL notification producers emit exactly eight types; reviewed all six Edge Function entry points and confirmed none inserts notification rows.
+- [x] Identified a critical source regression: later migrations remove maintenance/feature restrictive policies from public tables and remove both storage gates, while the client still performs direct Moments, Moment-like/comment and profile-pass writes/reads. These paths can bypass feature-off/maintenance expectations.
+- [x] Identified that final Speed Dating status, finish and respond RPCs plus Realtime signaling policies do not consistently enforce maintenance/Discover availability.
+- [ ] Draft and review corrected table/storage gate policies and Speed Dating guards without breaking safe settings, admin, service-role or session-drain behavior.
+- [ ] Reconcile all source operations against the live production catalog, resolve the two FK retention decisions, and prepare production-specific migrations.
+- [ ] Test the corrected sequence on isolated staging and run the complete client contract matrix. No database changes were made.
