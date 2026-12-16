@@ -110,7 +110,7 @@ SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
 DO $report_admin$
 DECLARE v_report uuid;
 BEGIN
- SELECT report_id INTO v_report FROM public.admin_list_member_reports();
+ SELECT report_id INTO v_report FROM public.admin_list_member_reports() WHERE reason='harassment' AND details='test report';
  IF v_report IS NULL THEN RAISE EXCEPTION 'Admin queue should include pending report'; END IF;
  PERFORM public.admin_review_member_report(v_report,'resolved','Reviewed');
  IF EXISTS (SELECT 1 FROM public.admin_list_member_reports() WHERE report_id=v_report) THEN
