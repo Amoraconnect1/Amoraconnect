@@ -36,6 +36,15 @@ alter table public.notifications
 
 commit;
 
+-- Index compatibility check completed 2026-12-16:
+-- notifications_one_match_notice is a normal UNIQUE (user_id, match_id, type)
+-- index, not NULLS NOT DISTINCT. PostgreSQL therefore permits multiple rows
+-- where match_id is NULL. The event-specific partial unique indexes on
+-- (user_id, moment_id/community_id/event_id/music_share_id, type) provide
+-- deduplication for those event types after their FK columns are installed.
+-- new_message intentionally groups to one unread/resettable notification per
+-- recipient + match + type using notifications_one_match_notice.
+
 -- Source inventory completed 2026-12-16: all 80 post-baseline SQL migrations and all six Edge Function entry points were checked.
 -- The current SQL producers emit exactly the eight types listed above; Edge Functions consume notifications but do not insert them.
 -- send-push-notification has future routing branches for community_join/group_* types, but no current producer emits them.
