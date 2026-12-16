@@ -1,4 +1,5 @@
 -- Assert the reconciled public RPCs are invoker-safe and expose only allowlisted data.
+-- CI target: disposable PostgreSQL 17.12; migration applied twice.
 DO $acl$
 DECLARE
   v_admin_oid oid := 'public.are_users_blocked(uuid,uuid)'::regprocedure;
