@@ -493,3 +493,31 @@ A dedicated draft was added at `supabase/production/drafts/20261216_security_def
 The 14 public SECURITY DEFINER routines above were inspected from their actual `pg_get_functiondef` bodies. Their table references, auth functions and Amora helper calls are schema-qualified, so the draft sets `search_path = ''` without changing the function bodies or signatures. The service-role-only storage inventory function was also inspected; it uses `storage.objects` with a schema-qualified reference and explicitly checks the service-role JWT claim, so it is included in the same empty-path hardening. The private auth trigger helper is explicitly revoked from direct API execution roles.
 
 **Still draft-only:** the preflight and verification blocks have not been run against a production-shaped clone. Confirm that the private auth trigger helper exists in the production baseline/candidate chain before including that statement in the final release sequence.
+
+
+## Production existing-routine reconciliation — live comparison (2026-12-16)
+
+A read-only comparison of actual production and development routine bodies found several existing production functions that must be replaced or reconciled, even though they are not part of the 68 missing-routine list.
+
+| Existing production routine | Production finding | Reviewed development target / action |
+|---|---|---|
+| `private.handle_new_amora_user()` | Auth trigger is attached to `auth.users`; current DOB regex is the older escaped-digit form and the body lacks the final duplicate-username error mapping. | Replace with corrected `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` expression and unique-index conflict handler. Draft: `20261216_auth_signup_trigger_correction_DRAFT.sql`. |
+| `public.get_amora_public_settings()` | SECURITY DEFINER; production settings table has RLS enabled but no policies. | Replace with SECURITY INVOKER function reading only an invoker-secure allowlisted `amora_public_feature_flags` view, backed by an allowlist RLS policy and column grants. Draft: `20261216_existing_routine_reconciliation_DRAFT.sql`. |
+| `public.are_users_blocked(uuid,uuid)` | SECURITY DEFINER implementation in production. | Replace with SECURITY INVOKER public wrapper over a private SECURITY DEFINER helper that rejects calls unless caller is one of the supplied users. Production private schema currently has no authenticated USAGE grant; draft adds the narrowly required USAGE and function EXECUTE grants. Same reconciliation draft. |
+| `private.create_match_notifications()` | Production trigger helper inserts match notices without checking notification preferences. | Replace with final preference-aware source helper after `member_notification_preferences` exists; ensure the legacy match trigger is not duplicated. |
+| `public.get_amora_visible_profile_memberships(uuid[])` | Production function lacks the final incognito/visibility exceptions. | Replace with the final source definition after `profiles.incognito_enabled` and profile visibility dependencies exist. |
+| `public.process_amora_membership_payment(text,timestamptz)` | Body semantics match the dev source on KES plan amount validation, row locking, pending/successful handling and subscription period update; text hashes differ. | Preserve production implementation unless a later exact semantic diff proves a necessary change. Keep service_role-only execution and verify webhook replay/idempotency in staging. |
+
+### Additional live facts used by these drafts
+
+- Production `auth.users` has trigger `on_auth_user_created_amora` pointing to `private.handle_new_amora_user()`.
+- Production has unique index `profiles_username_lower_unique` on `lower(username)`; this is the conflict name handled by the corrected trigger.
+- Production `amora_global_settings` has RLS enabled and currently no policies; only service_role table grants were returned. The invoker-view draft therefore explicitly adds the eight-key allowlist policy and column SELECT grants.
+- Production's `private` schema currently has no explicit ACL; the invoker wrapper requires narrowly granting schema USAGE to authenticated, while the helper itself remains unavailable to anon and only EXECUTABLE by authenticated.
+
+### New production-specific drafts
+
+- `supabase/production/drafts/20261216_existing_routine_reconciliation_DRAFT.sql` — commit `5bc11eda779959de12e7daa5615aa0a802f8e483`.
+- `supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql` — commit `3b8c38012867e509be2eaef26820d75c10db0265`.
+
+Both are drafts only. Their preflight blocks and runtime behavior have not been executed on a production-shaped clone. In particular, signup tests must use disposable accounts and verify valid adult DOB, malformed/invalid DOB rejection, under-18 rejection, case-insensitive duplicate username handling, atomic profile/private-details creation, and continued trigger attachment.
