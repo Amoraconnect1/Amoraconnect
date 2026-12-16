@@ -483,3 +483,18 @@ No production database or Edge Function changes were made.
 
 - [x] Added a manual owner-admin bootstrap runbook with exact production Auth UUID verification, safe SQL template and verification/rollback checks.
 - [ ] After schema staging and release approval, verify the intended production owner Auth UUID and provision exactly that account. Do not copy the development admin UUID.
+
+
+### Client/database contract audit — 2026-12-16
+
+- [x] Compared app.js and payment Edge Function direct table references against both live catalogs: 33 distinct tables referenced; all 33 exist in development.
+- [x] Identified 18 client-referenced tables absent from production; all 18 appear in candidate bundle CREATE TABLE coverage.
+- [x] Compared effective anon/authenticated privileges for the client-referenced tables in both environments.
+- [x] Confirmed production still has direct profile_likes INSERT and profile_skin_selections INSERT/UPDATE; the shared RLS reconciliation draft removes these RPC-bypass paths.
+- [x] Confirmed production member_reports currently lacks authenticated SELECT/INSERT privilege while development has both; exact intended report client grant must be verified in candidate SQL and staging.
+- [x] Compared all six existing production public routine definitions with development and documented behavior differences in the client/database audit report.
+- [x] Checked 41 explicit client RPC argument-object call sites against development argument names; no name mismatch found.
+- [ ] Verify all 33 client table contracts, effective grants and returned column shapes after isolated migration execution.
+- [ ] Verify final changed existing routine definitions, RPC result shapes, authorization and feature gates with runtime actors.
+- [ ] Test Paystack webhook replay/idempotency and account deletion against disposable synthetic accounts.
+- [ ] Complete browser smoke tests against the migrated schema.
