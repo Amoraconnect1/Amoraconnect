@@ -26,6 +26,22 @@ def arr(values: list[str] | None) -> str:
     return "ARRAY[" + ", ".join(ql(v) for v in values) + "]::text[]"
 
 
+def function_signature(routine: dict) -> str:
+    raw = routine.get("identity_arguments") or ""
+    arg_types = []
+    for argument in raw.split(",") if raw else []:
+        parts = argument.strip().split(None, 1)
+        if not parts:
+            continue
+        arg_types.append(parts[-1])
+    args = ", ".join(arg_types)
+    return f"{qi(routine['schema'])}.{qi(routine['name'])}({args})"
+
+
+def role_name(value: str) -> str:
+    return "PUBLIC" if value.lower() == "public" else qi(value)
+
+
 def build(snapshot: dict) -> str:
     out: list[str] = []
     add = out.append
@@ -124,6 +140,23 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
         definition = routine["definition"].strip()
         add(definition if definition.endswith(";") else definition + ";")
 
+    # Restore function EXECUTE ACLs. A NULL proacl means PostgreSQL's default
+    # PUBLIC EXECUTE remains in force; explicit ACL arrays are recreated exactly.
+    for routine in snapshot.get("routines", []):
+        acl = routine.get("acl")
+        if acl is None:
+            continue
+        signature = function_signature(routine)
+        add(
+            f"REVOKE ALL ON FUNCTION {signature} "
+            "FROM PUBLIC, anon, authenticated, service_role;"
+        )
+        for entry in acl:
+            left = entry.split("/", 1)[0]
+            grantee, privileges = left.split("=", 1)
+            if "X" in privileges and grantee.lower() != "postgres":
+                add(f"GRANT EXECUTE ON FUNCTION {signature} TO {role_name(grantee)};")
+
     # Recreate indexes that are not already backing PRIMARY KEY / UNIQUE constraints.
     for table in tables:
         if table.get("kind") == "v":
@@ -174,7 +207,7 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
                 continue
             add(
                 f"GRANT {grant['privilege']} ON TABLE {qi(table['schema'])}.{qi(table['name'])} "
-                f"TO {qi(grantee)};"
+                f"TO {role_name(grantee)}" + (" WITH GRANT OPTION" if grant.get("is_grantable") == "YES" else "") + ";"
             )
         grouped: dict[tuple[str, str], list[str]] = {}
         for grant in table.get("column_grants", []):
@@ -186,7 +219,7 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
             col_sql = ", ".join(qi(v) for v in sorted(set(columns)))
             add(
                 f"GRANT {privilege} ({col_sql}) ON TABLE "
-                f"{qi(table['schema'])}.{qi(table['name'])} TO {qi(grantee)};"
+                f"{qi(table['schema'])}.{qi(table['name'])} TO {role_name(grantee)};"
             )
 
     # Restore non-internal triggers after their functions and tables exist.
