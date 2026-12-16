@@ -84,12 +84,12 @@ DO $lock$
 DECLARE
   v_started boolean;
 BEGIN
-  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001') INTO v_started;
+  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001') INTO v_started;
   IF v_started IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'First account deletion lock should be acquired';
   END IF;
 
-  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001') INTO v_started;
+  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000002') INTO v_started;
   IF v_started IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'Concurrent account deletion attempt should be rejected';
   END IF;
@@ -104,10 +104,10 @@ BEGIN
      OR has_table_privilege('anon','public.account_deletion_locks','SELECT') THEN
     RAISE EXCEPTION 'Members and anonymous callers must not read deletion lock records';
   END IF;
-  IF has_function_privilege('authenticated','public.amora_begin_account_deletion(uuid)','EXECUTE')
-     OR has_function_privilege('authenticated','public.amora_cancel_account_deletion(uuid)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.amora_begin_account_deletion(uuid)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.amora_cancel_account_deletion(uuid)','EXECUTE') THEN
+  IF has_function_privilege('authenticated','public.amora_begin_account_deletion(uuid,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.amora_cancel_account_deletion(uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.amora_begin_account_deletion(uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.amora_cancel_account_deletion(uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Only service_role may begin or cancel account deletion';
   END IF;
   IF NOT has_function_privilege('authenticated','public.amora_member_media_upload_allowed()','EXECUTE')
@@ -151,7 +151,7 @@ RESET request.jwt.claim.sub;
 -- A failed deletion can safely cancel the lock and restore uploads.
 SET ROLE service_role;
 SELECT set_config('request.jwt.claim.role','service_role',false);
-SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001');
+SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001');
 RESET ROLE;
 RESET request.jwt.claim.role;
 
