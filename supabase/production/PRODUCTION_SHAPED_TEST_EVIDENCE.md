@@ -70,3 +70,14 @@ These are NOT passed and must not be reported as complete:
 There is no isolated production-shaped database available. The existing development project already has 31 additional public tables and 68 additional public routines, so running production migrations against it would not validate production preconditions. The user has not approved a paid Supabase staging branch; none was created and no charge was incurred. No real production member/payment data may be used as disposable test fixtures.
 
 **Status:** read-only baseline checks passed; production-shaped integration tests remain blocked pending an isolated test database. This is a deliberate safety hold, not a test failure.
+
+
+## 6. Supabase staging attempt and current blocker — 2026-12-16
+
+- Owner explicitly approved the quoted USD 0.01344/hour branch compute cost.
+- Supabase cost confirmation was obtained, but branch creation returned `Branching is supported only on the Pro plan or above` because the organization is on the Free plan.
+- A fresh branch inventory confirms only production `main` exists. No staging branch was created and no branch compute charge started.
+- Production and development were not modified.
+- A no-cost CI/local Supabase alternative may be evaluated, but it must reconstruct the actual production schema baseline and run the complete ordered migration and actor/data-integrity tests. A generic PostgreSQL smoke test is not sufficient.
+
+**Status:** cost approval complete; staging creation blocked by Supabase plan requirement; migration execution and production-data-preservation verification remain NOT RUN.
