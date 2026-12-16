@@ -19,6 +19,8 @@ on:
       - "supabase/production/drafts/20261216_shared_profile_messaging_safety_foundation_DRAFT.sql"
       - "supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql"
       - "supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql"
+      - "supabase/production/drafts/20261216_message_rls_initplan_optimization_DRAFT.sql"
+      - "tests/sql/message-rls-performance/**"
       - ".github/workflows/payment-edge-check.yml"
   workflow_dispatch:
 
@@ -137,3 +139,39 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql
       - name: Assert backfills, actor isolation, admin workflows and blocking
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/assertions.sql
+  
+  message-rls-performance-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_message_policy_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_message_policy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5434
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_message_policy_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build legacy message-policy fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/message-rls-performance/bootstrap.sql
+      - name: Apply auth.uid() initPlan candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_message_rls_initplan_optimization_DRAFT.sql
+      - name: Assert policy shape and matched/blocked actor behavior
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/message-rls-performance/assertions.sql
