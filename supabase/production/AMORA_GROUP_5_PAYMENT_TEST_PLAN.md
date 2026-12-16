@@ -1,6 +1,6 @@
 # AmoraConnect — Group 5 Payment and Membership Test Plan
 
-**Status:** Test plan prepared; runtime execution blocked until an isolated production-shaped database and Paystack test-mode credentials/dashboard access are available.  
+**Status:** Candidate SQL migration and static Edge Function checks pass in disposable CI. Paystack provider runtime tests, account-deletion retention and production release gates remain open.  
 **Date:** 2026-12-16  
 **Scope:** Paystack initialization, webhook verification, membership subscription RPC, paid skins, expiry, and account-deletion retention.
 
@@ -117,10 +117,11 @@ These findings came from source review only; no webhook was sent and no payment 
 ## Static validation result
 
 - [x] Deno type-check workflow passed for both candidate Edge Functions in GitHub Actions run `49807752623`.
-- [ ] The database migration and Paystack event/replay/concurrency scenarios have not yet been executed.
+- [x] Candidate SQL migration applied successfully to a disposable PostgreSQL 17.12 database shaped from the read-only production catalog; CI assertions passed for pending-membership uniqueness, failed-attempt retry, immutable skin attempts, one-pending-skin guard, RPC idempotency, deleted-account `captured_unapplied` handling, and service-role-only grants.\n- [ ] Paystack webhook runtime/replay/concurrency scenarios and real provider verification remain unexecuted.
 
 
 ### Final Deno re-check
 
 - [x] GitHub Actions run `49808036572` passed after the final webhook reference-binding change.
 - [ ] SQL migration and live Paystack test-mode scenarios remain unexecuted.
+\n\n## Disposable migration validation — 2026-12-16\n\n- The release-branch candidate migration was applied only to a disposable PostgreSQL 17.12 CI service; production was not modified.\n- The fixture mirrors the production `membership_payments` and `profile_skin_purchases` column types, key constraints, and relevant foreign-key behavior captured through read-only catalog queries.\n- The RPC was hardened to `SECURITY INVOKER`; only `service_role` receives execute permission and the minimum `SELECT`/`INSERT`/`UPDATE` rights on the entitlement summary table. Public and authenticated roles are denied access to the new attempt ledger and RPC.\n- CI verified first-time success, duplicate callback idempotency, one-pending-attempt constraints, failed membership retry, account deletion with a delayed callback, and privilege boundaries.\n- This is strong migration-level validation, not a full Supabase clone or Paystack integration test. The migration remains a draft pending full release sequencing and approval.\n
