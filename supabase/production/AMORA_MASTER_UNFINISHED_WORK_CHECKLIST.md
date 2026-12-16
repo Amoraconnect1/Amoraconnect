@@ -205,3 +205,8 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [ ] Review both corrective drafts against production's exact table/policy catalog and the final client call-site inventory; revise before isolated replay.
 
 - [x] Ran fresh read-only policy/RLS catalog checks on production and development; confirmed restrictive feature/maintenance gates are absent from the relevant feature tables and Moments storage in both current catalogs. Recorded evidence in tranche 4.
+
+- [x] Cross-checked feature settings, helper functions, Speed Dating routines and storage buckets in both live catalogs; production has the settings but lacks the new feature helpers/feature tables/Speed Dating routines, so prerequisite migration order is mandatory.
+- [x] Refined the feature/maintenance repair to preserve existing matches, Likes You/Super Likes reads, premium history reads and existing media reads during maintenance; mutations and feature-owned data remain gated as appropriate.
+- [x] Fixed Speed Dating status ordering so a live queue entry is not hidden by an older terminal session, while feature-off removes queued rows and preserves terminal results.
+- [ ] Run both drafts through isolated SQL replay and authenticated role tests; no staging clone is available without paid branch compute.
