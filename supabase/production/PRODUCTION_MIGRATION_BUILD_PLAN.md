@@ -198,3 +198,8 @@ Product owner selected anonymized report retention on 2026-12-16. The account-de
 ## Source validation checkpoint — 2026-12-16
 
 The report anonymization draft was checked against the actual dev migration definitions and read-only production constraints. Production currently has the two expected CASCADE FK names; the dev report schema confirms the reason/status CHECK values and review fields. The trigger must unlink BOTH participant IDs when either participant deletes their account, not merely null the deleted user's ID. It also clears reviewer-authored notes when the reviewer alone is deleted. Dev admin queue already handles NULL identities. Required disposable-account tests remain outstanding; production changes remain unexecuted.
+
+
+## Production Storage ownership checkpoint — 2026-12-16
+
+Read-only inventory of the current production Storage catalog found two buckets: public `avatars` and private `moments`. All 9 current objects (8 avatars, 1 moment) have both `owner_id` and `owner` populated, and all use nested object paths. The Storage object catalog exposes the exact columns used by the ownership RPC (`bucket_id`, `name`, `owner_id`, `owner`). This supports the RPC's current ownership filter for the existing inventory, but it does not prove future service-role uploads will have owner metadata. Before enabling account deletion, test a member-uploaded object in each bucket and a service-role-created object; ensure ownership enumeration does not silently omit objects. The delete-account Edge Function remains undeployed in production, and no objects or accounts were modified.
