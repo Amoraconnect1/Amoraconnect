@@ -105,6 +105,6 @@ The advisor scan is a point-in-time read-only check. No production grants, polic
 
 ## 9. Message policy optimization test status
 
-The first disposable run exposed a fixture defect: authenticated test actors lacked SELECT grants on the `matches` and `conversations` tables referenced by the policy subqueries. This was a test-harness permission gap, not a production migration failure. The fixture now grants those SELECT permissions and the full workflow was rerun as GitHub Actions run #62; its final result must be checked before treating the candidate as validated.
+The first disposable run exposed a fixture defect: authenticated test actors lacked SELECT grants on the `matches` and `conversations` tables referenced by the policy subqueries. This was a test-harness permission gap, not a production migration failure. The fixture now grants those SELECT permissions. GitHub Actions run #62 passed all four jobs, including the matched/unrelated/blocked actor tests. Run #63 also passed all four jobs after adding a second application of the candidate migration before assertions, confirming idempotency as well as behavior: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49819511287.
 
 **Safety status:** no production DDL, Auth configuration, function grants, secrets, member rows, payment rows or Storage objects were modified.
