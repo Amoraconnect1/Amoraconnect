@@ -50,3 +50,13 @@ Production also lacks many development RPCs referenced by the newer app, includi
 ## Data safety
 
 No production database migration was run during this audit. No production member or payment rows were modified. The existing production website remains on its current `main` version until a compatible release is validated.
+
+## Client dependency inventory
+
+A static scan of the current development `app.js` found 56 distinct RPC names and 38 distinct `.from(...)` references (the latter includes Supabase Storage bucket names, not only database tables). The production database currently exposes six public routines; only three of those are directly used by the current client RPC call sites: `are_users_blocked`, `get_amora_public_settings`, and `get_amora_visible_profile_memberships`.
+
+The client RPCs that need production definitions or a deliberate client-side feature gate include:
+
+`activate_amora_profile_boost`, `admin_get_global_settings`, `admin_get_payment_overview`, `admin_list_activity_log`, `admin_list_member_reports`, `admin_list_risk_flags`, `admin_list_staff_permission_audit`, `admin_list_staff_permissions`, `admin_list_support_tickets`, `admin_list_verification_requests`, `admin_reply_support_ticket`, `admin_review_member_report`, `admin_review_risk_flag`, `admin_review_verification_request`, `admin_revoke_staff_permissions`, `admin_set_global_settings`, `admin_set_staff_permissions`, `cancel_amora_event`, `cancel_amora_group_date`, `create_amora_community`, `create_amora_community_post`, `create_amora_event`, `create_amora_group_date`, `create_amora_music_share`, `delete_amora_music_share`, `finish_amora_speed_date`, `get_amora_astrology_compatibility`, `get_amora_boosted_profile_ids`, `get_amora_community_member_counts`, `get_amora_entitlement_status`, `get_amora_event_rsvp_counts`, `get_amora_group_date_roster`, `get_amora_likes_received_priority`, `get_amora_nearby`, `get_amora_recommendations`, `get_amora_speed_date_status`, `get_amora_staff_access`, `get_amora_visible_profile_skin_selections`, `is_amora_admin`, `is_amora_username_available`, `join_amora_speed_date_queue`, `leave_amora_speed_date`, `mark_amora_conversation_read`, `respond_amora_group_date`, `respond_amora_speed_date`, `save_amora_discovery_location`, `select_amora_profile_skin`, `send_amora_like`, `send_amora_priority_like`, `send_amora_super_like`, `set_amora_nearby_sharing`, `undo_last_amora_pass`, and `unmatch_amora_member`.
+
+This inventory is a static call-site scan, not proof that every feature is enabled at runtime. Each dependency must be mapped to its source migration, privileges, RLS/storage policy, and any required Edge Function before release.
