@@ -6,6 +6,7 @@
 **Rule:** Mark an item complete only after it has been tested or verified. Development implementation alone does not mean production-ready.
 
 ## Group 1 — Database and backend compatibility
+- [x] Complete read-only production/development inventory and record object counts and missing object names in `supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md`.
 - [ ] Build production-specific migrations from the actual production schema.
 - [ ] Add missing profile fields (including verification and incognito).
 - [ ] Add missing message fields (message type, media metadata and read receipts).
