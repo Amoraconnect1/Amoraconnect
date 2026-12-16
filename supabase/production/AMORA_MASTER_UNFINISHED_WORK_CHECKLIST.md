@@ -678,5 +678,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Add a request-scoped, service-role-only deletion lock with safe cancellation.
 - [x] Serialize deletion against in-flight uploads using a shared transaction advisory lock.
 - [x] Block new avatar uploads/updates and Moment media uploads/creation while deletion is active.
-- [x] Verify lock acquisition, concurrent-attempt rejection, blocked uploads and unlock recovery in disposable PostgreSQL CI run `49811962713`: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49811962713.
+- [x] Verify lock acquisition, concurrent-attempt rejection, blocked uploads and unlock recovery in disposable PostgreSQL CI run `49812119570`: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570.
 - [ ] Repeat Deno and SQL checks after the final confirmation-body validation change; then proceed to the admin foundation and Supabase Auth/Storage end-to-end test gates.
