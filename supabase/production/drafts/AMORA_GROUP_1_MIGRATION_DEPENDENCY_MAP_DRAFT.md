@@ -749,3 +749,8 @@ Review of the current `delete-account` Edge Function and `amora_list_owned_stora
 - second path segment = user ID for `chat-media` (`conversation_id/user_id/object`).
 
 Draft `20261216_storage_account_deletion_inventory_DRAFT.sql` updates the service-role-only inventory RPC to include those exact path conventions while retaining owner metadata checks and an empty search_path. Test with synthetic metadata-present and metadata-absent objects for multiple users, >500 objects, and >100-object deletion batches. No production objects were listed or deleted by this review.
+
+
+### Exact 68-routine development contract captured
+
+A read-only PostgreSQL 17.12 catalog export now records all 68 missing routines with their full argument list (including defaults), identity signature, return type, SECURITY DEFINER flag, search_path and EXECUTE ACL in `supabase/production/AMORA_GROUP_1_ROUTINE_CONTRACT.md` (commit `92dc12932e2aa7ee5b94433fda978bf92e86c692`). All 68 names resolved to exactly one development catalog row. This closes the signature inventory step; final source-definition equivalence, client argument/return compatibility, admin scope and runtime actor tests remain open.
