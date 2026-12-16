@@ -1,0 +1,202 @@
+-- AmoraConnect production final shared-table RLS reconciliation — DRAFT ONLY.
+-- Definitions are aligned to the final development catalog/source migration chain
+-- as of 2026-12-16. Apply only after schema, admin helpers, feature helpers,
+-- incognito columns and the existing-routine reconciliation are installed.
+-- Run actor-matrix tests on an isolated production-shaped clone first.
+
+begin;
+
+do $preflight$
+begin
+  if to_regclass('public.profiles') is null
+     or to_regclass('public.profile_likes') is null
+     or to_regclass('public.profile_passes') is null
+     or to_regclass('public.messages') is null
+     or to_regclass('public.moments') is null
+     or to_regclass('public.moment_comments') is null
+     or to_regclass('public.moment_likes') is null
+     or to_regclass('public.membership_payments') is null
+     or to_regclass('public.membership_subscriptions') is null
+     or to_regclass('public.profile_skin_purchases') is null then
+    raise exception 'One or more shared tables are missing';
+  end if;
+  if to_regprocedure('public.is_amora_admin()') is null
+     or to_regprocedure('public.is_amora_app_available()') is null
+     or to_regprocedure('public.is_amora_feature_enabled(text)') is null
+     or to_regprocedure('public.are_users_blocked(uuid,uuid)') is null
+     or to_regprocedure('public.send_amora_like(uuid)') is null then
+    raise exception 'One or more required authorization/member RPC helpers are missing';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='incognito_enabled'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='moments' and column_name='expires_at'
+  ) then
+    raise exception 'Incognito or Moment expiry foundation columns are missing';
+  end if;
+end;
+$preflight$;
+
+-- Payments and subscription rows: member self-read plus explicit admin read.
+drop policy if exists "Members can read their own payments" on public.membership_payments;
+drop policy if exists "Amora admins can read all membership payments" on public.membership_payments;
+drop policy if exists "Members and admins can read membership payments" on public.membership_payments;
+create policy "Members and admins can read membership payments"
+on public.membership_payments for select to authenticated
+using (public.is_amora_admin() or user_id=(select auth.uid()));
+
+drop policy if exists "Members can read their own subscriptions" on public.membership_subscriptions;
+drop policy if exists "Amora admins can read all membership subscriptions" on public.membership_subscriptions;
+drop policy if exists "Members and admins can read membership subscriptions" on public.membership_subscriptions;
+create policy "Members and admins can read membership subscriptions"
+on public.membership_subscriptions for select to authenticated
+using (public.is_amora_admin() or user_id=(select auth.uid()));
+
+drop policy if exists "Users can view their own skin purchases" on public.profile_skin_purchases;
+drop policy if exists "Amora admins can read all skin purchases" on public.profile_skin_purchases;
+drop policy if exists "Members and admins can read skin purchases" on public.profile_skin_purchases;
+create policy "Members and admins can read skin purchases"
+on public.profile_skin_purchases for select to authenticated
+using (public.is_amora_admin() or user_id=(select auth.uid()));
+
+-- Profile visibility must have one canonical SELECT policy; old permissive
+-- policies are removed so incognito, Discover and maintenance checks cannot
+-- be bypassed by policy OR-combination.
+drop policy if exists "Users can view discoverable member profiles" on public.profiles;
+drop policy if exists "amora_feature_discover_profiles" on public.profiles;
+drop policy if exists "amora_maintenance_gate" on public.profiles;
+drop policy if exists "Members can read permitted profiles" on public.profiles;
+create policy "Members can read permitted profiles"
+on public.profiles for select to authenticated
+using (
+  id=(select auth.uid())
+  or public.is_amora_admin()
+  or (
+    public.is_amora_app_available()
+    and public.is_amora_feature_enabled('discover_enabled')
+    and is_discoverable=true
+    and visibility=any(array['public','members']::text[])
+    and (
+      coalesce(incognito_enabled,false)=false
+      or exists (
+        select 1 from public.profile_likes l
+        where l.from_user_id=profiles.id and l.to_user_id=(select auth.uid())
+      )
+      or exists (
+        select 1 from public.matches m
+        where (m.user_a=profiles.id and m.user_b=(select auth.uid()))
+           or (m.user_b=profiles.id and m.user_a=(select auth.uid()))
+      )
+    )
+  )
+);
+
+drop policy if exists "Users can update their own profile" on public.profiles;
+drop policy if exists "Members can update own profile and admins can update profiles" on public.profiles;
+create policy "Members can update own profile and admins can update profiles"
+on public.profiles for update to authenticated
+using (
+  public.is_amora_app_available()
+  and (id=(select auth.uid()) or public.is_amora_admin())
+)
+with check (
+  public.is_amora_app_available()
+  and (id=(select auth.uid()) or public.is_amora_admin())
+);
+
+-- Like writes are RPC-only so daily quota, incognito, block and entitlement
+-- checks cannot be bypassed by direct PostgREST inserts.
+drop policy if exists "Members can like another profile once" on public.profile_likes;
+revoke insert on public.profile_likes from anon, authenticated;
+
+-- Messages are visible/sendable only to matched participants who have not
+-- blocked one another. The sender identity is bound to auth.uid().
+drop policy if exists "Matched members can read conversation messages" on public.messages;
+create policy "Matched members can read conversation messages"
+on public.messages for select to authenticated
+using (
+  exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id=c.match_id
+    where c.id=messages.conversation_id
+      and ((select auth.uid())=m.user_a or (select auth.uid())=m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Matched members can send conversation messages" on public.messages;
+create policy "Matched members can send conversation messages"
+on public.messages for insert to authenticated
+with check (
+  sender_id=(select auth.uid())
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id=c.match_id
+    where c.id=messages.conversation_id
+      and ((select auth.uid())=m.user_a or (select auth.uid())=m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+-- A member may undo only their own pass.
+drop policy if exists "Members can undo their own passes" on public.profile_passes;
+create policy "Members can undo their own passes"
+on public.profile_passes for delete to authenticated
+using ((select auth.uid())=from_user_id);
+
+-- Moments and related interactions must expire with their parent Moment.
+drop policy if exists "Members can view approved moments or their own" on public.moments;
+drop policy if exists "Members can view active approved moments or own active moments" on public.moments;
+create policy "Members can view active approved moments or own active moments"
+on public.moments for select to authenticated
+using (
+  expires_at>now()
+  and (user_id=(select auth.uid()) or moderation_status='approved')
+);
+
+drop policy if exists "Members can view approved comments or their own" on public.moment_comments;
+drop policy if exists "Members can view comments on active approved moments or own pen" on public.moment_comments;
+create policy "Members can view comments on active approved moments or own pen"
+on public.moment_comments for select to authenticated
+using (
+  (
+    user_id=(select auth.uid())
+    and moderation_status='pending'
+    and exists (
+      select 1 from public.moments m
+      where m.id=moment_comments.moment_id
+        and m.moderation_status='approved'
+        and m.expires_at>now()
+    )
+  )
+  or (
+    moderation_status='approved'
+    and exists (
+      select 1 from public.moments m
+      where m.id=moment_comments.moment_id
+        and m.moderation_status='approved'
+        and m.expires_at>now()
+    )
+  )
+);
+
+drop policy if exists "Members can view likes on visible moments" on public.moment_likes;
+drop policy if exists "Members can view likes on active moments" on public.moment_likes;
+create policy "Members can view likes on active moments"
+on public.moment_likes for select to authenticated
+using (
+  exists (
+    select 1 from public.moments m
+    where m.id=moment_likes.moment_id and m.expires_at>now()
+  )
+);
+
+commit;
+
+-- Required staging tests:
+-- owner/non-owner/admin profile reads and updates; incognito profile visibility;
+-- Discover-off and maintenance behavior; RPC like quota and rejection of direct
+-- profile_likes INSERT; matched/unmatched/blocked messaging; owner/admin payment
+-- visibility; profile pass undo ownership; expired Moment/comment/like visibility.
