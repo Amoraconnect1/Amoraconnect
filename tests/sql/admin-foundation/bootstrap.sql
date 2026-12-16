@@ -132,3 +132,16 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1','owner','Owner'),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','memberb','Member B'),
  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc3','memberc','Member C');
+
+-- Legacy rows exist before the additive foundation is applied.
+INSERT INTO public.messages(conversation_id,sender_id,body)
+VALUES ('dddddddd-dddd-4ddd-8ddd-ddddddddddd4','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','legacy text before migration');
+INSERT INTO public.moments(user_id,media_path,media_type,created_at)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/legacy-moment.jpg','image',
+        now()-interval '2 hours');
+INSERT INTO public.profile_likes(from_user_id,to_user_id)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','cccccccc-cccc-4ccc-8ccc-ccccccccccc3');
+INSERT INTO public.member_reports(reporter_id,reported_user_id,reason,details)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+        'cccccccc-cccc-4ccc-8ccc-ccccccccccc3','spam','legacy report before migration');
