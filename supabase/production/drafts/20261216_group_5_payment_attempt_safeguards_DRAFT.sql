@@ -42,13 +42,15 @@ ALTER TABLE public.profile_skin_payment_attempts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.profile_skin_payment_attempts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.profile_skin_payment_attempts TO service_role;
 
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profile_skin_purchases TO service_role;
+
 CREATE OR REPLACE FUNCTION public.process_amora_skin_payment(
   p_reference text,
   p_paid_at timestamptz
 )
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
