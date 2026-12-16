@@ -223,3 +223,11 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Confirmed the current production-release `app.js` does not yet contain the Speed Dating UI; it must be brought in with the state handler when the feature client is integrated.
 - [ ] Implement and test the client unavailable-state handling alongside the matching release client integration.
 - [ ] Replay the RPC in an isolated database and test queue/session concurrency and feature-off transitions. No paid staging branch or live SQL change has been made.
+
+
+### Production global-settings reconciliation — 2026-12-16
+
+- [x] Rechecked `amora_global_settings` columns and exact constraints in both live catalogs. Production already permits `maintenance_mode`; no key-constraint patch is needed.
+- [x] Confirmed the production settings table currently has no persisted rows; feature helpers therefore use their documented defaults (features enabled, maintenance disabled).
+- [x] Confirmed `updated_by` remains nullable / `ON DELETE SET NULL` in production, versus non-null / `ON DELETE RESTRICT` in development. Preserve production behavior pending an explicit owner decision; do not change silently.
+- [ ] Complete function/policy migration ordering and validate all settings helper grants before production assembly.
