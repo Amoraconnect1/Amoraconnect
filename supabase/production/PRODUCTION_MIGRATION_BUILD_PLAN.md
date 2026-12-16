@@ -291,3 +291,10 @@ The final source drops the earlier broad Moments/maintenance restrictive Storage
 The dev catalog has ten RLS-enabled internal tables without member policies and no anon/authenticated table grants. Keep those server-only; do not add blanket policies. Test their service-role/definer RPC paths individually.
 
 All four new SQL files are drafts and must pass the production-shaped staging actor matrix, Storage object lifecycle tests, notification Realtime smoke tests, and Edge Function ACL regression tests before production approval.
+
+
+### Notification CHECK must be widened before event triggers
+
+A fresh catalog check confirmed both live projects still constrain `notifications.type` to only `new_match`, while the source event triggers write eight types (`new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, `music_share`). This means the later trigger source can fail writes unless the CHECK is widened first.
+
+Add `supabase/production/drafts/20261216_notification_type_constraint_compatibility_DRAFT.sql` to **P05**, before P35 notification event triggers. It rejects unexpected legacy values before replacing the constraint. This correction is needed in both source/dev and production; it is not yet applied to either live project.
