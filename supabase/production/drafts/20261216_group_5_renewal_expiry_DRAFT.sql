@@ -1,6 +1,6 @@
 -- DRAFT ONLY — do not apply to production until isolated production-shaped tests pass.
--- Group 5: renewal extension and period-based skin entitlement enforcement.
--- This migration intentionally preserves the existing RPC signature and SECURITY DEFINER boundary.
+-- Group 5: early renewal, timestamp-based expiry, and complete skin entitlement enforcement.
+-- Preserves the existing payment RPC signature and its SECURITY DEFINER boundary.
 
 begin;
 
@@ -42,7 +42,11 @@ begin
     raise exception 'Payment amount or currency does not match the membership plan';
   end if;
 
-  -- Close stale active rows first; entitlement checks also enforce the period timestamps.
+  -- Serialize separate payment references for the same member to avoid duplicate active subscriptions.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_payment.user_id::text, 0)
+  );
+
   update public.membership_subscriptions s
   set status = 'expired',
       updated_at = now()
@@ -63,7 +67,7 @@ begin
   for update;
 
   if v_subscription_id is not null then
-    -- Early renewal: add 30 days after the later of the existing end or payment time.
+    -- Early renewal adds 30 days after the later of the existing end or payment time.
     v_period_anchor := greatest(coalesce(v_existing_period_end, v_paid_at), v_paid_at);
     update public.membership_subscriptions
     set plan = v_payment.plan,
@@ -92,6 +96,7 @@ begin
 end;
 $function$;
 
+-- Trigger-side entitlement enforcement also supports the paid Obsidian Diamond skin.
 create or replace function public.enforce_profile_skin_membership()
 returns trigger
 language plpgsql
@@ -102,54 +107,72 @@ declare
   required_plan text;
   active_rank integer;
   required_rank integer;
+  owns_obsidian boolean := false;
 begin
-  select ms.plan
-    into active_plan
-  from public.membership_subscriptions as ms
-  where ms.user_id = new.user_id
-    and ms.status = 'active'
-    and (ms.current_period_start is null or ms.current_period_start <= now())
-    and (ms.current_period_end is null or ms.current_period_end > now())
-  order by ms.current_period_end desc nulls first, ms.created_at desc
-  limit 1;
+  if new.skin_id = 'obsidian-diamond' then
+    select exists (
+      select 1
+      from public.profile_skin_purchases p
+      where p.user_id = new.user_id
+        and p.skin_id = 'obsidian-diamond'
+        and p.status = 'successful'
+    ) into owns_obsidian;
 
-  active_plan := coalesce(active_plan, 'free');
+    if not owns_obsidian then
+      raise exception 'This profile skin requires a completed purchase.';
+    end if;
+  else
+    select ms.plan
+      into active_plan
+    from public.membership_subscriptions as ms
+    where ms.user_id = new.user_id
+      and ms.status = 'active'
+      and (ms.current_period_start is null or ms.current_period_start <= now())
+      and (ms.current_period_end is null or ms.current_period_end > now())
+    order by ms.current_period_end desc nulls first, ms.created_at desc
+    limit 1;
 
-  required_plan := case
-    when new.skin_id in (
-      'classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal'
-    ) then 'free'
-    when new.skin_id in (
-      'pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom'
-    ) then 'plus'
-    when new.skin_id in (
-      'royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury'
-    ) then 'vip'
-    when new.skin_id in (
-      'crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora'
-    ) then 'premium'
-    else null
-  end;
+    active_plan := coalesce(active_plan, 'free');
 
-  if required_plan is null then
-    raise exception 'This profile skin is not available.';
-  end if;
+    required_plan := case
+      when new.skin_id in (
+        'classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal'
+      ) then 'free'
+      when new.skin_id in (
+        'pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom',
+        'liquid-chrome','aurora-glass'
+      ) then 'plus'
+      when new.skin_id in (
+        'royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury',
+        'rose-gold','neon-pulse'
+      ) then 'vip'
+      when new.skin_id in (
+        'crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora',
+        'celestial'
+      ) then 'premium'
+      else null
+    end;
 
-  active_rank := case active_plan
-    when 'plus' then 2
-    when 'vip' then 3
-    when 'premium' then 4
-    else 1
-  end;
-  required_rank := case required_plan
-    when 'plus' then 2
-    when 'vip' then 3
-    when 'premium' then 4
-    else 1
-  end;
+    if required_plan is null then
+      raise exception 'This profile skin is not available.';
+    end if;
 
-  if active_rank < required_rank then
-    raise exception 'Your current membership does not include this skin.';
+    active_rank := case active_plan
+      when 'plus' then 2
+      when 'vip' then 3
+      when 'premium' then 4
+      else 1
+    end;
+    required_rank := case required_plan
+      when 'plus' then 2
+      when 'vip' then 3
+      when 'premium' then 4
+      else 1
+    end;
+
+    if active_rank < required_rank then
+      raise exception 'Your current membership does not include this skin.';
+    end if;
   end if;
 
   new.updated_at := now();
@@ -157,7 +180,84 @@ begin
 end;
 $function$;
 
+-- This RPC is called by app.js but was absent from the production function inventory.
+-- It independently authenticates and checks the current period before writing a selection.
+create or replace function public.select_amora_profile_skin(p_skin_id text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_plan text;
+  v_allowed boolean := false;
+begin
+  if v_user_id is null then
+    raise exception 'Please log in first.' using errcode = '42501';
+  end if;
+
+  if p_skin_id = 'obsidian-diamond' then
+    select exists (
+      select 1
+      from public.profile_skin_purchases p
+      where p.user_id = v_user_id
+        and p.skin_id = 'obsidian-diamond'
+        and p.status = 'successful'
+    ) into v_allowed;
+  else
+    select ms.plan
+      into v_plan
+    from public.membership_subscriptions ms
+    where ms.user_id = v_user_id
+      and ms.status = 'active'
+      and (ms.current_period_start is null or ms.current_period_start <= now())
+      and (ms.current_period_end is null or ms.current_period_end > now())
+    order by ms.current_period_end desc nulls first, ms.created_at desc
+    limit 1;
+
+    v_plan := coalesce(v_plan, 'free');
+    v_allowed := case
+      when p_skin_id in (
+        'classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal'
+      ) then true
+      when p_skin_id in (
+        'pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom',
+        'liquid-chrome','aurora-glass'
+      ) then v_plan in ('plus','vip','premium')
+      when p_skin_id in (
+        'royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury',
+        'rose-gold','neon-pulse'
+      ) then v_plan in ('vip','premium')
+      when p_skin_id in (
+        'crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora',
+        'celestial'
+      ) then v_plan = 'premium'
+      else false
+    end;
+  end if;
+
+  if not v_allowed then
+    raise exception 'This profile skin is not included with your active membership or purchase.';
+  end if;
+
+  insert into public.profile_skin_selections(user_id, skin_id, updated_at)
+  values (v_user_id, p_skin_id, now())
+  on conflict (user_id) do update
+    set skin_id = excluded.skin_id,
+        updated_at = now();
+end;
+$function$;
+
+revoke all on function public.select_amora_profile_skin(text) from public, anon;
+grant execute on function public.select_amora_profile_skin(text) to authenticated;
+
 commit;
 
--- Existing function EXECUTE ACL is preserved by CREATE OR REPLACE; verify it remains
--- restricted to postgres/service_role after applying in the isolated test database.
+-- DRAFT validation checklist:
+-- 1. Confirm function owner and EXECUTE ACL for process_amora_membership_payment remain postgres/service_role only.
+-- 2. Confirm the existing BEFORE INSERT/UPDATE trigger remains attached to profile_skin_selections.
+-- 3. Confirm select_amora_profile_skin is SECURITY DEFINER, has an empty search_path, and is executable only by authenticated.
+-- 4. Test free/plus/vip/premium/obsidian selection matrix, including expired/future periods and exact period-end boundary.
+-- 5. Test early renewal, expiry, plan change, duplicate/replayed references, two concurrent references for one user, and rollback atomicity.
+-- 6. Verify every listed skin ID against release UI assets and DB constraints before applying anywhere.
