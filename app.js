@@ -2828,6 +2828,21 @@ async function refreshAmoraSpeedDateStatus(user){
       return;
     }
   }
+  if(data?.state==="unavailable"){
+    stopAmoraSpeedDatePolling();
+    stopAmoraSpeedDateCountdown();
+    if(amoraCallChannelTopic?.startsWith("amora-speed-date:")&&amoraCallChannel){
+      try{await supabase.removeChannel(amoraCallChannel);}catch(error){console.warn("Unavailable speed date channel cleanup failed:",error);}
+      amoraCallChannel=null;amoraCallChannelReady=false;amoraCallChannelTopic=null;amoraCallPartnerId=null;
+    }
+    amoraSpeedDateSession=null;
+    amoraSpeedDateStartReadyAt=0;
+    join.hidden=true;leave.hidden=true;start.hidden=true;decision.hidden=true;
+    if(like)like.disabled=true;
+    if(pass)pass.disabled=true;
+    status.textContent="Speed Dating is temporarily unavailable while Amora is under maintenance or Discover is switched off. Please check again later.";
+    return;
+  }
   stopAmoraSpeedDatePolling();
   stopAmoraSpeedDateCountdown();
   if(amoraCallChannelTopic?.startsWith("amora-speed-date:")&&amoraCallChannel){
