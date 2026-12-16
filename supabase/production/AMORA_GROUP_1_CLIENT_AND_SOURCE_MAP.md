@@ -184,3 +184,12 @@ Together these preserve the source order of all 80 post-baseline development mig
 - Admin queue uses `admin_list_verification_requests()`, creates 90-second signed URLs, and submits approve/reject decisions through `admin_review_verification_request()`.
 - Fix client replacement to read old `selfie_path`, delete old object before deleting row, and check cleanup errors. Add storage owner DELETE policy, plus safe cleanup for failed insert and account deletion.
 - Never expose raw selfie paths as public URLs. Bucket remains private.
+
+
+## Account deletion and safety UI cross-check — 2026-12-16
+
+- The production-release `app.js` contains direct member report INSERT and block INSERT calls, so it needs the production report grants and block cleanup trigger described in the safety draft.
+- The release branch's `app.js` does not contain the `unmatch_amora_member` RPC call/button, while the development client does. Do not assume the release UI has the newer unmatch flow; port and test it as a separate client release change.
+- The development `delete-account` Edge Function requires a fresh auth session (auth_time within 10 minutes), matching typed email and confirmation phrase, enumerates all owned storage objects, deletes them in batches, then deletes the Auth user. It fails closed if storage enumeration/deletion fails. Production currently has no deployed `delete-account` function (from prior production Edge Function inventory), so the account deletion UI cannot be considered production-ready until deployed with required secrets and tested.
+- The source account-deletion migration preserves payment audit records by setting `membership_payments.user_id` NULL on account deletion. Production still cascades; a separate production draft was created.
+- Report rows currently cascade when either party's Auth user is deleted. Privacy/retention choice remains open and must be decided before changing this behavior.
