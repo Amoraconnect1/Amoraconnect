@@ -693,3 +693,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Only after the above gates, prepare timestamped production migrations and review them before any production execution.
 
 **Safety boundary:** Production schema remains unchanged. The new SQL fixture and workflow are committed on the release branch only; they do not deploy migrations, create admin users, change Storage policies, or touch member data.
+
+### Admin foundation CI review — 2026-12-16
+- [x] First run 49813487405 passed Deno type-checking and the existing payment/account-deletion/Storage SQL job.
+- [x] The new profile/admin/moderation job successfully applied all three draft migrations to disposable PostgreSQL 17.12 and reached its actor assertions.
+- [x] Diagnosed the initial assertion failure: the test queried member_reports directly as an administrator, but the intended reporter-only RLS correctly hid that row. This was a test expectation error, not a migration failure.
+- [x] Corrected the test to validate the admin queue through the privileged RPC and inspect persisted reviewer fields only after leaving the authenticated role.
+- [ ] Obtain a fresh Actions result for the corrected assertion commit; the connected GitHub Actions interface has not yet returned a run for that commit.
+- [ ] Keep the admin foundation unapproved until the corrected suite passes and production-baseline actor testing is complete.
