@@ -391,3 +391,9 @@ No production database or Edge Function changes were made.
 - [x] Marked the overlapping shared-column draft as superseded to prevent duplicate application.
 - [x] Tightened report/block ACL drafts to revoke all API-role table privileges before granting exact member operations.
 - [ ] Validate these consolidated drafts in a disposable production-shaped database.
+
+
+### PostgreSQL version and payment processor equivalence — 2026-12-16
+
+- [x] Confirmed production and development are both PostgreSQL 17.12.
+- [x] Confirmed normalized function-body hash for `process_amora_membership_payment(text,timestamptz)` is identical in both projects; preserve the production body and service-role-only ACL.
