@@ -27,6 +27,7 @@ const FILES = [
   "./amora-mark.svg?v=2",
   "./icon.svg",
   
+  "./amora-icon-192.png",
   "./amora-icon-512.png",
   "./amora-logo.png"
 ];
