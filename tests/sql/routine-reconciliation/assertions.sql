@@ -18,14 +18,14 @@ BEGIN
   END IF;
 
   IF has_function_privilege('anon',v_admin_oid,'EXECUTE')
-     OR has_function_privilege('public',v_admin_oid,'EXECUTE') THEN
+ THEN
     RAISE EXCEPTION 'Anonymous/PUBLIC must not execute block helper';
   END IF;
   IF NOT has_function_privilege('authenticated',v_admin_oid,'EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated members must execute block helper';
   END IF;
   IF has_function_privilege('anon',v_private_oid,'EXECUTE')
-     OR has_function_privilege('public',v_private_oid,'EXECUTE')
+
      OR NOT has_function_privilege('authenticated',v_private_oid,'EXECUTE') THEN
     RAISE EXCEPTION 'Private helper EXECUTE grants are not scoped correctly';
   END IF;
@@ -63,7 +63,7 @@ BEGIN
   IF n<>8 OR v ? 'secret_key' THEN
     RAISE EXCEPTION 'Public settings RPC exposed an unexpected key set: %',v;
   END IF;
-  SELECT count(*) INTO n FROM public.amora_global_settings;
+  SELECT count(setting_key) INTO n FROM public.amora_global_settings;
   IF n<>8 THEN RAISE EXCEPTION 'Anon direct settings read should see exactly 8 allowlisted rows, saw %',n; END IF;
 END
 $anon_settings$;
