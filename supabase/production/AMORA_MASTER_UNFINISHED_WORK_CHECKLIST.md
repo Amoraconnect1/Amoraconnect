@@ -16,7 +16,7 @@
 - [x] Extract direct Supabase table, storage-bucket and RPC references from the release client for compatibility mapping.
 - [x] Complete the static client-to-database map across all JS/MJS files and record dynamic RPC dispatch sites (see `AMORA_GROUP_1_CLIENT_AND_SOURCE_MAP.md`).
 - [ ] Map all missing tables and routines to their source definitions and dependencies.
-- [ ] Build production-specific migrations from the actual production schema.
+- [ ] Build production-specific migrations from the actual production schema. (Ordering checkpoint completed; executable waves still require isolated validation.)
 - [ ] Add missing profile fields (including verification and incognito).
 - [ ] Add missing message fields (message type, media metadata and read receipts).
 - [ ] Add Moment expiry support.
@@ -34,7 +34,7 @@
 - [ ] Create an isolated staging environment after approval.
 - [ ] Test the production-specific migration sequence in staging.
 - [ ] Verify existing production member and payment data is preserved.
-- [ ] Prepare and review the final production migration sequence.
+- [x] Prepare and review the ordered production migration dependency sequence (see PRODUCTION_MIGRATION_BUILD_PLAN.md and drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md).
 
 ## Group 3 — Edge Functions and server services
 - [ ] Deploy and verify `delete-account` in production.
