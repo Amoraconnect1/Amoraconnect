@@ -740,3 +740,12 @@ This confirms object-name coverage in the candidate package. It does not validat
 All seven candidate bundles were scanned for `DROP TABLE`, `DROP COLUMN`, direct `TRUNCATE`, Auth-user updates and migration-history inserts. None were found. The only occurrences of the word `TRUNCATE` are privilege revocations. The `DELETE FROM` occurrences are inside reviewed feature RPC bodies for member-initiated unmatch/leave/cleanup and Speed Dating queue expiry/session handling; no standalone table-clearing migration statement was found.
 
 This is a static text scan, not a proof of safe runtime effects. Function behavior and data backfills still require isolated staging tests and before/after row-count checks.
+
+
+### Account-deletion Storage inventory path fallback
+
+Review of the current `delete-account` Edge Function and `amora_list_owned_storage_objects(uuid)` RPC found that the RPC currently enumerates only `storage.objects.owner_id` / `owner` metadata. Normal authenticated uploads populate those fields, but a future service-role-created object may not. The current app's object paths provide a safe fallback:
+- first path segment = user ID for `avatars`, `moments`, `profile-media`, and `verification-selfies`;
+- second path segment = user ID for `chat-media` (`conversation_id/user_id/object`).
+
+Draft `20261216_storage_account_deletion_inventory_DRAFT.sql` updates the service-role-only inventory RPC to include those exact path conventions while retaining owner metadata checks and an empty search_path. Test with synthetic metadata-present and metadata-absent objects for multiple users, >500 objects, and >100-object deletion batches. No production objects were listed or deleted by this review.
