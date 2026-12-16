@@ -33,14 +33,26 @@ VALUES (auth.uid(),auth.uid()::text || '/selfie.webp');
 INSERT INTO storage.objects(bucket_id,name,owner_id)
 VALUES ('verification-selfies',auth.uid()::text || '/selfie.webp',auth.uid()::text);
 DO $member$
+DECLARE v_request uuid;
 BEGIN
  IF (SELECT count(*) FROM public.verification_requests) <> 1 THEN
    RAISE EXCEPTION 'Member should read own verification request';
  END IF;
  IF public.is_amora_admin() THEN RAISE EXCEPTION 'Ordinary member must not be admin'; END IF;
+ SELECT id INTO v_request FROM public.verification_requests WHERE user_id=auth.uid();
  BEGIN
    PERFORM public.admin_list_verification_requests();
    RAISE EXCEPTION 'Non-admin must not list verification requests';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+   PERFORM public.admin_review_verification_request(v_request,'approved','unauthorized');
+   RAISE EXCEPTION 'Non-admin must not review verification requests';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+   PERFORM public.admin_list_member_reports();
+   RAISE EXCEPTION 'Non-admin must not list moderation reports';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
  BEGIN
@@ -48,6 +60,9 @@ BEGIN
    RAISE EXCEPTION 'Non-admin must not change verified flag';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
+ IF (SELECT public FROM storage.buckets WHERE id='verification-selfies') THEN
+   RAISE EXCEPTION 'Verification selfie bucket must remain private';
+ END IF;
 END
 $member$;
 RESET ROLE;
@@ -195,8 +210,12 @@ RESET request.jwt.claim.sub;
 DO $acl$
 BEGIN
  IF has_table_privilege('authenticated','public.amora_admins','SELECT')
-    OR has_table_privilege('anon','public.amora_admins','SELECT') THEN
-   RAISE EXCEPTION 'Admin registry must not be readable by API roles';
+    OR has_table_privilege('authenticated','public.amora_admins','INSERT')
+    OR has_table_privilege('authenticated','public.amora_admins','UPDATE')
+    OR has_table_privilege('authenticated','public.amora_admins','DELETE')
+    OR has_table_privilege('anon','public.amora_admins','SELECT')
+    OR has_table_privilege('anon','public.amora_admins','INSERT') THEN
+   RAISE EXCEPTION 'Admin registry must not be readable or writable by API roles';
  END IF;
  IF has_function_privilege('anon','public.is_amora_admin()','EXECUTE') THEN
    RAISE EXCEPTION 'Anon must not execute admin predicate';
