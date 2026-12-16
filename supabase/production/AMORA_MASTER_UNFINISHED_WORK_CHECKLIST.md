@@ -376,3 +376,10 @@ No production database or Edge Function changes were made.
 - [x] Confirmed production payment processor logic matches source semantics and retained its service_role-only contract pending replay tests.
 - [x] Created production-specific signup and existing-routine reconciliation drafts.
 - [ ] Apply these drafts only on isolated production-shaped staging and run the full actor/behavior tests.
+
+
+### Signup trigger defect proof — 2026-12-16
+
+- [x] Ran a read-only PostgreSQL regex test: legacy DOB pattern fails on a valid ISO date; corrected `[0-9]` pattern passes and rejects malformed text.
+- [x] Added this evidence to the Group 1 migration dependency map.
+- [ ] Apply the correction only on isolated staging and verify full disposable signup behavior before production approval.
