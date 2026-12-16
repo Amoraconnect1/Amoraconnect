@@ -210,3 +210,5 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Refined the feature/maintenance repair to preserve existing matches, Likes You/Super Likes reads, premium history reads and existing media reads during maintenance; mutations and feature-owned data remain gated as appropriate.
 - [x] Fixed Speed Dating status ordering so a live queue entry is not hidden by an older terminal session, while feature-off removes queued rows and preserves terminal results.
 - [ ] Run both drafts through isolated SQL replay and authenticated role tests; no staging clone is available without paid branch compute.
+
+- [x] Verified notification unique-index behavior: nullable match_id supports multiple non-match notifications; event-specific partial unique indexes are installed by the later event migrations before trigger upserts. Draft and tranche 4 updated.
