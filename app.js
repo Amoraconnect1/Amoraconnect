@@ -925,7 +925,44 @@ async function loadProfileSkins(user) {
       .eq("status", "successful").maybeSingle();
     if (purchaseError) console.warn("Skin purchase lookup:", purchaseError);
     ownsObsidian = !!purchase;
+
+    // Keep an old premium selection from appearing active after its paid period ends.
+    const planRanks = { free: 1, plus: 2, vip: 3, premium: 4 };
+    const skinRequiredPlan = {
+      "pink-hearts": "plus", "rose-dream": "plus", "love-glow": "plus",
+      "neon-heart": "plus", "purple-galaxy": "plus", "velvet-bloom": "plus",
+      "liquid-chrome": "plus", "aurora-glass": "plus",
+      "royal-gold": "vip", "dark-queen": "vip", "golden-heart": "vip",
+      "neon-crown": "vip", "fire-glow": "vip", "black-luxury": "vip",
+      "rose-gold": "vip", "neon-pulse": "vip",
+      "crystal-aura": "premium", "galaxy-dream": "premium", "fire-phoenix": "premium",
+      "angel-wings": "premium", "diamond-royale": "premium", "aurora": "premium",
+      "celestial": "premium"
+    };
+    if (selectedSkin === "obsidian-diamond" && !ownsObsidian) {
+      selectedSkin = "classic-crown";
+    } else if (
+      selectedSkin !== "obsidian-diamond" &&
+      (planRanks[currentPlan] || 1) < (planRanks[skinRequiredPlan[selectedSkin] || "free"] || 1)
+    ) {
+      selectedSkin = "classic-crown";
+    }
   }
+
+  const planRanks = { free: 1, plus: 2, vip: 3, premium: 4 };
+  const skinRequiredPlan = {
+    "classic-crown": "free", "modern-edge": "free", "star-glow": "free",
+    "cherry-blossom": "free", "golden-star": "free", "ice-crystal": "free",
+    "pink-hearts": "plus", "rose-dream": "plus", "love-glow": "plus",
+    "neon-heart": "plus", "purple-galaxy": "plus", "velvet-bloom": "plus",
+    "liquid-chrome": "plus", "aurora-glass": "plus",
+    "royal-gold": "vip", "dark-queen": "vip", "golden-heart": "vip",
+    "neon-crown": "vip", "fire-glow": "vip", "black-luxury": "vip",
+    "rose-gold": "vip", "neon-pulse": "vip",
+    "crystal-aura": "premium", "galaxy-dream": "premium", "fire-phoenix": "premium",
+    "angel-wings": "premium", "diamond-royale": "premium", "aurora": "premium",
+    "celestial": "premium"
+  };
 
   document.querySelectorAll(".skin-card[data-skin-id]").forEach(card => {
     const name = card.querySelector("h3")?.textContent.trim();
@@ -939,7 +976,10 @@ async function loadProfileSkins(user) {
       card.append(button);
     }
     const isObsidian = skinId === "obsidian-diamond";
-    const allowed = isObsidian ? ownsObsidian : currentPlan === "premium";
+    const requiredPlan = skinRequiredPlan[skinId] || "premium";
+    const allowed = isObsidian
+      ? ownsObsidian
+      : (planRanks[currentPlan] || 1) >= (planRanks[requiredPlan] || 4);
     button.disabled = false;
     button.textContent = selectedSkin === skinId ? "Applied" :
       !user ? "Log in to continue" :
