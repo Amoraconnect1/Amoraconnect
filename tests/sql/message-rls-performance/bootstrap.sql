@@ -32,6 +32,8 @@ CREATE TABLE public.messages (
 );
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA public TO authenticated;
+-- The policy subqueries need the same table-level SELECT rights as production.
+GRANT SELECT ON public.matches, public.conversations TO authenticated;
 GRANT SELECT, INSERT ON public.messages TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.are_users_blocked(user_one uuid,user_two uuid)
