@@ -101,3 +101,14 @@ No payment reporting endpoint or admin authorization table was found in the prod
 - No live payment, production schema write, migration execution or Edge Function deployment was performed during this audit.
 
 **Release decision:** Not approved for paid production launch until the isolated migration/runtime matrix, Paystack dashboard checks, retention behavior and admin authorization gates pass.
+
+
+## Additional source-level findings requiring remediation before runtime tests
+
+1. **Failed/cancelled provider events are currently ignored.** The webhook processes only `charge.success`; other event types return HTTP 200 without marking the matching pending payment/purchase failed. A cancelled/failed checkout can therefore remain pending. Add safe event handling after signature verification, with exact reference lookup and guarded pending-to-failed transition. Do not downgrade a previously successful payment.
+2. **Obsidian retry overwrites the prior reference.** When an existing Obsidian purchase row is marked failed, initialization updates that same row with a new reference. A delayed successful webhook for the previous reference can no longer find its payment row. Preserve immutable attempt references in a separate payment-attempt table, or create a new attempt row while maintaining one successful entitlement per user/skin.
+3. **Membership checkout does not reject an existing pending attempt.** Unlike the Obsidian path, membership initialization inserts a new pending payment row for every request. Add a safe policy for pending attempts (reuse a valid authorization attempt or reject until resolved/expired) and enforce it under a per-user lock to avoid accidental duplicate charges.
+4. **Account deletion during pending payment is unresolved.** The webhook later retrieves the owner by the user ID stored on the payment. With current ON DELETE CASCADE, deleting the user removes the payment row; after retention is changed to SET NULL, webhook handling must explicitly stop entitlement processing for deleted owners and reconcile any captured charge safely.
+5. **No pending-payment expiry/reconciliation worker was found.** Add a scheduled cleanup/reconciliation strategy only after choosing a provider-safe timeout and ensuring Paystack verification is used before marking a payment failed. Do not simply expire pending rows based only on client callback status.
+
+These findings came from source review only; no webhook was sent and no payment state was changed.
