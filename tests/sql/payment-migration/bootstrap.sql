@@ -22,6 +22,12 @@ CREATE TABLE storage.objects (
   owner uuid
 );
 
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  username text NOT NULL,
+  display_name text NOT NULL
+);
+
 CREATE TABLE public.member_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   reporter_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -35,6 +41,34 @@ CREATE TABLE public.member_reports (
   review_note text NULL CHECK (review_note IS NULL OR char_length(review_note) <= 500),
   CONSTRAINT member_reports_not_self CHECK (reporter_id <> reported_user_id)
 );
+
+CREATE OR REPLACE FUNCTION public.is_amora_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $ SELECT true $;
+
+CREATE OR REPLACE FUNCTION public.admin_list_member_reports()
+RETURNS TABLE(
+  report_id uuid,
+  reported_user_id uuid,
+  reported_username text,
+  reported_display_name text,
+  reporter_username text,
+  reporter_display_name text,
+  reason text,
+  details text,
+  status text,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+AS $
+  SELECT r.id, r.reported_user_id, null::text, null::text, null::text, null::text,
+         r.reason, r.details, r.status, r.created_at
+  FROM public.member_reports r
+  WHERE false
+$;
 
 CREATE TABLE public.membership_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
