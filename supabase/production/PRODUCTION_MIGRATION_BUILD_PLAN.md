@@ -330,3 +330,8 @@ The same audit compared the six existing production public routines with develop
 The client RPC scan found 41 explicit argument-object call sites; supplied argument names matched development catalog signatures. This is not a full return-shape or runtime validation.
 
 See `AMORA_GROUP_1_CLIENT_DATABASE_CONTRACT_AUDIT.md` for table names, effective privilege differences, routine details and remaining tests. In particular, verify the member_reports API grant contract, keep profile_likes and profile_skin_selections writes RPC-only, and preserve the intentional direct pass/message/Moment writes with their narrow policies.
+
+
+### Routine body comparison — 2026-12-16
+
+Compared all 68 development routine bodies against the candidate source. Sixty-six have direct body matches. Two apparent differences are intentionally applied by `20261215212822_add_incognito_profile_privacy.sql` in bundle 5: that guarded, idempotent dynamic patch injects the current incognito exclusion into `get_amora_recommendations` and `send_amora_like` after their latest definitions are installed. Both expected replacement predicates are present in the preceding function definitions, and the patch checks for an existing incognito predicate before modifying. This resolves the static body comparison; it does not prove the migration executes successfully or that behavior passes actor tests.
