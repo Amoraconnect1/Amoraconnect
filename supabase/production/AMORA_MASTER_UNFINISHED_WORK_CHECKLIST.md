@@ -364,3 +364,15 @@ No production database or Edge Function changes were made.
 - [ ] Confirm production/candidate presence of `private.handle_new_amora_user()` before including its ACL statement.
 - [ ] Execute and verify the hardening draft on isolated production-shaped staging.
 - [ ] Run full actor/permission tests after the routine changes.
+
+
+### Production existing-routine reconciliation — 2026-12-16
+
+- [x] Compared production and development function signatures, security mode, search_path, ACL and definition hashes.
+- [x] Confirmed production signup trigger is attached and identified the outdated DOB regex / missing duplicate-username error handler.
+- [x] Confirmed production public settings RPC is SECURITY DEFINER while source target is SECURITY INVOKER with an allowlisted view/RLS policy.
+- [x] Confirmed production block helper is SECURITY DEFINER while source target uses a caller-scoped private helper and invoker wrapper.
+- [x] Identified preference-blind match notifications and missing incognito visibility checks in existing production function bodies.
+- [x] Confirmed production payment processor logic matches source semantics and retained its service_role-only contract pending replay tests.
+- [x] Created production-specific signup and existing-routine reconciliation drafts.
+- [ ] Apply these drafts only on isolated production-shaped staging and run the full actor/behavior tests.
