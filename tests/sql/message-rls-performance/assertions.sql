@@ -1,4 +1,5 @@
 -- Assert auth.uid() initPlan shape and unchanged participant/block semantics.
+-- CI target: disposable PostgreSQL 17.12 only.
 DO $policy_shape$
 DECLARE
   v_select text;
