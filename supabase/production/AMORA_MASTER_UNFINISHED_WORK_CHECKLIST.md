@@ -639,3 +639,9 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Add provider-verified pending-payment reconciliation; never fail attempts solely because they are old.
 - [ ] Compile/type-check and test revised Edge Functions in an isolated environment before deployment.
 - [ ] Group 5 remains incomplete. No production SQL, function deployment, live payment, or secret access was performed.
+
+
+### Group 5 — Deno validation result — 2026-12-16
+
+- [x] GitHub Actions run `49807752623` passed; Deno type-checks completed for both candidate payment Edge Functions.
+- [ ] SQL draft and runtime Paystack scenarios still require isolated integration testing.
