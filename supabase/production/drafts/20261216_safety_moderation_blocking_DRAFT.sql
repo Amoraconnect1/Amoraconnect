@@ -95,6 +95,7 @@ drop trigger if exists user_blocks_remove_existing_match on public.user_blocks;
 create trigger user_blocks_remove_existing_match
 after insert on public.user_blocks
 for each row execute function public.remove_match_after_block();
+revoke all on function public.remove_match_after_block() from public, anon, authenticated;
 
 create or replace function public.unmatch_amora_member(p_match_id uuid)
 returns boolean
