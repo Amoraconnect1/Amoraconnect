@@ -63,6 +63,12 @@ alter table public.moments
   alter column expires_at set default (now() + interval '24 hours'),
   alter column expires_at set not null;
 
+alter table public.moments
+  drop constraint if exists moments_expiry_after_creation;
+alter table public.moments
+  add constraint moments_expiry_after_creation
+  check (expires_at > created_at and expires_at <= created_at + interval '24 hours 1 minute');
+
 alter table public.profile_likes
   add column if not exists is_priority boolean not null default false;
 
