@@ -498,3 +498,12 @@ No production database or Edge Function changes were made.
 - [ ] Verify final changed existing routine definitions, RPC result shapes, authorization and feature gates with runtime actors.
 - [ ] Test Paystack webhook replay/idempotency and account deletion against disposable synthetic accounts.
 - [ ] Complete browser smoke tests against the migrated schema.
+
+
+### Routine body comparison — 2026-12-16
+
+- [x] Compared all 68 candidate routine bodies with the current development catalog definitions.
+- [x] Confirmed 66 direct body matches.
+- [x] Traced the two remaining body differences to the later guarded, idempotent incognito patch in bundle 5; it updates `get_amora_recommendations` and `send_amora_like` after their latest definitions and skips already-patched bodies.
+- [ ] Validate that patch and all routine definitions execute successfully on an isolated production-shaped database.
+- [ ] Verify post-migration routine ACLs, search_path settings, return contracts and actor-level behavior.
