@@ -222,7 +222,7 @@ begin
 end;
 $admin_list$;
 
-revoke all on function public.admin_list_member_reports() from public, anon;
+revoke all on function public.admin_list_member_reports() from public, anon, authenticated, service_role;
 grant execute on function public.admin_list_member_reports() to authenticated;
 
 commit;
