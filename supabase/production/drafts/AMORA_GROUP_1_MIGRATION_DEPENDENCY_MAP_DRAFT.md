@@ -305,3 +305,10 @@ This is a provisional sequence. Dependency checks still required for admin helpe
 Live dev comparison confirms member UPDATE is revoked on verification_requests, while rejected requests can be deleted and resubmitted. Preserve this final locked behavior; do not replay the earlier temporary UPDATE grant from the initial feature migration. Add owner-only storage DELETE because the client needs to clean failed uploads. Fix rejected-resubmission flow to delete the prior selfie object (the current client leaves it orphaned). Add an explicit account-deletion/orphan retention cleanup process.
 
 The current client uses signed URLs valid for 90 seconds for admin previews. The private bucket and admin-only read path are appropriate. Test all roles and object paths before production.
+
+
+## Safety moderation / block dependency tranche
+
+After the shared profile foundation adds `member_reports.reviewed_by` and `review_note`, and after the identity foundation creates `is_amora_admin()`, apply the safety moderation/blocking migration. Keep existing reporter-only report RLS and owner-only block RLS; production already has those policies. Add authenticated report SELECT/INSERT grants (currently missing), narrow dangerous residual grants, add admin list/review SECURITY DEFINER RPCs, install the after-insert block trigger that removes both directional likes and matches, and add caller-owned unmatch RPC.
+
+Do not add duplicate policies. Keep admin access through checked RPCs, not direct broad table access. Test member/non-member/admin/anon. Account deletion currently cascades report rows; retention policy needs explicit owner decision.
