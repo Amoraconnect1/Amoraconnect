@@ -118,3 +118,17 @@ A fresh live comparison confirms selected production/development tables have the
 Production membership payment, subscription and skin purchase SELECT policies are member-own only. Development's consolidated policies additionally allow admins. Production `member_reports` has reporter SELECT/INSERT policies matching development, but lacks moderation columns `reviewed_by` and `review_note`. Messages and user-block policy scopes align on the selected SELECT/INSERT/DELETE operations; skin selection own-row policies align.
 
 Do not infer equivalence from matching policy counts. Migration assembly must explicitly drop/replace exact old policy names, then query `pg_policies` and test member/admin/anon roles. No policies were changed.
+
+
+## Safety moderation and blocking live diff
+
+| Area | Production | Development | Required action |
+|---|---|---|---|
+| Report table grants | Missing authenticated SELECT/INSERT; residual dangerous grants | Authenticated SELECT/INSERT only | Correct grants |
+| Admin report RPCs | Missing | Admin list/review RPCs | Add after admin helper + review columns |
+| Block trigger | Missing | Removes both directional likes and match | Add trigger |
+| Unmatch RPC | Missing | `unmatch_amora_member(uuid)` | Add with ownership check |
+| Block ACL | Residual authenticated REFERENCES/TRIGGER/TRUNCATE | CRUD only | Narrow grants |
+| Report ACL | Residual anon/authenticated REFERENCES/TRIGGER/TRUNCATE | Authenticated SELECT/INSERT | Narrow grants |
+
+The RLS policy expressions for reporter-owned report insert/read and blocker-owned block select/insert/delete already exist in production. Do not create duplicate permissive policies. Existing report FK cascades on account deletion; retention/anonymization is an owner decision.
