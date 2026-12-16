@@ -82,6 +82,39 @@ alter table public.member_reports
   add constraint member_reports_review_note_check
   check (review_note is null or char_length(review_note) <= 500);
 
+-- Incognito must affect actual visibility, not just store a preference flag.
+-- Members retain access to their own profile; other members cannot discover
+-- profiles that are incognito, undiscoverable or outside allowed visibility.
+drop policy if exists "Users can view discoverable member profiles" on public.profiles;
+create policy "Users can view discoverable member profiles"
+on public.profiles for select to authenticated
+using (
+  (select auth.uid()) = id
+  or (
+    is_discoverable = true
+    and visibility in ('public','members')
+    and incognito_enabled = false
+  )
+);
+
+-- Defense in depth: a member cannot create a new like targeting an incognito
+-- profile, even if another client path attempts a direct insert.
+drop policy if exists "Members can like another profile once" on public.profile_likes;
+create policy "Members can like another profile once"
+on public.profile_likes for insert to authenticated
+with check (
+  (select auth.uid()) = from_user_id
+  and from_user_id <> to_user_id
+  and exists (
+    select 1
+    from public.profiles p
+    where p.id = profile_likes.to_user_id
+      and p.is_discoverable = true
+      and p.visibility in ('public','members')
+      and p.incognito_enabled = false
+  )
+);
+
 commit;
 
 -- Verification assertions to run after a reviewed/tested migration:
