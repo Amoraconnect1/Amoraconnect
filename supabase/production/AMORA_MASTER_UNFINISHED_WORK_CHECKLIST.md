@@ -276,3 +276,17 @@ No production SQL was executed.
 - [ ] Test admin/non-admin/member/anon behavior and provision production admin only through verified owner-controlled process.
 
 No production SQL or storage changes were made.
+
+
+### Safety moderation and blocking — 2026-12-16
+
+- [x] Compared live production/dev report, block, match and like schemas, constraints, RLS policies, grants, triggers and RPCs.
+- [x] Found production report RLS exists but authenticated SELECT/INSERT grants are missing.
+- [x] Found production missing admin report list/review RPCs.
+- [x] Found production missing block-after-insert cleanup trigger and secure unmatch RPC.
+- [x] Found residual anon/authenticated REFERENCES/TRIGGER/TRUNCATE grants on reports and blocks.
+- [x] Created production-specific safety moderation/blocking draft, dependent on shared report columns and identity admin helper.
+- [ ] Decide report evidence retention/anonymization when either account is deleted.
+- [ ] Test report submission/review, block cleanup, unmatch ownership and all grants before deployment.
+
+No production SQL was executed.
