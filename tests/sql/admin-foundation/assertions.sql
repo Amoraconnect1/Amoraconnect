@@ -117,13 +117,28 @@ BEGIN
  SELECT report_id INTO v_report FROM public.admin_list_member_reports();
  IF v_report IS NULL THEN RAISE EXCEPTION 'Admin queue should include pending report'; END IF;
  PERFORM public.admin_review_member_report(v_report,'resolved','Reviewed');
- IF NOT EXISTS (SELECT 1 FROM public.member_reports WHERE id=v_report AND status='resolved' AND reviewed_by=auth.uid()) THEN
-   RAISE EXCEPTION 'Admin review should record reviewer and status';
+ IF EXISTS (SELECT 1 FROM public.admin_list_member_reports() WHERE report_id=v_report) THEN
+   RAISE EXCEPTION 'Resolved report should leave the pending/reviewing admin queue';
  END IF;
 END
 $report_admin$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
+
+-- Inspect the stored reviewer fields as the trusted fixture owner, not through
+-- the reporter-only member RLS policy.
+DO $report_audit$
+BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM public.member_reports
+   WHERE reason='harassment' AND status='resolved'
+     AND reviewed_by='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+     AND review_note='Reviewed'
+ ) THEN
+   RAISE EXCEPTION 'Admin review should record reviewer, status and note';
+ END IF;
+END
+$report_audit$;
 
 -- Block creation atomically removes mutual likes and an existing match.
 INSERT INTO public.profile_likes(from_user_id,to_user_id) VALUES
