@@ -477,3 +477,9 @@ No production database or Edge Function changes were made.
 - [x] Captured all 68 development routine full argument lists (including defaults), identity signatures, return types, SECURITY DEFINER flags, search_path settings and EXECUTE ACLs in `AMORA_GROUP_1_ROUTINE_CONTRACT.md`.
 - [ ] Compare final bundled definitions against the contract and verify all client argument/return shapes.
 - [ ] Complete per-function authorization and actor tests in isolated staging.
+
+
+### Production owner-admin bootstrap runbook — 2026-12-16
+
+- [x] Added a manual owner-admin bootstrap runbook with exact production Auth UUID verification, safe SQL template and verification/rollback checks.
+- [ ] After schema staging and release approval, verify the intended production owner Auth UUID and provision exactly that account. Do not copy the development admin UUID.
