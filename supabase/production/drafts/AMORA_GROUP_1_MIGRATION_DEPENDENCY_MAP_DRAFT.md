@@ -285,3 +285,14 @@ The revised policy draft is command-scoped: it does not disable existing match/c
 The Speed Dating drain draft depends on the complete Speed Dating schema and the existing helper functions. It blocks new joins through the already guarded join RPC, removes queued users after feature-off/maintenance, and preserves already active sessions through the decision window. It must be tested for concurrent polling and block transitions.
 
 For `membership_payments.user_id`, the source migration's nullable + ON DELETE SET NULL behavior is recommended and should be included to retain payment audit rows. For `amora_global_settings.updated_by`, preserve the production baseline's nullable + ON DELETE SET NULL behavior unless a deliberate product decision is made to prevent deletion of the last admin who changed a setting; do not silently adopt the development-only RESTRICT behavior.
+
+
+## Proposed dependency tranche: shared profile / messaging / safety
+
+1. **Additive shared columns (draft only):** add verification/incognito profile flags, message media/type/read fields, Moment expiry, priority-like flag and report moderation fields. Backfills are conservative: unverified, non-incognito, text-only, ordinary likes; Moment expiry uses creation time plus 24 hours.
+2. **Identity verification:** only after shared profile columns exist; then create private verification request table/bucket, admin-review RPC and a server-only bootstrap path for the first administrator. The development migration grants UPDATE to members before a later migration revokes it, so production assembly must use only the final locked behavior.
+3. **Safety moderation:** add report review RPCs after the admin identity/authorization foundation; keep member report submission and reporter-only visibility.
+4. **Messaging media and read receipts:** create private chat-media bucket/policies and reactions/preferences only after messages metadata and block/match foundations are present. Preserve existing matched-conversation read/send rules.
+5. **Incognito policy replacement:** only after the `incognito_enabled` column and required helpers exist. Replace exact old profile policies rather than adding overlapping permissive policies.
+
+This is a provisional sequence. Dependency checks still required for admin helper ownership, storage policy dependencies, existing function signatures and current production data.
