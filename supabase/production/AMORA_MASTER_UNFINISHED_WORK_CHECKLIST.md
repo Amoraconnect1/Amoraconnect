@@ -249,3 +249,15 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Confirmed production member_reports lacks `reviewed_by` and `review_note` moderation columns.
 - [x] Confirmed matching policy counts do not guarantee matching policy semantics; migration must replace exact policies, not append duplicates.
 - [ ] Build production-specific policy migration and test member A/member B/admin/anon behavior before deployment.
+
+
+### Shared profile / messaging / safety foundation — 2026-12-16
+
+- [x] Re-read exact production columns, constraints and indexes for profiles, messages, Moments, profile_likes, member_reports, blocks, matches and conversations.
+- [x] Confirmed production lacks verification/incognito flags, message media/type/read fields, Moment expiry, priority-like flag and report moderation fields.
+- [x] Created production-specific additive foundation draft with conservative backfills.
+- [ ] Validate draft against a production-shaped database and representative existing rows.
+- [ ] Review identity-verification admin bootstrap, RLS and private storage policies before building its production migration.
+- [ ] Build and test moderation RPCs and incognito policy replacement after prerequisites.
+
+No production SQL was executed.
