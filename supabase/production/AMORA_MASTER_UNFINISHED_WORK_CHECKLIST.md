@@ -383,3 +383,11 @@ No production database or Edge Function changes were made.
 - [x] Ran a read-only PostgreSQL regex test: legacy DOB pattern fails on a valid ISO date; corrected `[0-9]` pattern passes and rejects malformed text.
 - [x] Added this evidence to the Group 1 migration dependency map.
 - [ ] Apply the correction only on isolated staging and verify full disposable signup behavior before production approval.
+
+
+### Static migration draft consistency review — 2026-12-16
+
+- [x] Added the Moment expiry default and integrity CHECK to the consolidated shared foundation.
+- [x] Marked the overlapping shared-column draft as superseded to prevent duplicate application.
+- [x] Tightened report/block ACL drafts to revoke all API-role table privileges before granting exact member operations.
+- [ ] Validate these consolidated drafts in a disposable production-shaped database.
