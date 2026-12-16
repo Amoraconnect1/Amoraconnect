@@ -701,3 +701,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Corrected the test to validate the admin queue through the privileged RPC and inspect persisted reviewer fields only after leaving the authenticated role.
 - [x] Fresh corrected Actions result received: run 49814072729 passed the admin-foundation-check and Deno jobs. The independent payment-migration job also completed successfully; all three jobs in run 49814072729 passed.
 - [ ] Keep the admin foundation unapproved until the corrected suite passes and production-baseline actor testing is complete.
+
+### Incognito visibility enforcement follow-up — 2026-12-16
+- [x] Read the live production profile SELECT and profile-like INSERT RLS predicates; confirmed neither currently references the new incognito flag.
+- [x] Updated the shared profile foundation to hide incognito profiles from other authenticated members while preserving owner access.
+- [x] Updated the profile-like INSERT policy to reject new likes targeting incognito profiles.
+- [x] Added disposable actor assertions for owner visibility, other-member invisibility and blocked likes; the updated admin-foundation-check passed in GitHub Actions run 49814442275 (run #57).
+- [ ] Repeat the exact policy matrix on faithful production-baseline staging; the current CI fixture is a compatibility harness, not a full production clone.
+- [ ] Build and test the member-facing incognito toggle and verify every Discover/profile read path uses the policy-backed data access.
