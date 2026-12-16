@@ -1,0 +1,95 @@
+# AmoraConnect — Group 5 Payments and Memberships Audit
+
+**Date:** 2026-12-16  
+**Branch reviewed:** `production-release-2026-12-16`  
+**Production Supabase project:** `jxhisqoyacqxpgcadsom`  
+**Scope:** Read-only source/catalog review only. No live payment, webhook, SQL write, secret retrieval, or production configuration change was performed.
+
+## Executive status
+
+Group 5 is **partially reviewed, not production-ready**. Production contains the Paystack initialization and webhook functions, and their source-level safeguards are present. However, live-mode/settlement readiness and secret presence are unverified; production payment/subscription tables currently contain no rows; renewal expiry behavior needs correction; the current public terms/pricing copy conflicts with the intended non-refundable paid-membership policy; and admin payment reporting was not found in the release client.
+
+## Verified production components
+
+### Paystack Edge Functions
+
+- `initialize-paystack-payment`: ACTIVE, version 5, `verify_jwt=false`.
+- `paystack-webhook`: ACTIVE, version 4, `verify_jwt=false`.
+- Both deployed production function sources were reviewed. Prior Group 1 audit recorded them byte-for-byte identical to development and the GitHub source.
+- The initialization handler independently validates the bearer token with Supabase Auth, accepts only Plus/VIP/Premium plans (plus the separately scoped Obsidian Diamond purchase), creates a pending payment record, uses server-side `PAYSTACK_SECRET_KEY`, and requests a KES checkout.
+- The webhook validates the Paystack HMAC-SHA512 signature over the raw request body, verifies the transaction directly with Paystack, checks KES amount and customer email against the pending record, and processes membership payments through `process_amora_membership_payment`.
+- The webhook and database RPC contain duplicate-processing guards; the RPC locks the pending payment row with `FOR UPDATE`.
+- `process_amora_membership_payment` is SECURITY DEFINER with empty search_path. Its EXECUTE ACL is limited to postgres and service_role.
+
+### Prices
+
+Production initialization source and release `index.html` agree:
+- Free: KSh 0
+- Plus: KSh 299/month
+- VIP: KSh 499/month
+- Premium: KSh 799/month
+
+The database payment RPC independently checks the expected Plus/VIP/Premium KES amount. The payment table has plan, amount, currency, provider, unique reference and status checks.
+
+### Production database evidence
+
+Read-only production catalog/data checks found:
+- `membership_payments`: 0 rows.
+- `membership_subscriptions`: 0 rows.
+- `profile_skin_purchases`: 0 rows.
+- Authenticated users have SELECT-only access to their own payment and subscription records through owner-scoped RLS policies.
+- Service-role access supports the payment workflow; the membership RPC itself runs with its restricted postgres owner privileges.
+
+No member/payment records were modified.
+
+## Blocking findings
+
+### 1. Renewal currently resets rather than extends the paid period
+
+The current `process_amora_membership_payment` function updates an existing active subscription to:
+- `current_period_start = paid_at`
+- `current_period_end = paid_at + interval '30 days'`
+
+This resets an early renewal to 30 days from the new payment date and does not preserve/extend the unused remainder of the existing paid period. Define the intended renewal rule and prepare a corrected production-specific migration. It must be validated on an isolated production-shaped database before rollout.
+
+### 2. No expiry enforcement was found in production catalog/client checks
+
+The production routine inventory contains `process_amora_membership_payment`, profile-skin membership enforcement and membership display helpers, but no obvious membership-expiry routine or scheduled expiry job was identified in the reviewed public routines. The release client reads subscriptions by `status='active'` and does not filter `current_period_end` in the reviewed dashboard/profile-skin queries. A subscription may therefore remain treated as active after its period end unless another verified mechanism changes its status or guards access.
+
+Required: inspect all expiry/cron mechanisms and enforce entitlement against the period end server-side. Test exact boundary behavior (before, at and after expiry), renewal, plan upgrade/downgrade and expired-account fallback.
+
+### 3. Non-refundable policy is not yet disclosed consistently
+
+The current release `index.html` says paid-plan benefits/prices will be confirmed before payments are enabled and that no payment is collected on the preview website. Its Terms section says the final cancellation/refund policy will be shown before paid memberships launch. This does not yet disclose the owner's approved policy that paid membership purchases are non-refundable, including when a member deletes their account.
+
+Required: replace the preview/future-payment copy with accurate launch-state wording only when payment launch is approved, disclose the no-refund rule before checkout, and ensure deletion retains payment audit history without refunding the membership. Do not silently change the live legal/payment copy before review.
+
+### 4. Live Paystack readiness and settlement are unverified
+
+Source code references `PAYSTACK_SECRET_KEY`, but safe secret-presence/status inventory was not available in the connected tools. Secret values were not accessed. No Paystack dashboard live-mode status, settlement bank/account verification, live KES acceptance, or settlement evidence was available. A configured function and valid source do not prove live settlement readiness.
+
+Required: verify secret presence by name/status only through a safe configuration check; verify Paystack account live-mode activation and settlement destination in the provider dashboard; perform a controlled low-value live transaction only after explicit approval and documented refund/settlement handling.
+
+### 5. Admin payment reporting not verified
+
+The reviewed release `app.js` only queries `membership_payments` for the signed-in member's checkout callback. No admin payment/subscription reporting query or UI was found in the reviewed release `app.js` and `index.html`. The master checklist's Group 6 admin work remains separate and should include least-privilege reporting, totals/status filters, payment reference and subscription period visibility without exposing secrets or allowing payment-row mutation.
+
+## Runtime tests still required
+
+Use disposable test accounts and a non-production Paystack test environment:
+- Valid and invalid initialization auth; invalid plan; each agreed amount and KES currency.
+- Valid webhook signature; invalid/missing signature; malformed body; ignored event.
+- Paystack verification failure, non-success transaction, amount/currency/email mismatch.
+- Successful callback, duplicate callback/replay, failed payment and concurrent duplicate callback.
+- Payment row and subscription updated atomically; failed processing leaves a recoverable pending state.
+- Free/Plus/VIP/Premium entitlement matrix, upgrades/downgrades, early renewal, expiry boundaries and expired access.
+- Payment history owner isolation and admin reporting permissions.
+- Account deletion retains the payment audit record with user link anonymized per the approved retention policy; no refund is issued.
+
+## Current completion boundary
+
+Completed: production function/source review, source-level signature and transaction-verification review, price cross-check, read-only schema/RLS/data inventory.
+
+Not completed: live-mode/settlement verification, secret presence verification, runtime payment/webhook tests, renewal fix, expiry enforcement validation, non-refundable terms correction, and admin payment reporting.
+
+**Safety:** No production Edge Function was deployed or invoked, no SQL was written, no secrets were read, and no live payment was initiated.
