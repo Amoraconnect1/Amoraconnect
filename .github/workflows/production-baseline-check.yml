@@ -1,0 +1,63 @@
+name: Production Baseline Reconstruction Smoke Test
+on:
+  push:
+    branches:
+      - amora/remaining-work-2026-12-16
+    paths:
+      - "tests/production-baseline/**"
+      - "supabase/production/evidence/PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json"
+      - ".github/workflows/production-baseline-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconstruct-and-replay:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_baseline_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_baseline_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_baseline_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Validate generator syntax
+        run: python -m py_compile tests/production-baseline/build_baseline.py
+      - name: Generate schema-only baseline
+        run: |
+          python tests/production-baseline/build_baseline.py \
+            --snapshot supabase/production/evidence/PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json \
+            --output /tmp/amora-production-baseline.sql
+      - name: Replay reconstructed baseline on disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f /tmp/amora-production-baseline.sql
+      - name: Verify reconstructed catalog essentials
+        run: |
+          test "$(psql -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")" -eq 18
+          test "$(psql -Atc "SELECT count(*) FROM pg_policies")" -eq 43
+          test "$(psql -Atc "SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal")" -ge 15
+          test "$(psql -Atc "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private')")" -ge 9
