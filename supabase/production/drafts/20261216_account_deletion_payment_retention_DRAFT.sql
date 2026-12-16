@@ -1,6 +1,12 @@
--- Preserve payment audit history when an Amora member deletes their account.
--- DRAFT ONLY. This matches the already-reviewed source migration intent.
--- Do not execute until production-shaped FK/data checks and owner approval.
+-- Preserve payment audit history and anonymize moderation evidence when an Amora member deletes their account.
+-- DRAFT ONLY. Requires the shared profile/messaging/safety foundation first because it adds
+-- member_reports.review_note and reviewed_by. Do not execute until production-shaped FK/data checks,
+-- disposable-account tests and owner approval.
+--
+-- Retention policy chosen by product owner on 2026-12-16:
+-- Keep the report category, status and timestamps for safety trend/audit purposes, but unlink BOTH
+-- reporter and reported member, and erase free-text details/moderator notes that may contain PII.
+-- Do not retain profile snapshots, usernames, email addresses, phone numbers or reversible identifiers.
 
 begin;
 
@@ -20,15 +26,71 @@ alter table public.membership_payments
 comment on column public.membership_payments.user_id is
   'Nullable so payment audit rows can be retained without identifying a deleted member.';
 
+-- Retain only non-identifying report metadata. Both participant references are nullable
+-- and become NULL on deletion; the trigger below also clears unstructured free text.
+alter table public.member_reports
+  alter column reporter_id drop not null,
+  alter column reported_user_id drop not null;
+
+alter table public.member_reports
+  drop constraint if exists member_reports_reporter_id_fkey,
+  drop constraint if exists member_reports_reported_user_id_fkey;
+
+alter table public.member_reports
+  add constraint member_reports_reporter_id_fkey
+    foreign key (reporter_id) references auth.users(id) on delete set null,
+  add constraint member_reports_reported_user_id_fkey
+    foreign key (reported_user_id) references auth.users(id) on delete set null;
+
+alter table public.member_reports
+  add column if not exists anonymized_at timestamptz;
+
+comment on column public.member_reports.anonymized_at is
+  'Set when either report participant deletes their account; participant links and free-text are erased.';
+
+-- SECURITY DEFINER is required because this trigger runs during Auth user deletion and
+-- must update report rows regardless of member-facing RLS. Empty search_path and qualified
+-- object names prevent search-path object substitution.
+create or replace function public.amora_anonymize_member_reports_before_user_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.member_reports
+     set reporter_id = case when reporter_id = old.id then null else reporter_id end,
+         reported_user_id = case when reported_user_id = old.id then null else reported_user_id end,
+         details = '',
+         review_note = null,
+         anonymized_at = coalesce(anonymized_at, now())
+   where reporter_id = old.id
+      or reported_user_id = old.id;
+
+  return old;
+end;
+$$;
+
+revoke all on function public.amora_anonymize_member_reports_before_user_delete() from public, anon, authenticated;
+
+drop trigger if exists amora_anonymize_member_reports_before_user_delete on auth.users;
+create trigger amora_anonymize_member_reports_before_user_delete
+before delete on auth.users
+for each row execute function public.amora_anonymize_member_reports_before_user_delete();
+
 commit;
 
 -- Preconditions / verification:
--- 1. Confirm production membership_payments.user_id currently has the expected FK.
--- 2. Check for duplicate FK names and any dependent views/functions before applying.
--- 3. Confirm existing payment rows remain unchanged and the column can be nullable.
--- 4. In a controlled test, delete a test auth user and verify payment row remains with user_id NULL.
--- 5. Verify payment provider reference, amount, currency, plan, status and timestamps remain.
--- 6. This migration does NOT issue refunds and does NOT alter membership_subscriptions.
--- 7. Report evidence is deliberately untouched: member_reports currently cascades on deletion
---    of either reporter or reported member. Retention/anonymization policy needs an explicit
---    product/privacy decision before changing those foreign keys or storing snapshots.
+-- 1. Apply only AFTER the shared foundation adds member_reports.review_note and reviewed_by.
+-- 2. Confirm production membership_payments and member_reports FK names/definitions exactly match inventory.
+-- 3. Confirm no dependent views/functions require reporter_id/reported_user_id to be NOT NULL.
+-- 4. Confirm existing rows and report status/reason/timestamps remain unchanged after migration.
+-- 5. In a controlled disposable-account test, create reports in both directions, delete either
+--    participant through Auth, and verify each report row remains with both participant IDs NULL,
+--    details empty, review_note NULL and anonymized_at set.
+-- 6. Verify admin moderation queue handles NULL reported_user_id and labels it as an anonymized report.
+-- 7. Verify deleting a reviewer still clears reviewed_by through its existing ON DELETE SET NULL FK.
+-- 8. Verify payment audit row remains with user_id NULL and provider reference/amount/currency/plan/status/timestamps intact.
+-- 9. This does NOT issue refunds, alter subscriptions, or retain a username/email/phone/profile snapshot.
+-- 10. Existing report rows involving a deleted user are anonymized on future deletion; this migration
+--     does not bulk rewrite historical rows or infer which old rows should be anonymized.
