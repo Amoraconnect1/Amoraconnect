@@ -484,3 +484,12 @@ The private trigger function `private.handle_new_amora_user()` has an empty sear
 - [ ] Run Supabase security advisors and actor-matrix tests on the isolated production-shaped database.
 
 This audit is a source hardening checkpoint only. It does not establish that the current development database is production-secure or that the production migration package is ready.
+
+
+### Search-path hardening draft created
+
+A dedicated draft was added at `supabase/production/drafts/20261216_security_definer_search_path_hardening_DRAFT.sql` (commit `e9a21aca72157c6facf5ceb6147276b4ee09234e`).
+
+The 14 public SECURITY DEFINER routines above were inspected from their actual `pg_get_functiondef` bodies. Their table references, auth functions and Amora helper calls are schema-qualified, so the draft sets `search_path = ''` without changing the function bodies or signatures. The service-role-only storage inventory function was also inspected; it uses `storage.objects` with a schema-qualified reference and explicitly checks the service-role JWT claim, so it is included in the same empty-path hardening. The private auth trigger helper is explicitly revoked from direct API execution roles.
+
+**Still draft-only:** the preflight and verification blocks have not been run against a production-shaped clone. Confirm that the private auth trigger helper exists in the production baseline/candidate chain before including that statement in the final release sequence.
