@@ -305,3 +305,17 @@ Production's current foreign keys reference only existing production foundation 
 The 18-table production database is not compatible with the current full-feature release client. Do not promote the client or execute the development migrations wholesale. The safe path is a production-specific, dependency-ordered migration set, tested on an isolated staging database, with each feature's final RLS, grants, storage and RPC behavior included.
 
 Scope of this pass: production catalog definitions were captured directly. The full production-vs-development predicate-by-predicate diff for every shared table, including trigger bodies and storage object policy expressions, is still outstanding. No production writes were performed.
+
+
+## Trigger inventory comparison — 2026-12-16
+
+A read-only information_schema trigger inventory confirms that production currently has only these public-table trigger actions:
+
+- matches INSERT: on_match_create_notifications -> private.create_match_notifications()
+- profile_likes INSERT: on_profile_like_create_match -> create_match_after_profile_like()
+- profile_skin_selections INSERT and UPDATE: enforce_profile_skin_membership_trigger -> enforce_profile_skin_membership()
+- profiles UPDATE: set_profiles_updated_at -> private.set_profile_updated_at()
+
+The development schema contains additional trigger families for admin/staff audit trails, communities, events, music shares, notification events, and other feature workflows. This confirms that promoting only table definitions or only RPCs would leave important automatic behavior missing. The final plan must install each trigger only after its target columns/tables and private helper functions exist, and must remove or replace obsolete duplicate notification triggers where the reviewed source specifies that.
+
+This is an inventory-level trigger finding. Trigger function bodies, exact trigger ordering, and a complete predicate-by-predicate RLS comparison are still outstanding. No production triggers or policies were changed.
