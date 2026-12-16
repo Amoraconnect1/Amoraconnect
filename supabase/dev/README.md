@@ -12,6 +12,8 @@ The latest pre-launch migrations add:
 - server-side guards for member RPCs and Paystack checkout;
 - a support-only staff workspace, with the other staff scopes still locked.
 
+See `MIGRATION_DRIFT_REPORT.md` for the current difference between the development database migration history and checked-in SQL files. Reconcile that history before any production schema release.
+
 Never apply the development schema snapshot or development-only test setup to production. Production changes must use the ordered migration files under supabase/migrations and require explicit launch approval.
 
 The amora-prelaunch branch app is configured to use the development project's URL and publishable key. Do not replace these with production credentials until an explicit approval to publish AmoraConnect.
