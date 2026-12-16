@@ -230,3 +230,19 @@ A fresh read-only index-definition query confirms:
 - Production currently has only the original match index. The new partial indexes arrive with the feature migrations and must precede their respective notification triggers.
 
 The notification compatibility draft now records this index behavior. No indexes or constraints were changed in either live database.
+
+
+## Foreign-key retention decision evidence
+
+A fresh read-only FK/column-nullability query confirms:
+
+| Reference | Production | Development | Source intent |
+|---|---|---|---|
+| `membership_payments.user_id` | NOT NULL, ON DELETE CASCADE | Nullable, ON DELETE SET NULL | `20261214204606_account_deletion_audit.sql` explicitly makes it nullable and preserves payment audit rows after account deletion. |
+| `amora_global_settings.updated_by` | Nullable, ON DELETE SET NULL | NOT NULL, ON DELETE RESTRICT | `20261214204721_global_platform_settings.sql` defines RESTRICT in the development source. |
+
+**Recommendation for payment records:** adopt the source migration's nullable + SET NULL behavior. It preserves transaction reference, amount, provider and status while removing the direct user foreign-key link after account deletion. This is consistent with the app's no-refund-on-account-deletion rule and avoids deleting payment history. The source migration already implements this; it must be included and validated in the production migration sequence.
+
+**Admin attribution remains an explicit decision:** retaining production's SET NULL behavior allows an administrator account to be deleted while preserving the global setting row, but loses the actor reference. Adopting development's RESTRICT behavior preserves the actor reference but can block deleting an administrator who last changed a setting. Do not silently alter this FK; resolve the intended admin-account deletion policy before final production migration assembly.
+
+No FK, column nullability or payment records were changed during this check.
