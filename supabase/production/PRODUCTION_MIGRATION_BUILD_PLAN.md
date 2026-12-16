@@ -313,3 +313,20 @@ Before deploying `delete-account`, apply and test `20261216_storage_account_dele
 ### Production owner-admin provisioning is a separate manual release gate
 
 The production database currently has no `amora_admins` table, and the development owner UUID must never be copied. After the admin schema and authorization functions pass staging, provision the verified production owner Auth UUID manually using `AMORA_PRODUCTION_ADMIN_BOOTSTRAP_RUNBOOK.md`. This is deliberately not embedded in a migration because the production Auth UUID must be verified at release time. No production admin has been provisioned.
+
+
+### Client/database contract audit — 2026-12-16
+
+A read-only comparison of current client and payment Edge Function table usage found 33 distinct public tables referenced; all 33 exist in development, while 18 are absent from production. All 18 are included in the 31-table candidate bundle coverage, but still require isolated execution and client/RLS testing.
+
+The same audit compared the six existing production public routines with development. The important behavior changes are:
+- `enforce_profile_skin_membership`: newer development logic enforces subscription validity periods, current skin catalogue and successful one-off skin purchase entitlement. Candidate source includes this newer definition.
+- `get_amora_public_settings`: production still uses a SECURITY DEFINER lookup of `amora_global_settings`; development uses the public feature-flags invoker view. Candidate source includes the view/function reconciliation.
+- `get_amora_visible_profile_memberships`: production lacks the current maintenance/incognito visibility checks; candidate source includes the newer definition.
+- `are_users_blocked`: implementation differs, but both production and development enforce that the caller must be one of the two users. Keep this participant-scope guarantee.
+- `process_amora_membership_payment`: reviewed logic matches; retain service_role-only EXECUTE and prove webhook idempotency in staging.
+- `create_match_after_profile_like`: exact definition match.
+
+The client RPC scan found 41 explicit argument-object call sites; supplied argument names matched development catalog signatures. This is not a full return-shape or runtime validation.
+
+See `AMORA_GROUP_1_CLIENT_DATABASE_CONTRACT_AUDIT.md` for table names, effective privilege differences, routine details and remaining tests. In particular, verify the member_reports API grant contract, keep profile_likes and profile_skin_selections writes RPC-only, and preserve the intentional direct pass/message/Moment writes with their narrow policies.
