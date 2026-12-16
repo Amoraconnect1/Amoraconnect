@@ -584,14 +584,15 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Read-only review of payment/subscription schema, constraints, owner-scoped RLS and function execution ACL.
 - [x] Capture production payment/subscription/skin-purchase row counts; all three tables currently contain zero rows.
 - [x] Document findings and blockers in `AMORA_GROUP_5_PAYMENTS_MEMBERSHIPS_AUDIT.md`.
+- [x] Commit app membership lookup changes so dashboard and skin UI ignore not-yet-started/expired periods.
+- [x] Prepare (but do not apply) renewal/skin-trigger SQL draft: `drafts/20261216_group_5_renewal_expiry_DRAFT.sql`.
+- [x] Update plan-page and Terms copy to disclose non-refundable paid memberships, including after account deletion; retain preview no-payment notice.
+- [ ] Execute and validate renewal/expiry migration on an isolated production-shaped database, including grants, trigger attachment, concurrent callbacks and boundary cases.
 - [ ] Verify Paystack live-mode activation, settlement destination and KES settlement readiness in provider dashboard.
 - [ ] Verify production Paystack secret presence by name/status only; never expose or retrieve secret values.
-- [ ] Correct and validate early-renewal period extension; current RPC resets active period to 30 days from the new paid_at.
-- [ ] Verify and enforce expiry against current_period_end, including boundary behavior and server-side entitlement checks; no expiry job/routine was identified in the reviewed production routine inventory.
-- [ ] Align pre-checkout and Terms copy with the approved non-refundable paid-membership policy, including account deletion; review before publication.
-- [ ] Run successful, failed, invalid-signature, amount/currency/email mismatch, replay and concurrent webhook tests with disposable accounts in Paystack test mode.
+- [ ] Complete successful, failed, invalid-signature, amount/currency/email mismatch, replay and concurrent webhook tests with disposable accounts in Paystack test mode.
 - [ ] Verify Free/Plus/VIP/Premium entitlements, renewal, upgrade/downgrade and expiry using disposable test accounts.
-- [ ] Implement and test least-privilege admin payment/subscription reporting.
+- [ ] Implement and test least-privilege admin payment/subscription reporting after a verified admin authorization model exists; production `public.amora_admins` was absent in the earlier audit.
 - [ ] Verify payment history owner isolation and approved account-deletion payment retention behavior.
 
-**Group 5 boundary:** Source/catalog review only. No production payment was initiated, no webhook was invoked, no SQL was written, no Edge Function was deployed, and no secret value was accessed. Live settlement and runtime behavior remain unverified.
+**Group 5 boundary:** Source changes and a SQL draft are committed, but the migration has not been executed. No production payment was initiated, no webhook was invoked, no production SQL was written, no Edge Function was deployed, and no secret value was accessed. Live settlement and runtime behavior remain unverified.
