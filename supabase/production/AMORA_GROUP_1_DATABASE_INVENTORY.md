@@ -385,3 +385,19 @@ Live production confirms no `verification_requests` table, no `amora_admins` tab
 **Client issue found:** when a rejected member resubmits, `app.js` uploads a new selfie, deletes the rejected request row, and inserts a new request, but never deletes the old selfie object. Also, the current storage policies do not include an owner DELETE policy, so the app's cleanup call after request-insert failure can itself be denied. The production draft adds owner-only DELETE and documents the client fix: select old `selfie_path`, remove that old object, then delete the rejected row; ensure failed insert cleanup is allowed. Account deletion and orphan-object retention need a separate cleanup policy.
 
 A consolidated production-specific draft is at `supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql`. It depends on the shared-profile foundation's `profiles.is_verified` column. DRAFT ONLY; no SQL executed.
+
+
+## Safety moderation and blocking reconciliation — 2026-12-16
+
+Fresh production/dev catalog comparison:
+
+- Both databases have the same core `member_reports`, `user_blocks`, `matches`, `profile_likes` columns except production is missing report review fields (covered by the shared foundation draft).
+- Production has reporter-only SELECT and reporter-owned INSERT report policies, but the authenticated role lacks table SELECT/INSERT grants. The RLS policies alone therefore do not make the report form usable.
+- Development grants authenticated SELECT/INSERT on reports and its admin list/review RPCs are postgres-owned SECURITY DEFINER with empty search_path and call `is_amora_admin()`. Production has neither admin report RPC.
+- Production `user_blocks` has owner-scoped SELECT/INSERT/DELETE policies but no `user_blocks_remove_existing_match` trigger. Development has that trigger; blocking deletes both directional likes and the match.
+- Production authenticated ACL on `user_blocks` includes residual REFERENCES/TRIGGER/TRUNCATE. Authenticated ACL on `member_reports` includes residual REFERENCES/TRIGGER/TRUNCATE; anon has residual REFERENCES/TRIGGER/TRUNCATE. Development already narrows report ACL to authenticated SELECT/INSERT and block ACL to authenticated SELECT/INSERT/DELETE.
+- Production does not have `unmatch_amora_member(uuid)`; development does.
+
+A production-specific safety moderation/blocking draft is at `supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql`. It depends on the shared report-review columns and identity admin helper. It adds report admin RPCs, corrects grants, installs block-trigger unmatching and adds secure unmatch RPC. DRAFT ONLY.
+
+Retention decision remains open: `member_reports.reporter_id` and `reported_user_id` both cascade on auth-user deletion. Decide whether moderation evidence should be retained/anonymized before changing that behavior. No production SQL was executed.
