@@ -117,11 +117,33 @@ These findings came from source review only; no webhook was sent and no payment 
 ## Static validation result
 
 - [x] Deno type-check workflow passed for both candidate Edge Functions in GitHub Actions run `49807752623`.
-- [x] Candidate SQL migration applied successfully to a disposable PostgreSQL 17.12 database shaped from the read-only production catalog; CI assertions passed for pending-membership uniqueness, failed-attempt retry, immutable skin attempts, one-pending-skin guard, RPC idempotency, deleted-account `captured_unapplied` handling, and service-role-only grants.\n- [ ] Paystack webhook runtime/replay/concurrency scenarios and real provider verification remain unexecuted.
+- [x] Candidate SQL migration applied successfully to a disposable PostgreSQL 17.12 database shaped from the read-only production catalog; CI assertions passed for pending-membership uniqueness, failed-attempt retry, immutable skin attempts, one-pending-skin guard, RPC idempotency, deleted-account `captured_unapplied` handling, and service-role-only grants.
+- [ ] Paystack webhook runtime/replay/concurrency scenarios and real provider verification remain unexecuted.
 
 
 ### Final Deno re-check
 
 - [x] GitHub Actions run `49808036572` passed after the final webhook reference-binding change.
 - [ ] SQL migration and live Paystack test-mode scenarios remain unexecuted.
-\n\n## Disposable migration validation — 2026-12-16\n\n- The release-branch candidate migration was applied only to a disposable PostgreSQL 17.12 CI service; production was not modified.\n- The fixture mirrors the production `membership_payments` and `profile_skin_purchases` column types, key constraints, and relevant foreign-key behavior captured through read-only catalog queries.\n- The RPC was hardened to `SECURITY INVOKER`; only `service_role` receives execute permission and the minimum `SELECT`/`INSERT`/`UPDATE` rights on the entitlement summary table. Public and authenticated roles are denied access to the new attempt ledger and RPC.\n- CI verified first-time success, duplicate callback idempotency, one-pending-attempt constraints, failed membership retry, account deletion with a delayed callback, and privilege boundaries.\n- This is strong migration-level validation, not a full Supabase clone or Paystack integration test. The migration remains a draft pending full release sequencing and approval.\n
+
+
+## Disposable migration validation — 2026-12-16
+
+- The release-branch candidate migration was applied only to a disposable PostgreSQL 17.12 CI service; production was not modified.
+- The fixture mirrors the production `membership_payments` and `profile_skin_purchases` column types, key constraints, and relevant foreign-key behavior captured through read-only catalog queries.
+- The RPC was hardened to `SECURITY INVOKER`; only `service_role` receives execute permission and the minimum `SELECT`/`INSERT`/`UPDATE` rights on the entitlement summary table. Public and authenticated roles are denied access to the new attempt ledger and RPC.
+- CI verified first-time success, duplicate callback idempotency, one-pending-attempt constraints, failed membership retry, account deletion with a delayed callback, and privilege boundaries.
+- This is strong migration-level validation, not a full Supabase clone or Paystack integration test. The migration remains a draft pending full release sequencing and approval.
+
+
+## Expanded disposable validation — 2026-12-16
+
+- [x] Candidate Group 5 payment migration applied to disposable PostgreSQL 17.12; verified pending-membership uniqueness, failed-attempt retry, immutable skin attempts, idempotent RPC processing, service-role grants and deleted-owner callback handling.
+- [x] Candidate account-deletion retention migration applied after simulated moderation prerequisites; verified membership and legacy skin payment history survives with null user IDs.
+- [x] Verified late pending membership and legacy skin payments can be recorded as `captured_unapplied` without an entitlement.
+- [x] Verified participant deletion anonymizes both report participants, erases free text and retains report category/status/timestamps; reviewer-only deletion clears reviewer data.
+- [x] Verified authenticated moderation queue returns `Deleted member` labels for anonymized reports and is not executable by anon.
+- [x] Verified Storage inventory owner metadata and path fallback; a path match cannot override metadata naming a different owner.
+- [x] Verified migration refuses to add the one-pending-membership index when duplicate pending rows already exist.
+- [x] Both Deno checks and all PostgreSQL jobs passed in [GitHub Actions run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
+- [ ] Provider-side Paystack test-mode callbacks/replays/concurrency and real Supabase Auth/Storage deletion remain untested.
