@@ -254,6 +254,62 @@ grant execute on function public.select_amora_profile_skin(text) to authenticate
 
 commit;
 
+-- Public-safe skin lookup for Discover: expose only current, entitled selections.
+-- The base profile_skin_selections table remains owner-readable only.
+create or replace function public.get_amora_visible_profile_skins(p_user_ids uuid[])
+returns table(user_id uuid, skin_id text)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  with active_plans as (
+    select distinct on (s.user_id) s.user_id, s.plan
+    from public.membership_subscriptions s
+    where s.status = 'active'
+      and (s.current_period_start is null or s.current_period_start <= now())
+      and (s.current_period_end is null or s.current_period_end > now())
+    order by s.user_id, s.current_period_end desc nulls first, s.created_at desc
+  )
+  select sel.user_id, sel.skin_id
+  from public.profile_skin_selections sel
+  join public.profiles pr on pr.id = sel.user_id
+  left join active_plans ap on ap.user_id = sel.user_id
+  where sel.user_id = any(coalesce(p_user_ids, array[]::uuid[]))
+    and pr.is_discoverable = true
+    and pr.visibility = any(array['public','members']::text[])
+    and (
+      (sel.skin_id = 'obsidian-diamond' and exists (
+        select 1 from public.profile_skin_purchases purchase
+        where purchase.user_id = sel.user_id
+          and purchase.skin_id = 'obsidian-diamond'
+          and purchase.status = 'successful'
+      ))
+      or
+      (sel.skin_id in (
+        'classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal'
+      ))
+      or
+      (sel.skin_id in (
+        'pink-hearts','rose-dream','love-glow','neon-heart','purple-galaxy','velvet-bloom',
+        'liquid-chrome','aurora-glass'
+      ) and ap.plan in ('plus','vip','premium'))
+      or
+      (sel.skin_id in (
+        'royal-gold','dark-queen','golden-heart','neon-crown','fire-glow','black-luxury',
+        'rose-gold','neon-pulse'
+      ) and ap.plan in ('vip','premium'))
+      or
+      (sel.skin_id in (
+        'crystal-aura','galaxy-dream','fire-phoenix','angel-wings','diamond-royale','aurora',
+        'celestial'
+      ) and ap.plan = 'premium')
+    );
+$function$;
+
+revoke all on function public.get_amora_visible_profile_skins(uuid[]) from public, anon;
+grant execute on function public.get_amora_visible_profile_skins(uuid[]) to authenticated;
+
 -- DRAFT validation checklist:
 -- 1. Confirm function owner and EXECUTE ACL for process_amora_membership_payment remain postgres/service_role only.
 -- 2. Confirm the existing BEFORE INSERT/UPDATE trigger remains attached to profile_skin_selections.
