@@ -47,7 +47,7 @@ as $function$
       where lower(p.username) = lower(btrim(p_username))
     );
 $function$;
-revoke all on function public.is_amora_username_available(text) from public;
+revoke all on function public.is_amora_username_available(text) from public, anon, authenticated, service_role;
 grant execute on function public.is_amora_username_available(text) to anon, authenticated;
 
 create or replace function private.handle_new_amora_user()
