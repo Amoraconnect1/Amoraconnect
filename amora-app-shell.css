@@ -45,3 +45,11 @@ html,body{min-height:100%;overscroll-behavior-y:contain}
 @media(min-width:761px){:root[data-amora-theme="dark"] .global-feature-nav{width:min(660px,72vw)!important}:root[data-amora-theme="dark"] .page:not(#home){padding-inline:clamp(20px,4vw,54px)}}
 @media(max-width:380px){:root[data-amora-theme="dark"] .global-feature-nav{padding-inline:2px!important}:root[data-amora-theme="dark"] .global-feature-nav button span:last-child{font-size:.56rem!important}:root[data-amora-theme="dark"] #discover .discover-grid{gap:8px}}
 @media(prefers-reduced-motion:reduce){:root[data-amora-theme="dark"] *,:root[data-amora-theme="dark"] *::before,:root[data-amora-theme="dark"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Keep Discover's stacked mobile layout inside the phone viewport. */
+@media(max-width:760px){
+:root[data-amora-theme="dark"] #discover .discover-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;min-width:0!important}
+:root[data-amora-theme="dark"] #discover .discover-filter-panel,:root[data-amora-theme="dark"] #discover .discover-results{width:100%!important;max-width:100%!important;min-width:0!important}
+:root[data-amora-theme="dark"] #discover .discover-topline{margin-left:-12px!important;margin-right:-12px!important}
+:root[data-amora-theme="dark"] #discover .discover-grid{width:100%!important;max-width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
