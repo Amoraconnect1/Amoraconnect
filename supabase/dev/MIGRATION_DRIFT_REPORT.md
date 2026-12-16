@@ -1,6 +1,6 @@
 # Development migration history reconciliation
 
-**Status:** <badge>Resolved in repository</badge>  
+**Status:** Resolved in repository  
 **Checked:** 2026-12-16  
 **Development Supabase project:** `lirnvuitsjiwpumaugev`  
 **Git branch:** `amora-prelaunch`
