@@ -199,3 +199,7 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [ ] Draft and review corrected table/storage gate policies and Speed Dating guards without breaking safe settings, admin, service-role or session-drain behavior.
 - [ ] Reconcile all source operations against the live production catalog, resolve the two FK retention decisions, and prepare production-specific migrations.
 - [ ] Test the corrected sequence on isolated staging and run the complete client contract matrix. No database changes were made.
+
+- [x] Prepared `drafts/20261216_feature_maintenance_gate_repair_DRAFT.sql`: scoped feature-table and storage gate repair; DRAFT ONLY, not executed.
+- [x] Prepared `drafts/20261216_speed_dating_feature_gate_drain_DRAFT.sql`: explicit feature-off/maintenance behavior for queued users versus existing sessions; DRAFT ONLY, not executed.
+- [ ] Review both corrective drafts against production's exact table/policy catalog and the final client call-site inventory; revise before isolated replay.
