@@ -555,3 +555,17 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Ran read-only Supabase security advisors for production and development.
 - [x] Recorded production SECURITY DEFINER warnings for public settings, caller-scoped block helper and visible-membership RPC; preserve intended authenticated/public calls only with their internal checks and actor tests.
 - [x] Recorded leaked-password protection disabled in both projects as an Auth configuration follow-up.
+
+
+### Supabase staging branch attempt — 2026-12-16
+
+- [x] Owner explicitly approved the quoted staging branch compute price of USD 0.01344/hour.
+- [x] Supabase cost confirmation was obtained for a branch at the quoted hourly rate.
+- [x] Attempted to create `amora-staging-2026-12-16` from production project `jxhisqoyacqxpgcadsom`.
+- [x] Supabase rejected branch creation with `Branching is supported only on the Pro plan or above`; organization remains on Free plan.
+- [x] Rechecked production branch inventory: only the existing `main` branch is present; no staging branch was created and no branch compute charge started.
+- [ ] Create isolated staging only if a no-cost supported alternative is established or the owner later chooses a plan that supports branching.
+- [ ] Execute production-specific migration sequence and integrity/security tests in that isolated environment.
+- [ ] Verify preservation of production member/payment data using pre/post baselines and disposable synthetic fixtures; do not use production data as disposable test data.
+
+**Decision:** Do not upgrade or incur additional costs automatically. Production and development remain unchanged. A GitHub Actions/local Supabase test harness may be evaluated, but it must first demonstrate a faithful production baseline; static checks or a generic PostgreSQL container alone do not satisfy production-shaped validation.
