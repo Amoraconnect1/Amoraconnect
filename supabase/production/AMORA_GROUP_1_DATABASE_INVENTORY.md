@@ -319,3 +319,23 @@ A read-only information_schema trigger inventory confirms that production curren
 The development schema contains additional trigger families for admin/staff audit trails, communities, events, music shares, notification events, and other feature workflows. This confirms that promoting only table definitions or only RPCs would leave important automatic behavior missing. The final plan must install each trigger only after its target columns/tables and private helper functions exist, and must remove or replace obsolete duplicate notification triggers where the reviewed source specifies that.
 
 This is an inventory-level trigger finding. Trigger function bodies, exact trigger ordering, and a complete predicate-by-predicate RLS comparison are still outstanding. No production triggers or policies were changed.
+
+
+## Global-settings production compatibility cross-check — 2026-12-16
+
+A fresh read-only catalog comparison corrected an earlier assumption: production's `amora_global_settings` key CHECK already permits `maintenance_mode`, as does development. The table's four columns also match by name/type. No new column or key-constraint migration is required for maintenance mode.
+
+However, the FK/nullability behavior differs:
+
+| Property | Production | Development source |
+|---|---|---|
+| `updated_by` nullable | YES | NO |
+| FK delete action | `ON DELETE SET NULL` | `ON DELETE RESTRICT` |
+
+The production setting table currently has no rows (read-only check). With no rows, helper defaults determine behavior: feature flags default enabled and maintenance defaults disabled. This is safe as a default but means an owner must explicitly persist settings to disable a feature or enable maintenance. Do not assume the empty table means maintenance is active.
+
+The development source migration `20261214204721_global_platform_settings.sql` initially creates the seven feature keys; `20261215044517_public_feature_flags_and_maintenance.sql` later expands the allowlist to include maintenance mode. The production constraint already contains all eight values, so only function/helper and policy migration ordering remains relevant here.
+
+**Unresolved policy choice:** production currently permits the `updated_by` reference to become NULL if an admin account is deleted; development blocks deletion while referenced. Keep production's existing behavior unless the owner explicitly chooses stricter admin-attribution retention. Do not silently change this FK or nullability as part of a feature migration.
+
+No settings rows, constraints, FKs or data were changed.
