@@ -111,6 +111,9 @@ with check (
 drop policy if exists "Members can like another profile once" on public.profile_likes;
 revoke insert on public.profile_likes from anon, authenticated;
 
+-- Skin selection is RPC-only; retain member SELECT but remove direct writes.
+revoke insert, update, delete on public.profile_skin_selections from anon, authenticated;
+
 -- Messages are visible/sendable only to matched participants who have not
 -- blocked one another. The sender identity is bound to auth.uid().
 drop policy if exists "Matched members can read conversation messages" on public.messages;
