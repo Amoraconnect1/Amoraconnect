@@ -167,8 +167,11 @@ with check (
 );
 
 -- profile_passes intentionally remains SELECT/INSERT only, matching the
--- development grants and the current client (upsert with ignoreDuplicates).
--- Do not add DELETE privilege/policy until a pass-undo feature is implemented.
+-- production grants and current release client (upsert with ignoreDuplicates).
+-- Development currently has an unused pass-undo DELETE grant/policy; remove
+-- both so this release does not expose an unimplemented capability.
+drop policy if exists "Members can undo their own passes" on public.profile_passes;
+revoke delete on public.profile_passes from anon, authenticated;
 
 -- Comments and likes may be created only while the parent Moment is active.
 drop policy if exists "Members can submit pending comments on approved moments" on public.moment_comments;
