@@ -348,3 +348,16 @@ Fresh read-only queries of `supabase_migrations.schema_migrations` confirm produ
 **Release rule:** the seven candidate bundles are source material only. Do not insert the development migration versions into production's history or use a blanket `db push` to force parity. Build new production-specific migrations from the audited production baseline, with fresh CLI-generated timestamps and explicit dependency order. Before each deployment, compare the actual catalog—not only migration history—to the expected prior state, because the existing production migrations have their own names and object definitions.
 
 This check confirms migration-history counts and entries only; it does not prove that every migration's effects are present or absent. Catalog reconciliation remains authoritative.
+
+
+## Shared-table policy reconciliation — 2026-12-16
+
+Fresh exact `pg_policies` comparison for `profiles`, `messages`, `member_reports`, `user_blocks`, membership tables and skin-purchase tables shows policy counts match for these selected tables, but names and expressions differ where development has newer protections:
+
+- `profiles`: production still uses the earlier discoverable-profile SELECT policy and owner-only UPDATE. Development replaces these with a unified SELECT policy that enforces app availability, Discover flag, discoverability, visibility and incognito exceptions for prior likes/matches; UPDATE is maintenance-gated and permits admins. Production is missing `incognito_enabled` at this point, so the dev policy cannot be copied before the column and helper prerequisites exist.
+- `membership_payments`, `membership_subscriptions`, `profile_skin_purchases`: production has member-own SELECT policies; development's consolidated policies additionally allow `is_amora_admin()`. Production admin reporting access is therefore not equivalent yet.
+- `messages` and `user_blocks`: selected policy expressions are functionally aligned for participant/blocker scope and block checks, although formatting differs.
+- `member_reports`: selected reporter-only SELECT and self-report INSERT policies match. Production still lacks moderation columns `reviewed_by` and `review_note` required by admin review routines.
+- `profile_skin_selections`: own-row read/insert/update policies match.
+
+**Important:** same policy counts do not establish equivalence. The release migration must replace policies by exact known names and verify expressions afterward; do not add duplicate permissive policies. For profile visibility, preserve self/admin access and liked/matched incognito exceptions while ensuring a disabled Discover feature does not hide existing member data unintentionally. Validate with authenticated member A, member B, admin and anon roles.
