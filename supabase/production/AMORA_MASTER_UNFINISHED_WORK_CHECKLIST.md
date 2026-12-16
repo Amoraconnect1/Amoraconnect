@@ -710,3 +710,12 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Repeat the exact policy matrix on faithful production-baseline staging; the current CI fixture is a compatibility harness, not a full production clone.
 - [ ] Build and test the member-facing incognito toggle and verify every Discover/profile read path uses the policy-backed data access.
 - [x] Full GitHub Actions run 49814442275 (run #57) completed successfully across all three jobs: Deno, payment/account-deletion SQL, and the updated admin/profile/incognito foundation suite. https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49814442275
+
+
+### Moment expiry regression correction — 2026-12-16
+
+The shared profile/messaging foundation draft now derives a new Moment's expiry from its actual `created_at` timestamp using a BEFORE INSERT / UPDATE trigger. This avoids assigning a fresh 24-hour window to imported Moments with historical timestamps. A changed `created_at` also recalculates expiry when the expiry was not explicitly changed; valid explicit expiry values are preserved and the existing 24-hour maximum constraint remains enforced.
+
+Regression coverage added for historical inserts, normal inserts, explicit shorter expiry, timestamp edits and expiry values beyond 24 hours. The admin-foundation CI job passed these assertions in run 49817915584 (run #59): https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49817915584. Deno type-check also passed in that run. The separate payment-migration job was still running at the time of this note.
+
+This validates the candidate on the disposable PostgreSQL compatibility fixture only. It does not complete the Group 1 Moment expiry production migration item: faithful production-baseline replay, full client contract testing and deployment gates remain open. No production database was changed.
