@@ -13,7 +13,9 @@
 --   * Members retain owner-profile and essential account access; profiles are not
 --     included in this table loop because the source retains a separate profile policy.
 --   * service_role bypass behavior is unchanged.
---   * Storage receives separate maintenance and Moments-bucket feature gates.
+--   * Storage maintenance is scoped to Moments and chat-media buckets; profile/avatar
+--     and verification-selfie workflows remain available during maintenance.
+--   * Moments also receives its own feature-off gate.
 --   * Missing tables are skipped so this can be reconciled to production's older
 --     baseline; skipping is NOT proof that a feature is ready for production.
 --
@@ -87,8 +89,14 @@ $$;
 drop policy if exists amora_release_maintenance_gate_storage on storage.objects;
 create policy amora_release_maintenance_gate_storage on storage.objects
   as restrictive for all to authenticated
-  using (public.is_amora_app_available())
-  with check (public.is_amora_app_available());
+  using (
+    bucket_id not in ('moments','chat-media')
+    or public.is_amora_app_available()
+  )
+  with check (
+    bucket_id not in ('moments','chat-media')
+    or public.is_amora_app_available()
+  );
 
 drop policy if exists amora_release_moments_feature_gate_storage on storage.objects;
 create policy amora_release_moments_feature_gate_storage on storage.objects
@@ -113,9 +121,11 @@ commit;
 --    operations; disabled denies them; admin bypass works.
 -- 2. Maintenance blocks feature table operations for members, but does not break
 --    auth/session refresh or owner profile access.
--- 3. Moments bucket uploads, reads, updates and deletes are blocked when maintenance
---    is on or moments_enabled is false; other bucket policies remain unchanged.
--- 4. Confirm moments bucket remains private and no policy grants public access.
--- 5. Confirm no duplicate permissive policies widen access around these restrictive
+-- 3. Moments and chat-media bucket operations are blocked during maintenance;
+--    avatars, profile-media and verification-selfies remain available.
+-- 4. Moments bucket operations are also blocked when moments_enabled is false.
+-- 5. Confirm moments and verification-selfies buckets remain private and no policy
+--    grants public access.
+-- 6. Confirm no duplicate permissive policies widen access around these restrictive
 --    policies; inspect pg_policies and effective grants.
--- 6. Test all current direct client call sites, not just RPC calls.
+-- 7. Test all current direct client call sites, not just RPC calls.
