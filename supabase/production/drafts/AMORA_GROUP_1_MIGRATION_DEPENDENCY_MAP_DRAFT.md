@@ -436,3 +436,51 @@ The 68-name live inventory is reconciled to the source families below. Later mig
 - [ ] Only after staging passes: owner approval, production backup and controlled production rollout.
 
 **Result:** the missing-object source mapping is now materially complete at the table/name-family level. Group 1 database migration implementation is NOT complete: production-specific SQL and runtime validation remain blocked by the missing isolated production-shaped test database. No production or development database was modified.
+
+
+## SECURITY DEFINER catalog audit — development source checkpoint (2026-12-16)
+
+A read-only `pg_proc` metadata audit was run against development project `lirnvuitsjiwpumaugev` to capture final routine identity arguments, result type, owner, `prosecdef`, `proconfig`, ACL, definition length and definition hash. This was metadata inspection only; no function body was changed.
+
+### Explicit search_path hardening queue
+
+The development catalog still contains the following SECURITY DEFINER routines with a non-empty search_path. They must not be copied verbatim into production. Each body needs a line-by-line qualification review, then a hardened final definition with a fixed empty search_path (or a justified, tightly controlled alternative):
+
+- `public.cancel_amora_event(uuid)`
+- `public.cancel_amora_group_date(uuid)`
+- `public.create_amora_community(text,text,text)`
+- `public.create_amora_community_post(uuid,text)`
+- `public.create_amora_event(text,text,text,timestamptz,text,integer)`
+- `public.create_amora_group_date(text,text,timestamptz,text,uuid[])`
+- `public.get_amora_community_member_counts(uuid[])`
+- `public.get_amora_event_rsvp_counts(uuid[])`
+- `public.get_amora_group_date_roster(uuid)`
+- `public.join_amora_community(uuid)`
+- `public.leave_amora_community(uuid)`
+- `public.leave_amora_event(uuid)`
+- `public.respond_amora_group_date(uuid,text)`
+- `public.rsvp_amora_event(uuid)`
+- `public.amora_list_owned_storage_objects(uuid)` — current config is `search_path=pg_catalog, storage, public`; prefer an empty search_path and fully qualified catalog references after reviewing the function body.
+
+The private trigger function `private.handle_new_amora_user()` has an empty search_path but retains default ACL metadata; explicitly revoke direct execution from PUBLIC/anon/authenticated and preserve only trigger invocation semantics.
+
+### ACL/signature rules for the production routine package
+
+- Preserve exact identity argument signatures and return types recorded from the dev catalog, then compare them with every `supabase.rpc(...)` client call and Edge Function call.
+- For every SECURITY DEFINER routine, explicitly revoke from PUBLIC and anon first, then grant only the required role(s). Do not assume an omitted ACL means a safe default.
+- Trigger functions should not receive direct API EXECUTE grants.
+- Service-only routines (payment settlement, storage inventory, push-subscription access and audit writers) must remain service_role-only.
+- Admin routines must check the production `is_amora_admin()` root or the exact scoped staff permission; staff scope must never confer owner-admin authority.
+- Review all SECURITY DEFINER bodies for auth.uid() ownership, blocked-pair checks, feature/maintenance gates, incognito visibility, adult-only discovery, idempotency and data minimization.
+- The source functions using `search_path=public, auth` are not cleared merely because they currently grant EXECUTE only to authenticated; SECURITY DEFINER + mutable search path remains a security review blocker.
+
+### Status
+
+- [x] Development routine metadata captured for source security review.
+- [x] Non-empty SECURITY DEFINER search_path routines identified.
+- [ ] Rewrite and individually review the 15 listed routines (including storage inventory) for empty search_path/schema qualification.
+- [ ] Explicitly harden default ACL on private trigger helper(s).
+- [ ] Compare the final signatures, body hashes and ACLs with production release client and Edge Function call sites.
+- [ ] Run Supabase security advisors and actor-matrix tests on the isolated production-shaped database.
+
+This audit is a source hardening checkpoint only. It does not establish that the current development database is production-secure or that the production migration package is ready.
