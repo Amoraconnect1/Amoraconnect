@@ -82,7 +82,8 @@ jobs:
         shell: bash
         run: |
           createdb amora_payment_preflight_test
-          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/bootstrap.sql
+          sed '/^CREATE ROLE /d' tests/sql/payment-migration/bootstrap.sql > /tmp/amora-bootstrap-no-roles.sql
+          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f /tmp/amora-bootstrap-no-roles.sql
           PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -c "INSERT INTO public.membership_payments (user_id, plan, amount_kes, reference, status) VALUES ('00000000-0000-0000-0000-000000000001', 'vip', 499, 'fixture-duplicate-preflight', 'pending')"
           if PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql > /tmp/amora-preflight.log 2>&1; then
             echo "Migration unexpectedly accepted duplicate pending membership payments."
