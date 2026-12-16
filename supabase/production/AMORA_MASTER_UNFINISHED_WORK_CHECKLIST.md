@@ -429,3 +429,14 @@ No production database or Edge Function changes were made.
 - [x] Compared all notification trigger source files and identified eight emitted event types.
 - [x] Created a production-specific CHECK compatibility draft to accept exactly those eight event types.
 - [ ] Apply and verify on isolated staging before installing event triggers; note source/dev also needs this correction.
+
+
+### Direct client write feature/maintenance gap — 2026-12-16
+
+- [x] Scanned app.js direct write calls and matched them against final development table grants and policies.
+- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated INSERT. Undo remains RPC-based.
+- [x] Confirmed profile_likes direct INSERT must be revoked; client uses send_amora_like RPC.
+- [x] Confirmed profile_skin_selections direct writes must be revoked; client uses select_amora_profile_skin RPC.
+- [x] Identified direct message/Moment/pass writes not independently guarded by final feature/maintenance policies.
+- [x] Added narrow direct-write feature/maintenance and storage upload gate draft.
+- [ ] Test feature-off, maintenance, admin bypass, safety/report/block exceptions and owner-delete behavior on isolated staging.
