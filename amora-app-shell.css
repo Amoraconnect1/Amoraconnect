@@ -1,0 +1,47 @@
+/* Native-feeling Amora app shell */
+:root[data-amora-theme="dark"]{--app-bg:#101014;--app-surface:#191920;--app-line:#302d37;--app-pink:#ff557d}
+html,body{min-height:100%;overscroll-behavior-y:contain}
+:root[data-amora-theme="dark"] body{-webkit-tap-highlight-color:transparent;background:var(--app-bg)!important}
+:root[data-amora-theme="dark"] .topbar{position:sticky!important;top:0;z-index:1050;min-height:60px;padding:0 clamp(14px,3vw,28px)!important;background:#15151bed!important;border-bottom:1px solid var(--app-line)!important;backdrop-filter:blur(18px)}
+:root[data-amora-theme="dark"] .brand{display:flex;align-items:center;gap:9px;font-size:1.2rem;font-weight:850;letter-spacing:-.04em}
+:root[data-amora-theme="dark"] .brand-mark{width:30px;height:30px;object-fit:contain}
+:root[data-amora-theme="dark"] main{min-height:calc(100svh - 60px);padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+:root[data-amora-theme="dark"] .page:not(#home){min-height:calc(100svh - 60px);padding-top:20px}
+:root[data-amora-theme="dark"] .section-wrap{width:min(100%,1120px);margin-inline:auto}
+:root[data-amora-theme="dark"] .global-feature-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;transform:translateX(-50%);width:min(100%,720px);min-height:74px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom))!important;border:1px solid #35313a!important;border-bottom:0!important;border-radius:20px 20px 0 0!important;background:rgba(23,23,29,.96)!important;box-shadow:0 -10px 36px #0008!important}
+:root[data-amora-theme="dark"] .global-feature-nav button{min-height:54px!important;border-radius:15px!important;transition:background .18s,color .18s,transform .18s}
+:root[data-amora-theme="dark"] .global-feature-nav button:active{transform:scale(.94)}
+:root[data-amora-theme="dark"] .global-feature-nav button.selected{color:#ff668b!important;background:#33202a!important}
+:root[data-amora-theme="dark"] .global-feature-nav button span:last-child{font-size:.66rem;letter-spacing:.01em}
+:root[data-amora-theme="dark"] .page :is(button,.btn,a,input,select,textarea){touch-action:manipulation}
+:root[data-amora-theme="dark"] .page :is(button,.btn){min-height:42px}
+:root[data-amora-theme="dark"] .footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+@media(max-width:760px){
+:root[data-amora-theme="dark"] .topbar{height:58px!important;min-height:58px!important;padding:0 16px!important;background:rgba(18,18,24,.97)!important}
+:root[data-amora-theme="dark"] .menu-toggle,:root[data-amora-theme="dark"] .topbar .nav{display:none!important}
+:root[data-amora-theme="dark"] .brand{font-size:1.12rem}
+:root[data-amora-theme="dark"] .brand-mark{width:28px;height:28px}
+:root[data-amora-theme="dark"] main{min-height:calc(100svh - 58px);padding:0 0 calc(82px + env(safe-area-inset-bottom))!important}
+:root[data-amora-theme="dark"] .page:not(#home){min-height:calc(100svh - 58px);padding:16px 12px calc(96px + env(safe-area-inset-bottom))!important;margin:0!important}
+:root[data-amora-theme="dark"] .section-wrap{padding:16px 12px calc(96px + env(safe-area-inset-bottom))!important}
+:root[data-amora-theme="dark"] .section-heading{margin:4px 2px 16px}
+:root[data-amora-theme="dark"] .section-heading h1{font-size:1.65rem}
+:root[data-amora-theme="dark"] .global-feature-nav{width:100%!important;left:0!important;right:0!important;transform:none!important;min-height:70px!important;padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;border-left:0!important;border-right:0!important;border-radius:18px 18px 0 0!important}
+:root[data-amora-theme="dark"] .global-feature-nav button{min-width:0!important;min-height:52px!important;flex:1 1 0!important;padding:5px 2px!important;gap:4px!important}
+:root[data-amora-theme="dark"] .global-feature-nav .nav-feature-icon{font-size:1.22rem!important}
+:root[data-amora-theme="dark"] .global-feature-nav button span:last-child{font-size:.61rem!important}
+:root[data-amora-theme="dark"] #home{padding:0 0 96px!important}
+:root[data-amora-theme="dark"] #home .hc-hero{min-height:calc(100svh - 132px)!important;height:calc(100svh - 132px)!important;border-radius:0 0 22px 22px!important;overflow:hidden}
+:root[data-amora-theme="dark"] #home .hc-hero-copy{width:100%!important;padding:28px 22px!important}
+:root[data-amora-theme="dark"] #home .hc-hero-copy h1{font-size:clamp(2.65rem,11vw,4rem)!important;line-height:.98!important}
+:root[data-amora-theme="dark"] #home .hc-benefits,:root[data-amora-theme="dark"] #home .hc-how,:root[data-amora-theme="dark"] #home .hc-cta{display:none!important}
+:root[data-amora-theme="dark"] #discover .discover-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:root[data-amora-theme="dark"] #discover .discover-grid>.profile-card,:root[data-amora-theme="dark"] #discover .discover-grid>.discover-featured-card{border-radius:17px}
+:root[data-amora-theme="dark"] #discover .discover-grid .profile-card img,:root[data-amora-theme="dark"] #discover .discover-grid .discover-featured-card img{aspect-ratio:3/4;object-fit:cover}
+:root[data-amora-theme="dark"] #messages .amora-chat-app{min-height:calc(100svh - 165px)!important}
+:root[data-amora-theme="dark"] #messages .amora-chat-app.chat-open .amora-chat-window{min-height:calc(100svh - 165px)!important}
+:root[data-amora-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important}
+}
+@media(min-width:761px){:root[data-amora-theme="dark"] .global-feature-nav{width:min(660px,72vw)!important}:root[data-amora-theme="dark"] .page:not(#home){padding-inline:clamp(20px,4vw,54px)}}
+@media(max-width:380px){:root[data-amora-theme="dark"] .global-feature-nav{padding-inline:2px!important}:root[data-amora-theme="dark"] .global-feature-nav button span:last-child{font-size:.56rem!important}:root[data-amora-theme="dark"] #discover .discover-grid{gap:8px}}
+@media(prefers-reduced-motion:reduce){:root[data-amora-theme="dark"] *,:root[data-amora-theme="dark"] *::before,:root[data-amora-theme="dark"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
