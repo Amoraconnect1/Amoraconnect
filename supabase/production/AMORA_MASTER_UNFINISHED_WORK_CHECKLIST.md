@@ -312,3 +312,13 @@ No production database or Edge Function changes were made.
 - [x] Confirmed release app lacks blocked-members management, admin report queue, identity admin UI, account deletion UI and unmatch RPC UI.
 - [ ] Port the tested development safety/admin/account-deletion UI and required markup/styles into release branch, preserving existing release design and checking for duplicate IDs/listeners.
 - [ ] Verify report/block/unmatch/delete flows end-to-end against a disposable test account before production rollout.
+
+
+### Report retention decision — resolved 2026-12-16
+
+- [x] Owner chose anonymized retention rather than cascade deletion or identified retention.
+- [x] Production-specific account-deletion draft updated: both reporter/reported references become nullable and SET NULL; before Auth deletion, report rows involving that account lose both participant links, free-text details, moderator notes and reviewer link; anonymized_at is set.
+- [x] Retained fields are limited to category, status and timestamps; no identity snapshots or reversible identifiers.
+- [ ] Validate the draft after the shared safety foundation is applied to a disposable test database/account.
+- [ ] Verify admin report queue gracefully labels rows with NULL reported_user_id as anonymized reports.
+- [ ] Apply only after explicit production migration approval.
