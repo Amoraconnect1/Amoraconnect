@@ -8,7 +8,8 @@
 - Identity verification, private selfie storage and owner-admin authorization: `drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql`.
 - Report moderation, blocking and unmatching: `drafts/20261216_safety_moderation_blocking_DRAFT.sql`.
 - Disposable fixtures: `tests/sql/admin-foundation/bootstrap.sql` and `tests/sql/admin-foundation/assertions.sql`.
-- GitHub Actions run #54 passed all three jobs: Deno checks, existing payment/account-deletion SQL checks, and the new admin foundation checks. Run: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49814072729.
+- GitHub Actions run #54 passed all three jobs: Deno checks, existing payment/account-deletion SQL checks, and the admin foundation checks. Run: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49814072729.
+- The shared profile foundation was strengthened after a live-policy review: it now replaces the existing profile SELECT policy and profile-like INSERT policy so incognito profiles remain visible to their owner but are hidden from other members and cannot receive new likes. The test verifies all three behaviors. In run #57, the updated admin-foundation-check and Deno jobs passed; the independent payment job was still running at documentation time.
 - The admin fixture seeds existing profiles, messages, Moments, likes and reports before migration, then asserts their safe defaults/backfills. It also checks member isolation, non-admin RPC rejection, owner-only admin registry access, private selfie reads, admin verification/report reviews, block-trigger cleanup and caller-scoped unmatching.
 
 ## Important validation limit
@@ -34,7 +35,8 @@ Production was read-only inspected on 2026-12-16. It still has no `profiles.is_v
 - [ ] Full production RLS/ACL/Storage actor matrix passes: anon, member A, member B, owner admin and service role.
 - [ ] The intended production owner Auth identity is verified and explicitly confirmed before manual bootstrap.
 - [ ] Client verification submission/rejected-resubmission cleanup and admin review UI are implemented and tested.
-- [ ] Incognito filtering, Moment expiry filtering/cleanup and message media/read behavior are independently validated.
+- [ ] Incognito filtering is tested in the disposable fixture (owner visibility, other-member invisibility and blocked new likes); repeat against the exact production policies in faithful staging.
+- [ ] Moment expiry filtering/cleanup and message media/read behavior are independently validated.
 - [ ] Supabase security issues/advisors are reviewed after migration on the isolated environment.
 - [ ] Production owner approves the exact migration/deployment plan.
 
