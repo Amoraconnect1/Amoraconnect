@@ -7,7 +7,11 @@ on:
     paths:
       - "supabase/functions/initialize-paystack-payment/**"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/delete-account/**"
       - "supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql"
+      - "supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql"
+      - "supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql"
+      - "tests/sql/account-deletion/**"
       - "tests/sql/payment-migration/**"
       - ".github/workflows/payment-edge-check.yml"
   workflow_dispatch:
@@ -29,6 +33,7 @@ jobs:
         run: |
           deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
           deno check --no-lock supabase/functions/paystack-webhook/index.ts
+          deno check --no-lock supabase/functions/delete-account/index.ts
 
   postgres-migration-check:
     runs-on: ubuntu-latest
@@ -65,6 +70,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert constraints, idempotency, deletion safety and grants
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Apply account-deletion retention candidate to disposable database
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
+      - name: Assert anonymous payment retention and report anonymization
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/assertions.sql
       - name: Verify migration rejects pre-existing duplicate pending memberships
         shell: bash
         run: |
