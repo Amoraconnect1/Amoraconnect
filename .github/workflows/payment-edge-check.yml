@@ -1,4 +1,5 @@
 name: Payment Edge Function Validation
+# Re-run Deno checks after payment lifecycle remediation updates.
 
 on:
   push:
