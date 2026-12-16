@@ -645,4 +645,30 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] GitHub Actions run `49807752623` passed; Deno type-checks completed for both candidate payment Edge Functions.
 - [ ] SQL draft and runtime Paystack scenarios still require isolated integration testing.
-\n\n## Group 5 — Payment lifecycle validation update (2026-12-16)\n- [x] Implement release-branch candidate handling for failed Paystack events without downgrading successful payments.\n- [x] Preserve immutable Obsidian Diamond provider-attempt references and make entitlement processing idempotent.\n- [x] Prevent multiple pending membership checkouts with an application guard and partial unique index.\n- [x] Add disposable PostgreSQL 17.12 CI fixture and verify the candidate migration, constraints, RPC idempotency, deleted-account callback handling and service-role grants.\n- [x] Re-run both payment Edge Function Deno checks. CI run `49808857998` passed: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998.\n- [ ] Execute Paystack test-mode webhook and concurrency scenarios.\n- [ ] Resolve membership payment retention during account deletion and pending-payment reconciliation.\n- [ ] Complete admin payment-report authorization design.\n- [ ] Review final migration ordering and approve deployment; do not treat the draft as production-applied.\n
+
+
+## Group 5 — Payment lifecycle validation update (2026-12-16)
+- [x] Implement release-branch candidate handling for failed Paystack events without downgrading successful payments.
+- [x] Preserve immutable Obsidian Diamond provider-attempt references and make entitlement processing idempotent.
+- [x] Prevent multiple pending membership checkouts with an application guard and partial unique index.
+- [x] Add disposable PostgreSQL 17.12 CI fixture and verify the candidate migration, constraints, RPC idempotency, deleted-account callback handling and service-role grants.
+- [x] Re-run both payment Edge Function Deno checks. CI run `49808857998` passed: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998.
+- [ ] Execute Paystack test-mode webhook and concurrency scenarios.
+- [ ] Approve and deploy account-deletion payment/report retention only after the admin authorization foundation and end-to-end Supabase tests pass.
+- [ ] Complete admin payment-report authorization design.
+- [ ] Review final migration ordering and approve deployment; do not treat the draft as production-applied.
+
+
+## Account deletion and payment retention — 2026-12-16
+
+- [x] Stage the secure `delete-account` Edge Function candidate on the release branch; it requires a verified caller, recent authentication, typed email and explicit confirmation phrase.
+- [x] Stage payment retention changes so membership and legacy skin purchase records can survive deletion with `user_id = NULL`.
+- [x] Add `captured_unapplied` handling for verified late Paystack successes after account deletion; no entitlement is granted to a deleted account.
+- [x] Stage report anonymization: unlink both participants and erase free text when either participant deletes; clear reviewer linkage and reviewer notes on reviewer-only deletion.
+- [x] Update the moderation queue candidate to display `Deleted member` for anonymized reports.
+- [x] Stage service-role-only Storage inventory with owner metadata and safe path fallback; do not let path fallback override another user's owner metadata.
+- [x] Disposable PostgreSQL 17.12 migration, retention, moderation queue, Storage inventory and duplicate-pending preflight tests passed in CI run `49810993362`: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362.
+- [ ] Build/validate the production admin authorization and report moderation foundation. Production currently has no `is_amora_admin()` or `admin_list_member_reports()`; the account-retention migration intentionally fails preflight until those exist.
+- [ ] Integrate account deletion UI into `app.js` / `index.html` after backend deployment approval.
+- [ ] Run Auth + Storage end-to-end deletion tests on an isolated Supabase project with a disposable account.
+- [ ] Review exact migration ordering and approve deployment. No production migration, Edge Function deployment, member deletion or Storage deletion has occurred.
