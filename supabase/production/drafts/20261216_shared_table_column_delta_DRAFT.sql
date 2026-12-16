@@ -1,3 +1,6 @@
+-- SUPERSEDED DRAFT — do not execute.
+-- Use 20261216_shared_profile_messaging_safety_foundation_DRAFT.sql instead;
+-- that consolidated draft also includes priority-like and moderation fields.
 -- DRAFT ONLY — not a production migration.
 -- Prepared against the 2026-12-16 production schema audit.
 -- Do not execute until this delta is reviewed with the full release migration
