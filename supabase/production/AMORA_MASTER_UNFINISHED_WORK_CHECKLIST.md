@@ -127,3 +127,11 @@
 
 ## Working rule
 We will tackle **one group at a time**, in numerical order unless the user changes the order. Before moving to the next group, record what was changed, what was tested, what remains blocked, and the relevant commit or evidence. Do not claim 100% completion until all required release checks are verified.
+
+
+### Group 1 build progress — 2026-12-16
+
+- [x] Added `supabase/production/PREFLIGHT_READ_ONLY.sql` — read-only catalog checks for shared columns, required feature tables, storage buckets/privacy, notification constraints/FKs, selected client RPCs and role grants.
+- [x] Executed the equivalent read-only production preflight summary successfully: 18 public tables, 0 public tables without RLS, 36 public policies, 5 public trigger actions, 2 storage buckets; notification type constraint remains `type = 'new_match'`.
+- [x] Added `supabase/production/PRODUCTION_MIGRATION_BUILD_PLAN.md` with dependency-ordered phases P00–P90, test matrix, security gates and release requirements.
+- [ ] Build executable production-specific migrations from exact source definitions after the full source/policy diff and staging validation. Do not execute production SQL yet.
