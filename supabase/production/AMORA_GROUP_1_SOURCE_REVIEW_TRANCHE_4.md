@@ -183,3 +183,39 @@ A fresh read-only `pg_policy` / RLS catalog query was run against both the produ
 - The development catalog includes those feature tables and confirms RLS is enabled. The repair draft is designed to apply the matching restrictive policy when each table exists.
 
 This is catalog evidence, not a runtime test. The two repair drafts remain unexecuted. The feature-gate draft was narrowed further so maintenance blocks only Moments and chat-media storage, leaving avatar/profile-media and verification-selfie storage workflows available; Moments also has its own feature-off gate.
+
+
+## Corrective draft review refinement — live catalog and behavior
+
+The first feature-gate repair draft was deliberately revised after comparing it against the actual policy catalog and the product's existing-data access needs.
+
+### Confirmed catalog facts
+
+- Production has the `amora_global_settings` table and all eight expected keys: Discover, Moments, Communities, Group Dates, Events, Music, Premium Memberships and maintenance mode.
+- Production does not yet have the feature helper functions or Speed Dating routines. Development does have `is_amora_admin()`, `is_amora_app_available()`, `is_amora_feature_enabled(text)`, and the Speed Dating RPCs. Therefore, neither corrective draft can be run against production as a standalone patch; prerequisite migrations must be installed first.
+- Production currently has only the `avatars` public bucket and `moments` private bucket. Development also has private `chat-media` and `verification-selfies`, and public `profile-media`.
+- Both current catalogs show the Moments bucket as private. This must remain unchanged.
+
+### Feature-gate draft refinement
+
+The earlier draft used broad `FOR ALL` restrictions on matches, Likes You data and premium purchase history. That would have blocked members from reading existing matches/inboxes/payment history when a feature was disabled. The revised draft now:
+- Leaves `matches` entirely outside the Discover gate so existing matches and conversations remain accessible.
+- Gates Discover interaction mutations while preserving existing Likes You / Super Likes reads.
+- Gates all operations for feature-owned Moments, community, group-date, event and music data.
+- Gates only mutations for membership payment/subscription/skin-purchase tables, preserving owner/admin history reads.
+- Limits maintenance storage restrictions to mutations in Moments and chat-media; existing media reads remain available.
+- Keeps a separate Moments feature-off gate and leaves avatars, profile-media and verification-selfie buckets unchanged.
+- Uses the admin check only as an allowance inside restrictive predicates; it does not create a permissive policy or grant privileges.
+
+### Speed Dating draft refinement
+
+A queue-state ordering issue was found and fixed. When Discover is enabled, a live queue entry now takes precedence over an older terminal session result. When Discover is disabled/maintenance is active, any queue row is removed while a previous terminal result is still returned to the member. Existing active/decision-pending sessions continue to drain.
+
+### Remaining validation
+
+These are still drafts, not executed SQL. Before they can be called ready:
+1. Apply prerequisites in an isolated clone and confirm the feature helper function definitions and grants.
+2. Check policy command/role behavior against the full final production policy set; restrictive policies narrow access and never grant access.
+3. Test every table/bucket operation in the matrix in each draft, including existing-match reads during Discover-off and existing media reads during maintenance.
+4. Verify queue/session concurrency and feature-off transitions with two authenticated test members.
+5. Reconcile absent production tables and storage buckets before generating the production migration.
