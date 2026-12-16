@@ -409,7 +409,7 @@ No production database or Edge Function changes were made.
 
 - [x] Compared public policy counts and exact shared-table policy definitions: production 36, development 70.
 - [x] Identified old permissive policies on profiles, messages, Moments, payment/subscription records and skin purchases.
-- [x] Identified missing profile-pass undo policy and direct profile_likes INSERT privilege/policy that bypasses the final server-side like RPC.
+- [x] Identified direct profile_likes INSERT privilege/policy that bypasses the final server-side like RPC. Later live catalog check confirmed profile_passes has no DELETE grant in either environment; no pass-undo feature is currently exposed.
 - [x] Verified ten development internal tables have no anon/authenticated table grants and are intended to remain server-only.
 - [x] Identified production API-role special table grants and unsafe postgres-owner default privileges.
 - [x] Created production ACL hardening draft, including default privileges for future postgres-owned public tables.
@@ -434,7 +434,7 @@ No production database or Edge Function changes were made.
 ### Direct client write feature/maintenance gap — 2026-12-16
 
 - [x] Scanned app.js direct write calls and matched them against final development table grants and policies.
-- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated INSERT. Undo remains RPC-based.
+- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated SELECT/INSERT only. No pass-undo RPC or DELETE grant is part of the current client contract.
 - [x] Confirmed profile_likes direct INSERT must be revoked; client uses send_amora_like RPC.
 - [x] Confirmed profile_skin_selections direct writes must be revoked; client uses select_amora_profile_skin RPC.
 - [x] Identified direct message/Moment/pass writes not independently guarded by final feature/maintenance policies.
@@ -526,3 +526,22 @@ No production database or Edge Function changes were made.
 - [ ] Deploy and test `manage-push-subscription`, `send-push-notification` and `amora-turn-credentials` only after push/TURN secrets and DB prerequisites are verified.
 - [ ] Confirm the KSh 70 `obsidian-diamond` one-off skin purchase remains in product scope before release.
 - [ ] Verify production Paystack payment settlement and webhook replay/idempotency with disposable test references.
+
+
+### Group 1 five-area follow-up — 2026-12-16
+
+- [x] Compared the 14 public SECURITY DEFINER routines with `search_path=public, auth` in the routine contract against the hardening draft: exact 14/14 coverage.
+- [x] Confirmed the extra storage-inventory routine is created by the separate P60 draft and must exist before the search_path hardening draft runs.
+- [x] Confirmed production's private signup trigger is attached to `auth.users`; candidate bundle 07 replaces its function body. Keep signup smoke tests as a required staging gate.
+- [x] Reviewed candidate bundle source ordering and retained the hard dependency: widen the existing notification type CHECK before candidate bundle 02 is applied as a whole or before any notification event trigger is installed.
+- [x] Read-only production catalog verified member_reports reporter-only SELECT and reporter-bound INSERT RLS; the missing authenticated SELECT/INSERT table grant is supplied narrowly by the safety draft.
+- [x] Read-only production and development catalogs verified profile_passes authenticated grants are SELECT/INSERT only. Removed the proposed DELETE policy from the production shared-RLS draft to match the live contract; no pass-undo feature is currently exposed.
+- [x] Updated release app.js to use send_amora_like(p_to_user_id) instead of direct profile_likes upsert.
+- [x] Updated release app.js to use select_amora_profile_skin(p_skin_id) instead of direct profile_skin_selections upsert.
+- [x] Added owner-only verification-selfie Storage DELETE policy for failed upload cleanup.
+- [x] Audited current/development Storage object path conventions against the account-deletion inventory fallback.
+- [ ] Test the changed release app RPC calls in browser against an isolated migrated schema.
+- [ ] Add/test cleanup of the previous selfie object when a rejected verification request is resubmitted.
+- [ ] Run the complete Storage actor matrix, migration dependency sequence, and post-hardening routine actor tests on isolated production-shaped staging.
+
+All checks above are source/catalog checks unless explicitly marked read-only live catalog verification. No SQL migration, Storage change, Edge Function deployment, or production release was executed.
