@@ -87,6 +87,14 @@ check(!!appVersion && appVersion === cachedAppVersion,
 const iconNames = new Set((manifest.icons || []).map(icon => icon.src));
 const iconChecks = ["amora-icon-192.png", "amora-icon-512.png"];
 const missingIcons = iconChecks.filter(icon => !iconNames.has(icon) || !exists(icon));
+const appShell = read("amora-app-shell.css");
+check(html.includes('class="discover-quicknav global-feature-nav"'),
+  "Member bottom navigation is present");
+check(appShell.includes("#discover .discover-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important") &&
+  appShell.includes("#discover .discover-results{width:100%!important;max-width:100%!important;min-width:0!important}") &&
+  appShell.includes("margin-left:-12px!important;margin-right:-12px!important"),
+  "Mobile Discover layout is constrained to the viewport");
+
 check(manifest.display === "standalone" && missingIcons.length === 0,
   manifest.display !== "standalone"
     ? "PWA manifest display mode is not standalone"
