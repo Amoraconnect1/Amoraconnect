@@ -187,9 +187,14 @@ Production's migration history has 18 records and development's has 81. Producti
 
 ## Additional account-deletion dependency
 
-Before enabling the delete-account Edge Function in production, install and verify the service-role-only `amora_list_owned_storage_objects(uuid)` RPC and storage inventory coverage, deploy the reviewed Edge Function with required Supabase secrets, and test failure-safe cleanup on disposable test accounts. Align `membership_payments.user_id` FK to `ON DELETE SET NULL` using `20261216_account_deletion_payment_retention_DRAFT.sql` so payment audit rows survive account deletion. Keep the report FK behavior unchanged until report evidence retention/anonymization is explicitly decided. The release client currently lacks the development unmatch RPC UI and needs a separate tested client port.
+Before enabling the delete-account Edge Function in production, install and verify the service-role-only `amora_list_owned_storage_objects(uuid)` RPC and storage inventory coverage, deploy the reviewed Edge Function with required Supabase secrets, and test failure-safe cleanup on disposable test accounts. Align `membership_payments.user_id` FK to `ON DELETE SET NULL` using `20261216_account_deletion_payment_retention_DRAFT.sql` so payment audit rows survive account deletion. Replace the report FK behavior with the owner-approved anonymization design in the following section. The release client currently lacks the development unmatch RPC UI and needs a separate tested client port.
 
 
 ## Approved report anonymization policy for account deletion
 
 Product owner selected anonymized report retention on 2026-12-16. The account-deletion migration must run after the shared report foundation adds review fields. It makes reporter_id/reported_user_id nullable with ON DELETE SET NULL and installs a BEFORE DELETE auth.users trigger that clears both participant links, free-text report details, moderator review_note and reviewed_by, then stamps anonymized_at. It preserves only categorical reason, status and timestamps. No profile snapshots or reversible identity hashes are permitted. The admin report queue must display anonymized rows without trying to resolve a profile. Disposable-account tests are mandatory before production. No production SQL has been executed.
+
+
+## Source validation checkpoint — 2026-12-16
+
+The report anonymization draft was checked against the actual dev migration definitions and read-only production constraints. Production currently has the two expected CASCADE FK names; the dev report schema confirms the reason/status CHECK values and review fields. The trigger must unlink BOTH participant IDs when either participant deletes their account, not merely null the deleted user's ID. It also clears reviewer-authored notes when the reviewer alone is deleted. Dev admin queue already handles NULL identities. Required disposable-account tests remain outstanding; production changes remain unexecuted.
