@@ -117,3 +117,25 @@ The following changes were committed to the release branch after the initial aud
 Source changes committed: early-renewal SQL draft, period-based app entitlement lookups, period-based profile-skin trigger draft, and non-refundable policy copy.
 
 Still blocked: isolated database execution/tests, Paystack dashboard/live settlement checks, safe secret-presence check, admin-role/reporting design and runtime payment/webhook test matrix. Group 5 remains incomplete and is not approved for paid production launch.
+
+
+## Follow-up verification — additional production mismatches
+
+Read-only checks on 2026-12-16 found further items that must be resolved before release:
+
+- Production does not contain `public.select_amora_profile_skin(text)`, although release `app.js` invokes it. The matching function exists in development but depends on helper functions not present in production. A production-specific replacement has been added to the un-applied draft migration with authenticated-only execution and timestamp-gated plan checks.
+- Production's `profile_skin_selections` SELECT policy is owner-only. The release Discover code queried this table for other members, so it could not reliably retrieve other members' selections. A new draft `get_amora_visible_profile_skins(uuid[])` RPC returns only discoverable members' selections while the corresponding membership period or one-time Obsidian purchase remains valid. Release `app.js` now calls this RPC.
+- Production's existing skin trigger is attached to INSERT and UPDATE, but its old entitlement function omitted the luxury skin IDs and did not check membership period timestamps. The draft now includes Plus/VIP/Premium tier groups, the one-time Obsidian purchase check, and timestamp validation. App-side labels now reflect Plus/VIP/Premium tier eligibility and fall back to the Free skin when a previously selected paid skin is no longer entitled.
+- Production constraints confirm the Obsidian purchase is KSh 70, KES, Paystack-only, and unique per user/skin. The membership-payment table is KES-only and validates Plus/VIP/Premium amounts.
+- **Account-deletion retention mismatch:** production `membership_payments.user_id` is NOT NULL and its foreign key uses ON DELETE CASCADE. This conflicts with the previously approved retention approach (keep payment audit history and set user_id to NULL on account deletion). `profile_skin_purchases.user_id` also cascades on deletion. This requires a coordinated account-deletion/schema migration and must be fixed before claiming payment-history retention. No data or schema was changed.
+- The current production `get_amora_visible_profile_memberships(uuid[])` helper already filters by subscription start/end timestamps, discoverability and visibility. The new skin lookup draft follows the same visibility boundary.
+
+### Additional draft validation items
+
+- Verify all UI skin IDs against SVG symbol IDs and the database trigger mapping.
+- Verify the unique primary key on `profile_skin_selections(user_id)` supports the RPC upsert (confirmed in production catalog).
+- Confirm the new selection RPC is SECURITY DEFINER with empty search_path and authenticated-only EXECUTE after migration.
+- Confirm the public skin lookup RPC cannot reveal hidden/non-discoverable profiles or expired paid skins.
+- Resolve payment and one-time skin purchase retention behavior before account deletion is released.
+
+No production writes, deployments, payment attempts, or secret reads were performed during these checks.
