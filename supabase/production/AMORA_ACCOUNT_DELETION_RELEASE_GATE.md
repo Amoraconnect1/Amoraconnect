@@ -1,0 +1,46 @@
+# AmoraConnect — Account Deletion Release Gate
+
+**Status:** Candidate implementation and disposable PostgreSQL assertions are staged on `production-release-2026-12-16`. Not deployed. No production DDL or Auth deletion has been executed.
+
+## Confirmed production baseline (read-only catalog checks, 2026-12-16)
+
+- `membership_payments.user_id` currently references `auth.users(id)` with `ON DELETE CASCADE`.
+- `profile_skin_purchases.user_id` currently references `auth.users(id)` with `ON DELETE CASCADE`.
+- Both participant references in `member_reports` currently cascade on Auth deletion.
+- The production `member_reports` table does not yet have `review_note` or `reviewed_by`.
+- Production currently has no `public.is_amora_admin()` or `public.admin_list_member_reports()`; therefore report anonymization is deliberately blocked by migration preflight until the trusted moderation/admin foundation is installed.
+- Other inspected user-linked public foreign keys are cascading or `ON DELETE SET NULL`; `amora_global_settings.updated_by` is already `SET NULL`.
+- Current production Storage buckets are `avatars` (public) and `moments` (private). The read-only object inventory showed 8 avatar objects and 1 Moment object; all currently have owner metadata.
+
+## Candidate behavior
+
+1. The `delete-account` Edge Function verifies the caller's JWT with Auth, requires a recent authentication event (10-minute window), and requires the signed-in email plus the exact phrase `DELETE MY AMORA ACCOUNT`.
+2. It enumerates owned Storage objects through a service-role-only RPC, deletes files through the Storage API in batches, and only then hard-deletes the Auth user. Any failure returns an error rather than claiming deletion succeeded.
+3. The payment-retention draft changes membership and legacy skin purchase foreign keys to `ON DELETE SET NULL`, retaining provider reference, plan/skin, amount, currency, status and timestamps without a direct account link.
+4. A verified late Paystack success for a deleted account is recorded as `captured_unapplied`; it must not create a membership or skin entitlement.
+5. The report-retention trigger anonymizes both participants and erases free-text details/moderator notes when either participant deletes their account. Reviewer-only deletion clears reviewer linkage and reviewer-authored notes while preserving the report participants.
+6. The moderation queue RPC labels anonymized participants as `Deleted member`, without restoring or exposing their identity.
+
+## Required deployment order
+
+1. Install and validate the shared member-report moderation foundation, including `review_note`, `reviewed_by`, and the reviewed admin authorization contract. Do not invent an admin allowlist to bypass this dependency.
+2. Apply the Group 5 payment-attempt safeguards migration, including `captured_unapplied` statuses.
+3. Apply the account-deletion payment/report-retention draft only after all preflight checks pass.
+4. Apply the Storage inventory RPC draft.
+5. Deploy `delete-account` with JWT verification enabled and server-only service-role secrets configured. Never place the service-role key in browser code.
+6. Integrate the account-deletion UI only after the backend is deployed and verified.
+7. Test with a dedicated disposable account in an isolated Supabase project: profile data, both Storage buckets, successful and pending membership payments, successful and pending skin purchases, reports where the user is reporter/reported/reviewer, stale auth, wrong confirmation, storage failure, and Auth deletion failure.
+8. Verify the moderation queue still displays anonymized reports correctly and that no deleted identity can be recovered from retained fields.
+
+## Current blockers / limits
+
+- The production admin authorization/report moderation foundation is absent, so the account-deletion payment/report-retention migration preflight must fail on current production. This is intentional fail-closed behavior.
+- The account-deletion UI is not yet integrated into `app.js` / `index.html`.
+- Disposable PostgreSQL CI does not emulate Supabase Auth or Storage APIs. A disposable Supabase project is still required for end-to-end deletion tests.
+- OAuth/provider reauthentication behavior, email-confirmation edge cases, and the exact deployed origin must be checked before enabling the UI.
+- Storage inventory pagination and Storage API batch cleanup are implemented in the candidate, but large-volume end-to-end testing remains open.
+- No production Edge Function deployment, production migration, member deletion, Storage deletion, Paystack transaction, or secret access has been performed.
+
+## CI coverage
+
+The release workflow applies the candidate payment migration, account-deletion retention migration and Storage inventory migration to disposable PostgreSQL, then asserts payment retention, report anonymization, moderator queue labels, service-role-only Storage inventory, and ownership/path fallback behavior. The duplicate-pending membership preflight is also tested on a separate disposable database.
