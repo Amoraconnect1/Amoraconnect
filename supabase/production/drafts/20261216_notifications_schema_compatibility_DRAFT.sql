@@ -36,8 +36,11 @@ alter table public.notifications
 
 commit;
 
--- Pre-deployment checks required:
--- 1. Confirm the complete client/server code emits no additional notification types.
+-- Source inventory completed 2026-12-16: all 80 post-baseline SQL migrations and all six Edge Function entry points were checked.
+-- The current SQL producers emit exactly the eight types listed above; Edge Functions consume notifications but do not insert them.
+-- send-push-notification has future routing branches for community_join/group_* types, but no current producer emits them.
+-- Pre-deployment checks still required:
+-- 1. Re-run the producer scan if notification-producing client/server code changes before rollout.
 -- 2. Confirm the event-specific columns/FKs and partial unique indexes are created
 --    by the subsequent ordered migrations before their triggers are enabled.
 -- 3. Verify existing rows all satisfy the new type constraint.
