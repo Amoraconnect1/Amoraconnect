@@ -129,10 +129,14 @@ $assert$;
 
 
 -- The authorized moderation queue should still show anonymized reports with a safe label.
-IF NOT has_function_privilege('authenticated','public.admin_list_member_reports()','EXECUTE')
-   OR has_function_privilege('anon','public.admin_list_member_reports()','EXECUTE') THEN
-  RAISE EXCEPTION 'Report list RPC must remain authenticated-only';
-END IF;
+DO $privileges$
+BEGIN
+  IF NOT has_function_privilege('authenticated','public.admin_list_member_reports()','EXECUTE')
+     OR has_function_privilege('anon','public.admin_list_member_reports()','EXECUTE') THEN
+    RAISE EXCEPTION 'Report list RPC must remain authenticated-only';
+  END IF;
+END
+$privileges$;
 
 SET ROLE authenticated;
 DO $queue$
