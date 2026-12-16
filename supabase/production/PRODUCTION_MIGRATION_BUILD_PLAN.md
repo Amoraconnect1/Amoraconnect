@@ -298,3 +298,8 @@ All four new SQL files are drafts and must pass the production-shaped staging ac
 A fresh catalog check confirmed both live projects still constrain `notifications.type` to only `new_match`, while the source event triggers write eight types (`new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, `music_share`). This means the later trigger source can fail writes unless the CHECK is widened first.
 
 Add `supabase/production/drafts/20261216_notification_type_constraint_compatibility_DRAFT.sql` to **P05**, before P35 notification event triggers. It rejects unexpected legacy values before replacing the constraint. This correction is needed in both source/dev and production; it is not yet applied to either live project.
+
+
+### Direct-write feature/maintenance gates
+
+The client still writes directly to messages, profile_passes, moments, moment_comments and moment_likes. The final source drops broad restrictive feature/maintenance policies, so add the narrow draft `20261216_direct_write_feature_maintenance_gates_DRAFT.sql` after the relevant base policies and helper functions are installed, before client release. It gates message inserts by maintenance, pass inserts by maintenance + Discover, Moment/comment/like inserts by maintenance + Moments, and private/profile/Moment media uploads by maintenance (Moment media also by the Moments flag). It intentionally leaves owner deletes and safety/report/block actions available. This is a proposed additional production hardening layer; staging must verify admin bypass and all non-feature safety/billing exceptions.
