@@ -10,11 +10,11 @@
 - [x] Create a preliminary feature/migration dependency map in `supabase/production/drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md`.
 - [ ] Read every source migration in full and extract all schema/security operations. (Source review is progressing in tranches; not yet complete.)
 - [x] Capture exact shared-table column-name differences for every table shared by production and development.
-- [ ] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff.
+- [x] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff (see `AMORA_GROUP_1_POLICY_AND_CATALOG_DIFF.md`).
 - [x] Confirm production notification constraint and missing event-specific foreign keys from the live catalog.
 - [x] Capture production/development table-level ACL summary and identify residual API-role TRUNCATE/TRIGGER/REFERENCES grants.
 - [x] Extract direct Supabase table, storage-bucket and RPC references from the release client for compatibility mapping.
-- [ ] Complete the client-to-database map, including dynamic calls and all JS modules.
+- [x] Complete the static client-to-database map across all JS/MJS files and record dynamic RPC dispatch sites (see `AMORA_GROUP_1_CLIENT_AND_SOURCE_MAP.md`).
 - [ ] Map all missing tables and routines to their source definitions and dependencies.
 - [ ] Build production-specific migrations from the actual production schema.
 - [ ] Add missing profile fields (including verification and incognito).
@@ -148,3 +148,12 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [ ] Review every source migration and reconcile its DDL against the live production baseline.
 - [ ] Run all candidate bundles in order on isolated staging and verify schema, policies, storage, functions, triggers and app flows.
 - [ ] Finalize production-specific SQL only after staging passes and retention decisions are resolved.
+
+
+### Group 1 source/client mapping progress — 2026-12-16
+
+- [x] Captured all 80 post-baseline source migrations in seven ordered staging-only candidate bundles, with source file names and SHAs; excluded the existing core-schema snapshot.
+- [x] Mapped 32 distinct CREATE TABLE definitions and 83 distinct CREATE FUNCTION definitions from the candidate source set to their originating migration files.
+- [x] Completed static literal reference scan across five client JS/MJS files: 26 table references, 56 RPC names, 4 storage buckets, 4 Edge Function names; two dynamic RPC dispatch sites recorded for runtime testing.
+- [x] Compared production/development role-table grants and documented residual production API-role privileges.
+- [ ] Candidate bundles remain source copies for isolated staging review; they are not production-specific final migrations and have not been executed.
