@@ -94,7 +94,20 @@ Deno.serve(async (req) => {
           !verified.data.customer?.email) {
         return new Response("Payment amount or currency mismatch", { status: 400 });
       }
-      if (payment.status === "successful") return new Response("Already processed", { status: 200 });
+      if (payment.status === "successful" || payment.status === "captured_unapplied") {
+        return new Response("Already reconciled", { status: 200 });
+      }
+
+      // Account deletion nulls the owner link but retains the provider payment row.
+      // A verified late charge is recorded without creating a subscription for a deleted member.
+      if (payment.user_id === null) {
+        const { data: captured, error: captureError } = await admin.from("membership_payments")
+          .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
+          .eq("reference", reference).eq("status", "pending").is("user_id", null)
+          .select("id").maybeSingle();
+        if (captureError) throw captureError;
+        return new Response(captured ? "Payment captured without membership entitlement" : "Already reconciled", { status: 200 });
+      }
 
       const { data: ownerData, error: ownerError } = await admin.auth.admin.getUserById(payment.user_id);
       if (ownerError || !ownerData.user?.email ||
@@ -156,7 +169,17 @@ Deno.serve(async (req) => {
         !verified.data.customer?.email) {
       return new Response("Skin payment amount or currency mismatch", { status: 400 });
     }
-    if (legacySkin.status === "successful") return new Response("Already processed", { status: 200 });
+    if (legacySkin.status === "successful" || legacySkin.status === "captured_unapplied") {
+      return new Response("Already reconciled", { status: 200 });
+    }
+    if (legacySkin.user_id === null) {
+      const { data: capturedLegacy, error: captureLegacyError } = await admin.from("profile_skin_purchases")
+        .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
+        .eq("id", legacySkin.id).eq("status", "pending").is("user_id", null)
+        .select("id").maybeSingle();
+      if (captureLegacyError) throw captureLegacyError;
+      return new Response(capturedLegacy ? "Skin payment captured without entitlement" : "Already reconciled", { status: 200 });
+    }
     const { data: legacyOwner, error: legacyOwnerError } = await admin.auth.admin.getUserById(legacySkin.user_id);
     if (legacyOwnerError || !legacyOwner.user?.email ||
         legacyOwner.user.email.toLowerCase() !== String(verified.data.customer.email).toLowerCase()) {
