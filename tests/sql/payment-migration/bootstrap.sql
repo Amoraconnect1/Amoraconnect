@@ -43,6 +43,9 @@ CREATE TABLE public.profile_skin_purchases (
   UNIQUE (user_id, skin_id)
 );
 
+-- Model the minimum server-only grants required by the payment RPC.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profile_skin_purchases TO service_role;
+
 -- Seed a legitimate pending membership payment before the partial unique
 -- index is installed. The migration's preflight must accept this state.
 INSERT INTO auth.users (id)
