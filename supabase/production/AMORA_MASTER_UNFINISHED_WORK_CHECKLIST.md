@@ -672,3 +672,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Integrate account deletion UI into `app.js` / `index.html` after backend deployment approval.
 - [ ] Run Auth + Storage end-to-end deletion tests on an isolated Supabase project with a disposable account.
 - [ ] Review exact migration ordering and approve deployment. No production migration, Edge Function deployment, member deletion or Storage deletion has occurred.
+
+
+### Account deletion — upload race protection
+- [x] Add a request-scoped, service-role-only deletion lock with safe cancellation.
+- [x] Serialize deletion against in-flight uploads using a shared transaction advisory lock.
+- [x] Block new avatar uploads/updates and Moment media uploads/creation while deletion is active.
+- [x] Verify lock acquisition, concurrent-attempt rejection, blocked uploads and unlock recovery in disposable PostgreSQL CI run `49811962713`: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49811962713.
+- [ ] Repeat Deno and SQL checks after the final confirmation-body validation change; then proceed to the admin foundation and Supabase Auth/Storage end-to-end test gates.
