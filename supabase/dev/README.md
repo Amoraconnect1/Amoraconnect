@@ -3,6 +3,7 @@
 This folder contains development-only setup material for the free Supabase project lirnvuitsjiwpumaugev.
 
 - CORE_SCHEMA_SNAPSHOT.sql creates the original Amora database structure without copying member rows, messages, photos, payment records or auth users.
+- CURRENT_PUBLIC_FUNCTIONS.sql captures current public function definitions for development preflight only; it is not a complete schema dump or production migration.
 - OWNER_BOOTSTRAP.md explains how to create the first development owner and a separate support-staff test account.
 
 The latest pre-launch migrations add:
