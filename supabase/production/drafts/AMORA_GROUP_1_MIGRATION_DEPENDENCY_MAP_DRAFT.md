@@ -274,3 +274,14 @@ All 80 post-baseline migration files in `amora-prelaunch` have now been reviewed
 2. Final Speed Dating status, finish and respond RPCs and the Realtime signaling policies do not consistently check maintenance/Discover availability.
 
 The current SQL notification producer inventory is complete and confirms eight emitted notification types. The draft allowlist is correct for the current migration source set, but the live schema mismatch still requires a tested correction. No production or development database changes were made during the source review.
+
+
+## Correction draft dependency and policy refinements — 2026-12-16
+
+The feature/maintenance correction draft is a post-feature-migration repair, not a standalone first migration. It depends on the public settings table, all eight feature setting keys, `is_amora_admin()`, `is_amora_app_available()`, `is_amora_feature_enabled(text)`, the feature tables, and the relevant storage buckets. Production currently has the settings table/keys and Moments bucket but does not yet have the new helper routines or the development-only feature tables/buckets. Apply only after the reviewed candidate sequence has installed those dependencies.
+
+The revised policy draft is command-scoped: it does not disable existing match/conversation reads or Likes You/Super Likes/payment-history reads. It gates Discover interaction writes, feature-owned data according to its switch, and storage mutations during maintenance while preserving existing media reads. Restrictive policies narrow access; they never grant privileges or replace the required permissive owner/member/admin policies.
+
+The Speed Dating drain draft depends on the complete Speed Dating schema and the existing helper functions. It blocks new joins through the already guarded join RPC, removes queued users after feature-off/maintenance, and preserves already active sessions through the decision window. It must be tested for concurrent polling and block transitions.
+
+For `membership_payments.user_id`, the source migration's nullable + ON DELETE SET NULL behavior is recommended and should be included to retain payment audit rows. For `amora_global_settings.updated_by`, preserve the production baseline's nullable + ON DELETE SET NULL behavior unless a deliberate product decision is made to prevent deletion of the last admin who changed a setting; do not silently adopt the development-only RESTRICT behavior.
