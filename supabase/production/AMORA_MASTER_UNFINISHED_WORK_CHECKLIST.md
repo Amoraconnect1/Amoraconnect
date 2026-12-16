@@ -239,3 +239,13 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Confirmed histories differ: production has its own baseline and payment/privacy migrations; development contains the dev-only core snapshot plus 80 post-baseline migrations. Production's latest recorded version is `20261215205605`; development's is `20261216072912`.
 - [x] Recorded that candidate bundles must not be replayed wholesale and development migration-history rows must not be fabricated in production.
 - [ ] Build new CLI-timestamped production-specific migrations from the live production baseline; validate catalog state and dependencies before any rollout.
+
+
+### Shared-table policy reconciliation — 2026-12-16
+
+- [x] Compared exact production/development policy expressions for profiles, messages, member_reports, user_blocks, membership payments/subscriptions, skin purchases and skin selections.
+- [x] Identified production profiles policies as older than development incognito/maintenance/Discover rules; `incognito_enabled` prerequisite is missing in production.
+- [x] Identified missing production admin-read access for membership payments, subscriptions and skin purchases compared with development's consolidated policies.
+- [x] Confirmed production member_reports lacks `reviewed_by` and `review_note` moderation columns.
+- [x] Confirmed matching policy counts do not guarantee matching policy semantics; migration must replace exact policies, not append duplicates.
+- [ ] Build production-specific policy migration and test member A/member B/admin/anon behavior before deployment.
