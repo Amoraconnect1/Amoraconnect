@@ -27,6 +27,13 @@
 - [ ] Verify schema and RPC signatures against the release client.
 - [ ] Keep the development-only core schema snapshot out of production.
 
+- [x] Record read-only production/development schema and migration-history test evidence in PRODUCTION_SHAPED_TEST_EVIDENCE.md.
+- [x] Finalize the ordered production migration dependency sequence in PRODUCTION_MIGRATION_BUILD_PLAN.md.
+- [x] Verify the existing GitHub Pages build and deploy workflow succeeded for main commit 9800b325219eeff4353e979ca9c84e0df504f08d.
+- [ ] Run production-shaped migration/RLS/storage/payment/account-deletion integration tests on an isolated production-baseline test database.
+- [ ] Deploy the compatible production release branch and complete live browser/database smoke tests.
+
+
 ## Group 2 — Supabase staging and production safety
 - [ ] Obtain the correct Supabase organization ID (the known project ID is not the organization ID).
 - [ ] Check the exact staging-branch cost.
