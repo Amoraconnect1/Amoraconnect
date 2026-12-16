@@ -8,6 +8,12 @@ INSERT INTO auth.users (id) VALUES
   ('10000000-0000-0000-0000-000000000004');
 
 -- Both completed and pending membership transactions must survive deletion.
+INSERT INTO public.profiles (id,username,display_name) VALUES
+  ('10000000-0000-0000-0000-000000000001','deleted-user','Deleted User'),
+  ('10000000-0000-0000-0000-000000000002','reporter-b','Reporter B'),
+  ('10000000-0000-0000-0000-000000000003','reported-c','Reported C'),
+  ('10000000-0000-0000-0000-000000000004','deleted-user-d','Deleted User D');
+
 INSERT INTO public.membership_payments
   (user_id, plan, amount_kes, reference, status, paid_at)
 VALUES
@@ -28,7 +34,7 @@ VALUES
   ('20000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000002',
-   'harassment', 'private details that must be erased', 'resolved', now(),
+   'harassment', 'private details that must be erased', 'reviewing', now(),
    '10000000-0000-0000-0000-000000000003', 'moderator note containing PII'),
   -- Reviewer-only deletion preserves the report participants but clears reviewer-authored text.
   ('20000000-0000-0000-0000-000000000002',
@@ -100,7 +106,7 @@ BEGIN
      OR v_report.reviewed_by IS NOT NULL
      OR v_report.anonymized_at IS NULL
      OR v_report.reason <> 'harassment'
-     OR v_report.status <> 'resolved'
+     OR v_report.status <> 'reviewing'
      OR v_report.reviewed_at IS NULL THEN
     RAISE EXCEPTION 'Participant deletion did not correctly anonymize and preserve report metadata';
   END IF;
@@ -120,5 +126,33 @@ BEGIN
   END IF;
 END
 $assert$;
+
+
+-- The authorized moderation queue should still show anonymized reports with a safe label.
+IF NOT has_function_privilege('authenticated','public.admin_list_member_reports()','EXECUTE')
+   OR has_function_privilege('anon','public.admin_list_member_reports()','EXECUTE') THEN
+  RAISE EXCEPTION 'Report list RPC must remain authenticated-only';
+END IF;
+
+SET ROLE authenticated;
+DO $queue$
+DECLARE
+  v_report record;
+BEGIN
+  SELECT * INTO v_report
+  FROM public.admin_list_member_reports()
+  WHERE report_id='20000000-0000-0000-0000-000000000001';
+
+  IF NOT FOUND
+     OR v_report.reported_user_id IS NOT NULL
+     OR v_report.reported_username <> 'Deleted member'
+     OR v_report.reported_display_name <> 'Deleted member'
+     OR v_report.reporter_username <> 'Deleted member'
+     OR v_report.reporter_display_name <> 'Deleted member' THEN
+    RAISE EXCEPTION 'Moderation queue must label anonymized report participants as Deleted member';
+  END IF;
+END
+$queue$;
+RESET ROLE;
 
 SELECT 'account deletion retention assertions passed' AS result;
