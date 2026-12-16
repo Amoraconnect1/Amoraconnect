@@ -46,7 +46,7 @@ CREATE OR REPLACE FUNCTION public.is_amora_admin()
 RETURNS boolean
 LANGUAGE sql
 STABLE
-AS $ SELECT true $;
+AS $is_admin$ SELECT true $is_admin$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_member_reports()
 RETURNS TABLE(
@@ -63,12 +63,12 @@ RETURNS TABLE(
 )
 LANGUAGE sql
 STABLE
-AS $
+AS $admin_stub$
   SELECT r.id, r.reported_user_id, null::text, null::text, null::text, null::text,
          r.reason, r.details, r.status, r.created_at
   FROM public.member_reports r
   WHERE false
-$;
+$admin_stub$;
 
 CREATE TABLE public.membership_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
