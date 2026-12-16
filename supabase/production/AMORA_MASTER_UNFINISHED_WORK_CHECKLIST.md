@@ -166,3 +166,12 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Recorded feature prerequisites, private storage requirements, migration ordering and production-specific release gates in `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_2.md`.
 - [ ] Complete semantic review of the remaining source migrations and reconcile every operation with production definitions.
 - [ ] Package and test production-specific migrations; no staging or production execution has occurred.
+
+
+### Group 1 source review tranche 3 — 2026-12-16
+
+- [x] Read and documented 10 additional source migrations covering risk signals, compatibility recommendations, Discover/location, Realtime calls, safety tools, block/unmatch, account deletion audit, quiet hours, push subscriptions and support tickets.
+- [x] Recorded dependencies and security gates, including exact-location privacy, private push credentials and Realtime topic membership.
+- [x] Flagged the production/development payment-history FK conflict for an explicit retention decision before deployment.
+- [ ] Complete semantic review of the remaining migration files and reconcile final definitions with production.
+- [ ] Build production-specific migration package and test its preflight/runtime contracts; no staging or production migration execution has occurred.
