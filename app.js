@@ -2009,7 +2009,7 @@ async function loadAdminReportsQueue(user) {
       const card = document.createElement("article");
       card.className = "admin-verification-card";
       const title = document.createElement("h3");
-      title.textContent = report.reported_display_name || report.reported_username || "Reported member";
+      title.textContent = report.reported_user_id ? (report.reported_display_name || report.reported_username || "Reported member") : "Anonymized report";
       const reporter = document.createElement("p");
       reporter.textContent = "Reported by: " + (report.reporter_display_name || report.reporter_username || "Amora member");
       const reason = document.createElement("p");
