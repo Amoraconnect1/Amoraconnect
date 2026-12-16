@@ -408,3 +408,10 @@ Retention decision remains open: `member_reports.reporter_id` and `reported_user
 The source migration `20261214204606_account_deletion_audit.sql` changes `membership_payments.user_id` to nullable and its FK to `ON DELETE SET NULL`, preserving transaction audit rows without a deleted member link. Production currently differs (FK is `ON DELETE CASCADE`). A production-specific draft now exists at `supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql`. DRAFT ONLY. It does not issue refunds or change subscriptions.
 
 Report evidence remains a deliberate hold: `member_reports.reporter_id` and `reported_user_id` currently cascade on auth deletion. Do not silently change this into retained identifying data. Decide whether reports should be deleted, retained with both identities anonymized, or retained only for a defined period before changing those FKs.
+
+
+## Safety draft hardening and release UI compatibility — 2026-12-16
+
+The safety moderation draft now also revokes direct EXECUTE from public/anon/authenticated on the SECURITY DEFINER block-trigger helper; the trigger can still invoke it. The unmatch RPC body was aligned to the reviewed development source implementation to keep its match ownership predicate within the delete statement.
+
+A fresh exact release-source scan found the production-release client contains basic Discover report and block actions, but lacks the blocked-members list/unblock panel, admin report queue, identity admin UI, account-deletion UI and unmatch RPC interface. These must be ported with matching markup/styles in a separate tested client release. The backend draft alone does not make those screens appear.
