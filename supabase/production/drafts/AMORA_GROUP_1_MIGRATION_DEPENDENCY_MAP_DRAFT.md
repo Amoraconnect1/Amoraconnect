@@ -244,3 +244,23 @@ Most reviewed SECURITY DEFINER routines set an empty `search_path`, and their EX
 9. Run client contract tests against staging for all referenced tables, buckets and RPC signatures.
 
 This ordering is provisional until every migration and actual catalog dependency has been reconciled. It is not executable SQL.
+
+
+## Production baseline reconciliation — 2026-12-16
+
+The live migration history comparison confirms 18 applied production migrations and 81 applied development migrations. The 80 post-baseline development migration files have been copied, in exact timestamp order, into seven staging-only candidate bundles under `supabase/production/drafts/`. The development core schema snapshot is excluded because production already has its own baseline and applying the snapshot would recreate existing base objects.
+
+Candidate bundles:
+- `20261216_candidate_bundle_01_DRAFT.sql` — source migrations 1–12
+- `20261216_candidate_bundle_02_DRAFT.sql` — source migrations 13–24
+- `20261216_candidate_bundle_03_DRAFT.sql` — source migrations 25–36
+- `20261216_candidate_bundle_04_DRAFT.sql` — source migrations 37–48
+- `20261216_candidate_bundle_05_DRAFT.sql` — source migrations 49–60
+- `20261216_candidate_bundle_06_DRAFT.sql` — source migrations 61–72
+- `20261216_candidate_bundle_07_DRAFT.sql` — source migrations 73–80
+
+Static extraction maps 32 distinct table definitions and 83 distinct public/private function definitions to their source migration files. The development-only inventory has 31 missing public tables and 68 missing public routines; the extra definition counts include existing objects redefined by later hardening migrations and private trigger helpers.
+
+The candidate bundle sequence is not yet an approved production migration set. Before staging execution, review all source operations against the production baseline, especially the two changed FK delete behaviors, notification type/FK ordering, trigger replacement, and API-role ACL hardening. The candidate bundle source copies preserve development migration order but do not by themselves reconcile production-specific baseline differences.
+
+**Staging blocker:** Supabase quoted a branch cost of **US$0.01344 per hour** for the production organization. No branch was created. Explicit user approval is required before creating it.
