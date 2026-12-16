@@ -531,3 +531,13 @@ A direct expression test against the production database confirmed:
 - the corrected expression rejects malformed text such as `not-a-date`.
 
 This confirms the current production signup-trigger defect at the regex level. The correction draft also preserves the later unique-username conflict handler. No signup or auth row was created or modified during this test.
+
+
+## Draft consistency review — shared foundation and moderation ACLs (2026-12-16)
+
+A static cross-review of the existing production drafts found and corrected two packaging issues:
+
+1. The consolidated shared profile/messaging/safety foundation now includes the Moment expiry default and the source-aligned `moments_expiry_after_creation` check after backfill. The older overlapping `20261216_shared_table_column_delta_DRAFT.sql` is marked SUPERSEDED; do not execute both.
+2. The safety/moderation draft now revokes all anon/authenticated table privileges on `member_reports` and `user_blocks`, then grants only report SELECT/INSERT and block SELECT/INSERT/DELETE. RLS policies remain the row-level boundary.
+
+These are static draft edits only. The complete migration sequence still requires preflight and staging execution; the changes have not been applied to either Supabase project.
