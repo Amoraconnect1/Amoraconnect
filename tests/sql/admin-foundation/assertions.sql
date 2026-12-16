@@ -21,6 +21,73 @@ BEGIN
 END
 $defaults$;
 
+-- Moment expiry must follow the row's created_at, including imported timestamps.
+DO $moment_expiry$
+DECLARE
+  v_old_id uuid;
+  v_default_id uuid;
+  v_explicit_id uuid;
+  v_created_at timestamptz;
+BEGIN
+  INSERT INTO public.moments(user_id,media_path,media_type,created_at)
+  VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+          'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/imported-old.jpg','image',
+          now()-interval '3 days')
+  RETURNING id INTO v_old_id;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moments
+    WHERE id=v_old_id AND expires_at=created_at+interval '24 hours'
+  ) THEN
+    RAISE EXCEPTION 'Imported Moment expiry must be based on its supplied historical created_at';
+  END IF;
+
+  INSERT INTO public.moments(user_id,media_path,media_type)
+  VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+          'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/default-created-at.jpg','image')
+  RETURNING id,created_at INTO v_default_id,v_created_at;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moments
+    WHERE id=v_default_id AND expires_at=created_at+interval '24 hours'
+  ) THEN
+    RAISE EXCEPTION 'New Moment default expiry must be exactly 24 hours after created_at';
+  END IF;
+
+  INSERT INTO public.moments(user_id,media_path,media_type,created_at,expires_at)
+  VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+          'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/explicit-expiry.jpg','image',
+          now(),now()+interval '1 hour')
+  RETURNING id INTO v_explicit_id;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moments
+    WHERE id=v_explicit_id AND expires_at=created_at+interval '1 hour'
+  ) THEN
+    RAISE EXCEPTION 'A valid explicit Moment expiry must be preserved';
+  END IF;
+
+  UPDATE public.moments SET created_at=now()-interval '2 days'
+  WHERE id=v_default_id;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moments
+    WHERE id=v_default_id AND expires_at=created_at+interval '24 hours'
+  ) THEN
+    RAISE EXCEPTION 'Changing created_at without an explicit expiry change must recompute expiry';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.moments(user_id,media_path,media_type,created_at,expires_at)
+    VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/too-long-expiry.jpg','image',
+            now(),now()+interval '25 hours');
+    RAISE EXCEPTION 'Moment expiry longer than 24 hours must be rejected';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END
+$moment_expiry$;
+
 -- Incognito is an enforced visibility state, not merely a stored preference.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',false);
