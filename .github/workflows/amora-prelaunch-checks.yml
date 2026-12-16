@@ -15,7 +15,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check app JavaScript syntax
-        run: node --check app.js
+      - name: Check app and PWA integrity
+        run: node scripts/verify-amora.mjs
+      - name: Check database feature and payment wiring
+        run: node scripts/prelaunch-checks.mjs
       - name: Check pre-launch assets and feature wiring
         run: node scripts/prelaunch-checks.mjs
