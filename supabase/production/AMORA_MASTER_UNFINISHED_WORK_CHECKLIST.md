@@ -687,7 +687,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added a separate disposable PostgreSQL 17.12 fixture under tests/sql/admin-foundation/; it is explicitly a compatibility/security harness, not a full production clone.
 - [x] Added assertions for safe backfills, owner-only verification requests, non-admin rejection, private selfie access, admin verification review, reporter isolation, admin report review, block-trigger cleanup and caller-scoped unmatching.
 - [x] Added an isolated admin-foundation-check job to .github/workflows/payment-edge-check.yml that applies the three candidate drafts in order and runs the actor/assertion suite.
-- [ ] Obtain and inspect the GitHub Actions result for the new job; no run result is currently available through the connected GitHub Actions interface.
+- [x] Corrected admin-foundation job passed in GitHub Actions run 49814072729 (run #54): legacy-row backfills, identity/admin actor checks, private selfie access, report isolation/review, block cleanup and unmatch assertions all succeeded.
 - [ ] Fix any failures, then repeat on a faithful production-baseline clone with representative existing rows. The PostgreSQL fixture does not replace that staging gate.
 - [ ] Resolve the production owner-admin identity through the trusted Auth user list and explicit owner confirmation before provisioning; no UUID is embedded or guessed.
 - [ ] Only after the above gates, prepare timestamped production migrations and review them before any production execution.
@@ -699,5 +699,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] The new profile/admin/moderation job successfully applied all three draft migrations to disposable PostgreSQL 17.12 and reached its actor assertions.
 - [x] Diagnosed the initial assertion failure: the test queried member_reports directly as an administrator, but the intended reporter-only RLS correctly hid that row. This was a test expectation error, not a migration failure.
 - [x] Corrected the test to validate the admin queue through the privileged RPC and inspect persisted reviewer fields only after leaving the authenticated role.
-- [ ] Obtain a fresh Actions result for the corrected assertion commit; the connected GitHub Actions interface has not yet returned a run for that commit.
+- [x] Fresh corrected Actions result received: run 49814072729 passed the admin-foundation-check and Deno jobs. The independent payment-migration job was still running at the time of this checklist update.
 - [ ] Keep the admin foundation unapproved until the corrected suite passes and production-baseline actor testing is complete.
