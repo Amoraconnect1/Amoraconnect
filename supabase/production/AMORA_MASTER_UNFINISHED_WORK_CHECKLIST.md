@@ -344,3 +344,13 @@ No production database or Edge Function changes were made.
 - [ ] Obtain owner approval and execute a controlled production rollout only after all tests pass.
 
 **Checkpoint commit:** `c2370e98c240ad39e603a57836bff4ee5ec81c7b` on `production-release-2026-12-16`. The dependency-map draft was expanded with the exact table/source mapping and routine-family mapping. No SQL was executed against production or development; no staging branch was created; no production deployment occurred.
+
+
+### Group 1 routine security metadata review — 2026-12-16
+
+- [x] Read-only development routine metadata audit captured signatures, return types, SECURITY DEFINER status, owner, search_path, ACL and definition hashes.
+- [x] Identified 14 SECURITY DEFINER public routines retaining `search_path=public, auth`, plus `amora_list_owned_storage_objects(uuid)` retaining `search_path=pg_catalog, storage, public`.
+- [x] Flagged `private.handle_new_amora_user()` default ACL for explicit trigger-only hardening.
+- [ ] Individually review and schema-qualify those routine bodies before production packaging.
+- [ ] Verify exact client/Edge Function signatures and final grants.
+- [ ] Run security advisors and RLS actor-matrix tests on isolated production-shaped staging.
