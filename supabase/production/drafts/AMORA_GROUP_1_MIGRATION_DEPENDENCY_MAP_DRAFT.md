@@ -693,3 +693,10 @@ Draft `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` removes 
 - `20261216_shared_rls_policy_reconciliation_DRAFT.sql` — commit `272c4568da39053a60585be33964795acfd9ce65`.
 
 All are unexecuted drafts. No live policies, grants, buckets, or publication tables were changed.
+
+
+### Notification event type CHECK defect confirmed on both live projects
+
+Both production and development currently define `notifications_type_check` as `CHECK (type = 'new_match')`. However, the checked-in trigger source inserts these eight event types: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share`.
+
+This is an existing source-side schema defect, not just a production drift. If the later event triggers are installed without widening this CHECK, their inserts fail and may abort the originating message/Moment/community/event/music write. New production-specific draft `20261216_notification_type_constraint_compatibility_DRAFT.sql` widens the CHECK to the exact eight source event types after verifying no unknown existing types are present. Apply it before installing notification event producer triggers.
