@@ -67,11 +67,13 @@ revoke all on function public.amora_member_media_upload_allowed() from public, a
 grant execute on function public.amora_member_media_upload_allowed() to authenticated;
 
 create or replace function public.amora_begin_account_deletion(p_user_id uuid)
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $begin_delete$
+declare
+  v_inserted integer;
 begin
   if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'forbidden' using errcode='42501';
@@ -83,7 +85,9 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
   insert into public.account_deletion_locks(user_id)
   values (p_user_id)
-  on conflict (user_id) do update set requested_at = now();
+  on conflict (user_id) do nothing;
+  get diagnostics v_inserted = row_count;
+  return v_inserted = 1;
 end;
 $begin_delete$;
 
