@@ -214,3 +214,12 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Verified notification unique-index behavior: nullable match_id supports multiple non-match notifications; event-specific partial unique indexes are installed by the later event migrations before trigger upserts. Draft and tranche 4 updated.
 
 - [x] Rechecked FK nullability and delete rules in both live catalogs. Recommended retaining payment audit rows with nullable `membership_payments.user_id ON DELETE SET NULL` as the source migration specifies; admin-settings `updated_by` delete behavior remains a deliberate policy decision.
+
+
+### Additional Speed Dating integration finding — 2026-12-16
+
+- [x] Compared the draft RPC signature, return states, SECURITY DEFINER configuration and grants with the live development catalog.
+- [x] Compared the new `unavailable` state with the development `app.js` consumer: it currently falls through to idle and exposes Join. The client needs an explicit unavailable-state branch before this RPC draft can be integrated.
+- [x] Confirmed the current production-release `app.js` does not yet contain the Speed Dating UI; it must be brought in with the state handler when the feature client is integrated.
+- [ ] Implement and test the client unavailable-state handling alongside the matching release client integration.
+- [ ] Replay the RPC in an isolated database and test queue/session concurrency and feature-off transitions. No paid staging branch or live SQL change has been made.
