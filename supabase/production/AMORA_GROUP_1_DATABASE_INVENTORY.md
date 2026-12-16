@@ -275,3 +275,33 @@ Key source-derived dependencies:
 - Notification event migrations progressively add event-specific foreign keys/types and private trigger helpers. The initial notification type constraint must be updated before those triggers can run.
 - Voice/video calling depends on Realtime `realtime.messages` policies, not just public-schema migrations.
 - Better profiles adds a private profile-media bucket and member gallery tables; these must preserve per-user storage object ownership and profile visibility rules.
+
+
+## Production catalog definition diff — 2026-12-16
+
+A second read-only catalog pass inspected production foreign keys, constraints, indexes, triggers, policies and actual shared-table column definitions. The production schema confirms the following:
+
+### Confirmed notification incompatibility
+
+- Production notifications has no moment_id, community_id, event_id or music_share_id columns.
+- Production has only the notifications_match_id_fkey and notifications_user_id_fkey relationships. The event-specific foreign keys are absent.
+- Production's notifications_type_check is exactly CHECK (type = 'new_match'). It must be replaced with the reviewed final allowlist before event-specific notification triggers are installed.
+- The event foreign keys cannot be added until the referenced community, event and music-share tables exist. The migration must create these dependencies first and use the final source-defined ON DELETE behavior.
+
+### Confirmed production shared-column baseline
+
+Production's actual catalog shows that the missing columns recorded above are genuinely absent, not just differently named. In particular:
+- moments.expires_at is absent, so the 24-hour backfill and not-null/check constraints remain required.
+- messages currently contains only the base text-message fields; message metadata, media and read-receipt support is not installed.
+- member_reports currently has reviewed_at but lacks reviewed_by and review_note; the reviewer FK and length/status constraints must follow the reviewed moderation source.
+- profile_likes.is_priority is absent; priority-like support also depends on its entitlement and RPC path, not merely adding a boolean.
+
+### Foreign-key dependency check
+
+Production's current foreign keys reference only existing production foundation objects (including Auth users, matches, conversations, moments and subscriptions). The notification FKs to communities, events and music shares are not present in production. This confirms the dependency order must create the referenced feature tables before adding notification relationships.
+
+### Important release implication
+
+The 18-table production database is not compatible with the current full-feature release client. Do not promote the client or execute the development migrations wholesale. The safe path is a production-specific, dependency-ordered migration set, tested on an isolated staging database, with each feature's final RLS, grants, storage and RPC behavior included.
+
+Scope of this pass: production catalog definitions were captured directly. The full production-vs-development predicate-by-predicate diff for every shared table, including trigger bodies and storage object policy expressions, is still outstanding. No production writes were performed.
