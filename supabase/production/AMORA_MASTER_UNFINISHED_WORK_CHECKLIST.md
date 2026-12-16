@@ -575,3 +575,23 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Verify preservation of production member/payment data using pre/post baselines and disposable synthetic fixtures; do not use production data as disposable test data.
 
 **Decision:** Do not upgrade or incur additional costs automatically. Production and development remain unchanged. A GitHub Actions/local Supabase test harness may be evaluated, but it must first demonstrate a faithful production baseline; static checks or a generic PostgreSQL container alone do not satisfy production-shaped validation.
+
+
+### Group 5 payments and memberships audit — 2026-12-16
+
+- [x] Review production Paystack initialization and webhook function status/source; both are active and retain source-level authentication/signature/transaction verification.
+- [x] Cross-check agreed Free/Plus/VIP/Premium prices against checkout source, database payment validation and release plan cards.
+- [x] Read-only review of payment/subscription schema, constraints, owner-scoped RLS and function execution ACL.
+- [x] Capture production payment/subscription/skin-purchase row counts; all three tables currently contain zero rows.
+- [x] Document findings and blockers in `AMORA_GROUP_5_PAYMENTS_MEMBERSHIPS_AUDIT.md`.
+- [ ] Verify Paystack live-mode activation, settlement destination and KES settlement readiness in provider dashboard.
+- [ ] Verify production Paystack secret presence by name/status only; never expose or retrieve secret values.
+- [ ] Correct and validate early-renewal period extension; current RPC resets active period to 30 days from the new paid_at.
+- [ ] Verify and enforce expiry against current_period_end, including boundary behavior and server-side entitlement checks; no expiry job/routine was identified in the reviewed production routine inventory.
+- [ ] Align pre-checkout and Terms copy with the approved non-refundable paid-membership policy, including account deletion; review before publication.
+- [ ] Run successful, failed, invalid-signature, amount/currency/email mismatch, replay and concurrent webhook tests with disposable accounts in Paystack test mode.
+- [ ] Verify Free/Plus/VIP/Premium entitlements, renewal, upgrade/downgrade and expiry using disposable test accounts.
+- [ ] Implement and test least-privilege admin payment/subscription reporting.
+- [ ] Verify payment history owner isolation and approved account-deletion payment retention behavior.
+
+**Group 5 boundary:** Source/catalog review only. No production payment was initiated, no webhook was invoked, no SQL was written, no Edge Function was deployed, and no secret value was accessed. Live settlement and runtime behavior remain unverified.
