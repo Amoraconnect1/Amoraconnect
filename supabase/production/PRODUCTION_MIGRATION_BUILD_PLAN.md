@@ -308,3 +308,8 @@ The client still writes directly to messages, profile_passes, moments, moment_co
 ### Account deletion Storage enumeration fallback
 
 Before deploying `delete-account`, apply and test `20261216_storage_account_deletion_inventory_DRAFT.sql` after all required buckets exist. It preserves the service-role-only RPC and adds path-based enumeration for app-owned object layouts when Storage owner metadata is absent (avatars/Moments/profile-media/verification-selfies use first path segment; chat-media uses second). This is required for fail-closed account deletion to avoid leaving orphaned media. Test with disposable synthetic objects only.
+
+
+### Production owner-admin provisioning is a separate manual release gate
+
+The production database currently has no `amora_admins` table, and the development owner UUID must never be copied. After the admin schema and authorization functions pass staging, provision the verified production owner Auth UUID manually using `AMORA_PRODUCTION_ADMIN_BOOTSTRAP_RUNBOOK.md`. This is deliberately not embedded in a migration because the production Auth UUID must be verified at release time. No production admin has been provisioned.
