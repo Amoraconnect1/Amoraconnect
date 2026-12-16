@@ -203,3 +203,56 @@ The report anonymization draft was checked against the actual dev migration defi
 ## Production Storage ownership checkpoint — 2026-12-16
 
 Read-only inventory of the current production Storage catalog found two buckets: public `avatars` and private `moments`. All 9 current objects (8 avatars, 1 moment) have both `owner_id` and `owner` populated, and all use nested object paths. The Storage object catalog exposes the exact columns used by the ownership RPC (`bucket_id`, `name`, `owner_id`, `owner`). This supports the RPC's current ownership filter for the existing inventory, but it does not prove future service-role uploads will have owner metadata. Before enabling account deletion, test a member-uploaded object in each bucket and a service-role-created object; ensure ownership enumeration does not silently omit objects. The delete-account Edge Function remains undeployed in production, and no objects or accounts were modified.
+
+
+## Group 1 execution checkpoint — production-shaped tests, ordering and deployment verification
+
+**Verified 2026-12-16 using live read-only Supabase catalog queries and GitHub Actions records. No database writes, migrations, branch merges or production deployments were performed.**
+
+### Production-shaped database test findings
+
+| Check | Production | Development | Result |
+|---|---:|---:|---|
+| Public base tables | 18 | 49 | Confirmed |
+| Public routines | 6 | 74 | Confirmed |
+| Applied migrations | 18 | 81 | Confirmed |
+| Latest migration | 20261215205605 | 20261216072912 | Separate histories; do not replay |
+| Checked shared columns | 15 missing | 15 present | Production foundation still required |
+| Notification type CHECK | only new_match | only new_match | Must widen before event producers |
+| Storage buckets | avatars, moments | plus chat-media, profile-media, verification-selfies | Bucket creation and policies required |
+
+Production row counts for seven key tables: profiles 1; messages 0; moments 0; notifications 0; member_reports 0; membership_payments 0; membership_subscriptions 0. Development counts: profiles 1; messages 0; moments 0; notifications 0; member_reports 0; membership_payments 1; membership_subscriptions 1. Neither live database provides a representative multi-member integration dataset. Do not use the lone production profile or the development payment row as a destructive test fixture.
+
+Read-only checks passed for migration history, table/routine counts, all 15 shared columns, notification CHECK definitions, report FK definitions, storage bucket IDs/privacy/limits and key-table row counts.
+
+**Test conclusion:** catalog/preflight validation is complete for the current baseline. Production-shaped migration integration tests, RLS actor-matrix tests, storage ownership tests, disposable-account deletion tests, webhook replay tests and rollback/forward-fix tests are NOT passed. They require an isolated database with the production baseline and synthetic test actors/data. Development is not a valid substitute because its schema is already ahead of production. No paid staging branch was created and no staging cost was incurred.
+
+### Final migration dependency order (release sequence)
+
+This is the ordered build sequence for production-specific migrations. Each wave may contain multiple small timestamped migrations; it is not permission to replay development migration files.
+
+1. **P00 — Freeze and verify production baseline.** Back up, snapshot DDL/catalog, record data counts, policies, grants, triggers, storage and Realtime state. Confirm restore/forward-fix procedure.
+2. **P05 — Shared-table compatibility foundation.** Add profile verification/incognito fields, message metadata/read receipt fields, Moment expiry, priority-like flag, report reviewer fields and notification event columns. Apply data-preserving backfills and checks. Widen the notification type CHECK before installing any event producer. Add event FKs only after target tables exist.
+3. **P10 — Authorization root.** Create the empty admin registry, is_amora_admin() and least-privilege staff authorization primitives. Provision the owner admin separately after out-of-band UUID verification; never copy the development admin identity.
+4. **P15 — Shared member/profile foundations.** Add match profiles, public profile details, discovery locations, safety settings, message and notification preferences, date plans, profile gallery and entitlement usage. Add username/discovery helper RPCs only after exact client signatures and privacy predicates are verified.
+5. **P20 — Core communication and verification.** Add message reactions and private chat-media storage/policies after match/block helpers are present. Add verification requests and private verification-selfies storage after profiles.is_verified, admin authorization and member-update protection are in place.
+6. **P25 — Social feature data foundations.** Add communities, group dates, events, music shares, boosts, priority/super likes and Speed Dating tables in separate feature slices. Add each slice's constraints/indexes before its RPCs and Realtime policies. Keep every feature disabled until its complete server/client contract passes.
+7. **P30 — Safety, reports and moderation.** Add risk flags, report moderation RPCs, block cleanup and unmatch behavior after the admin root and shared report columns exist. Apply the owner-approved report anonymization/deletion retention behavior only after disposable-account tests.
+8. **P35 — Notifications and push data.** Add notification event foreign keys after all target tables exist; add preference-aware event triggers only after the type CHECK, preference tables, helper functions and event tables exist. Add push subscriptions separately after ownership grants/RLS are tested.
+9. **P40 — Membership and payment entitlements.** Reconcile production plan/subscription rows and Paystack contract first; add entitlement RPCs and usage enforcement. Harden payment records and preserve payment audit rows on account deletion. Do not infer production settlement from development test-mode success.
+10. **P45 — Admin/support/reporting surfaces.** Add support tickets, activity/audit logs, staff permission audit and admin reporting after authorization primitives and all referenced tables exist. No development admin UUID or data is copied.
+11. **P50 — Final feature/maintenance and privacy enforcement.** Apply final feature gates, maintenance restrictions, incognito predicates and policy consolidation only after all relevant tables, RPCs, storage buckets and source policies exist. Confirm restrictive policies do not block administrator cleanup or unrelated avatar/profile/verification flows.
+12. **P60 — Account deletion and external services.** Install the service-role-only storage inventory RPC, test member and service-created object enumeration, then deploy account deletion only after report anonymization/payment retention and failure-safe cleanup pass. Deploy push/TURN functions only after credentials and auth boundaries are verified.
+13. **P70 — Final hardening and release.** Add only justified FK indexes for tables that exist; reconcile all grants, SECURITY DEFINER EXECUTE rights, RLS/storage/Realtime policies; regenerate DB contract types; run the complete actor and client compatibility matrix; then deploy the matching client and run live smoke tests.
+
+**Ordering validation:** the dependency sequence is explicit and ordered by prerequisites. It remains a reviewed build order, not an integration-test pass: source objects still need object-by-object production reconciliation and the full sequence must be executed against an isolated production-shaped database before production approval.
+
+### Production deployment verification
+
+- GitHub main currently points to 9800b325219eeff4353e979ca9c84e0df504f08d.
+- Pages workflow run 49644364821 for that exact main commit completed successfully. Both build and deploy jobs completed successfully on 2026-12-15.
+- The production release branch is separate and currently points to 15776899ca277ea94707d4bc9f6d9e9cbf2884ab; no push-triggered workflow run was found for that release-branch commit.
+- The release branch is therefore NOT deployed to production. The successful Pages workflow proves the existing main commit was built and deployed; it does not prove the newer release branch, database migrations or Edge Functions are live.
+- A direct live-site smoke fetch was not available through the current verification channel. Browser-level signup, login, member flows and production database smoke tests remain outstanding.
+
+**Deployment conclusion:** existing production deployment pipeline status is verified successful for the current main SHA. New release deployment is not verified and must not be claimed as complete.
