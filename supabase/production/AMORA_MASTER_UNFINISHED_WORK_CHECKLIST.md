@@ -507,3 +507,10 @@ No production database or Edge Function changes were made.
 - [x] Traced the two remaining body differences to the later guarded, idempotent incognito patch in bundle 5; it updates `get_amora_recommendations` and `send_amora_like` after their latest definitions and skips already-patched bodies.
 - [ ] Validate that patch and all routine definitions execute successfully on an isolated production-shaped database.
 - [ ] Verify post-migration routine ACLs, search_path settings, return contracts and actor-level behavior.
+
+
+### Private routine source coverage — 2026-12-16
+
+- [x] Compared all 10 development private routine bodies against the candidate source; all 10 match.
+- [x] Documented the additional development-only `private.are_users_blocked` helper; production's existing public routine retains caller-participant scoping and is not broadened.
+- [ ] Validate private routine creation, grants and trigger invocation on isolated staging.
