@@ -175,3 +175,14 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Flagged the production/development payment-history FK conflict for an explicit retention decision before deployment.
 - [ ] Complete semantic review of the remaining migration files and reconcile final definitions with production.
 - [ ] Build production-specific migration package and test its preflight/runtime contracts; no staging or production migration execution has occurred.
+
+
+### Confirmed notification schema defect — 2026-12-16
+
+- [x] Read-only comparison confirms both projects constrain `notifications.type` to `new_match` only.
+- [x] Read-only comparison confirms `notifications.match_id` is NOT NULL in both projects.
+- [x] Confirmed later Moment/community/event/music notification producers emit additional types and omit `match_id`; these inserts are incompatible with the current schema.
+- [x] Added a clearly marked draft correction: `drafts/20261216_notifications_schema_compatibility_DRAFT.sql`.
+- [ ] Exhaustively enumerate all notification producers across SQL, JavaScript and Edge Functions; confirm the complete type allowlist.
+- [ ] Test each notification event against a disposable database before considering any production rollout.
+- [ ] Do not execute the draft against production until the full notification migration sequence is approved.
