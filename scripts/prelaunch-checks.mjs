@@ -49,7 +49,6 @@ function walk(dir) {
 }
 walk("supabase/migrations");
 sqlFiles.push(read("supabase/dev/CORE_SCHEMA_SNAPSHOT.sql"));
-sqlFiles.push(read("supabase/dev/CURRENT_PUBLIC_FUNCTIONS.sql"));
 const sql = sqlFiles.join("\n");
 const rpcNames = [...new Set([...app.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]))];
 for (const name of rpcNames) assert.ok(sql.toLowerCase().includes("function public." + name.toLowerCase() + "("), "No SQL definition found for app RPC: " + name);
@@ -171,7 +170,7 @@ assert.ok(html.includes('id="amoraDeleteAccountForm"') && html.includes('id="amo
 assert.ok(app.includes('functions.invoke("delete-account"') && app.includes("auth.signInWithPassword"),
   "Client account deletion must reauthenticate and call the protected Edge Function");
 
-const discoveryMigration = read("supabase/migrations/202612150017_discover_age_distance_preferences.sql");
+const discoveryMigration = read("supabase/migrations/20261215061648_discover_age_distance_preferences.sql");
 assert.ok(html.includes("open the Support page and submit a ticket") &&
   html.includes("in-app support workflow"),
   "Help Centre must direct members to the existing in-app support ticket flow");
