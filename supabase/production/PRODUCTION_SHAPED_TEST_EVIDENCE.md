@@ -1,0 +1,72 @@
+# AmoraConnect Group 1 — Production-Shaped Test Evidence
+
+**Date:** 2026-12-16  
+**Scope:** Read-only live catalog validation and release deployment evidence.  
+**Projects:** production jxhisqoyacqxpgcadsom; development lirnvuitsjiwpumaugev.  
+**Safety:** No SQL writes, schema changes, test-account creation, storage mutations, production secrets access, branch merge or deployment was performed.
+
+## 1. Read-only baseline checks
+
+| Check | Production | Development | Outcome |
+|---|---:|---:|---|
+| Public base tables | 18 | 49 | PASS — inventory matches |
+| Public routines | 6 | 74 | PASS — inventory matches |
+| Migration records | 18 | 81 | PASS — separate histories confirmed |
+| Latest migration | 20261215205605 | 20261216072912 | PASS — production-specific migration history required |
+| Required shared columns | 15 absent | 15 present | BLOCKER — shared foundation not yet deployed |
+| Notification type CHECK | only new_match | only new_match | BLOCKER — event types must be reconciled before triggers |
+| Storage buckets | avatars, moments | plus chat-media, profile-media, verification-selfies | BLOCKER — production bucket/policy work required |
+
+### Key-table row counts
+
+| Table | Production | Development |
+|---|---:|---:|
+| profiles | 1 | 1 |
+| messages | 0 | 0 |
+| moments | 0 | 0 |
+| notifications | 0 | 0 |
+| member_reports | 0 | 0 |
+| membership_payments | 0 | 1 |
+| membership_subscriptions | 0 | 1 |
+
+The production dataset is not representative of member-to-member workflows. Development has only one payment/subscription row and does not share the production schema baseline. Neither database is a substitute for an isolated production-shaped test target.
+
+## 2. Schema assertions observed
+
+- All 15 expected shared columns are absent in production and present in development.
+- Production notification CHECK is type = 'new_match'; development currently has the same CHECK, despite later source event producers. This is a source-side defect to resolve before event triggers are installed.
+- Production report participant FKs both use ON DELETE CASCADE; development adds reviewer FK ON DELETE SET NULL. Owner-approved anonymization must replace participant deletion behavior, not merely add nullable columns.
+- Production Storage contains public avatars (5 MiB) and private moments (50 MiB). Development additionally has private chat-media (20 MiB), public profile-media (10 MiB), and private verification-selfies (5 MiB).
+
+## 3. Tests completed
+
+- [x] Read-only migration-history comparison.
+- [x] Read-only public table/routine counts.
+- [x] Read-only required shared-column comparison.
+- [x] Read-only notification constraint comparison.
+- [x] Read-only report FK comparison.
+- [x] Read-only Storage bucket privacy/limit comparison.
+- [x] Read-only key-table row counts.
+- [x] Existing GitHub Pages build and deploy job verification for production main SHA 9800b325219eeff4353e979ca9c84e0df504f08d.
+
+## 4. Tests not run / still blocked
+
+These are NOT passed and must not be reported as complete:
+
+- [ ] Execute all production-specific migration waves in order against an isolated database cloned from the production schema baseline.
+- [ ] Seed synthetic multi-member actors and realistic messages, reports, Moments, payment history and subscriptions.
+- [ ] Validate migration preconditions, postconditions, idempotency and rollback/forward-fix behavior.
+- [ ] RLS matrix: anon, owner, other member, matched member, blocked member, admin, scoped staff and service role.
+- [ ] Storage matrix: owner, other member, matched participant, admin and service role across each bucket.
+- [ ] Test report anonymization when reporter, reported member or reviewer deletes their account.
+- [ ] Test account deletion object enumeration for member-uploaded and service-role-created objects.
+- [ ] Test payment webhook replay/idempotency and preserve existing payment/subscription rows.
+- [ ] Test feature-off and maintenance gates without blocking admin cleanup or unrelated media.
+- [ ] Run matching client browser smoke tests against the migrated schema.
+- [ ] Obtain explicit production rollout approval, then deploy and verify the matching client/database release.
+
+## 5. Why the integration tests remain blocked
+
+There is no isolated production-shaped database available. The existing development project already has 31 additional public tables and 68 additional public routines, so running production migrations against it would not validate production preconditions. The user has not approved a paid Supabase staging branch; none was created and no charge was incurred. No real production member/payment data may be used as disposable test fixtures.
+
+**Status:** read-only baseline checks passed; production-shaped integration tests remain blocked pending an isolated test database. This is a deliberate safety hold, not a test failure.
