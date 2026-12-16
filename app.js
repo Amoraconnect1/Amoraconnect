@@ -4190,6 +4190,11 @@ document.querySelector(".notification-icon")?.addEventListener("click", async ev
   await loadNotifications(session.user);
 });
 // AMORA MOMENTS - SHARE PHOTO OR VIDEO
+const momentMediaInput = document.getElementById("momentMedia");
+const momentFileNameDisplay = document.getElementById("momentFileName");
+momentMediaInput?.addEventListener("change", () => {
+  momentFileNameDisplay.textContent = momentMediaInput.files?.[0]?.name || "No file selected";
+});
 const momentPostButton = document.getElementById("momentPostButton");
 
 momentPostButton?.addEventListener("click", async () => {
@@ -5533,7 +5538,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=28") 
+     .register("./service-worker.js?v=29") 
       .catch(() => {});
   });
 }
