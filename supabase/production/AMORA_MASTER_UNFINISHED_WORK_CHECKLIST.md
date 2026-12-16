@@ -628,3 +628,14 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Run test-mode scenarios in an isolated production-shaped environment; Supabase branching is blocked by the Free plan.
 - [ ] Implement payment reporting after admin authorization is verified.
 - [ ] Group 5 remains incomplete; no production SQL, function deployment, live payment, or secret access was performed.
+
+
+### Group 5 source-control and payment lifecycle — 2026-12-16
+
+- [x] Captured active production `initialize-paystack-payment` v5 source in the release branch as a review baseline (not deployed from GitHub).
+- [x] Captured active production `paystack-webhook` v4 source in the release branch as a review baseline (not deployed from GitHub).
+- [x] Added a lifecycle remediation design covering immutable attempts, duplicate checkout protection, webhook state transitions, reconciliation, and deleted-account callbacks.
+- [ ] Implement immutable payment-attempt records and idempotent state transitions after schema and Group 3 account-deletion review.
+- [ ] Add provider-verified pending-payment reconciliation; never fail attempts solely because they are old.
+- [ ] Compile/type-check and test revised Edge Functions in an isolated environment before deployment.
+- [ ] Group 5 remains incomplete. No production SQL, function deployment, live payment, or secret access was performed.
