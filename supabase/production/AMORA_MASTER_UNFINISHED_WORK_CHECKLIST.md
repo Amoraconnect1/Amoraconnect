@@ -535,7 +535,7 @@ No production database or Edge Function changes were made.
 - [x] Confirmed production's private signup trigger is attached to `auth.users`; candidate bundle 07 replaces its function body. Keep signup smoke tests as a required staging gate.
 - [x] Reviewed candidate bundle source ordering and retained the hard dependency: widen the existing notification type CHECK before candidate bundle 02 is applied as a whole or before any notification event trigger is installed.
 - [x] Read-only production catalog verified member_reports reporter-only SELECT and reporter-bound INSERT RLS; the missing authenticated SELECT/INSERT table grant is supplied narrowly by the safety draft.
-- [x] Read-only production and development catalogs verified profile_passes authenticated grants are SELECT/INSERT only. Removed the proposed DELETE policy from the production shared-RLS draft to match the live contract; no pass-undo feature is currently exposed.
+- [x] Corrected live grant audit: production profile_passes is SELECT/INSERT only, but development also has authenticated DELETE plus an unused own-pass DELETE policy. The release client exposes no pass-undo workflow, so the shared-RLS draft now drops that policy and explicitly revokes DELETE to align the release with production.
 - [x] Updated release app.js to use send_amora_like(p_to_user_id) instead of direct profile_likes upsert.
 - [x] Updated release app.js to use select_amora_profile_skin(p_skin_id) instead of direct profile_skin_selections upsert.
 - [x] Added owner-only verification-selfie Storage DELETE policy for failed upload cleanup.
