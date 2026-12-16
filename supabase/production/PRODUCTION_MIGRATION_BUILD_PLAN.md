@@ -256,3 +256,22 @@ This is the ordered build sequence for production-specific migrations. Each wave
 - A direct live-site smoke fetch was not available through the current verification channel. Browser-level signup, login, member flows and production database smoke tests remain outstanding.
 
 **Deployment conclusion:** existing production deployment pipeline status is verified successful for the current main SHA. New release deployment is not verified and must not be claimed as complete.
+
+
+## Additional production routine reconciliation findings — 2026-12-16
+
+The production baseline contains existing routines whose definitions differ materially from the final development source. These are included in the release plan even though they are not missing by name:
+
+- **Auth signup trigger:** `private.handle_new_amora_user()` is already attached to `auth.users`, but its current DOB regex fails a valid ISO date. The final source corrects the regex to `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` and maps the lower(username) unique-index conflict to a clean username-taken error. A PostgreSQL expression test confirmed the legacy regex fails and the corrected regex passes. Apply only after disposable signup tests.
+- **Public settings:** production `get_amora_public_settings()` is SECURITY DEFINER, and `amora_global_settings` currently has RLS enabled with no policies. The final source uses a SECURITY INVOKER view over an eight-key allowlist, column grants and a matching RLS policy. Install the allowlisted view/policy before replacing the function.
+- **Block checks:** production `public.are_users_blocked(uuid,uuid)` is SECURITY DEFINER. The final source uses a SECURITY INVOKER public wrapper over a private SECURITY DEFINER helper that verifies the caller is one of the supplied users. The production private schema needs narrowly scoped authenticated USAGE and helper EXECUTE grants.
+- **Match notifications:** production's existing private match trigger helper does not respect notification preferences. Replace its body only after the preference table/helper exists; retain one canonical match trigger.
+- **Profile membership labels:** production's existing `get_amora_visible_profile_memberships(uuid[])` lacks the final incognito visibility logic. Replace only after the incognito column and final visibility dependencies are present.
+- **Payment settlement:** production's existing `process_amora_membership_payment(text,timestamptz)` matches source semantics for KES plan amount validation, row locking, idempotent successful status and subscription period update. Preserve its production implementation and service_role-only ACL unless later semantic review identifies a real difference.
+
+New draft files:
+- `supabase/production/drafts/20261216_security_definer_search_path_hardening_DRAFT.sql`
+- `supabase/production/drafts/20261216_existing_routine_reconciliation_DRAFT.sql`
+- `supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql`
+
+All remain unexecuted. The source mapping and function metadata review are improved, but no draft is marked production-ready until it has passed preflight and behavior tests on an isolated production-shaped database.
