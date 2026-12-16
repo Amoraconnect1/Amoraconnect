@@ -13,6 +13,20 @@ BEGIN
   END IF;
 END $$;
 
+-- A provider-confirmed charge that arrives after account deletion is retained
+-- without granting a membership or skin entitlement to a deleted account.
+ALTER TABLE public.membership_payments
+  DROP CONSTRAINT IF EXISTS membership_payments_status_check;
+ALTER TABLE public.membership_payments
+  ADD CONSTRAINT membership_payments_status_check
+  CHECK (status IN ('pending', 'successful', 'failed', 'refunded', 'captured_unapplied'));
+
+ALTER TABLE public.profile_skin_purchases
+  DROP CONSTRAINT IF EXISTS profile_skin_purchases_status_check;
+ALTER TABLE public.profile_skin_purchases
+  ADD CONSTRAINT profile_skin_purchases_status_check
+  CHECK (status IN ('pending', 'successful', 'failed', 'captured_unapplied'));
+
 CREATE UNIQUE INDEX IF NOT EXISTS membership_payments_one_pending_per_user_idx
   ON public.membership_payments (user_id)
   WHERE status = 'pending';
