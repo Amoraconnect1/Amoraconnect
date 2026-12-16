@@ -68,7 +68,11 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsedBody: unknown = await req.json();
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return response({ error: "Invalid deletion confirmation." }, 400, origin);
+    }
+    body = parsedBody as Record<string, unknown>;
   } catch {
     return response({ error: "Invalid deletion confirmation." }, 400, origin);
   }
