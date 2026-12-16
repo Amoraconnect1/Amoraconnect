@@ -733,3 +733,10 @@ A second static scan of all seven candidate bundles confirms:
 - all **15/15** known shared-column gaps appear in the candidate SQL.
 
 This confirms object-name coverage in the candidate package. It does not validate SQL execution, exact overload/default-argument/client compatibility, dependency order inside every bundle, data backfills, RLS actor behavior, storage operations or rollback safety. Those remain staging gates.
+
+
+### Candidate bundle destructive-statement static scan — 2026-12-16
+
+All seven candidate bundles were scanned for `DROP TABLE`, `DROP COLUMN`, direct `TRUNCATE`, Auth-user updates and migration-history inserts. None were found. The only occurrences of the word `TRUNCATE` are privilege revocations. The `DELETE FROM` occurrences are inside reviewed feature RPC bodies for member-initiated unmatch/leave/cleanup and Speed Dating queue expiry/session handling; no standalone table-clearing migration statement was found.
+
+This is a static text scan, not a proof of safe runtime effects. Function behavior and data backfills still require isolated staging tests and before/after row-count checks.
