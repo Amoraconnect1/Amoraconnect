@@ -26,8 +26,8 @@ alter table public.membership_payments
 comment on column public.membership_payments.user_id is
   'Nullable so payment audit rows can be retained without identifying a deleted member.';
 
--- Retain only non-identifying report metadata. Both participant references are nullable
--- and become NULL on deletion; the trigger below also clears unstructured free text.
+-- Retain only non-identifying report metadata. If either participant deletes their account,
+-- BOTH participant references are cleared, along with free text and reviewer linkage.
 alter table public.member_reports
   alter column reporter_id drop not null,
   alter column reported_user_id drop not null;
@@ -59,14 +59,21 @@ set search_path = ''
 as $$
 begin
   update public.member_reports
-     set reporter_id = case when reporter_id = old.id then null else reporter_id end,
-         reported_user_id = case when reported_user_id = old.id then null else reported_user_id end,
+     -- Once either participant deletes their account, unlink BOTH participants.
+     -- This prevents the surviving participant from being identifiable through the retained report.
+     set reporter_id = null,
+         reported_user_id = null,
          details = '',
          review_note = null,
          reviewed_by = null,
          anonymized_at = coalesce(anonymized_at, now())
    where reporter_id = old.id
       or reported_user_id = old.id;
+
+  -- If a deleted account was only the reviewer, clear the reviewer-authored note too.
+  update public.member_reports
+     set review_note = null
+   where reviewed_by = old.id;
 
   return old;
 end;
@@ -87,10 +94,11 @@ commit;
 -- 3. Confirm no dependent views/functions require reporter_id/reported_user_id to be NOT NULL.
 -- 4. Confirm existing rows and report status/reason/timestamps remain unchanged after migration.
 -- 5. In a controlled disposable-account test, create reports in both directions, delete either
---    participant through Auth, and verify each report row remains with both participant IDs NULL,
+--    participant through Auth, and verify each report row remains with BOTH participant IDs NULL,
 --    details empty, review_note and reviewed_by NULL, and anonymized_at set.
 -- 6. Verify admin moderation queue handles NULL reported_user_id and labels it as an anonymized report.
--- 7. Verify deleting a reviewer still clears reviewed_by through its existing ON DELETE SET NULL FK.
+-- 7. Verify deleting a reviewer clears reviewed_by through its existing ON DELETE SET NULL FK
+--    and clears the reviewer-authored review_note through the trigger.
 -- 8. Verify payment audit row remains with user_id NULL and provider reference/amount/currency/plan/status/timestamps intact.
 -- 9. This does NOT issue refunds, alter subscriptions, or retain a username/email/phone/profile snapshot.
 -- 10. Existing report rows involving a deleted user are anonymized on future deletion; this migration
