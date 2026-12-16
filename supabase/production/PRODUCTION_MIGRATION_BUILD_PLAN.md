@@ -178,3 +178,8 @@ Each deployable migration must:
 ## Supabase platform note
 
 Supabase announced that, from 2026-10-30, public tables are no longer automatically exposed to the Data API. The production migration set must therefore include explicit grants for the intended roles alongside RLS. Supabase CLI v3 also defaults database commands to the local stack and requires explicit hosted targeting/confirmation; any future CLI deployment automation must be reviewed for that behavior.
+
+
+## Migration-history reconciliation addendum — 2026-12-16
+
+Production's migration history has 18 records and development's has 81. Production's recorded latest version is `20261215205605`, while development's is `20261216072912`. The histories have separate origins and cannot be reconciled by replaying or inserting development version records. The production release must use newly generated migration versions, each checked against the live catalog and the production-specific dependency graph. This is an explicit reason not to run the seven candidate source bundles as a single migration or use blanket schema push.
