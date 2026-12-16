@@ -699,5 +699,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] The new profile/admin/moderation job successfully applied all three draft migrations to disposable PostgreSQL 17.12 and reached its actor assertions.
 - [x] Diagnosed the initial assertion failure: the test queried member_reports directly as an administrator, but the intended reporter-only RLS correctly hid that row. This was a test expectation error, not a migration failure.
 - [x] Corrected the test to validate the admin queue through the privileged RPC and inspect persisted reviewer fields only after leaving the authenticated role.
-- [x] Fresh corrected Actions result received: run 49814072729 passed the admin-foundation-check and Deno jobs. The independent payment-migration job was still running at the time of this checklist update.
+- [x] Fresh corrected Actions result received: run 49814072729 passed the admin-foundation-check and Deno jobs. The independent payment-migration job also completed successfully; all three jobs in run 49814072729 passed.
 - [ ] Keep the admin foundation unapproved until the corrected suite passes and production-baseline actor testing is complete.
