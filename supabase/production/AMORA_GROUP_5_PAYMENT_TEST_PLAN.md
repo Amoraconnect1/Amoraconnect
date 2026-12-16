@@ -147,3 +147,12 @@ These findings came from source review only; no webhook was sent and no payment 
 - [x] Verified migration refuses to add the one-pending-membership index when duplicate pending rows already exist.
 - [x] Both Deno checks and all PostgreSQL jobs passed in [GitHub Actions run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
 - [ ] Provider-side Paystack test-mode callbacks/replays/concurrency and real Supabase Auth/Storage deletion remain untested.
+
+
+### Account-deletion upload-lock tests — 2026-12-16
+- [x] Verify authenticated uploads are allowed before deletion starts.
+- [x] Verify a service-role deletion request acquires a unique lock and a concurrent request is rejected.
+- [x] Verify avatar uploads and Moment creation are blocked while the deletion lock exists.
+- [x] Verify cancelling the failed deletion request releases only that request's lock and restores uploads.
+- [x] Storage inventory, upload-lock and payment/report retention SQL assertions all passed in [CI run 49811962713](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49811962713).
+- [ ] Run the equivalent end-to-end upload race test against an isolated Supabase Auth + Storage project.
