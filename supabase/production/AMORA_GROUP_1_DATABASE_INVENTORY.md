@@ -415,3 +415,8 @@ Report evidence remains a deliberate hold: `member_reports.reporter_id` and `rep
 The safety moderation draft now also revokes direct EXECUTE from public/anon/authenticated on the SECURITY DEFINER block-trigger helper; the trigger can still invoke it. The unmatch RPC body was aligned to the reviewed development source implementation to keep its match ownership predicate within the delete statement.
 
 A fresh exact release-source scan found the production-release client contains basic Discover report and block actions, but lacks the blocked-members list/unblock panel, admin report queue, identity admin UI, account-deletion UI and unmatch RPC interface. These must be ported with matching markup/styles in a separate tested client release. The backend draft alone does not make those screens appear.
+
+
+## Owner-approved report retention policy — 2026-12-16
+
+The product owner selected **retain reports in anonymized form** when an account is deleted. The production account-deletion draft now changes both participant FKs to `ON DELETE SET NULL`, makes those columns nullable, and installs a BEFORE DELETE Auth trigger. For any report involving the deleted account, the trigger removes both participant links, clears free-text `details` and moderator `review_note`, clears `reviewed_by`, and sets `anonymized_at`. It retains only the report category, status and timestamps. No username/email/phone/profile snapshots or reversible identifiers are retained. This depends on the shared foundation adding `review_note` / `reviewed_by` first. DRAFT ONLY; no production SQL has been run.
