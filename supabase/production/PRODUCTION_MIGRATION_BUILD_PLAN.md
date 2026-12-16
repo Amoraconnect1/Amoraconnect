@@ -303,3 +303,8 @@ Add `supabase/production/drafts/20261216_notification_type_constraint_compatibil
 ### Direct-write feature/maintenance gates
 
 The client still writes directly to messages, profile_passes, moments, moment_comments and moment_likes. The final source drops broad restrictive feature/maintenance policies, so add the narrow draft `20261216_direct_write_feature_maintenance_gates_DRAFT.sql` after the relevant base policies and helper functions are installed, before client release. It gates message inserts by maintenance, pass inserts by maintenance + Discover, Moment/comment/like inserts by maintenance + Moments, and private/profile/Moment media uploads by maintenance (Moment media also by the Moments flag). It intentionally leaves owner deletes and safety/report/block actions available. This is a proposed additional production hardening layer; staging must verify admin bypass and all non-feature safety/billing exceptions.
+
+
+### Account deletion Storage enumeration fallback
+
+Before deploying `delete-account`, apply and test `20261216_storage_account_deletion_inventory_DRAFT.sql` after all required buckets exist. It preserves the service-role-only RPC and adds path-based enumeration for app-owned object layouts when Storage owner metadata is absent (avatars/Moments/profile-media/verification-selfies use first path segment; chat-media uses second). This is required for fail-closed account deletion to avoid leaving orphaned media. Test with disposable synthetic objects only.
