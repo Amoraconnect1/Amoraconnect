@@ -434,7 +434,7 @@ No production database or Edge Function changes were made.
 ### Direct client write feature/maintenance gap — 2026-12-16
 
 - [x] Scanned app.js direct write calls and matched them against final development table grants and policies.
-- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated SELECT/INSERT only. No pass-undo RPC or DELETE grant is part of the current client contract.
+- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated SELECT/INSERT only. Development implements pass undo through `undo_last_amora_pass()` SECURITY DEFINER RPC; do not grant direct table DELETE. Production lacks the RPC until migrations are applied, and the release UI does not currently expose undo.
 - [x] Confirmed profile_likes direct INSERT must be revoked; client uses send_amora_like RPC.
 - [x] Confirmed profile_skin_selections direct writes must be revoked; client uses select_amora_profile_skin RPC.
 - [x] Identified direct message/Moment/pass writes not independently guarded by final feature/maintenance policies.
@@ -545,3 +545,8 @@ No production database or Edge Function changes were made.
 - [ ] Run the complete Storage actor matrix, migration dependency sequence, and post-hardening routine actor tests on isolated production-shaped staging.
 
 All checks above are source/catalog checks unless explicitly marked read-only live catalog verification. No SQL migration, Storage change, Edge Function deployment, or production release was executed.
+
+
+- [x] Ran read-only Supabase security advisors for production and development.
+- [x] Recorded production SECURITY DEFINER warnings for public settings, caller-scoped block helper and visible-membership RPC; preserve intended authenticated/public calls only with their internal checks and actor tests.
+- [x] Recorded leaked-password protection disabled in both projects as an Auth configuration follow-up.
