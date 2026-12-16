@@ -361,3 +361,18 @@ Fresh exact `pg_policies` comparison for `profiles`, `messages`, `member_reports
 - `profile_skin_selections`: own-row read/insert/update policies match.
 
 **Important:** same policy counts do not establish equivalence. The release migration must replace policies by exact known names and verify expressions afterward; do not add duplicate permissive policies. For profile visibility, preserve self/admin access and liked/matched incognito exceptions while ensuring a disabled Discover feature does not hide existing member data unintentionally. Validate with authenticated member A, member B, admin and anon roles.
+
+
+## Shared profile / messaging / safety foundation — 2026-12-16
+
+Fresh production catalog inspection confirms the existing core tables are present with their original columns and useful indexes. Production currently lacks these development fields:
+
+- profiles: `is_verified`, `incognito_enabled`.
+- messages: `message_type`, `media_path`, `media_mime_type`, `duration_seconds`, `read_at`.
+- moments: `expires_at`.
+- profile_likes: `is_priority`.
+- member_reports: `reviewed_by`, `review_note`.
+
+The production catalog already has `messages_conversation_created_idx`, so that index is an idempotent no-op if retained in the draft. Existing messages have no media metadata; backfill as text. Existing profiles must default to unverified and non-incognito. Existing likes must default to ordinary. Existing Moments need an explicit expiry backfill from `created_at + 24 hours` before enforcing NOT NULL. Moderation review fields remain nullable. A production-specific additive draft was created at `supabase/production/drafts/20261216_shared_profile_messaging_safety_foundation_DRAFT.sql`.
+
+**Review warning:** the draft is not approved or executable. It still requires production-shaped test data, check-constraint validation, client compatibility review, and post-migration assertions. No SQL was executed.
