@@ -7,7 +7,7 @@
 
 ## Result
 
-The development database reports **79 applied migrations**. The repository now contains **79 ordered SQL migration files**, with every filename matching the exact applied `version_name` in `supabase_migrations.schema_migrations`.
+The development database reports **81 applied migrations**. The repository now contains **81 ordered SQL migration files**, with every filename matching the exact applied `version_name` in `supabase_migrations.schema_migrations`.
 
 - Restored 29 migration files from the exact SQL statements retained in Supabase migration history.
 - Renamed the other 50 migration files to match their exact applied version prefixes.
@@ -16,7 +16,15 @@ The development database reports **79 applied migrations**. The repository now c
 
 ## Verification
 
-The ordered migration filenames were compared against all 79 applied database records by both version and name. The pre-launch checks now read the ordered migration directory directly, rather than relying on the development-only public-function snapshot.
+The ordered migration filenames were compared against all 81 applied database records by both version and name. The pre-launch checks now read the ordered migration directory directly, rather than relying on the development-only public-function snapshot.
+
+## Signup hardening added after reconciliation
+
+Two development migrations were subsequently applied and added to the repository:
+- `20261216072844_prevent_duplicate_username_signup_failures`: adds a privacy-preserving username-availability check and returns a clear conflict message if a simultaneous signup claims the same username.
+- `20261216072912_correct_signup_date_validation_regex`: keeps date-of-birth validation aligned with the required YYYY-MM-DD format.
+
+The development database now reports 81 applied migrations, and the repository includes the matching 81 versioned files.
 
 ## Remaining safeguards
 
