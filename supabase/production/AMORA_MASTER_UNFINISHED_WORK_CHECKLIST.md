@@ -212,3 +212,5 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [ ] Run both drafts through isolated SQL replay and authenticated role tests; no staging clone is available without paid branch compute.
 
 - [x] Verified notification unique-index behavior: nullable match_id supports multiple non-match notifications; event-specific partial unique indexes are installed by the later event migrations before trigger upserts. Draft and tranche 4 updated.
+
+- [x] Rechecked FK nullability and delete rules in both live catalogs. Recommended retaining payment audit rows with nullable `membership_payments.user_id ON DELETE SET NULL` as the source migration specifies; admin-settings `updated_by` delete behavior remains a deliberate policy decision.
