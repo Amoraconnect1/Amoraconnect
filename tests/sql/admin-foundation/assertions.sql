@@ -112,8 +112,8 @@ INSERT INTO public.member_reports(reporter_id,reported_user_id,reason,details)
 VALUES (auth.uid(),'cccccccc-cccc-4ccc-8ccc-ccccccccccc3','harassment','test report');
 DO $report_owner$
 BEGIN
- IF (SELECT count(*) FROM public.member_reports) <> 1 THEN
-   RAISE EXCEPTION 'Reporter should read own report';
+ IF (SELECT count(*) FROM public.member_reports) <> 2 THEN
+   RAISE EXCEPTION 'Reporter should read both their legacy and newly submitted reports';
  END IF;
 END
 $report_owner$;
