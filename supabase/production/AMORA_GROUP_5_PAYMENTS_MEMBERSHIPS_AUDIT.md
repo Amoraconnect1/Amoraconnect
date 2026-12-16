@@ -172,3 +172,10 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - [x] GitHub Actions run `49807752623` completed successfully for commit `da05e24c8f8591a8115685f7822e2a5c62d441b8`.
 - [x] The `deno-check` job completed both payment Edge Function type-check steps successfully.
 - [ ] SQL migration execution and Paystack integration/concurrency tests remain outstanding; Deno type-check success is not runtime validation.
+
+
+### Final candidate Deno re-check — 2026-12-16
+
+- [x] After adding exact provider-reference binding to the webhook verification, GitHub Actions run `49808036572` passed on candidate commit `dc2b4b7eacc447c1f378ae58356add695ccead8c`.
+- [x] Both Edge Function type-check steps passed.
+- [ ] SQL and Paystack runtime/concurrency tests remain open.
