@@ -109,3 +109,12 @@ Production-only grants include:
 Development-only grants include the intended member SELECT/INSERT/UPDATE/DELETE rights for the new feature tables and service-role access to audit, push, payment and other server-managed tables. The development `amora_public_feature_flags` view is SELECT-exposed to anon/authenticated, but its ACL output also shows residual `REFERENCES`, `TRIGGER` and `TRUNCATE` privileges; these should be narrowed to SELECT only when the invoker-secure view and underlying allowlisted RLS policy are installed.
 
 **Required final ACL posture:** revoke all API-role privileges before explicitly granting only required operations; keep audit/private tables server-only; preserve SECURITY DEFINER RPC execute grants only for authenticated members/admins as appropriate; never grant member clients direct write access to security-sensitive quota, verification-review, payment, or speed-date session state.
+
+
+## Exact selected policy comparison — 2026-12-16
+
+A fresh live comparison confirms selected production/development tables have the same policy counts but not all the same policy definitions. Production `profiles` still has the older discoverable SELECT policy and owner-only UPDATE; development uses `Members can read permitted profiles` with maintenance/Discover/incognito logic and an UPDATE policy that includes admin access while respecting maintenance. This requires adding `incognito_enabled` before the replacement policy.
+
+Production membership payment, subscription and skin purchase SELECT policies are member-own only. Development's consolidated policies additionally allow admins. Production `member_reports` has reporter SELECT/INSERT policies matching development, but lacks moderation columns `reviewed_by` and `review_note`. Messages and user-block policy scopes align on the selected SELECT/INSERT/DELETE operations; skin selection own-row policies align.
+
+Do not infer equivalence from matching policy counts. Migration assembly must explicitly drop/replace exact old policy names, then query `pg_policies` and test member/admin/anon roles. No policies were changed.
