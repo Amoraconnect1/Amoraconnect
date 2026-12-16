@@ -240,7 +240,8 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
     # Auth.users is a small stand-in; its actual trigger function body is preserved.
     for trigger in snapshot.get("auth_triggers", []):
-        add(trigger["function_definition"].strip())
+        function_definition = trigger["function_definition"].strip()
+        add(function_definition if function_definition.endswith(";") else function_definition + ";")
         add(trigger["definition"] + ";")
 
     # Storage bucket configuration is schema metadata, not member object data.
