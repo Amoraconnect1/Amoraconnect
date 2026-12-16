@@ -901,10 +901,20 @@ async function loadProfileSkins(user) {
   let ownsObsidian = false;
 
   if (user) {
-    const { data: subscription } = await supabase.from("membership_subscriptions")
-      .select("plan").eq("user_id", user.id).eq("status", "active")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    currentPlan = subscription?.plan || "free";
+    const { data: subscriptions, error: subscriptionError } = await supabase.from("membership_subscriptions")
+      .select("plan, current_period_start, current_period_end")
+      .eq("user_id", user.id).eq("status", "active")
+      .order("current_period_end", { ascending: false, nullsFirst: false });
+    if (subscriptionError) throw subscriptionError;
+    const now = Date.now();
+    const activeSubscription = (subscriptions || []).find(subscription => {
+      const startsAt = subscription.current_period_start
+        ? Date.parse(subscription.current_period_start) : 0;
+      const endsAt = subscription.current_period_end
+        ? Date.parse(subscription.current_period_end) : Infinity;
+      return startsAt <= now && endsAt > now;
+    });
+    currentPlan = activeSubscription?.plan || "free";
 
     const { data: selection } = await supabase.from("profile_skin_selections")
       .select("skin_id").eq("user_id", user.id).maybeSingle();
@@ -1059,18 +1069,24 @@ async function loadMemberDashboard(user) {
     const profileStatus = document.getElementById("dashboardProfileStatus");
 
     if (!data) return;
-    const { data: subscription, error: subscriptionError } = await supabase
+    const { data: subscriptions, error: subscriptionError } = await supabase
   .from("membership_subscriptions")
-  .select("plan, status")
+  .select("plan, current_period_start, current_period_end")
   .eq("user_id", user.id)
   .eq("status", "active")
-  .order("created_at", { ascending: false })
-  .limit(1)
-  .maybeSingle();
+  .order("current_period_end", { ascending: false, nullsFirst: false });
 
 if (subscriptionError) throw subscriptionError;
 
-const currentPlan = subscription?.plan || "free";
+const now = Date.now();
+const activeSubscription = (subscriptions || []).find(subscription => {
+  const startsAt = subscription.current_period_start
+    ? Date.parse(subscription.current_period_start) : 0;
+  const endsAt = subscription.current_period_end
+    ? Date.parse(subscription.current_period_end) : Infinity;
+  return startsAt <= now && endsAt > now;
+});
+const currentPlan = activeSubscription?.plan || "free";
 
 const planNames = {
   free: "Free Member",
