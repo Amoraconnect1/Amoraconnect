@@ -11610,5 +11610,17 @@
       "schema": "realtime",
       "publication": "supabase_realtime_messages_publication"
     }
+  ],
+  "types": [
+    {
+      "schema": "storage",
+      "name": "buckettype",
+      "kind": "enum",
+      "labels": [
+        "STANDARD",
+        "ANALYTICS",
+        "VECTOR"
+      ]
+    }
   ]
 }
