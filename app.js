@@ -582,12 +582,14 @@ const alreadySeen = new Set([
 
     const memberIds = profiles.map(profile => profile.id);
 
-    const { data: skinSelections, error: skinError } = await supabase
-      .from("profile_skin_selections")
-      .select("user_id, skin_id")
-      .in("user_id", memberIds);
+    // The selection table is owner-readable only. Use the safe RPC so Discover
+    // displays a skin only while its membership or one-time purchase is valid.
+    const { data: skinSelections, error: skinError } = await supabase.rpc(
+      "get_amora_visible_profile_skins",
+      { p_user_ids: memberIds }
+    );
 
-    if (skinError) console.warn(skinError);
+    if (skinError) console.warn("Discover skin lookup:", skinError);
 
     const skinMap = new Map(
       (skinSelections || []).map(item => [item.user_id, item.skin_id])
