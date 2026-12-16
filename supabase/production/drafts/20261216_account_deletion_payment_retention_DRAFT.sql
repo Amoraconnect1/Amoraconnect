@@ -201,7 +201,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $admin_list$
 begin
   if not public.is_amora_admin() then
     raise exception 'Administrator access required' using errcode = '42501';
@@ -220,7 +220,7 @@ begin
   where r.status in ('pending','reviewing')
   order by r.created_at asc;
 end;
-$;
+$admin_list$;
 
 revoke all on function public.admin_list_member_reports() from public, anon;
 grant execute on function public.admin_list_member_reports() to authenticated;
