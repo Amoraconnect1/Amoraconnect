@@ -447,3 +447,11 @@ No production database or Edge Function changes were made.
 - [x] Strengthened direct pass upsert policy to reject self-passes, incognito targets and either-direction blocks while preserving the client upsert contract.
 - [x] Strengthened Moment comment/like INSERT policies to reject expired Moments, not just unapproved Moments.
 - [ ] Validate these stricter predicates against real member actor scenarios in isolated staging.
+
+
+### Candidate bundle static coverage verification — 2026-12-16
+
+- [x] Confirmed all 31/31 missing public tables have CREATE TABLE statements across the seven candidate bundles.
+- [x] Confirmed all 68/68 missing public routine names have function definitions across the seven candidate bundles.
+- [x] Confirmed all 15/15 known shared-column gaps appear in the candidate SQL.
+- [ ] Validate SQL execution, overload/default-argument contracts, dependency ordering, data backfills, RLS/Storage behavior and rollback in isolated staging.
