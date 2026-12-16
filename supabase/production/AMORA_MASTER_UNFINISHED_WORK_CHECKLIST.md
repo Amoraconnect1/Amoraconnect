@@ -9,7 +9,7 @@
 - [x] Complete read-only production/development inventory and record object counts and missing object names in `supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md`.
 - [x] Create a preliminary feature/migration dependency map in `supabase/production/drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md`.
 - [ ] Read every source migration in full and extract all schema/security operations.
-- [ ] Complete full shared-table column, constraint, index, trigger, grant and RLS diff.
+- [x] Capture exact shared-table column-name differences for every table shared by production and development.\n- [ ] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff.
 - [ ] Map all missing tables and routines to their source definitions and dependencies.
 - [ ] Build production-specific migrations from the actual production schema.
 - [ ] Add missing profile fields (including verification and incognito).
