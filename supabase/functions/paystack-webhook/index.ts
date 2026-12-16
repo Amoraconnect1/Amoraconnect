@@ -40,6 +40,9 @@ Deno.serve(async (req) => {
     if (!verifyResponse.ok) return new Response("Payment verification temporarily unavailable", { status: 503 });
     const verified = await verifyResponse.json();
     if (!verified.status || !verified.data) return new Response("Payment verification failed", { status: 503 });
+    if (String(verified.data.reference || "") !== reference) {
+      return new Response("Verified payment reference mismatch", { status: 400 });
+    }
 
     const providerStatus = String(verified.data.status || "").toLowerCase();
     const isSuccessful = providerStatus === "success";
