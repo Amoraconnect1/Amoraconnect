@@ -23,7 +23,8 @@ The platform supports free and paid memberships, profile skins, discovery and ma
 - `free-skins.svg`, `plus-skins.svg`, `vip-skins.svg`, `premium-skins.svg` — profile-skin artwork.
 - `supabase/migrations/` — database migrations.
 - `supabase/functions/` — server-side Edge Functions.
-- `scripts/prelaunch-checks.mjs` — static pre-launch integrity checks.
+- `scripts/prelaunch-checks.mjs` — deeper static pre-launch integrity checks against tracked SQL and development function snapshots.
+- `scripts/verify-amora.mjs` — fast HTML, navigation, asset, PWA, and JavaScript consistency checks.
 
 ## Membership pricing
 
