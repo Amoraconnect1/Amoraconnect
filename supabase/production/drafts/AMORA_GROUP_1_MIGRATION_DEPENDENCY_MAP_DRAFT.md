@@ -541,3 +541,9 @@ A static cross-review of the existing production drafts found and corrected two 
 2. The safety/moderation draft now revokes all anon/authenticated table privileges on `member_reports` and `user_blocks`, then grants only report SELECT/INSERT and block SELECT/INSERT/DELETE. RLS policies remain the row-level boundary.
 
 These are static draft edits only. The complete migration sequence still requires preflight and staging execution; the changes have not been applied to either Supabase project.
+
+
+### PostgreSQL compatibility and payment-function body equivalence
+
+- Both live projects report PostgreSQL **17.12**, so the reviewed source's `security_invoker=true` view option and the `MAINTAIN` privilege revocation syntax are supported by the current server version.
+- A whitespace-normalized `prosrc` hash comparison for `public.process_amora_membership_payment(text,timestamptz)` matches exactly between production and development. Preserve the existing production body; its different raw hash is formatting only, not a semantic change.
