@@ -6,7 +6,8 @@
 --   * A session that was already created is allowed to finish/expire normally.
 --   * Participants may still read status, finish the active call, and submit their
 --     Like/Pass decision during the existing decision window.
---   * Existing queued users are removed from the queue and receive "unavailable".
+--   * Existing queued users are removed from the queue and receive "unavailable"
+--     unless a previous terminal session result should be displayed.
 --   * Realtime signaling remains available only to the two authenticated session
 --     participants while that session is active and neither has blocked the other.
 -- This avoids stranding people mid-call while ensuring no new sessions are created.
@@ -104,6 +105,32 @@ begin
     );
   end if;
 
+  -- When new sessions are disabled, remove any queued entry. Preserve a
+  -- previous terminal result for the member instead of hiding it.
+  if not public.is_amora_app_available()
+     or not public.is_amora_feature_enabled('discover_enabled') then
+    delete from public.amora_speed_date_queue where user_id=v_user;
+    if v_has_session then
+      return jsonb_build_object(
+        'state',v_session.status,
+        'session_id',v_session.id,
+        'match_id',v_session.match_id
+      );
+    end if;
+    return jsonb_build_object('state','unavailable');
+  end if;
+
+  -- If the feature is available, a current queue entry takes precedence over an
+  -- older terminal session result; this preserves the original waiting behavior.
+  if exists (
+    select 1 from public.amora_speed_date_queue q
+    where q.user_id=v_user and q.expires_at>now()
+  ) then
+    return jsonb_build_object('state','waiting');
+  end if;
+
+  delete from public.amora_speed_date_queue where user_id=v_user;
+
   -- Preserve a completed/matched/passed/expired/cancelled result for the member.
   if v_has_session then
     return jsonb_build_object(
@@ -113,21 +140,6 @@ begin
     );
   end if;
 
-  -- No active session exists: do not leave a member waiting in a disabled queue.
-  if not public.is_amora_app_available()
-     or not public.is_amora_feature_enabled('discover_enabled') then
-    delete from public.amora_speed_date_queue where user_id=v_user;
-    return jsonb_build_object('state','unavailable');
-  end if;
-
-  if exists (
-    select 1 from public.amora_speed_date_queue q
-    where q.user_id=v_user and q.expires_at>now()
-  ) then
-    return jsonb_build_object('state','waiting');
-  end if;
-
-  delete from public.amora_speed_date_queue where user_id=v_user;
   return jsonb_build_object('state','idle');
 end;
 $function$;
@@ -147,7 +159,9 @@ commit;
 --    remains available until the decision deadline.
 -- E. Block either direction -> session cancelled; Realtime policy rejects signals.
 -- F. Matched/passed/expired/cancelled prior session -> terminal result still returned
---    even if the feature is currently disabled.
--- G. Two participants polling concurrently around ends_at/deadline does not extend
+--    even if the feature is currently disabled; any stale queue row is removed.
+-- G. Feature enabled + prior terminal session + a new live queue entry -> waiting
+--    takes precedence over the older terminal result, matching the original RPC.
+-- H. Two participants polling concurrently around ends_at/deadline does not extend
 --    the decision window repeatedly or create duplicate matches.
--- H. Admin and service-role behavior and all function grants match intended access.
+-- I. Admin and service-role behavior and all function grants match intended access.
