@@ -53,3 +53,16 @@ The release workflow applies the candidate payment migration, account-deletion r
 - Moment row creation is blocked during the same window. If cleanup fails, the Edge Function cancels only its own request-scoped lock; a concurrent deletion cannot clear another request's lock.
 - CI verifies uploads work before the lock, a second deletion attempt is rejected, avatar/Moment uploads fail while locked, and uploads resume after safe cancellation.
 - The complete disposable migration/assertion suite passed in [GitHub Actions run 49812119570](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570). The final JSON-body validation change also passed Deno and PostgreSQL CI.
+
+
+## Exact prerequisite artifacts
+
+- Shared profile foundation: must add the production-compatible `profiles.is_verified` contract required by the identity-verification draft.
+- `supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql`: creates the owner-only `amora_admins` registry and `is_amora_admin()` helper, plus verification foundations. It deliberately contains no owner UUID.
+- `supabase/production/AMORA_PRODUCTION_ADMIN_BOOTSTRAP_RUNBOOK.md`: after the admin table exists, verify the intended production Auth user UUID out-of-band and have the owner explicitly confirm before provisioning the first admin row.
+- `supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql`: adds moderation review fields and admin report RPCs; account-retention preflight requires these fields and the admin report-list function.
+- `supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql`: creates immutable skin attempts and the no-entitlement late-callback states.
+- `supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql`: retains payment records and anonymizes report evidence after the prerequisites above exist.
+- `supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql`: creates the service-role inventory, request-scoped deletion lock and upload-policy gates.
+
+Do not seed an admin UUID from development or guess the owner account. The manual bootstrap step must be performed only after the owner account is verified in the production Auth user list.
