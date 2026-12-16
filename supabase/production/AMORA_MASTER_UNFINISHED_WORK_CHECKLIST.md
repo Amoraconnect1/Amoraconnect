@@ -37,20 +37,26 @@
 ## Group 2 — Supabase staging and production safety
 - [x] Obtain and re-verify the correct Supabase organization ID: `xnhzfjpcydayuqvcfcna` (organization `Amoraconnect`; distinct from production project ID).
 - [x] Check and re-verify the exact staging-branch cost: **$0.01344/hour** (hourly; no branch created).
-- [ ] Obtain explicit user approval before accepting any charge or creating a paid branch. No approval has been given; do not create a branch.
+- [x] Obtain explicit user approval before accepting the quoted $0.01344/hour branch compute cost; user approved on 2026-12-16. Supabase cost confirmation was obtained, but branch creation was rejected because the organization is on Free plan and branching requires Pro. No branch was created and no branch compute charge started.
 - [ ] Create an isolated staging environment after approval.
 - [ ] Test the production-specific migration sequence in staging.
 - [ ] Verify existing production member and payment data is preserved.
 - [x] Prepare and review the ordered production migration dependency sequence (see PRODUCTION_MIGRATION_BUILD_PLAN.md and drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md).
 
 ## Group 3 — Edge Functions and server services
+- [x] Compare production and development Edge Function inventories; confirm production has only the two Paystack functions and all four Group 3 functions are active in development.
+- [x] Retrieve and review the source for `delete-account`, `send-push-notification`, `manage-push-subscription` and `amora-turn-credentials`.
+- [x] Check database prerequisites read-only and record missing production objects in `AMORA_GROUP_3_EDGE_FUNCTIONS_AUDIT.md`.
+- [x] Review source-level JWT settings, authentication/authorization, CORS, error handling and required secret names.
 - [ ] Deploy and verify `delete-account` in production.
 - [ ] Deploy and verify `send-push-notification` in production.
 - [ ] Deploy and verify `manage-push-subscription` in production.
 - [ ] Deploy and verify `amora-turn-credentials` in production.
-- [ ] Confirm database prerequisites and secrets before deploying each function.
-- [ ] Verify authentication, authorization, CORS and error handling.
-- [ ] Test successful and unauthorized requests.
+- [ ] Install and validate required database prerequisites on an isolated production-shaped test database.
+- [ ] Verify required production secrets are present (names/status only; never expose values).
+- [ ] Resolve TURN call authorization and rate-limiting requirements.
+- [ ] Test successful, unauthorized, malformed, replayed and upstream-failure requests using disposable fixtures.
+- [ ] Verify production CORS, auth behavior, logs and error responses after deployment.
 
 ## Group 4 — Authentication and member accounts
 - [ ] Test fresh signup on the production domain.
