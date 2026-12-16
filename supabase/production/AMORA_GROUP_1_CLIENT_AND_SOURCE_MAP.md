@@ -193,3 +193,8 @@ Together these preserve the source order of all 80 post-baseline development mig
 - The development `delete-account` Edge Function requires a fresh auth session (auth_time within 10 minutes), matching typed email and confirmation phrase, enumerates all owned storage objects, deletes them in batches, then deletes the Auth user. It fails closed if storage enumeration/deletion fails. Production currently has no deployed `delete-account` function (from prior production Edge Function inventory), so the account deletion UI cannot be considered production-ready until deployed with required secrets and tested.
 - The source account-deletion migration preserves payment audit records by setting `membership_payments.user_id` NULL on account deletion. Production still cascades; a separate production draft was created.
 - Report rows currently cascade when either party's Auth user is deleted. Privacy/retention choice remains open and must be decided before changing this behavior.
+
+
+## Production-release safety UI gap — verified 2026-12-16
+
+Exact scan of release-branch `index.html` and `app.js` confirms the current release has basic Discover report/block actions (direct inserts), but it does not contain the blocked-members management panel, admin report queue UI, identity-verification admin UI, account-deletion UI, or the development unmatch RPC call. The development branch contains these newer UI components/calls. Therefore backend migrations alone will not make the full safety/moderation/account-deletion experience available in the current release. Port these client components with their matching HTML/CSS and test them as a separate release change after the database dependencies are ready.
