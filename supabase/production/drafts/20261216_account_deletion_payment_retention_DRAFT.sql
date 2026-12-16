@@ -32,6 +32,12 @@ begin
     raise exception 'Apply the reviewed member-report moderation foundation before account-deletion retention';
   end if;
 
+  if to_regclass('public.profiles') is null
+     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='username')
+     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='display_name') then
+    raise exception 'Account deletion report queue requires profiles.username and profiles.display_name';
+  end if;
+
   if to_regprocedure('public.is_amora_admin()') is null
      or to_regprocedure('public.admin_list_member_reports()') is null then
     raise exception 'Apply the trusted admin authorization and report moderation foundation before report anonymization';
