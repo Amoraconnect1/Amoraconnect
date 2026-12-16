@@ -713,3 +713,13 @@ A narrow production draft `20261216_direct_write_feature_maintenance_gates_DRAFT
 - chat-media, profile-media and Moments object uploads during maintenance; Moment object uploads also require Moments enabled (or admin).
 
 Owner deletes are deliberately not blocked, so members can remove their own content while a feature is disabled. Safety actions (block/report) are not gated by this draft. This is a proposed production hardening layer and needs regression tests for admin access, all direct writes, feature-off behavior, maintenance, and safety/billing exceptions before adoption.
+
+
+### Additional source-policy weaknesses corrected in the production RLS draft
+
+A closer review of the final development predicates found two remaining edge cases worth closing in the production-specific reconciliation:
+
+- Direct `profile_passes` upsert is intentionally retained, but the final source predicate checks only discoverability and visibility. The production draft now additionally rejects incognito targets, self-passes and either-direction blocks.
+- Direct Moment comment/like INSERT policies in the source check approval but not `expires_at`. The production draft now requires the parent Moment to remain active at write time.
+
+These are narrow hardenings; they do not change the current client write contract. They require the same owner/other-member/incognito/blocked/expired-Moment staging tests.
