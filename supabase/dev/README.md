@@ -12,7 +12,7 @@ The latest pre-launch migrations add:
 - server-side guards for member RPCs and Paystack checkout;
 - a support-only staff workspace, with the other staff scopes still locked.
 
-See `MIGRATION_DRIFT_REPORT.md` for the completed reconciliation of all 79 development migration versions. Apply the ordered migrations to a fresh staging database and verify them before any production schema release.
+See `MIGRATION_DRIFT_REPORT.md` for the completed reconciliation of all 81 development migration versions. Apply the ordered migrations to a fresh staging database and verify them before any production schema release.
 
 Never apply the development schema snapshot or development-only test setup to production. Production changes must use the ordered migration files under supabase/migrations and require explicit launch approval.
 
