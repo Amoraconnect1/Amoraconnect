@@ -9,7 +9,12 @@
 - [x] Complete read-only production/development inventory and record object counts and missing object names in `supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md`.
 - [x] Create a preliminary feature/migration dependency map in `supabase/production/drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md`.
 - [ ] Read every source migration in full and extract all schema/security operations. (Source review is progressing in tranches; not yet complete.)
-- [x] Capture exact shared-table column-name differences for every table shared by production and development.\n- [ ] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff.\n- [x] Capture production/development table-level ACL summary and identify residual API-role TRUNCATE/TRIGGER/REFERENCES grants.\n- [x] Extract direct Supabase table, storage-bucket and RPC references from the release client for compatibility mapping.\n- [ ] Complete the client-to-database map, including dynamic calls and all JS modules.
+- [x] Capture exact shared-table column-name differences for every table shared by production and development.
+- [ ] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff.
+- [x] Confirm production notification constraint and missing event-specific foreign keys from the live catalog.
+- [x] Capture production/development table-level ACL summary and identify residual API-role TRUNCATE/TRIGGER/REFERENCES grants.
+- [x] Extract direct Supabase table, storage-bucket and RPC references from the release client for compatibility mapping.
+- [ ] Complete the client-to-database map, including dynamic calls and all JS modules.
 - [ ] Map all missing tables and routines to their source definitions and dependencies.
 - [ ] Build production-specific migrations from the actual production schema.
 - [ ] Add missing profile fields (including verification and incognito).
