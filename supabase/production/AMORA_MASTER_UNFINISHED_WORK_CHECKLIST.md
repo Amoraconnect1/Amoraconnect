@@ -231,3 +231,11 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Confirmed the production settings table currently has no persisted rows; feature helpers therefore use their documented defaults (features enabled, maintenance disabled).
 - [x] Confirmed `updated_by` remains nullable / `ON DELETE SET NULL` in production, versus non-null / `ON DELETE RESTRICT` in development. Preserve production behavior pending an explicit owner decision; do not change silently.
 - [ ] Complete function/policy migration ordering and validate all settings helper grants before production assembly.
+
+
+### Applied migration-history reconciliation — 2026-12-16
+
+- [x] Re-read production and development `supabase_migrations.schema_migrations` tables. Production has 18 records; development has 81.
+- [x] Confirmed histories differ: production has its own baseline and payment/privacy migrations; development contains the dev-only core snapshot plus 80 post-baseline migrations. Production's latest recorded version is `20261215205605`; development's is `20261216072912`.
+- [x] Recorded that candidate bundles must not be replayed wholesale and development migration-history rows must not be fabricated in production.
+- [ ] Build new CLI-timestamped production-specific migrations from the live production baseline; validate catalog state and dependencies before any rollout.
