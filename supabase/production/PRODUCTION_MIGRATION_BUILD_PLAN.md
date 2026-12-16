@@ -281,7 +281,7 @@ All remain unexecuted. The source mapping and function metadata review are impro
 
 The read-only production/development catalog comparison adds these explicit release items to the dependency sequence:
 
-- **After P10/P15 and before client cutover:** apply `20261216_shared_rls_policy_reconciliation_DRAFT.sql`. This replaces old permissive profile/message/Moment/payment policies, adds the missing profile-pass undo policy, and removes direct authenticated INSERT on `profile_likes` so likes must pass through the quota/block/incognito-aware RPC.
+- **After P10/P15 and before client cutover:** apply `20261216_shared_rls_policy_reconciliation_DRAFT.sql`. This replaces old permissive profile/message/Moment/payment policies and removes direct authenticated INSERT on `profile_likes` so likes must pass through the quota/block/incognito-aware RPC. Do not add profile_passes DELETE: both live catalogs grant authenticated SELECT/INSERT only, and the current client has no pass-undo flow.
 - **After P20 messaging and P10 admin authorization:** apply `20261216_storage_buckets_and_owner_policies_DRAFT.sql`. Creates private `chat-media` (20 MiB), public `profile-media` (10 MiB), and private `verification-selfies` (5 MiB) with exact MIME allowlists and owner/matched/admin policies. Preserve the existing production `avatars` and `moments` bucket settings. The profile-media bucket is referenced by current client code and exists in dev, but has no bucket-creation migration in the checked-in source chain, so this production-specific migration explicitly creates it.
 - **After notification schema, event type constraint, and notification RLS:** apply `20261216_realtime_notifications_publication_DRAFT.sql`. Production currently publishes only messages, while the client also subscribes to user-filtered notifications. Add `public.notifications` to `supabase_realtime`.
 - **Final grants hardening before P70:** apply `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql`. It removes stale anon/authenticated/service_role TRUNCATE/REFERENCES/TRIGGER/MAINTAIN privileges on existing public tables and updates the `postgres` owner's default privileges so future public tables do not silently inherit those special privileges. Preserve ordinary CRUD rights required by authenticated clients and service_role Edge Functions.
@@ -352,3 +352,34 @@ The notification compatibility draft must be executed **before candidate bundle 
 Read-only deployment inventory found development has six active Edge Functions while production has only two. Production's `initialize-paystack-payment` and `paystack-webhook` files were compared byte-for-byte with both development's deployed source and the current `amora-prelaunch` GitHub files; both match exactly. Production is missing `delete-account`, `manage-push-subscription`, `amora-turn-credentials` and `send-push-notification`. These remain explicit release gates; deploy only after DB prerequisites, secret presence (without reading secret values), and disposable integration tests are verified.
 
 The deployed payment initializer also supports a KSh 70 `obsidian-diamond` purchase. Confirm whether this one-off skin purchase remains in product scope before cutover.
+
+
+## Five-area follow-up review — 2026-12-16
+
+### 1. SECURITY DEFINER search_path
+- The 14 public routines with development `search_path=public, auth` match the 14 public routines in `20261216_security_definer_search_path_hardening_DRAFT.sql` exactly.
+- The draft additionally hardens `public.amora_list_owned_storage_objects(uuid)`; this function is created by the separate P60 storage-inventory draft, so the hardening draft must run after that function exists.
+- The private `private.handle_new_amora_user()` trigger function already exists in production and is attached to `auth.users`; candidate bundle 07 updates its body. Its direct EXECUTE revocation is appropriate only after verifying the trigger remains attached and signup works on isolated staging.
+- No function hardening SQL has been executed. Preserve the current function signatures and ACL contract, then verify signup and every changed RPC under member/admin/service-role actors.
+
+### 2. Candidate bundle dependency order
+- Candidate bundle 01 creates the identity/admin authorization root before its later admin-only routines and feature foundations.
+- Candidate bundle 02 creates social feature tables and notification preferences before its notification event-producer sections. Production already has `public.notifications`, so run the separate notification CHECK compatibility draft after P00 and before bundle 02 as a whole; do not install event triggers before widening the CHECK.
+- Bundles 03–07 continue support/settings, feature enforcement, incognito/discovery, speed-dating and signup corrections. They remain source-order snapshots, not executable production migrations. Split into dependency-ordered, CLI-generated production migrations and stage every section.
+
+### 3. member_reports and profile_passes grants
+- Read-only production catalog confirms `member_reports` has own-report SELECT and authenticated reporter-bound INSERT RLS policies, but no table privileges for authenticated. The safety draft correctly grants only SELECT/INSERT to authenticated; anon remains revoked. The admin queue/review uses guarded SECURITY DEFINER RPCs.
+- Both live catalogs grant authenticated SELECT/INSERT only on `profile_passes`; neither grants UPDATE/DELETE. The current client uses `upsert(... ignoreDuplicates: true)`. Do not add DELETE privilege or an undo policy until a pass-undo feature is explicitly implemented.
+- The current release client was corrected to call `send_amora_like(p_to_user_id)` and `select_amora_profile_skin(p_skin_id)`; the matching RLS draft revokes direct writes to those two tables. Validate both RPCs in browser tests after staging.
+
+### 4. Storage paths and cleanup
+- Release app upload paths for avatars and Moments are `{auth.uid()}/...`; the account-deletion inventory's first-segment fallback matches both. Moments remain private and are served by signed URLs; avatars remain public.
+- Development client upload paths match the draft conventions: profile-media uses `{user_id}/...`; chat-media uses `{conversation_id}/{user_id}/...`; verification-selfies uses `{user_id}/...`. The storage draft's bucket privacy, size and MIME allowlists match those client upload contracts.
+- Added an owner-only DELETE policy for verification selfies so failed uploads can be cleaned up. A rejected verification resubmission can still leave its previous selfie object orphaned until account deletion; stage a cleanup of the old `selfie_path` before enabling the resubmission flow.
+- No bucket, object or Storage policy has been changed in either live project.
+
+### 5. Final grants/RLS and direct-write gates
+- Production report RLS is already reporter-scoped; the missing API grant is the immediate report-submit blocker. Preserve the narrow authenticated SELECT/INSERT grant from the safety draft.
+- Direct client INSERTs for messages, passes, Moments, Moment comments and Moment likes remain intentional and must keep their row predicates plus the restrictive maintenance/feature gates. Safety reporting/blocking must not be gated.
+- Current release client direct profile-like and skin-selection writes were removed in favor of their guarded RPCs. No direct writes remain for those two tables in the updated release `app.js`.
+- Read-only verification only. No live SQL, Storage, Edge Function or production deployment changes were made.
