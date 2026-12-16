@@ -125,15 +125,20 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
             defs.append(part)
         add(f"CREATE TABLE {qi(table['schema'])}.{qi(table['name'])} (\n  " + ",\n  ".join(defs) + "\n);")
 
-    # Constraints are added only after every referenced table exists.
-    for table in tables:
-        if table.get("kind") == "v":
-            continue
-        for con in table.get("constraints", []):
-            add(
-                f"ALTER TABLE {qi(table['schema'])}.{qi(table['name'])} "
-                f"ADD CONSTRAINT {qi(con['name'])} {con['definition']};"
-            )
+    # Establish every primary/unique key before adding any foreign key. A
+    # referenced table may appear later in the snapshot's table ordering.
+    for key_phase in (True, False):
+        for table in tables:
+            if table.get("kind") == "v":
+                continue
+            for con in table.get("constraints", []):
+                is_key = con.get("type") in ("p", "u")
+                if is_key != key_phase:
+                    continue
+                add(
+                    f"ALTER TABLE {qi(table['schema'])}.{qi(table['name'])} "
+                    f"ADD CONSTRAINT {qi(con['name'])} {con['definition']};"
+                )
 
     # Create routines after tables; all production routines use public/private schemas.
     for routine in snapshot.get("routines", []):
