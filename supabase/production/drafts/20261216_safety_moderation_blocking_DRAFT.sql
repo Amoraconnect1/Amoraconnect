@@ -68,13 +68,11 @@ revoke all on function public.admin_review_member_report(uuid,text,text) from pu
 grant execute on function public.admin_review_member_report(uuid,text,text) to authenticated;
 
 -- Restrict report-table grants to the intended member workflow.
-revoke all on public.member_reports from anon;
-revoke references,trigger,truncate on public.member_reports from authenticated;
+revoke all on public.member_reports from anon, authenticated;
 grant select,insert on public.member_reports to authenticated;
 
 -- Remove dangerous residual grants on the block table while retaining member block controls.
-revoke all on public.user_blocks from anon;
-revoke references,trigger,truncate on public.user_blocks from authenticated;
+revoke all on public.user_blocks from anon, authenticated;
 grant select,insert,delete on public.user_blocks to authenticated;
 
 -- Blocking must remove mutual likes and the existing match in the same transaction.
