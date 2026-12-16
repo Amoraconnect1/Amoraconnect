@@ -462,3 +462,11 @@ No production database or Edge Function changes were made.
 - [x] Static scan found no DROP TABLE, DROP COLUMN, direct TRUNCATE, Auth-user UPDATE or migration-history INSERT statements in the seven candidate bundles.
 - [x] Confirmed DELETE statements are inside member/feature RPC bodies and Speed Dating queue cleanup routines, not standalone table-clearing migration steps.
 - [ ] Verify all function side effects and data backfills with pre/post row counts on isolated staging.
+
+
+### Account-deletion Storage inventory hardening — 2026-12-16
+
+- [x] Reviewed the live development storage inventory RPC and current delete-account Edge Function.
+- [x] Identified that owner metadata lookup alone may miss future service-role-created objects.
+- [x] Added a service-role-only path fallback for avatars, Moments, profile-media, verification-selfies and chat-media.
+- [ ] Test owner metadata present/absent, cross-user isolation, pagination over 500 objects and removal batches over 100 on isolated staging.
