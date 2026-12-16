@@ -174,3 +174,13 @@ Together these preserve the source order of all 80 post-baseline development mig
 - [ ] Full semantic review of every migration operation and production-baseline interaction.
 - [ ] Resolve FK delete-behavior decisions.
 - [ ] Run staging bundles against a production clone and verify all client journeys.
+
+
+## Identity verification client and storage notes
+
+- Member flow checks current request; pending/approved cannot submit again; rejected can submit a replacement.
+- Current replacement sequence uploads new object, deletes old rejected DB row, then inserts the new row. It does not delete the old selfie object, leaving an orphan.
+- On failed request insert, the client attempts to remove the newly uploaded object, but dev storage policies have no owner DELETE rule; this cleanup may fail.
+- Admin queue uses `admin_list_verification_requests()`, creates 90-second signed URLs, and submits approve/reject decisions through `admin_review_verification_request()`.
+- Fix client replacement to read old `selfie_path`, delete old object before deleting row, and check cleanup errors. Add storage owner DELETE policy, plus safe cleanup for failed insert and account deletion.
+- Never expose raw selfie paths as public URLs. Bucket remains private.
