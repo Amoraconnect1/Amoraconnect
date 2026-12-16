@@ -13,6 +13,10 @@ on:
       - "supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql"
       - "tests/sql/account-deletion/**"
       - "tests/sql/payment-migration/**"
+      - "tests/sql/admin-foundation/**"
+      - "supabase/production/drafts/20261216_shared_profile_messaging_safety_foundation_DRAFT.sql"
+      - "supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql"
+      - "supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql"
       - ".github/workflows/payment-edge-check.yml"
   workflow_dispatch:
 
@@ -91,3 +95,43 @@ jobs:
           fi
           grep -Fq "Cannot add one-pending-membership index: duplicate pending payments exist" /tmp/amora-preflight.log
           test -z "$(PGDATABASE=amora_payment_preflight_test psql -Atc "SELECT to_regclass('public.membership_payments_one_pending_per_user_idx')")"
+
+  admin-foundation-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_admin_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_admin_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5433
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_admin_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build disposable profile and moderation fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/bootstrap.sql
+      - name: Apply shared profile and messaging foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_shared_profile_messaging_safety_foundation_DRAFT.sql
+      - name: Apply identity verification and admin authorization foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql
+      - name: Apply report moderation and blocking foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql
+      - name: Assert backfills, actor isolation, admin workflows and blocking
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/assertions.sql
