@@ -1,6 +1,6 @@
 -- Preserve payment audit history and anonymize moderation evidence when an Amora member deletes their account.
--- DRAFT ONLY. Requires the shared profile/messaging/safety foundation first because it adds
--- member_reports.review_note and reviewed_by. Do not execute until production-shaped FK/data checks,
+-- DRAFT ONLY. Requires Group 5 payment safeguards and the member-report moderation foundation first;
+-- the report foundation adds member_reports.review_note and reviewed_by. Do not execute until production-shaped FK/data checks,
 -- disposable-account tests and owner approval.
 --
 -- Retention policy chosen by product owner on 2026-12-16:
@@ -16,6 +16,10 @@ begin
   end if;
   if to_regclass('public.member_reports') is null then
     raise exception 'Account deletion retention requires public.member_reports';
+  end if;
+
+  if to_regclass('public.profile_skin_purchases') is null then
+    raise exception 'Account deletion retention requires public.profile_skin_purchases';
   end if;
 
   if not exists (
@@ -53,6 +57,15 @@ begin
 
   if not exists (
     select 1 from pg_constraint
+    where conrelid='public.profile_skin_purchases'::regclass
+      and conname='profile_skin_purchases_user_id_fkey'
+      and contype='f' and confdeltype='c'
+  ) then
+    raise exception 'Expected profile_skin_purchases.user_id ON DELETE CASCADE baseline was not found';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
     where conrelid='public.member_reports'::regclass
       and conname='member_reports_reviewed_by_fkey'
       and contype='f' and confdeltype='n'
@@ -79,6 +92,23 @@ alter table public.membership_payments
 
 comment on column public.membership_payments.user_id is
   'Nullable so payment audit rows can be retained without identifying a deleted member.';
+
+-- Preserve the legacy Obsidian purchase summary as non-identifying payment
+-- history too. The entitlement is no longer attached to a deleted account.
+alter table public.profile_skin_purchases
+  alter column user_id drop not null;
+
+alter table public.profile_skin_purchases
+  drop constraint if exists profile_skin_purchases_user_id_fkey;
+
+alter table public.profile_skin_purchases
+  add constraint profile_skin_purchases_user_id_fkey
+  foreign key (user_id)
+  references auth.users(id)
+  on delete set null;
+
+comment on column public.profile_skin_purchases.user_id is
+  'Nullable so skin purchase audit rows can survive account deletion without retaining a member link.';
 
 -- Retain only non-identifying report metadata. If either participant deletes their account,
 -- BOTH participant references are cleared, along with free text and reviewer linkage.
@@ -153,7 +183,7 @@ commit;
 -- 6. Verify admin moderation queue handles NULL reported_user_id and labels it as an anonymized report.
 -- 7. Verify deleting a reviewer clears reviewed_by through its existing ON DELETE SET NULL FK
 --    and clears the reviewer-authored review_note through the trigger.
--- 8. Verify payment audit row remains with user_id NULL and provider reference/amount/currency/plan/status/timestamps intact.
+-- 8. Verify membership and legacy skin payment audit rows remain with user_id NULL and provider reference/amount/currency/plan-or-skin/status/timestamps intact.
 -- 9. This does NOT issue refunds, alter subscriptions, or retain a username/email/phone/profile snapshot.
 -- 10. Existing report rows involving a deleted user are anonymized on future deletion; this migration
 --     does not bulk rewrite historical rows or infer which old rows should be anonymized.
