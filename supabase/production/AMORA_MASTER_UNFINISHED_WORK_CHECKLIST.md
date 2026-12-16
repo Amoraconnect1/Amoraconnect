@@ -35,9 +35,9 @@
 
 
 ## Group 2 — Supabase staging and production safety
-- [ ] Obtain the correct Supabase organization ID (the known project ID is not the organization ID).
-- [ ] Check the exact staging-branch cost.
-- [ ] Obtain explicit user approval before accepting any charge or creating a paid branch.
+- [x] Obtain and re-verify the correct Supabase organization ID: `xnhzfjpcydayuqvcfcna` (organization `Amoraconnect`; distinct from production project ID).
+- [x] Check and re-verify the exact staging-branch cost: **$0.01344/hour** (hourly; no branch created).
+- [ ] Obtain explicit user approval before accepting any charge or creating a paid branch. No approval has been given; do not create a branch.
 - [ ] Create an isolated staging environment after approval.
 - [ ] Test the production-specific migration sequence in staging.
 - [ ] Verify existing production member and payment data is preserved.
