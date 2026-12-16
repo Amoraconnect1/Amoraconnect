@@ -65,3 +65,15 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert constraints, idempotency, deletion safety and grants
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Verify migration rejects pre-existing duplicate pending memberships
+        shell: bash
+        run: |
+          createdb amora_payment_preflight_test
+          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/bootstrap.sql
+          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -c "INSERT INTO public.membership_payments (user_id, plan, amount_kes, reference, status) VALUES ('00000000-0000-0000-0000-000000000001', 'vip', 499, 'fixture-duplicate-preflight', 'pending')"
+          if PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql > /tmp/amora-preflight.log 2>&1; then
+            echo "Migration unexpectedly accepted duplicate pending membership payments."
+            exit 1
+          fi
+          grep -Fq "Cannot add one-pending-membership index: duplicate pending payments exist" /tmp/amora-preflight.log
+          test -z "$(PGDATABASE=amora_payment_preflight_test psql -Atc "SELECT to_regclass('public.membership_payments_one_pending_per_user_idx')")"
