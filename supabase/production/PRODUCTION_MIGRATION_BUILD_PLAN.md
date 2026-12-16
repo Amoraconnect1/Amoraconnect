@@ -335,3 +335,8 @@ See `AMORA_GROUP_1_CLIENT_DATABASE_CONTRACT_AUDIT.md` for table names, effective
 ### Routine body comparison — 2026-12-16
 
 Compared all 68 development routine bodies against the candidate source. Sixty-six have direct body matches. Two apparent differences are intentionally applied by `20261215212822_add_incognito_profile_privacy.sql` in bundle 5: that guarded, idempotent dynamic patch injects the current incognito exclusion into `get_amora_recommendations` and `send_amora_like` after their latest definitions are installed. Both expected replacement predicates are present in the preceding function definitions, and the patch checks for an existing incognito predicate before modifying. This resolves the static body comparison; it does not prove the migration executes successfully or that behavior passes actor tests.
+
+
+### Private routine source coverage — 2026-12-16
+
+A separate body-level audit found all 10 private routines present in development have matching source definitions in the candidate bundles (10/10 exact normalized body matches). The extra development-only `private.are_users_blocked` helper is not recreated in the candidate chain; production retains its existing public `are_users_blocked` implementation, which enforces the same caller-participant boundary. Do not loosen that boundary. The existing-routine reconciliation should preserve this compatibility unless isolated tests establish a need to migrate the private helper.
