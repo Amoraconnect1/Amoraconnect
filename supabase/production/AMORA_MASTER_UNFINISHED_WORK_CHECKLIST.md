@@ -261,3 +261,18 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [ ] Build and test moderation RPCs and incognito policy replacement after prerequisites.
 
 No production SQL was executed.
+
+
+### Identity verification production review — 2026-12-16
+
+- [x] Confirmed production has no verification table, admin registry or private selfie bucket.
+- [x] Audited development request constraints, role grants, admin RPC ownership/security, bucket privacy and storage policies.
+- [x] Confirmed development member UPDATE is revoked; preserve this final state.
+- [x] Confirmed one dev admin exists; no verification requests exist. Do not copy dev admin identity to production.
+- [x] Created production-specific identity verification/private storage/admin draft, dependent on shared-profile `is_verified` column.
+- [x] Found rejected-resubmission orphan selfie and missing owner DELETE storage policy for failed-upload cleanup.
+- [ ] Fix client old-selfie cleanup and test owner-only object deletion.
+- [ ] Define account deletion/orphan selfie retention cleanup.
+- [ ] Test admin/non-admin/member/anon behavior and provision production admin only through verified owner-controlled process.
+
+No production SQL or storage changes were made.
