@@ -148,7 +148,7 @@ Relevant source migrations include:
 
 ## Required work before this becomes a migration plan
 
-- [ ] Read every source migration in full, not only its filename/header.
+- [x] Read every post-baseline source migration in full. All 80 source migrations have been accounted for across review tranches 2–4; see `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_4.md`.
 - [ ] Extract every created/altered table, column, index, trigger, policy, grant, bucket and function.
 - [ ] Compare each operation with production and mark it as absent, already present, or conflicting.
 - [ ] Resolve ordering and dependencies, including functions called by policies/triggers.
@@ -186,7 +186,7 @@ Important implementation notes from those sources:
 7. **Indexes:** the listed FK-index migration refers to numerous dev-only tables/columns. It cannot be run wholesale against production; only indexes for objects that exist after their prerequisites should be included.
 8. **Policy consolidation:** this migration drops/replaces multiple profile and payment policies and depends on helper functions such as app availability, feature flags and admin checks. It must be applied only after those helpers and their own authorization rules have been validated.
 
-This tranche is a source review, not a completed security sign-off. The remaining source migrations still need full inspection, and the final function definitions/policies must be reconciled with the actual production catalog.
+The source-level review has since been completed for all 80 post-baseline migrations. This is not a completed security sign-off: final function definitions/policies still need reconciliation with the actual production catalog, and the identified maintenance/feature-gate and Speed Dating guard regressions must be corrected before staging.
 
 ## Newly confirmed blockers before a safe production migration
 
@@ -195,7 +195,7 @@ This tranche is a source review, not a completed security sign-off. The remainin
 - Production's existing schema is a smaller pre-feature foundation; the development core snapshot is not a safe baseline.
 - The final migration cannot be validated until an isolated staging database exists. No staging database has been created and no paid staging cost has been approved.
 
-**Current source review progress:** 9 high-priority migration files read in full; this does not satisfy the requirement to inspect every source migration.
+**Historical first-tranche note:** 9 high-priority migration files were initially read in full. Subsequent review tranches have now accounted for all 80 post-baseline source migrations; see tranche 2, tranche 3 and tranche 4 review documents.
 
 
 ## Additional migration/security review — 2026-12-16
@@ -264,3 +264,13 @@ Static extraction maps 32 distinct table definitions and 83 distinct public/priv
 The candidate bundle sequence is not yet an approved production migration set. Before staging execution, review all source operations against the production baseline, especially the two changed FK delete behaviors, notification type/FK ordering, trigger replacement, and API-role ACL hardening. The candidate bundle source copies preserve development migration order but do not by themselves reconcile production-specific baseline differences.
 
 **Staging blocker:** Supabase quoted a branch cost of **US$0.01344 per hour** for the production organization. No branch was created. Explicit user approval is required before creating it.
+
+
+## Final source review update — 2026-12-16
+
+All 80 post-baseline migration files in `amora-prelaunch` have now been reviewed at source level. The review confirmed two critical issues that must be fixed before the source sequence can be considered production-safe:
+
+1. `20261215213029_tighten_media_storage_policies.sql` removes the explicit storage maintenance/Moments feature gates, and `20261215213416_remove_broad_feature_and_maintenance_rls_policies.sql` removes the restrictive public-table gates. The client still performs direct writes to Moments, Moment likes/comments and profile passes, so guarded RPCs alone do not replace these protections.
+2. Final Speed Dating status, finish and respond RPCs and the Realtime signaling policies do not consistently check maintenance/Discover availability.
+
+The current SQL notification producer inventory is complete and confirms eight emitted notification types. The draft allowlist is correct for the current migration source set, but the live schema mismatch still requires a tested correction. No production or development database changes were made during the source review.
