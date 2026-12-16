@@ -21,6 +21,14 @@ begin
   ) then
     raise exception 'amora_global_settings is missing allowlisted settings columns';
   end if;
+  if not exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='amora_global_settings'
+      and c.relkind in ('r','p') and c.relrowsecurity
+  ) then
+    raise exception 'amora_global_settings must have RLS enabled before exposing allowlisted flags';
+  end if;
   if to_regprocedure('public.are_users_blocked(uuid,uuid)') is null then
     raise exception 'Expected production public.are_users_blocked(uuid,uuid)';
   end if;
@@ -74,8 +82,13 @@ grant execute on function public.are_users_blocked(uuid,uuid) to authenticated;
 -- Public settings must expose only the eight approved booleans through an
 -- invoker-secure view and an allowlist RLS policy, never a SECURITY DEFINER
 -- read of the entire settings table.
+-- Expose only the allowlisted settings columns to API roles. The settings
+-- write path remains server/admin controlled through the existing RPC.
+revoke all on table public.amora_global_settings from public, anon, authenticated;
+revoke references, trigger, truncate
+  on table public.amora_global_settings from service_role;
 grant select (setting_key,setting_value)
-  on public.amora_global_settings to anon, authenticated;
+  on public.amora_global_settings to anon, authenticated, service_role;
 
 drop policy if exists amora_maintenance_gate on public.amora_global_settings;
 drop policy if exists amora_public_settings_read on public.amora_global_settings;
