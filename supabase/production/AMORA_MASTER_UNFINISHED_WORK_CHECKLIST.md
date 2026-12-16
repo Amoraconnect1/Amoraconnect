@@ -157,3 +157,12 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Completed static literal reference scan across five client JS/MJS files: 26 table references, 56 RPC names, 4 storage buckets, 4 Edge Function names; two dynamic RPC dispatch sites recorded for runtime testing.
 - [x] Compared production/development role-table grants and documented residual production API-role privileges.
 - [ ] Candidate bundles remain source copies for isolated staging review; they are not production-specific final migrations and have not been executed.
+
+
+### Group 1 source review tranche 2 — 2026-12-16
+
+- [x] Read and documented 19 additional source migration files covering verification, messaging, profile extensions, reports, Moments, entitlements, notification events, incognito, payment policy cleanup, priority likes and signup validation.
+- [x] Confirmed the final DOB validation function comes from the correction migration; the earlier intermediate regex definition must not be used.
+- [x] Recorded feature prerequisites, private storage requirements, migration ordering and production-specific release gates in `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_2.md`.
+- [ ] Complete semantic review of the remaining source migrations and reconcile every operation with production definitions.
+- [ ] Package and test production-specific migrations; no staging or production execution has occurred.
