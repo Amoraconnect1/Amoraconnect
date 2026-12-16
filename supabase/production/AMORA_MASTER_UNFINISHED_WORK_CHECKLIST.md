@@ -329,3 +329,18 @@ No production database or Edge Function changes were made.
 - [ ] Validate the draft after the shared safety foundation is applied to a disposable test database/account.
 - [ ] Verify admin report queue gracefully labels rows with NULL reported_user_id as anonymized reports.
 - [ ] Apply only after explicit production migration approval.
+
+
+## Group 1 database migration implementation — source mapping checkpoint (2026-12-16)
+
+- [x] Extract and map all 31 development-only public tables to their originating source migrations.
+- [x] Map the six shared-table families with missing production columns to their source migration chains.
+- [x] Reconcile the 68 missing routine names to their feature/security migration families.
+- [x] Record production-specific conflicts: notification type + nullable match_id, admin identity isolation, settings FK retention, payment-history SET NULL, report anonymization.
+- [ ] Complete signature/body/search_path/EXECUTE-grant review for every routine.
+- [ ] Complete predicate-level table/Storage/Realtime policy and ACL reconciliation.
+- [ ] Replace source-snapshot candidate bundles with smaller production-specific migration files, generated with the Supabase CLI and guarded by preflight assertions.
+- [ ] Run the complete ordered migration sequence on an isolated production-shaped database, including RLS, Storage, deletion, webhook, rollback and forward-fix tests.
+- [ ] Obtain owner approval and execute a controlled production rollout only after all tests pass.
+
+**Checkpoint commit:** `c2370e98c240ad39e603a57836bff4ee5ec81c7b` on `production-release-2026-12-16`. The dependency-map draft was expanded with the exact table/source mapping and routine-family mapping. No SQL was executed against production or development; no staging branch was created; no production deployment occurred.
