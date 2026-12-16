@@ -684,18 +684,10 @@ const alreadySeen = new Set([
         likeButton.disabled = true;
 
         try {
-          const { error } = await supabase
-            .from("profile_likes")
-            .upsert(
-              {
-                from_user_id: user.id,
-                to_user_id: profile.id
-              },
-              {
-                onConflict: "from_user_id,to_user_id",
-                ignoreDuplicates: true
-              }
-            );
+          const { data: likeCreated, error } = await supabase
+            .rpc("send_amora_like", {
+              p_to_user_id: profile.id
+            });
 
           if (error) throw error;
 
