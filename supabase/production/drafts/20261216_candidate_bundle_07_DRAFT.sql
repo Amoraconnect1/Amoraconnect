@@ -1,0 +1,473 @@
+-- AmoraConnect production compatibility candidate 07/07 — DRAFT, STAGING ONLY.
+-- Source migrations 73–80 of the 80 post-baseline migrations, exact source order.
+-- Core schema snapshot intentionally excluded; this is not approved for production.
+-- SOURCE: supabase/migrations/20261215214907_add_astrology_compatibility_lookup.sql
+-- SHA: de9b70ba16e6b04df2935bea2220fd83a5de0366
+create or replace function public.get_amora_astrology_compatibility(p_user_ids uuid[])
+returns table(user_id uuid,zodiac_sign text,is_compatible boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+with me as (
+  select m.birth_date,
+    case
+      when (extract(month from m.birth_date)=3 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=4 and extract(day from m.birth_date)<=19) then 'Aries'
+      when (extract(month from m.birth_date)=4 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=5 and extract(day from m.birth_date)<=20) then 'Taurus'
+      when (extract(month from m.birth_date)=5 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=6 and extract(day from m.birth_date)<=20) then 'Gemini'
+      when (extract(month from m.birth_date)=6 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=7 and extract(day from m.birth_date)<=22) then 'Cancer'
+      when (extract(month from m.birth_date)=7 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=8 and extract(day from m.birth_date)<=22) then 'Leo'
+      when (extract(month from m.birth_date)=8 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=9 and extract(day from m.birth_date)<=22) then 'Virgo'
+      when (extract(month from m.birth_date)=9 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=10 and extract(day from m.birth_date)<=22) then 'Libra'
+      when (extract(month from m.birth_date)=10 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=11 and extract(day from m.birth_date)<=21) then 'Scorpio'
+      when (extract(month from m.birth_date)=11 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=12 and extract(day from m.birth_date)<=21) then 'Sagittarius'
+      when (extract(month from m.birth_date)=12 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=1 and extract(day from m.birth_date)<=19) then 'Capricorn'
+      when (extract(month from m.birth_date)=1 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=2 and extract(day from m.birth_date)<=18) then 'Aquarius'
+      else 'Pisces'
+    end as sign
+  from public.member_match_profiles m
+  where m.user_id=(select auth.uid())
+), candidates as (
+  select p.id,m.birth_date,
+    case
+      when (extract(month from m.birth_date)=3 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=4 and extract(day from m.birth_date)<=19) then 'Aries'
+      when (extract(month from m.birth_date)=4 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=5 and extract(day from m.birth_date)<=20) then 'Taurus'
+      when (extract(month from m.birth_date)=5 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=6 and extract(day from m.birth_date)<=20) then 'Gemini'
+      when (extract(month from m.birth_date)=6 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=7 and extract(day from m.birth_date)<=22) then 'Cancer'
+      when (extract(month from m.birth_date)=7 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=8 and extract(day from m.birth_date)<=22) then 'Leo'
+      when (extract(month from m.birth_date)=8 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=9 and extract(day from m.birth_date)<=22) then 'Virgo'
+      when (extract(month from m.birth_date)=9 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=10 and extract(day from m.birth_date)<=22) then 'Libra'
+      when (extract(month from m.birth_date)=10 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=11 and extract(day from m.birth_date)<=21) then 'Scorpio'
+      when (extract(month from m.birth_date)=11 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=12 and extract(day from m.birth_date)<=21) then 'Sagittarius'
+      when (extract(month from m.birth_date)=12 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=1 and extract(day from m.birth_date)<=19) then 'Capricorn'
+      when (extract(month from m.birth_date)=1 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=2 and extract(day from m.birth_date)<=18) then 'Aquarius'
+      else 'Pisces'
+    end as sign
+  from public.profiles p
+  join public.member_match_profiles m on m.user_id=p.id
+  where p.id=any(coalesce(p_user_ids,'{}'::uuid[]))
+    and p.id<>(select auth.uid())
+    and p.is_discoverable=true
+    and coalesce(p.incognito_enabled,false)=false
+    and p.visibility in ('public','members')
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=p.id and b.blocked_user_id=(select auth.uid()))
+         or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=p.id)
+    )
+), elements as (
+  select c.id,c.sign,
+    case when c.sign in ('Aries','Leo','Sagittarius') then 'fire'
+         when c.sign in ('Taurus','Virgo','Capricorn') then 'earth'
+         when c.sign in ('Gemini','Libra','Aquarius') then 'air'
+         else 'water' end as candidate_element,
+    case when me.sign in ('Aries','Leo','Sagittarius') then 'fire'
+         when me.sign in ('Taurus','Virgo','Capricorn') then 'earth'
+         when me.sign in ('Gemini','Libra','Aquarius') then 'air'
+         else 'water' end as my_element
+  from candidates c cross join me
+)
+select e.id,e.sign,
+  (e.my_element=e.candidate_element
+    or (e.my_element in ('fire','air') and e.candidate_element in ('fire','air'))
+    or (e.my_element in ('earth','water') and e.candidate_element in ('earth','water'))) as is_compatible
+from elements e;
+$function$;
+
+revoke all on function public.get_amora_astrology_compatibility(uuid[]) from public,anon;
+grant execute on function public.get_amora_astrology_compatibility(uuid[]) to authenticated;
+
+
+-- SOURCE: supabase/migrations/20261215215104_limit_astrology_to_visible_adult_profiles.sql
+-- SHA: a6119c23a8882c0f6cc7c21300f6a6b41b368a8e
+create or replace function public.get_amora_astrology_compatibility(p_user_ids uuid[])
+returns table(user_id uuid,zodiac_sign text,is_compatible boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+with me as (
+  select m.birth_date,
+    case
+      when (extract(month from m.birth_date)=3 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=4 and extract(day from m.birth_date)<=19) then 'Aries'
+      when (extract(month from m.birth_date)=4 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=5 and extract(day from m.birth_date)<=20) then 'Taurus'
+      when (extract(month from m.birth_date)=5 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=6 and extract(day from m.birth_date)<=20) then 'Gemini'
+      when (extract(month from m.birth_date)=6 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=7 and extract(day from m.birth_date)<=22) then 'Cancer'
+      when (extract(month from m.birth_date)=7 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=8 and extract(day from m.birth_date)<=22) then 'Leo'
+      when (extract(month from m.birth_date)=8 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=9 and extract(day from m.birth_date)<=22) then 'Virgo'
+      when (extract(month from m.birth_date)=9 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=10 and extract(day from m.birth_date)<=22) then 'Libra'
+      when (extract(month from m.birth_date)=10 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=11 and extract(day from m.birth_date)<=21) then 'Scorpio'
+      when (extract(month from m.birth_date)=11 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=12 and extract(day from m.birth_date)<=21) then 'Sagittarius'
+      when (extract(month from m.birth_date)=12 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=1 and extract(day from m.birth_date)<=19) then 'Capricorn'
+      when (extract(month from m.birth_date)=1 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=2 and extract(day from m.birth_date)<=18) then 'Aquarius'
+      else 'Pisces'
+    end as sign
+  from public.member_match_profiles m
+  join public.private_user_details d on d.user_id=m.user_id
+  where m.user_id=(select auth.uid())
+    and m.birth_date is not null
+    and d.date_of_birth <= (current_date - interval '18 years')::date
+), candidates as (
+  select p.id,m.birth_date,
+    case
+      when (extract(month from m.birth_date)=3 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=4 and extract(day from m.birth_date)<=19) then 'Aries'
+      when (extract(month from m.birth_date)=4 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=5 and extract(day from m.birth_date)<=20) then 'Taurus'
+      when (extract(month from m.birth_date)=5 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=6 and extract(day from m.birth_date)<=20) then 'Gemini'
+      when (extract(month from m.birth_date)=6 and extract(day from m.birth_date)>=21) or (extract(month from m.birth_date)=7 and extract(day from m.birth_date)<=22) then 'Cancer'
+      when (extract(month from m.birth_date)=7 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=8 and extract(day from m.birth_date)<=22) then 'Leo'
+      when (extract(month from m.birth_date)=8 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=9 and extract(day from m.birth_date)<=22) then 'Virgo'
+      when (extract(month from m.birth_date)=9 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=10 and extract(day from m.birth_date)<=22) then 'Libra'
+      when (extract(month from m.birth_date)=10 and extract(day from m.birth_date)>=23) or (extract(month from m.birth_date)=11 and extract(day from m.birth_date)<=21) then 'Scorpio'
+      when (extract(month from m.birth_date)=11 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=12 and extract(day from m.birth_date)<=21) then 'Sagittarius'
+      when (extract(month from m.birth_date)=12 and extract(day from m.birth_date)>=22) or (extract(month from m.birth_date)=1 and extract(day from m.birth_date)<=19) then 'Capricorn'
+      when (extract(month from m.birth_date)=1 and extract(day from m.birth_date)>=20) or (extract(month from m.birth_date)=2 and extract(day from m.birth_date)<=18) then 'Aquarius'
+      else 'Pisces'
+    end as sign
+  from public.profiles p
+  join public.member_match_profiles m on m.user_id=p.id
+  join public.private_user_details d on d.user_id=p.id
+  where p.id=any(coalesce(p_user_ids,'{}'::uuid[]))
+    and p.id<>(select auth.uid())
+    and p.is_discoverable=true
+    and coalesce(p.incognito_enabled,false)=false
+    and p.visibility in ('public','members')
+    and m.birth_date is not null
+    and d.date_of_birth <= (current_date - interval '18 years')::date
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=p.id and b.blocked_user_id=(select auth.uid()))
+         or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=p.id)
+    )
+), elements as (
+  select c.id,c.sign,
+    case when c.sign in ('Aries','Leo','Sagittarius') then 'fire'
+         when c.sign in ('Taurus','Virgo','Capricorn') then 'earth'
+         when c.sign in ('Gemini','Libra','Aquarius') then 'air'
+         else 'water' end as candidate_element,
+    case when me.sign in ('Aries','Leo','Sagittarius') then 'fire'
+         when me.sign in ('Taurus','Virgo','Capricorn') then 'earth'
+         when me.sign in ('Gemini','Libra','Aquarius') then 'air'
+         else 'water' end as my_element
+  from candidates c cross join me
+)
+select e.id,e.sign,
+  (e.my_element=e.candidate_element
+    or (e.my_element in ('fire','air') and e.candidate_element in ('fire','air'))
+    or (e.my_element in ('earth','water') and e.candidate_element in ('earth','water'))) as is_compatible
+from elements e;
+$function$;
+
+
+-- SOURCE: supabase/migrations/20261215215141_remove_duplicate_match_notifications_trigger.sql
+-- SHA: 1a4e341140b6f044c3fcf092add72fc0def0a0dc
+drop trigger if exists on_match_create_notifications on public.matches;
+
+
+-- SOURCE: supabase/migrations/20261215215206_cancel_speed_dates_after_member_block.sql
+-- SHA: 806d2a376446318cbb4860158fc9e81b1030907a
+create or replace function public.get_amora_speed_date_status()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session public.amora_speed_date_sessions%rowtype;
+  v_partner uuid;
+  v_partner_name text;
+  v_partner_avatar text;
+  v_has_session boolean := false;
+begin
+  if v_user is null then raise exception 'Please sign in first.'; end if;
+
+  update public.amora_speed_date_sessions s
+  set status='cancelled',decision_expires_at=null
+  where s.status in ('active','awaiting_decision')
+    and (s.participant_a=v_user or s.participant_b=v_user)
+    and exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=s.participant_a and b.blocked_user_id=s.participant_b)
+         or (b.blocker_id=s.participant_b and b.blocked_user_id=s.participant_a)
+    );
+
+  update public.amora_speed_date_sessions
+  set status='awaiting_decision', decision_expires_at=now()+interval '2 minutes'
+  where status='active' and ends_at<=now()
+    and (participant_a=v_user or participant_b=v_user);
+
+  update public.amora_speed_date_sessions
+  set status='expired'
+  where status='awaiting_decision' and decision_expires_at<=now()
+    and (participant_a=v_user or participant_b=v_user);
+
+  select * into v_session
+  from public.amora_speed_date_sessions s
+  where s.participant_a=v_user or s.participant_b=v_user
+  order by s.created_at desc limit 1;
+  v_has_session:=found;
+
+  if v_has_session and v_session.status in ('active','awaiting_decision') then
+    v_partner:=case when v_session.participant_a=v_user then v_session.participant_b else v_session.participant_a end;
+    select p.display_name,p.avatar_url into v_partner_name,v_partner_avatar
+    from public.profiles p where p.id=v_partner;
+    return jsonb_build_object(
+      'state','session','session_id',v_session.id,'status',v_session.status,
+      'participant_a',v_session.participant_a,'partner_id',v_partner,
+      'partner_name',v_partner_name,'partner_avatar_url',v_partner_avatar,
+      'ends_at',v_session.ends_at,'decision_expires_at',v_session.decision_expires_at,
+      'liked_by_me',case when v_session.participant_a=v_user then v_session.participant_a_liked else v_session.participant_b_liked end,
+      'liked_by_them',case when v_session.participant_a=v_user then v_session.participant_b_liked else v_session.participant_a_liked end
+    );
+  end if;
+
+  if exists(select 1 from public.amora_speed_date_queue q where q.user_id=v_user and q.expires_at>now()) then
+    return jsonb_build_object('state','waiting');
+  end if;
+  delete from public.amora_speed_date_queue where user_id=v_user;
+
+  if v_has_session then
+    return jsonb_build_object('state',v_session.status,'session_id',v_session.id,'match_id',v_session.match_id);
+  end if;
+  return jsonb_build_object('state','idle');
+end;
+$function$;
+
+
+-- SOURCE: supabase/migrations/20261216063554_add_missing_foreign_key_indexes.sql
+-- SHA: 68a7460ee6c79fb4c2e0a7864b9e4ed281623ea4
+create index if not exists idx_amora_admin_activity_log_actor_id on public.amora_admin_activity_log (actor_id);
+create index if not exists idx_amora_admin_activity_log_ticket_id on public.amora_admin_activity_log (ticket_id);
+create index if not exists idx_amora_admin_staff_permissions_granted_by on public.amora_admin_staff_permissions (granted_by);
+create index if not exists idx_amora_communities_created_by on public.amora_communities (created_by);
+create index if not exists idx_amora_community_posts_user_id on public.amora_community_posts (user_id);
+create index if not exists idx_amora_global_settings_updated_by on public.amora_global_settings (updated_by);
+create index if not exists idx_amora_group_dates_host_user_id on public.amora_group_dates (host_user_id);
+create index if not exists idx_amora_music_shares_user_id on public.amora_music_shares (user_id);
+create index if not exists idx_amora_profile_boosts_user_id on public.amora_profile_boosts (user_id);
+create index if not exists idx_amora_risk_flags_reviewer_id on public.amora_risk_flags (reviewer_id);
+create index if not exists idx_amora_speed_date_sessions_match_id on public.amora_speed_date_sessions (match_id);
+create index if not exists idx_amora_support_ticket_audit_actor_id on public.amora_support_ticket_audit (actor_id);
+create index if not exists idx_amora_support_ticket_audit_ticket_id on public.amora_support_ticket_audit (ticket_id);
+create index if not exists idx_member_reports_reporter_id on public.member_reports (reporter_id);
+create index if not exists idx_member_reports_reviewed_by on public.member_reports (reviewed_by);
+create index if not exists idx_message_reactions_user_id on public.message_reactions (user_id);
+create index if not exists idx_notifications_community_id on public.notifications (community_id);
+create index if not exists idx_notifications_event_id on public.notifications (event_id);
+create index if not exists idx_notifications_moment_id on public.notifications (moment_id);
+create index if not exists idx_notifications_music_share_id on public.notifications (music_share_id);
+create index if not exists idx_profile_super_likes_to_user_id on public.profile_super_likes (to_user_id);
+create index if not exists idx_verification_requests_reviewer_id on public.verification_requests (reviewer_id);
+
+
+-- SOURCE: supabase/migrations/20261216063710_consolidate_member_profile_and_payment_policies.sql
+-- SHA: f742c23c6922006ab448a6f42b09ae57198bcd54
+-- Consolidate duplicate SELECT policies so admin/member access is explicit.
+drop policy if exists "Amora admins can read all membership payments" on public.membership_payments;
+drop policy if exists "Members can read their own payments" on public.membership_payments;
+create policy "Members and admins can read membership payments"
+on public.membership_payments for select to authenticated
+using (public.is_amora_admin() or user_id = (select auth.uid()));
+
+drop policy if exists "Amora admins can read all membership subscriptions" on public.membership_subscriptions;
+drop policy if exists "Members can read their own subscriptions" on public.membership_subscriptions;
+create policy "Members and admins can read membership subscriptions"
+on public.membership_subscriptions for select to authenticated
+using (public.is_amora_admin() or user_id = (select auth.uid()));
+
+drop policy if exists "Amora admins can read all skin purchases" on public.profile_skin_purchases;
+drop policy if exists "Users can view their own skin purchases" on public.profile_skin_purchases;
+create policy "Members and admins can read skin purchases"
+on public.profile_skin_purchases for select to authenticated
+using (public.is_amora_admin() or user_id = (select auth.uid()));
+
+-- Keep profile visibility in one SELECT policy so maintenance and Discover
+-- feature flags cannot be bypassed by another permissive policy.
+drop policy if exists "amora_maintenance_gate" on public.profiles;
+drop policy if exists "Users can view discoverable member profiles" on public.profiles;
+drop policy if exists "amora_feature_discover_profiles" on public.profiles;
+drop policy if exists "Users can update their own profile" on public.profiles;
+
+create policy "Members can read permitted profiles"
+on public.profiles for select to authenticated
+using (
+  id = (select auth.uid())
+  or public.is_amora_admin()
+  or (
+    public.is_amora_app_available()
+    and public.is_amora_feature_enabled('discover_enabled')
+    and is_discoverable = true
+    and visibility = any (array['public','members']::text[])
+    and (
+      coalesce(incognito_enabled,false) = false
+      or exists (
+        select 1 from public.profile_likes l
+        where l.from_user_id = profiles.id
+          and l.to_user_id = (select auth.uid())
+      )
+      or exists (
+        select 1 from public.matches m
+        where (m.user_a = profiles.id and m.user_b = (select auth.uid()))
+           or (m.user_b = profiles.id and m.user_a = (select auth.uid()))
+      )
+    )
+  )
+);
+
+create policy "Members can update own profile and admins can update profiles"
+on public.profiles for update to authenticated
+using (
+  public.is_amora_app_available()
+  and (id = (select auth.uid()) or public.is_amora_admin())
+)
+with check (
+  public.is_amora_app_available()
+  and (id = (select auth.uid()) or public.is_amora_admin())
+);
+
+
+-- SOURCE: supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql
+-- SHA: 5cb8970d64589c9ff2a72e71493a9d94e09ec211
+create or replace function public.is_amora_username_available(p_username text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    coalesce(p_username, '') ~ '^[A-Za-z0-9_]{3,20}$'
+    and not exists (
+      select 1
+      from public.profiles p
+      where lower(p.username) = lower(btrim(p_username))
+    );
+$function$;
+
+revoke all on function public.is_amora_username_available(text) from public;
+grant execute on function public.is_amora_username_available(text) to anon, authenticated;
+
+create or replace function private.handle_new_amora_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_username text;
+  v_display_name text;
+  v_dob date;
+  v_dob_text text;
+  v_constraint_name text;
+begin
+  v_username := lower(btrim(coalesce(new.raw_user_meta_data ->> 'username', '')));
+  v_display_name := btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  v_dob_text := btrim(coalesce(new.raw_user_meta_data ->> 'date_of_birth', ''));
+
+  if v_username !~ '^[a-z0-9_]{3,20}$' then
+    raise exception 'Choose a username of 3–20 characters using letters, numbers, or underscores.';
+  end if;
+
+  if char_length(v_display_name) < 1 or char_length(v_display_name) > 40 then
+    raise exception 'Display name must be between 1 and 40 characters.';
+  end if;
+
+  if v_dob_text !~ '^\\d{4}-\\d{2}-\\d{2}$' then
+    raise exception 'Date of birth is required in YYYY-MM-DD format.';
+  end if;
+
+  begin
+    v_dob := v_dob_text::date;
+  exception when others then
+    raise exception 'Enter a valid date of birth.';
+  end;
+
+  if v_dob > (current_date - interval '18 years')::date then
+    raise exception 'Amora is for adults aged 18 and over.';
+  end if;
+
+  begin
+    insert into public.profiles (id, username, display_name)
+    values (new.id, v_username, v_display_name);
+  exception when unique_violation then
+    get stacked diagnostics v_constraint_name = constraint_name;
+    if v_constraint_name = 'profiles_username_lower_unique' then
+      raise exception using
+        message = 'That username is already taken. Please choose another one.',
+        errcode = '23505',
+        constraint = 'profiles_username_lower_unique';
+    end if;
+    raise;
+  end;
+
+  insert into public.private_user_details (user_id, date_of_birth)
+  values (new.id, v_dob);
+
+  return new;
+end;
+$function$;
+
+
+-- SOURCE: supabase/migrations/20261216072912_correct_signup_date_validation_regex.sql
+-- SHA: 4cfe7ab39e70f498af88a81d14a2f5cec3e05ed0
+create or replace function private.handle_new_amora_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_username text;
+  v_display_name text;
+  v_dob date;
+  v_dob_text text;
+  v_constraint_name text;
+begin
+  v_username := lower(btrim(coalesce(new.raw_user_meta_data ->> 'username', '')));
+  v_display_name := btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  v_dob_text := btrim(coalesce(new.raw_user_meta_data ->> 'date_of_birth', ''));
+
+  if v_username !~ '^[a-z0-9_]{3,20}$' then
+    raise exception 'Choose a username of 3–20 characters using letters, numbers, or underscores.';
+  end if;
+
+  if char_length(v_display_name) < 1 or char_length(v_display_name) > 40 then
+    raise exception 'Display name must be between 1 and 40 characters.';
+  end if;
+
+  if v_dob_text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+    raise exception 'Date of birth is required in YYYY-MM-DD format.';
+  end if;
+
+  begin
+    v_dob := v_dob_text::date;
+  exception when others then
+    raise exception 'Enter a valid date of birth.';
+  end;
+
+  if v_dob > (current_date - interval '18 years')::date then
+    raise exception 'Amora is for adults aged 18 and over.';
+  end if;
+
+  begin
+    insert into public.profiles (id, username, display_name)
+    values (new.id, v_username, v_display_name);
+  exception when unique_violation then
+    get stacked diagnostics v_constraint_name = constraint_name;
+    if v_constraint_name = 'profiles_username_lower_unique' then
+      raise exception using
+        message = 'That username is already taken. Please choose another one.',
+        errcode = '23505',
+        constraint = 'profiles_username_lower_unique';
+    end if;
+    raise;
+  end;
+
+  insert into public.private_user_details (user_id, date_of_birth)
+  values (new.id, v_dob);
+
+  return new;
+end;
+$function$;
