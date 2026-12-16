@@ -547,3 +547,81 @@ These are static draft edits only. The complete migration sequence still require
 
 - Both live projects report PostgreSQL **17.12**, so the reviewed source's `security_invoker=true` view option and the `MAINTAIN` privilege revocation syntax are supported by the current server version.
 - A whitespace-normalized `prosrc` hash comparison for `public.process_amora_membership_payment(text,timestamptz)` matches exactly between production and development. Preserve the existing production body; its different raw hash is formatting only, not a semantic change.
+
+
+## Exact 68-routine source mapping — all development-only public routines
+
+This list is generated from the live development-only routine inventory and the embedded source migration boundaries in all seven candidate bundles. Multiple source files indicate an initial definition followed by guarded or visibility-aware replacements; the release must retain the final definition in source order.
+
+| Routine | Source migration chain |
+|---|---|
+| `public.activate_amora_profile_boost` | `20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215045900_guard_discover_mutations.sql` |
+| `public.admin_get_global_settings` | `20261214204721_global_platform_settings.sql` |
+| `public.admin_get_payment_overview` | `20261214204659_admin_payment_reporting.sql` |
+| `public.admin_list_activity_log` | `20261214204709_admin_activity_log.sql` |
+| `public.admin_list_member_reports` | `20261214204449_member_report_moderation.sql` |
+| `public.admin_list_risk_flags` | `20261214204326_phone_and_risk_signals.sql` |
+| `public.admin_list_staff_permission_audit` | `20261214204726_admin_staff_permission_audit.sql` |
+| `public.admin_list_staff_permissions` | `20261214204714_admin_staff_permissions.sql` |
+| `public.admin_list_support_tickets` | `20261214204704_admin_support_centre.sql`<br>`20261215045013_support_staff_scope_enforcement.sql` |
+| `public.admin_list_verification_requests` | `20261214204316_identity_verification_admin_review.sql` |
+| `public.admin_reply_support_ticket` | `20261214204704_admin_support_centre.sql`<br>`20261215045013_support_staff_scope_enforcement.sql` |
+| `public.admin_review_member_report` | `20261214204449_member_report_moderation.sql` |
+| `public.admin_review_risk_flag` | `20261214204326_phone_and_risk_signals.sql` |
+| `public.admin_review_verification_request` | `20261214204316_identity_verification_admin_review.sql` |
+| `public.admin_revoke_staff_permissions` | `20261214204714_admin_staff_permissions.sql` |
+| `public.admin_set_global_settings` | `20261214204721_global_platform_settings.sql`<br>`20261215044517_public_feature_flags_and_maintenance.sql` |
+| `public.admin_set_staff_permissions` | `20261214204714_admin_staff_permissions.sql` |
+| `public.amora_current_membership_plan` | `20261214204600_membership_entitlements.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql` |
+| `public.amora_list_owned_storage_objects` | `20261214204606_account_deletion_audit.sql` |
+| `public.cancel_amora_event` | `20261214204519_events_group_meetups.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.cancel_amora_group_date` | `20261214204507_group_dating.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.capture_amora_report_risk_signal` | `20261214204326_phone_and_risk_signals.sql` |
+| `public.capture_amora_staff_permission_change` | `20261214204726_admin_staff_permission_audit.sql` |
+| `public.capture_amora_support_admin_activity` | `20261214204709_admin_activity_log.sql` |
+| `public.create_amora_community` | `20261214204514_interest_communities.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.create_amora_community_post` | `20261214204514_interest_communities.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.create_amora_event` | `20261214204519_events_group_meetups.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.create_amora_group_date` | `20261214204507_group_dating.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.create_amora_music_share` | `20261214204526_music_discovery.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.delete_amora_music_share` | `20261214204526_music_discovery.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.finish_amora_speed_date` | `20261215214633_add_finish_speed_date_rpc.sql` |
+| `public.get_amora_astrology_compatibility` | `20261215214907_add_astrology_compatibility_lookup.sql`<br>`20261215215104_limit_astrology_to_visible_adult_profiles.sql` |
+| `public.get_amora_boosted_profile_ids` | `20261214204600_membership_entitlements.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql`<br>`20261215213602_hide_incognito_profiles_from_boost_ranking.sql`<br>`20261215213630_restrict_member_discovery_helper_rpcs.sql` |
+| `public.get_amora_community_member_counts` | `20261214204514_interest_communities.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql` |
+| `public.get_amora_entitlement_status` | `20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215214101_add_priority_likes.sql` |
+| `public.get_amora_event_rsvp_counts` | `20261214204519_events_group_meetups.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql` |
+| `public.get_amora_group_date_roster` | `20261214204507_group_dating.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.get_amora_likes_received` | `20261214204415_advanced_discover.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql`<br>`20261215213356_enforce_incognito_across_discovery_endpoints.sql`<br>`20261215213506_keep_initiated_incognito_likes_visible.sql` |
+| `public.get_amora_likes_received_priority` | `20261215214101_add_priority_likes.sql` |
+| `public.get_amora_nearby` | `20261214204415_advanced_discover.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql`<br>`20261215213356_enforce_incognito_across_discovery_endpoints.sql` |
+| `public.get_amora_recommendations` | `20261214204333_compatibility_matching.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql`<br>`20261215061648_discover_age_distance_preferences.sql` |
+| `public.get_amora_speed_date_status` | `20261215214357_add_secure_speed_dating_sessions.sql`<br>`20261215214410_harden_speed_date_session_decisions.sql`<br>`20261215215206_cancel_speed_dates_after_member_block.sql` |
+| `public.get_amora_staff_access` | `20261215045013_support_staff_scope_enforcement.sql` |
+| `public.get_amora_visible_profile_skin_selections` | `20261214204600_membership_entitlements.sql`<br>`20261215045510_limit_visible_skin_lookup.sql`<br>`20261215045838_guard_feature_read_rpcs.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql`<br>`20261215213452_complete_incognito_rls_visibility_rules.sql` |
+| `public.is_amora_admin` | `20261214204316_identity_verification_admin_review.sql` |
+| `public.is_amora_app_available` | `20261215044829_maintenance_row_level_gate.sql` |
+| `public.is_amora_feature_enabled` | `20261215044803_feature_flag_row_level_enforcement.sql`<br>`20261215044829_maintenance_row_level_gate.sql` |
+| `public.is_amora_staff_scope` | `20261215045013_support_staff_scope_enforcement.sql` |
+| `public.is_amora_username_available` | `20261216072844_prevent_duplicate_username_signup_failures.sql` |
+| `public.join_amora_community` | `20261214204514_interest_communities.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.join_amora_speed_date_queue` | `20261215214357_add_secure_speed_dating_sessions.sql`<br>`20261215214559_require_speed_date_preference_profiles.sql` |
+| `public.leave_amora_community` | `20261214204514_interest_communities.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.leave_amora_event` | `20261214204519_events_group_meetups.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.leave_amora_speed_date` | `20261215214357_add_secure_speed_dating_sessions.sql` |
+| `public.mark_amora_conversation_read` | `20261214204422_advanced_messaging.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.protect_profile_verified_flag` | `20261214204316_identity_verification_admin_review.sql` |
+| `public.remove_match_after_block` | `20261214204445_blocked_members_unmatching.sql` |
+| `public.respond_amora_group_date` | `20261214204507_group_dating.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215050548_group_date_feature_response_guard.sql` |
+| `public.respond_amora_speed_date` | `20261215214357_add_secure_speed_dating_sessions.sql`<br>`20261215214410_harden_speed_date_session_decisions.sql`<br>`20261215214428_allow_early_speed_date_decisions.sql`<br>`20261215214655_require_finished_speed_date_before_choice.sql`<br>`20261215214740_enforce_speed_date_decision_deadline.sql` |
+| `public.rsvp_amora_event` | `20261214204519_events_group_meetups.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+| `public.save_amora_discovery_location` | `20261214204415_advanced_discover.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215045900_guard_discover_mutations.sql` |
+| `public.select_amora_profile_skin` | `20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215050528_owner_premium_preview_entitlements.sql` |
+| `public.send_amora_like` | `20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215045900_guard_discover_mutations.sql` |
+| `public.send_amora_priority_like` | `20261215214101_add_priority_likes.sql` |
+| `public.send_amora_super_like` | `20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215045900_guard_discover_mutations.sql`<br>`20261215213356_enforce_incognito_across_discovery_endpoints.sql` |
+| `public.set_amora_nearby_sharing` | `20261214204415_advanced_discover.sql` |
+| `public.undo_last_amora_pass` | `20261214204415_advanced_discover.sql`<br>`20261214204600_membership_entitlements.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql`<br>`20261215045900_guard_discover_mutations.sql` |
+| `public.unmatch_amora_member` | `20261214204445_blocked_members_unmatching.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
+
+The source map covers **68 of 68** development-only public routine names. It is still a source-name map: exact overload signatures, default arguments, function body semantics, security mode, search_path, grants and client call-site compatibility remain separate validation gates.
