@@ -19,5 +19,3 @@ jobs:
         run: node scripts/verify-amora.mjs
       - name: Check database feature and payment wiring
         run: node scripts/prelaunch-checks.mjs
-      - name: Check pre-launch assets and feature wiring
-        run: node scripts/prelaunch-checks.mjs
