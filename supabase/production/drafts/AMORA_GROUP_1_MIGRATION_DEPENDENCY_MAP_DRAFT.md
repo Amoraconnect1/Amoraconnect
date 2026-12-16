@@ -700,3 +700,16 @@ All are unexecuted drafts. No live policies, grants, buckets, or publication tab
 Both production and development currently define `notifications_type_check` as `CHECK (type = 'new_match')`. However, the checked-in trigger source inserts these eight event types: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share`.
 
 This is an existing source-side schema defect, not just a production drift. If the later event triggers are installed without widening this CHECK, their inserts fail and may abort the originating message/Moment/community/event/music write. New production-specific draft `20261216_notification_type_constraint_compatibility_DRAFT.sql` widens the CHECK to the exact eight source event types after verifying no unknown existing types are present. Apply it before installing notification event producer triggers.
+
+
+### Direct client write paths and feature/maintenance enforcement gap
+
+A static scan of the current `app.js` identified direct client writes to `messages`, `profile_passes`, `moments`, `moment_comments`, `moment_likes`, plus safety, verification, profile, notification and support tables. The final source migration removes broad feature/maintenance RLS policies; the remaining direct insert policies on messages, passes and Moments interactions do not themselves check the maintenance/feature helpers.
+
+A narrow production draft `20261216_direct_write_feature_maintenance_gates_DRAFT.sql` adds restrictive INSERT policies for:
+- messages while maintenance is off (or Amora admin);
+- direct profile passes while maintenance is off and Discover is enabled (or admin);
+- Moments, comments and likes while maintenance is off and Moments is enabled (or admin);
+- chat-media, profile-media and Moments object uploads during maintenance; Moment object uploads also require Moments enabled (or admin).
+
+Owner deletes are deliberately not blocked, so members can remove their own content while a feature is disabled. Safety actions (block/report) are not gated by this draft. This is a proposed production hardening layer and needs regression tests for admin access, all direct writes, feature-off behavior, maintenance, and safety/billing exceptions before adoption.
