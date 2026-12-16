@@ -46,6 +46,10 @@ The original baseline is stored as `supabase/dev/CORE_SCHEMA_SNAPSHOT.sql`, but 
 
 The development database has schema changes that cannot all be recreated from the checked-in migration sequence alone. A clean environment, future developer, or production release cannot safely reconstruct the current development schema from the repository history as it stands.
 
+## Additional recovery work
+
+A development-only `CURRENT_PUBLIC_FUNCTIONS.sql` file now records the 73 current public function definitions and is included in the static preflight. This improves function-source traceability, but it does **not** recover the missing ordered migrations or the complete table, trigger, policy, grant, and storage DDL. The 29 missing migration records therefore remain a release-reconciliation task.
+
 ## Safe handling
 
 - Do not reset the development database.
