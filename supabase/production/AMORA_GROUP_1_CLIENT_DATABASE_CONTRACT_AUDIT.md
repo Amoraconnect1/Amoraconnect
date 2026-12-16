@@ -90,3 +90,18 @@ A read-only list of deployed Edge Functions shows:
 - The currently deployed payment initializer also accepts a one-off `obsidian-diamond` skin purchase for KSh 70. Treat that as a product-scope confirmation before release; this audit did not change it.
 
 The payment function source parity is verified. It does not prove production payment settlement, webhook replay behavior, or secret configuration.
+
+
+## Release-client compatibility correction — 2026-12-16
+
+The current release branch was separately rechecked because its client differs from the development source used for the original table-contract scan.
+
+- The release `app.js` previously used direct `profile_likes.upsert(... ignoreDuplicates)`, which would be rejected by the final RPC-only policy. It now calls `supabase.rpc("send_amora_like", { p_to_user_id: profile.id })`. Development catalog confirms the exact signature is `send_amora_like(uuid) returns boolean`, SECURITY DEFINER with empty search_path.
+- The release `app.js` previously upserted `profile_skin_selections` directly, which would also be rejected by final grants. It now calls `supabase.rpc("select_amora_profile_skin", { p_skin_id: skinId })`. Development catalog confirms the exact signature is `select_amora_profile_skin(text) returns void`, SECURITY DEFINER with empty search_path.
+- Static check of the updated release source found no remaining direct INSERT/UPSERT calls on `profile_likes` or `profile_skin_selections`. This is source-level verification, not a browser runtime test.
+- The development and production live catalogs both grant authenticated SELECT/INSERT only on `profile_passes`; no authenticated UPDATE/DELETE. The release pass upsert uses `ignoreDuplicates: true`, so preserve INSERT and do not invent a pass-undo DELETE grant.
+- Production `member_reports` RLS is already correctly scoped: INSERT binds `reporter_id` to `auth.uid()` and rejects self-reporting; SELECT is limited to the reporter's own reports. The missing authenticated SELECT/INSERT table grant is supplied by the safety moderation draft, matching development. Admin review remains through guarded RPCs.
+- Release Storage upload paths were checked: avatar and Moment paths both begin with the authenticated user UUID. Development profile-media and verification-selfies paths also begin with the user UUID; chat-media uses conversation UUID then user UUID. The deletion inventory path fallback matches those layouts. The release app currently uploads avatars and Moments; profile-media/chat-media/verification-selfies are used by development feature code.
+- The Storage draft now includes owner-only deletion for verification selfies, required for failed-upload cleanup. Rejected resubmission currently deletes the old request row without first deleting the old selfie object; add a safe old-object cleanup and test it before enabling that flow.
+
+No live database, Storage, Edge Function or production deployment changes were made.
