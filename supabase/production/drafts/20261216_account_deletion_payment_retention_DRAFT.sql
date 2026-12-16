@@ -63,6 +63,7 @@ begin
          reported_user_id = case when reported_user_id = old.id then null else reported_user_id end,
          details = '',
          review_note = null,
+         reviewed_by = null,
          anonymized_at = coalesce(anonymized_at, now())
    where reporter_id = old.id
       or reported_user_id = old.id;
@@ -87,7 +88,7 @@ commit;
 -- 4. Confirm existing rows and report status/reason/timestamps remain unchanged after migration.
 -- 5. In a controlled disposable-account test, create reports in both directions, delete either
 --    participant through Auth, and verify each report row remains with both participant IDs NULL,
---    details empty, review_note NULL and anonymized_at set.
+--    details empty, review_note and reviewed_by NULL, and anonymized_at set.
 -- 6. Verify admin moderation queue handles NULL reported_user_id and labels it as an anonymized report.
 -- 7. Verify deleting a reviewer still clears reviewed_by through its existing ON DELETE SET NULL FK.
 -- 8. Verify payment audit row remains with user_id NULL and provider reference/amount/currency/plan/status/timestamps intact.
