@@ -340,3 +340,8 @@ Compared all 68 development routine bodies against the candidate source. Sixty-s
 ### Private routine source coverage — 2026-12-16
 
 A separate body-level audit found all 10 private routines present in development have matching source definitions in the candidate bundles (10/10 exact normalized body matches). The extra development-only `private.are_users_blocked` helper is not recreated in the candidate chain; production retains its existing public `are_users_blocked` implementation, which enforces the same caller-participant boundary. Do not loosen that boundary. The existing-routine reconciliation should preserve this compatibility unless isolated tests establish a need to migrate the private helper.
+
+
+### Execution boundary for the notification CHECK fix
+
+The notification compatibility draft must be executed **before candidate bundle 02 is run as a whole**. Bundle 02 contains both the notification schema/preference work and the event-trigger producer migrations; its source sections are not a single safe place to insert an out-of-band fix after the fact. Production already has `public.notifications` and the current `notifications_type_check`, so the compatibility draft's preflight can run after the P00 baseline and before bundle 02. If the migration operator instead splits bundle 02 into individual source sections, apply the CHECK widening after the notifications table/required columns are ready but before the first event-trigger producer section. Never apply the trigger sections first and widen the CHECK afterward.
