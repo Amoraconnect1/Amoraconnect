@@ -345,3 +345,10 @@ A separate body-level audit found all 10 private routines present in development
 ### Execution boundary for the notification CHECK fix
 
 The notification compatibility draft must be executed **before candidate bundle 02 is run as a whole**. Bundle 02 contains both the notification schema/preference work and the event-trigger producer migrations; its source sections are not a single safe place to insert an out-of-band fix after the fact. Production already has `public.notifications` and the current `notifications_type_check`, so the compatibility draft's preflight can run after the P00 baseline and before bundle 02. If the migration operator instead splits bundle 02 into individual source sections, apply the CHECK widening after the notifications table/required columns are ready but before the first event-trigger producer section. Never apply the trigger sections first and widen the CHECK afterward.
+
+
+### Live Edge Function deployment parity — 2026-12-16
+
+Read-only deployment inventory found development has six active Edge Functions while production has only two. Production's `initialize-paystack-payment` and `paystack-webhook` files were compared byte-for-byte with both development's deployed source and the current `amora-prelaunch` GitHub files; both match exactly. Production is missing `delete-account`, `manage-push-subscription`, `amora-turn-credentials` and `send-push-notification`. These remain explicit release gates; deploy only after DB prerequisites, secret presence (without reading secret values), and disposable integration tests are verified.
+
+The deployed payment initializer also supports a KSh 70 `obsidian-diamond` purchase. Confirm whether this one-off skin purchase remains in product scope before cutover.
