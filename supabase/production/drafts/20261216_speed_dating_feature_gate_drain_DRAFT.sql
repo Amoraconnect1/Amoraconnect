@@ -149,6 +149,15 @@ grant execute on function public.get_amora_speed_date_status() to authenticated;
 
 commit;
 
+-- CLIENT CONTRACT REQUIREMENT (must be implemented with the matching client release):
+--   The current amora-prelaunch app.js does not handle state='unavailable'; it
+--   falls through to its generic idle branch and exposes the Join button. Add an
+--   explicit unavailable branch that hides/disables Join/Leave/Start/Decision,
+--   stops polling/countdowns and displays a temporary-unavailable message. Do not
+--   merge this RPC draft without that client change. The current production-release
+--   app.js is older and contains no Speed Dating UI yet, so verify the feature
+--   integration when the client feature is brought into the release branch.
+--
 -- TEST CASES (isolated DB only):
 -- A. Feature enabled + app available + queued user -> state waiting.
 -- B. Feature disabled or maintenance on + queued user -> queue row deleted,
