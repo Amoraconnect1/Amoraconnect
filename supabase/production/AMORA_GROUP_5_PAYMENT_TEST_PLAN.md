@@ -112,3 +112,9 @@ No payment reporting endpoint or admin authorization table was found in the prod
 5. **No pending-payment expiry/reconciliation worker was found.** Add a scheduled cleanup/reconciliation strategy only after choosing a provider-safe timeout and ensuring Paystack verification is used before marking a payment failed. Do not simply expire pending rows based only on client callback status.
 
 These findings came from source review only; no webhook was sent and no payment state was changed.
+
+
+## Static validation result
+
+- [x] Deno type-check workflow passed for both candidate Edge Functions in GitHub Actions run `49807752623`.
+- [ ] The database migration and Paystack event/replay/concurrency scenarios have not yet been executed.
