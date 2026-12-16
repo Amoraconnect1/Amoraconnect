@@ -275,3 +275,19 @@ New draft files:
 - `supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql`
 
 All remain unexecuted. The source mapping and function metadata review are improved, but no draft is marked production-ready until it has passed preflight and behavior tests on an isolated production-shaped database.
+
+
+## Final RLS, grants, Storage and Realtime packaging additions — 2026-12-16
+
+The read-only production/development catalog comparison adds these explicit release items to the dependency sequence:
+
+- **After P10/P15 and before client cutover:** apply `20261216_shared_rls_policy_reconciliation_DRAFT.sql`. This replaces old permissive profile/message/Moment/payment policies, adds the missing profile-pass undo policy, and removes direct authenticated INSERT on `profile_likes` so likes must pass through the quota/block/incognito-aware RPC.
+- **After P20 messaging and P10 admin authorization:** apply `20261216_storage_buckets_and_owner_policies_DRAFT.sql`. Creates private `chat-media` (20 MiB), public `profile-media` (10 MiB), and private `verification-selfies` (5 MiB) with exact MIME allowlists and owner/matched/admin policies. Preserve the existing production `avatars` and `moments` bucket settings. The profile-media bucket is referenced by current client code and exists in dev, but has no bucket-creation migration in the checked-in source chain, so this production-specific migration explicitly creates it.
+- **After notification schema, event type constraint, and notification RLS:** apply `20261216_realtime_notifications_publication_DRAFT.sql`. Production currently publishes only messages, while the client also subscribes to user-filtered notifications. Add `public.notifications` to `supabase_realtime`.
+- **Final grants hardening before P70:** apply `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql`. It removes stale anon/authenticated/service_role TRUNCATE/REFERENCES/TRIGGER/MAINTAIN privileges on existing public tables and updates the `postgres` owner's default privileges so future public tables do not silently inherit those special privileges. Preserve ordinary CRUD rights required by authenticated clients and service_role Edge Functions.
+
+The final source drops the earlier broad Moments/maintenance restrictive Storage policies in `20261215213029_tighten_media_storage_policies.sql`; do not restore those superseded Storage gates.
+
+The dev catalog has ten RLS-enabled internal tables without member policies and no anon/authenticated table grants. Keep those server-only; do not add blanket policies. Test their service-role/definer RPC paths individually.
+
+All four new SQL files are drafts and must pass the production-shaped staging actor matrix, Storage object lifecycle tests, notification Realtime smoke tests, and Edge Function ACL regression tests before production approval.
