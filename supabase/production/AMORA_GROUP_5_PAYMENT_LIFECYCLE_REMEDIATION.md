@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-16  
 **Scope:** Design and implementation sequence for payment-attempt reliability and account-deletion safety.  
-**Status:** Design only. No database schema or production Edge Function has been changed.
+**Status:** Release-branch candidate implementation is complete for the three scoped lifecycle defects. Deno and disposable PostgreSQL CI checks pass. Production schema and Edge Functions remain unchanged.
 
 ## Current active source baseline
 
@@ -97,3 +97,4 @@ The non-refundable membership policy does not remove the need to reconcile captu
 - Never read, print, commit, or request secret values. Verify required secret presence by safe name/status metadata only.
 - Do not use a development schema as a substitute for the current production schema.
 - Group 5 remains incomplete and is not approved for paid production launch.
+\n\n## Release-branch implementation and validation — 2026-12-16\n\nThe following candidate changes are present on `production-release-2026-12-16`; they are not deployed to production:\n\n1. The webhook handles `charge.failed` and `charge.success`, verifies the signed event and exact Paystack transaction reference, and prevents a failed callback from downgrading a successful payment.\n2. Obsidian Diamond retries create immutable rows in `profile_skin_payment_attempts`; the purchase summary remains the entitlement record. The `process_amora_skin_payment` RPC is idempotent and records deleted-account captures as `captured_unapplied`.\n3. Membership checkout rejects an existing pending payment and the migration adds a partial unique index to protect against concurrent duplicate attempts.\n4. The candidate migration grants the new ledger to `service_role` only and uses a `SECURITY INVOKER` RPC with explicit minimum service-role permissions on the entitlement summary.\n\n**Validation:** Deno checks and the disposable PostgreSQL 17.12 migration/assertion job passed in [GitHub Actions run 49808857998](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998). Production remains unchanged. Paystack test-mode runtime tests, membership-payment deletion retention, pending-payment reconciliation, and final deployment sequencing remain open.\n
