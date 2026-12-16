@@ -397,3 +397,9 @@ No production database or Edge Function changes were made.
 
 - [x] Confirmed production and development are both PostgreSQL 17.12.
 - [x] Confirmed normalized function-body hash for `process_amora_membership_payment(text,timestamptz)` is identical in both projects; preserve the production body and service-role-only ACL.
+
+
+### Exact missing-routine source map — 2026-12-16
+
+- [x] Expanded the routine mapping from feature families to exact source migration chains for all 68 development-only public routine names.
+- [ ] Verify each exact overload/signature/default argument and final definition body against client/Edge Function call sites and the production baseline.
