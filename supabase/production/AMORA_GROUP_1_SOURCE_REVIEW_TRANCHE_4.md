@@ -161,3 +161,13 @@ This confirms the eight-type allowlist in the existing notification compatibilit
 - [ ] Replay the corrected sequence on an isolated staging clone and run the complete client contract test matrix.
 
 **No production or development database schema, policies, data, storage objects or auth records were changed during this review.**
+
+
+## Corrective draft work — 2026-12-16
+
+Two non-executable correction drafts have now been added:
+
+1. `drafts/20261216_feature_maintenance_gate_repair_DRAFT.sql` — restores scoped restrictive feature/maintenance policies to feature-owned public tables and restores separate storage maintenance/Moments gates. It deliberately avoids blanket policies on all public tables and skips missing tables for later production-baseline reconciliation. It requires a table-by-table catalog and direct-client-path test before any execution.
+2. `drafts/20261216_speed_dating_feature_gate_drain_DRAFT.sql` — defines explicit drain behavior: feature-off/maintenance blocks new queue joins, removes queued members who have no active session, but allows an already-created session to finish and return its terminal result. It replaces the status RPC only and leaves finish/respond available for the existing decision window. Realtime remains limited to the two participants while the session is active and unblocked.
+
+Both files are DRAFT ONLY and have not been run against either database. The source review remains complete; Group 1 still requires exact production catalog reconciliation, review of these drafts, isolated replay/testing, and a deliberate decision on the two differing foreign-key delete behaviors.
