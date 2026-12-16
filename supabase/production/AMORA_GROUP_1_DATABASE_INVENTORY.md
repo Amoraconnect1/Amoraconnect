@@ -216,7 +216,7 @@ A direct `information_schema.role_table_grants` comparison shows that production
 
 - `anon` currently has `REFERENCES`, `TRIGGER`, and `TRUNCATE` on `member_reports`, `profile_passes`, `profile_skin_purchases`, and `user_blocks`.
 - `authenticated` also has `REFERENCES`, `TRIGGER`, and `TRUNCATE` on those same four tables.
-- Production authenticated role has direct `INSERT` on `profile_passes` and `profile_skin_selections`, which needs to be reconciled with the development server-side RPC model and the actual RLS/trigger protections.
+- Production authenticated role has direct `INSERT` on `profile_likes`, `profile_passes` and `profile_skin_selections`. Final development grants show that `profile_passes` INSERT is intentionally retained because the client upserts passes directly; undo is RPC-based. In contrast, `profile_likes` INSERT and all direct `profile_skin_selections` writes are absent from final development grants and must be revoked so likes and skin selection use their quota/entitlement-aware RPCs.
 - Production's `member_reports` does not show a direct authenticated INSERT or SELECT grant in this catalog output, although the source moderation migration expects member report creation and privileged admin review. This mismatch needs to be corrected deliberately in the release migration.
 - Development still has one anon-exposed table/view, `amora_public_feature_flags`, with SELECT plus residual REFERENCES/TRIGGER/TRUNCATE grants; it should be checked for view security-invoker behavior and narrowed to SELECT only.
 
@@ -425,3 +425,14 @@ The product owner selected **retain reports in anonymized form** when an account
 ## Anonymization draft source-validation correction — 2026-12-16
 
 Read-only dev catalog and migration-source checks confirm the report fields are `reporter_id`, `reported_user_id`, `reason`, `details`, `status`, `created_at`, `reviewed_at`, `reviewed_by`, and `review_note`. The reason CHECK allows only the existing seven categories; status CHECK allows pending/reviewing/resolved/dismissed. The production FK names match the draft's explicit replacement names and both participant FKs currently cascade. The anonymization trigger was tightened so deletion of EITHER participant sets BOTH participant IDs NULL, clears details/review_note/reviewed_by, and stamps anonymized_at. It also clears a reviewer-authored note if only the reviewer account is deleted. The dev admin queue already renders a NULL reported_user_id as “Anonymized report” and uses generic reporter fallback text. No production SQL executed.
+
+
+## Final shared-policy and ACL reconciliation findings — 2026-12-16
+
+- Current live public policy counts are production 36 and development 70.
+- Exact predicate comparison identified outdated production policies for profiles, messages, Moments/comments/likes, membership payment/subscription reads and skin-purchase reads. The final replacement definitions are in `20261216_shared_rls_policy_reconciliation_DRAFT.sql`.
+- The production direct `profile_likes` INSERT privilege and obsolete INSERT policy must be removed; current client calls `send_amora_like(uuid)`.
+- The production direct INSERT/UPDATE/DELETE privileges on `profile_skin_selections` must be removed; the client calls `select_amora_profile_skin(text)`. Preserve SELECT.
+- Keep authenticated `profile_passes` INSERT: the current client intentionally upserts passes directly, while undo uses `undo_last_amora_pass()`.
+- Notification CHECK is currently `type='new_match'` in both environments despite eight event types emitted by the source triggers. A dedicated CHECK compatibility draft is required before event triggers.
+- Realtime publication needs `public.notifications` added because the current client subscribes to it.
