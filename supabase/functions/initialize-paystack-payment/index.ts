@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     if (origin && !allowedOrigins.includes(origin)) return json({ error: "Unexpected website origin." }, 403);
 
     const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please log in first." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
