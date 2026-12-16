@@ -81,3 +81,30 @@ There is no isolated production-shaped database available. The existing developm
 - A no-cost CI/local Supabase alternative may be evaluated, but it must reconstruct the actual production schema baseline and run the complete ordered migration and actor/data-integrity tests. A generic PostgreSQL smoke test is not sufficient.
 
 **Status:** cost approval complete; staging creation blocked by Supabase plan requirement; migration execution and production-data-preservation verification remain NOT RUN.
+
+
+## 7. Refreshed schema and deployment inventory — 2026-12-16
+
+A new read-only schema manifest is stored at `evidence/PRODUCTION_VS_DEV_TABLE_MANIFEST_2026-12-16.json`. It contains verbose table metadata (columns, types, nullability, defaults, checks, primary keys, foreign keys and RLS-enabled flags) plus the applied migration histories. It contains no row values, credentials or secrets.
+
+The refreshed comparison confirms:
+- Production has 18 public tables and 18 applied migrations.
+- Development has 49 public tables and 81 applied migrations.
+- All 18 production public tables also exist in development, but development has 31 additional public tables. This does not make development a production-shaped test target: its existing definitions, data and migration history differ.
+- Confirmed existing-table differences include missing production columns on profiles, moments, profile_likes, notifications, messages and member_reports; membership_payments.user_id nullability differs; and amora_global_settings defaults/FK behavior differ.
+- Production currently has two active Edge Functions (Paystack webhook and payment initializer). Development additionally has TURN credentials, push delivery/subscription management and delete-account functions. Matching Paystack source hashes do not imply the missing development functions are safe to deploy without their dependent schema, secrets and client wiring.
+
+## 8. Production Supabase advisor review
+
+A fresh production issue scan returned no critical findings. Warning-level findings were:
+- Auth leaked-password protection is disabled (dashboard Auth configuration gate; not changed here).
+- Two message RLS policies use direct `auth.uid()` expressions and trigger the initPlan performance warning. A separate candidate migration and actor-behavior test were added on the working branch: `drafts/20261216_message_rls_initplan_optimization_DRAFT.sql` and `tests/sql/message-rls-performance/`.
+- SECURITY DEFINER EXECUTE warnings affect `get_amora_public_settings()`, `are_users_blocked(uuid,uuid)` and `get_amora_visible_profile_memberships(uuid[])`. The live definitions show these are deliberate public-settings/member helper paths with a fixed empty search_path; do not blanket-revoke them. Their returned data and actor authorization must be re-reviewed alongside the final incognito/privacy migration.
+
+The advisor scan is a point-in-time read-only check. No production grants, policies, Auth settings, Edge Functions or database objects were changed.
+
+## 9. Message policy optimization test status
+
+The first disposable run exposed a fixture defect: authenticated test actors lacked SELECT grants on the `matches` and `conversations` tables referenced by the policy subqueries. This was a test-harness permission gap, not a production migration failure. The fixture now grants those SELECT permissions and the full workflow was rerun as GitHub Actions run #62; its final result must be checked before treating the candidate as validated.
+
+**Safety status:** no production DDL, Auth configuration, function grants, secrets, member rows, payment rows or Storage objects were modified.
