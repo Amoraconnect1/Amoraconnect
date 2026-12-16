@@ -135,3 +135,16 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Executed the equivalent read-only production preflight summary successfully: 18 public tables, 0 public tables without RLS, 36 public policies, 5 public trigger actions, 2 storage buckets; notification type constraint remains `type = 'new_match'`.
 - [x] Added `supabase/production/PRODUCTION_MIGRATION_BUILD_PLAN.md` with dependency-ordered phases P00–P90, test matrix, security gates and release requirements.
 - [ ] Build executable production-specific migrations from exact source definitions after the full source/policy diff and staging validation. Do not execute production SQL yet.
+
+
+### Group 1 live policy/catalog diff — 2026-12-16
+
+- [x] Compared live production and development RLS/storage policy names and predicates: 43 vs 86 total; 52 additional development policies, 9 retired/replaced production policy names, 2 same-name message predicate changes.
+- [x] Compared live public constraints and indexes: 88 vs 253 constraints; 45 vs 133 indexes.
+- [x] Compared live triggers: 4 vs 16; documented notification/audit/security trigger deltas and duplicate-match-trigger risk.
+- [x] Recorded two differing FK delete behaviors requiring an explicit data-retention decision (global settings and membership payments).
+- [x] Added `supabase/production/AMORA_GROUP_1_POLICY_AND_CATALOG_DIFF.md`.
+- [x] Added seven staging-only candidate bundles containing all 80 post-baseline development migrations in source order; the core schema snapshot was excluded. These are copied source candidates, not approved production migrations.
+- [ ] Review every source migration and reconcile its DDL against the live production baseline.
+- [ ] Run all candidate bundles in order on isolated staging and verify schema, policies, storage, functions, triggers and app flows.
+- [ ] Finalize production-specific SQL only after staging passes and retention decisions are resolved.
