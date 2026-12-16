@@ -1,0 +1,124 @@
+-- Assertions for 20261216_account_deletion_payment_retention_DRAFT.sql.
+\set ON_ERROR_STOP on
+
+INSERT INTO auth.users (id) VALUES
+  ('10000000-0000-0000-0000-000000000001'),
+  ('10000000-0000-0000-0000-000000000002'),
+  ('10000000-0000-0000-0000-000000000003'),
+  ('10000000-0000-0000-0000-000000000004');
+
+-- Both completed and pending membership transactions must survive deletion.
+INSERT INTO public.membership_payments
+  (user_id, plan, amount_kes, reference, status, paid_at)
+VALUES
+  ('10000000-0000-0000-0000-000000000001', 'plus', 299, 'retain-membership-success', 'successful', now()),
+  ('10000000-0000-0000-0000-000000000001', 'vip', 499, 'late-membership-after-delete', 'pending', null);
+
+-- Legacy skin payment summaries are also retained, but no longer grant a deleted account an entitlement.
+INSERT INTO public.profile_skin_purchases
+  (user_id, skin_id, amount_kes, reference, status, paid_at)
+VALUES
+  ('10000000-0000-0000-0000-000000000001', 'obsidian-diamond', 70, 'retain-skin-success', 'successful', now()),
+  ('10000000-0000-0000-0000-000000000004', 'obsidian-diamond', 70, 'late-skin-after-delete', 'pending', null);
+
+-- A participant deletion anonymizes the entire report, not just the deleted side.
+INSERT INTO public.member_reports
+  (id, reporter_id, reported_user_id, reason, details, status, reviewed_at, reviewed_by, review_note)
+VALUES
+  ('20000000-0000-0000-0000-000000000001',
+   '10000000-0000-0000-0000-000000000001',
+   '10000000-0000-0000-0000-000000000002',
+   'harassment', 'private details that must be erased', 'resolved', now(),
+   '10000000-0000-0000-0000-000000000003', 'moderator note containing PII'),
+  -- Reviewer-only deletion preserves the report participants but clears reviewer-authored text.
+  ('20000000-0000-0000-0000-000000000002',
+   '10000000-0000-0000-0000-000000000002',
+   '10000000-0000-0000-0000-000000000003',
+   'spam', 'keep report details', 'reviewing', null,
+   '10000000-0000-0000-0000-000000000001', 'reviewer private note');
+
+DELETE FROM auth.users
+WHERE id IN (
+  '10000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-000000000004'
+);
+
+DO $assert$
+DECLARE
+  v_report record;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.membership_payments
+    WHERE reference='retain-membership-success'
+      AND user_id IS NULL AND status='successful' AND amount_kes=299 AND currency='KES'
+  ) THEN
+    RAISE EXCEPTION 'Successful membership payment audit row was not retained anonymously';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profile_skin_purchases
+    WHERE reference='retain-skin-success'
+      AND user_id IS NULL AND status='successful' AND amount_kes=70 AND currency='KES'
+  ) THEN
+    RAISE EXCEPTION 'Successful legacy skin payment audit row was not retained anonymously';
+  END IF;
+
+  -- Simulate the webhook's late-success handling for a verified payment whose owner link is null.
+  UPDATE public.membership_payments
+  SET status='captured_unapplied', paid_at=now()
+  WHERE reference='late-membership-after-delete' AND status='pending' AND user_id IS NULL;
+
+  UPDATE public.profile_skin_purchases
+  SET status='captured_unapplied', paid_at=now()
+  WHERE reference='late-skin-after-delete' AND status='pending' AND user_id IS NULL;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.membership_payments
+    WHERE reference='late-membership-after-delete'
+      AND user_id IS NULL AND status='captured_unapplied' AND paid_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Late membership payment must be retained as captured_unapplied';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profile_skin_purchases
+    WHERE reference='late-skin-after-delete'
+      AND user_id IS NULL AND status='captured_unapplied' AND paid_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Late legacy skin payment must be retained as captured_unapplied';
+  END IF;
+
+  SELECT * INTO v_report
+  FROM public.member_reports
+  WHERE id='20000000-0000-0000-0000-000000000001';
+
+  IF NOT FOUND
+     OR v_report.reporter_id IS NOT NULL
+     OR v_report.reported_user_id IS NOT NULL
+     OR v_report.details <> ''
+     OR v_report.review_note IS NOT NULL
+     OR v_report.reviewed_by IS NOT NULL
+     OR v_report.anonymized_at IS NULL
+     OR v_report.reason <> 'harassment'
+     OR v_report.status <> 'resolved'
+     OR v_report.reviewed_at IS NULL THEN
+    RAISE EXCEPTION 'Participant deletion did not correctly anonymize and preserve report metadata';
+  END IF;
+
+  SELECT * INTO v_report
+  FROM public.member_reports
+  WHERE id='20000000-0000-0000-0000-000000000002';
+
+  IF NOT FOUND
+     OR v_report.reporter_id <> '10000000-0000-0000-0000-000000000002'
+     OR v_report.reported_user_id <> '10000000-0000-0000-0000-000000000003'
+     OR v_report.reviewed_by IS NOT NULL
+     OR v_report.review_note IS NOT NULL
+     OR v_report.details <> 'keep report details'
+     OR v_report.anonymized_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Reviewer-only deletion should clear reviewer data but preserve report participants';
+  END IF;
+END
+$assert$;
+
+SELECT 'account deletion retention assertions passed' AS result;
