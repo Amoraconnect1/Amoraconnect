@@ -521,3 +521,13 @@ A read-only comparison of actual production and development routine bodies found
 - `supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql` — commit `3b8c38012867e509be2eaef26820d75c10db0265`.
 
 Both are drafts only. Their preflight blocks and runtime behavior have not been executed on a production-shaped clone. In particular, signup tests must use disposable accounts and verify valid adult DOB, malformed/invalid DOB rejection, under-18 rejection, case-insensitive duplicate username handling, atomic profile/private-details creation, and continued trigger attachment.
+
+
+### Signup regex behavior verified against PostgreSQL (read-only)
+
+A direct expression test against the production database confirmed:
+- the legacy escaped-digit expression from the current Auth trigger does **not** match a valid date string such as `1990-01-01`;
+- the corrected explicit digit-class expression matches that valid date string;
+- the corrected expression rejects malformed text such as `not-a-date`.
+
+This confirms the current production signup-trigger defect at the regex level. The correction draft also preserves the later unique-username conflict handler. No signup or auth row was created or modified during this test.
