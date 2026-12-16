@@ -95,3 +95,17 @@ Production's existing `matches.on_match_create_notifications` is a differently n
 - Keep API-role `TRUNCATE`, `TRIGGER` and `REFERENCES` privileges revoked; production currently has residual grants on `member_reports`, `profile_passes`, `profile_skin_purchases` and `user_blocks`.
 
 **Status:** live comparison complete; production changes not applied. Staging validation remains required.
+
+
+## Table ACL comparison
+
+The live `information_schema.role_table_grants` comparison returned 119 relevant grant rows in production and 130 in development for `anon`, `authenticated` and `service_role`.
+
+Production-only grants include:
+- Residual `REFERENCES`, `TRIGGER` and `TRUNCATE` for `anon` and `authenticated` on `member_reports`, `profile_passes`, `profile_skin_purchases` and `user_blocks`.
+- Direct authenticated `INSERT` on `profile_likes`, `profile_passes` and `profile_skin_selections`; the final source model routes sensitive likes/passes/skin selection through controlled RPCs, so these must be reconciled.
+- Broad `service_role` `REFERENCES`, `TRIGGER` and `TRUNCATE` rows on existing production tables; the final hardening migration explicitly removes these broad privileges.
+
+Development-only grants include the intended member SELECT/INSERT/UPDATE/DELETE rights for the new feature tables and service-role access to audit, push, payment and other server-managed tables. The development `amora_public_feature_flags` view is SELECT-exposed to anon/authenticated, but its ACL output also shows residual `REFERENCES`, `TRIGGER` and `TRUNCATE` privileges; these should be narrowed to SELECT only when the invoker-secure view and underlying allowlisted RLS policy are installed.
+
+**Required final ACL posture:** revoke all API-role privileges before explicitly granting only required operations; keep audit/private tables server-only; preserve SECURITY DEFINER RPC execute grants only for authenticated members/admins as appropriate; never grant member clients direct write access to security-sensitive quota, verification-review, payment, or speed-date session state.
