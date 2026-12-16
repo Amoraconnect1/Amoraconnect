@@ -312,3 +312,28 @@ The current client uses signed URLs valid for 90 seconds for admin previews. The
 After the shared profile foundation adds `member_reports.reviewed_by` and `review_note`, and after the identity foundation creates `is_amora_admin()`, apply the safety moderation/blocking migration. Keep existing reporter-only report RLS and owner-only block RLS; production already has those policies. Add authenticated report SELECT/INSERT grants (currently missing), narrow dangerous residual grants, add admin list/review SECURITY DEFINER RPCs, install the after-insert block trigger that removes both directional likes and matches, and add caller-owned unmatch RPC.
 
 Do not add duplicate policies. Keep admin access through checked RPCs, not direct broad table access. Test member/non-member/admin/anon. Account deletion currently cascades report rows; retention policy needs explicit owner decision.
+
+
+## Final dependency order checkpoint — 2026-12-16
+
+The production build order is consolidated into the following release sequence. These are production-specific migration waves, not development migration files to replay:
+
+1. P00 production baseline freeze, backup, catalog snapshot and restore plan.
+2. P05 shared-table compatibility columns/backfills/checks; widen notification type CHECK before any event producer; add event FKs only after referenced tables exist.
+3. P10 authorization root: empty admin registry, admin helper and staff authorization primitives; provision owner admin separately after out-of-band identity verification.
+4. P15 shared member foundations: match/public profile details, discovery locations, safety settings, message/notification preferences, date plans, gallery and entitlement usage.
+5. P20 core communication and verification: reactions/private chat media after match/block helpers; verification requests/private selfie storage after verification column and admin authorization exist.
+6. P25 separate social feature slices: communities, group dates, events, music, boosts, priority/super likes, Speed Dating and astrology. Tables/constraints/indexes precede RPCs, storage/Realtime policies and feature enablement.
+7. P30 safety/moderation: risk flags, report moderation, block cleanup and unmatch after admin root and report foundation. Apply approved report anonymization only after disposable-account tests.
+8. P35 notification event FKs/triggers and push subscription data after target tables, notification constraint, preferences and helper functions exist.
+9. P40 membership/entitlement/payment changes after production plan/subscription reconciliation and Paystack contract validation.
+10. P45 admin/support/reporting/audit tables and RPCs after auth primitives and referenced tables.
+11. P50 final feature/maintenance gates, incognito predicates and policy consolidation after all affected tables, RPCs, storage buckets and source policies exist.
+12. P60 account deletion and external services after storage inventory, payment retention, report anonymization and failure-safe cleanup tests; push/TURN only after secrets/config validation.
+13. P70 final grants/RLS/Storage/Realtime/ACL/index hardening, DB contract regeneration, full test matrix, matching client deployment and live smoke tests.
+
+No migration wave is eligible for production until its exact preconditions and postconditions are validated against a production-shaped isolated database. Do not use blanket db push, replay development history, or insert development migration-history rows into production.
+
+## Validation status
+
+The ordering is explicit and dependency-aware. Live read-only catalog checks confirm the production baseline differs materially from development. Integration validation remains blocked because there is no isolated production-shaped test database; the development project is already ahead of production and is not an acceptable substitute. No paid staging branch was created and no production SQL was run.
