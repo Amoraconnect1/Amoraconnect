@@ -228,3 +228,50 @@ These are table-level ACL findings, not proof that a role can bypass RLS for eve
 - Policy predicates are not interchangeable by name or count. In particular, production's profile and messaging policies predate the development feature/maintenance gates and final incognito visibility rules.
 - The final development migration set revokes direct writes for several security-sensitive actions and moves them behind SECURITY DEFINER RPCs (likes, passes, super-likes, skin selection, verification review). Production must match the final effective ACLs and RPC grants, not the intermediate migration state.
 - Production grants broad service_role table-level REFERENCES/TRIGGER/TRUNCATE privileges by default across its 18 tables. service_role is trusted server-side only, but the release plan will make explicit only where necessary rather than treating those defaults as an application-role contract.
+
+
+## Client dependency inventory — app.js
+
+A static scan of the current `amora-prelaunch` client (`app.js`, 325,305 characters) extracted direct Supabase table/bucket and RPC references.
+
+### Client tables and storage buckets referenced
+
+`amora_communities, amora_community_members, amora_community_posts, amora_event_rsvps, amora_events, amora_group_date_members, amora_group_dates, amora_music_shares, amora_support_tickets, avatars, chat-media, conversations, matches, member_date_plans, member_match_profiles, member_message_preferences, member_notification_preferences, member_profile_gallery, member_profile_public_details, member_reports, member_safety_settings, membership_payments, membership_subscriptions, message_reactions, messages, moment_comments, moment_likes, moments, notifications, profile-media, profile_likes, profile_passes, profile_skin_purchases, profile_skin_selections, profiles, user_blocks, verification-selfies, verification_requests.`
+
+### Client RPC references
+
+`activate_amora_profile_boost, admin_get_global_settings, admin_get_payment_overview, admin_list_activity_log, admin_list_member_reports, admin_list_risk_flags, admin_list_staff_permission_audit, admin_list_staff_permissions, admin_list_support_tickets, admin_list_verification_requests, admin_reply_support_ticket, admin_review_member_report, admin_review_risk_flag, admin_review_verification_request, admin_revoke_staff_permissions, admin_set_global_settings, admin_set_staff_permissions, are_users_blocked, cancel_amora_event, cancel_amora_group_date, create_amora_community, create_amora_community_post, create_amora_event, create_amora_group_date, create_amora_music_share, delete_amora_music_share, finish_amora_speed_date, get_amora_astrology_compatibility, get_amora_boosted_profile_ids, get_amora_community_member_counts, get_amora_entitlement_status, get_amora_event_rsvp_counts, get_amora_group_date_roster, get_amora_likes_received_priority, get_amora_nearby, get_amora_public_settings, get_amora_recommendations, get_amora_speed_date_status, get_amora_staff_access, get_amora_visible_profile_memberships, get_amora_visible_profile_skin_selections, is_amora_admin, is_amora_username_available, join_amora_speed_date_queue, leave_amora_speed_date, mark_amora_conversation_read, respond_amora_group_date, respond_amora_speed_date, save_amora_discovery_location, select_amora_profile_skin, send_amora_like, send_amora_priority_like, send_amora_super_like, set_amora_nearby_sharing, undo_last_amora_pass, unmatch_amora_member.`
+
+The RPC scan finds **57 direct RPC names** in the client. A complete client-to-database contract still requires checking dynamically constructed calls and other JS modules; this is not yet the final mapping.
+
+### Release compatibility implications
+
+- Most of these client dependencies are development-only tables, buckets, or routines and are absent from production.
+- Production's 6 routines are insufficient for the current release client.
+- The client expects `chat-media`, `profile-media`, and `verification-selfies`, which do not exist in production.
+- Do not publish this release client against the current production database until every referenced object is either migrated safely or the feature is gated off in the release client.
+
+## Migration review progress
+
+In addition to the first 9 high-priority files, a second tranche of 12 migration files has been inspected for object creation, policy, trigger, and grant behavior. Reviewed in this tranche:
+
+- `20261214204427_voice_video_calls.sql`
+- `20261214204434_better_profiles.sql`
+- `20261214204439_safety_tools.sql`
+- `20261214204445_blocked_members_unmatching.sql`
+- `20261214204507_group_dating.sql`
+- `20261214204514_interest_communities.sql`
+- `20261214204519_events_group_meetups.sql`
+- `20261214204526_music_discovery.sql`
+- `20261214204600_membership_entitlements.sql`
+- `20261214204625_moment_notification_events.sql`
+- `20261214204631_community_event_notification_events.sql`
+- `20261214204637_music_discovery_notification_events.sql`
+
+Key source-derived dependencies:
+- Group dates depend on their date and member tables plus membership/feature authorization helpers.
+- Communities/events/music sharing each create dedicated tables and server-side RPCs; their client write privileges are intentionally restricted.
+- Membership entitlements move quota-sensitive likes, passes, boosts and skin selection behind server-side RPCs; direct table writes are revoked.
+- Notification event migrations progressively add event-specific foreign keys/types and private trigger helpers. The initial notification type constraint must be updated before those triggers can run.
+- Voice/video calling depends on Realtime `realtime.messages` policies, not just public-schema migrations.
+- Better profiles adds a private profile-media bucket and member gallery tables; these must preserve per-user storage object ownership and profile visibility rules.
