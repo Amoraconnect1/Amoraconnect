@@ -455,3 +455,10 @@ No production database or Edge Function changes were made.
 - [x] Confirmed all 68/68 missing public routine names have function definitions across the seven candidate bundles.
 - [x] Confirmed all 15/15 known shared-column gaps appear in the candidate SQL.
 - [ ] Validate SQL execution, overload/default-argument contracts, dependency ordering, data backfills, RLS/Storage behavior and rollback in isolated staging.
+
+
+### Candidate bundle destructive-statement scan — 2026-12-16
+
+- [x] Static scan found no DROP TABLE, DROP COLUMN, direct TRUNCATE, Auth-user UPDATE or migration-history INSERT statements in the seven candidate bundles.
+- [x] Confirmed DELETE statements are inside member/feature RPC bodies and Speed Dating queue cleanup routines, not standalone table-clearing migration steps.
+- [ ] Verify all function side effects and data backfills with pre/post row counts on isolated staging.
