@@ -118,3 +118,9 @@ These findings came from source review only; no webhook was sent and no payment 
 
 - [x] Deno type-check workflow passed for both candidate Edge Functions in GitHub Actions run `49807752623`.
 - [ ] The database migration and Paystack event/replay/concurrency scenarios have not yet been executed.
+
+
+### Final Deno re-check
+
+- [x] GitHub Actions run `49808036572` passed after the final webhook reference-binding change.
+- [ ] SQL migration and live Paystack test-mode scenarios remain unexecuted.
