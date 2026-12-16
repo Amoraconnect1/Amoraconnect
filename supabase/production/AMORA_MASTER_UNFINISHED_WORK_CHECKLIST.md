@@ -540,6 +540,11 @@ No production database or Edge Function changes were made.
 - [x] Updated release app.js to use select_amora_profile_skin(p_skin_id) instead of direct profile_skin_selections upsert.
 - [x] Added owner-only verification-selfie Storage DELETE policy for failed upload cleanup.
 - [x] Audited current/development Storage object path conventions against the account-deletion inventory fallback.
+- [x] Rechecked live migration history: production 18 applied migrations through 20261215205605; development 81 through 20261216072912; candidate bundles cover 80 post-baseline migrations and exclude the core schema snapshot for explicit production-baseline reconciliation.
+- [x] Static execution-harness scan of all seven bundles found no concurrent-index/materialized-view refresh, VACUUM, CREATE DATABASE, ALTER SYSTEM, Auth-user writes, or migration-history writes.
+- [x] Corrected notification CHECK draft ordering: run after notification schema readiness but before event producer triggers and before bundle 02 as a whole.
+- [x] Recorded that bundles 06 and 07 have no explicit BEGIN/COMMIT blocks; migration-runner atomicity must be proven or source migrations split before execution.
+- [ ] Obtain a no-cost isolated PostgreSQL environment or explicitly approve a quoted Supabase branch cost; no branch was created ($0.01344/hour quote).
 - [ ] Test the changed release app RPC calls in browser against an isolated migrated schema.
 - [ ] Add/test cleanup of the previous selfie object when a rejected verification request is resubmitted.
 - [ ] Run the complete Storage actor matrix, migration dependency sequence, and post-hardening routine actor tests on isolated production-shaped staging.
