@@ -723,3 +723,13 @@ A closer review of the final development predicates found two remaining edge cas
 - Direct Moment comment/like INSERT policies in the source check approval but not `expires_at`. The production draft now requires the parent Moment to remain active at write time.
 
 These are narrow hardenings; they do not change the current client write contract. They require the same owner/other-member/incognito/blocked/expired-Moment staging tests.
+
+
+### Candidate bundle coverage check — 2026-12-16
+
+A second static scan of all seven candidate bundles confirms:
+- all **31/31** development-only public tables have a `CREATE TABLE` statement in the bundle set;
+- all **68/68** development-only public routine names have a `CREATE FUNCTION` or `CREATE OR REPLACE FUNCTION` definition in the bundle set;
+- all **15/15** known shared-column gaps appear in the candidate SQL.
+
+This confirms object-name coverage in the candidate package. It does not validate SQL execution, exact overload/default-argument/client compatibility, dependency order inside every bundle, data backfills, RLS actor behavior, storage operations or rollback safety. Those remain staging gates.
