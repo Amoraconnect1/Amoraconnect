@@ -13,6 +13,14 @@ CREATE TABLE auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid()
 );
 
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+AS $auth_uid$
+  SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$auth_uid$;
+
 CREATE SCHEMA storage;
 CREATE TABLE storage.objects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -22,11 +30,46 @@ CREATE TABLE storage.objects (
   owner uuid
 );
 
+CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
+RETURNS text[]
+LANGUAGE sql
+IMMUTABLE
+AS $foldername$
+  SELECT string_to_array(p_name, '/')
+$foldername$;
+
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
+
+CREATE POLICY "Members can upload their own profile photos"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id='avatars' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
+
+CREATE POLICY "Members can update their own profile photos"
+ON storage.objects FOR UPDATE TO authenticated
+USING (bucket_id='avatars' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text)
+WITH CHECK (bucket_id='avatars' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
+
+CREATE POLICY "Signed-in members can upload their own moments"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id='moments' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
+
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username text NOT NULL,
   display_name text NOT NULL
 );
+
+CREATE TABLE public.moments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  moderation_status text NOT NULL DEFAULT 'pending'
+);
+ALTER TABLE public.moments ENABLE ROW LEVEL SECURITY;
+GRANT INSERT ON public.moments TO authenticated;
+CREATE POLICY "Members can submit their own pending moments"
+ON public.moments FOR INSERT TO authenticated
+WITH CHECK ((SELECT auth.uid())=user_id AND moderation_status='pending');
 
 CREATE TABLE public.member_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
