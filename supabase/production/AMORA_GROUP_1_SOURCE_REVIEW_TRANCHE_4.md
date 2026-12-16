@@ -246,3 +246,8 @@ A fresh read-only FK/column-nullability query confirms:
 **Admin attribution remains an explicit decision:** retaining production's SET NULL behavior allows an administrator account to be deleted while preserving the global setting row, but loses the actor reference. Adopting development's RESTRICT behavior preserves the actor reference but can block deleting an administrator who last changed a setting. Do not silently alter this FK; resolve the intended admin-account deletion policy before final production migration assembly.
 
 No FK, column nullability or payment records were changed during this check.
+
+
+## Storage policy name and command cross-check
+
+The current production `storage.objects` catalog has only owner-scoped Moments and avatar policies; the development catalog adds matched chat-media, profile-media and verification-selfie policies. Neither catalog has any policy named for maintenance or feature gating. The proposed repair policy names are not currently in use. The revised maintenance policies apply to INSERT/UPDATE/DELETE only for Moments/chat-media, so existing authenticated reads of media remain possible during maintenance; the Moments feature policy remains an all-command restriction. Existing bucket privacy and owner-folder policies remain the actual access-granting layer.
