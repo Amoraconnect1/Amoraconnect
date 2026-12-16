@@ -82,3 +82,18 @@ The next engineering work is to create a production-specific migration sequence 
 ## Deployment verification
 
 The current GitHub Pages deployment record is run `49644364821` for production commit `9800b325219eeff4353e979ca9c84e0df504f08d`. Both the build and deploy jobs completed successfully. This verifies the existing deployment pipeline and current production commit; it does not mean the unreleased development client has been published.
+
+
+## First production-specific SQL draft
+
+A non-runnable draft has been added at:
+
+`supabase/production/drafts/20261216_shared_table_column_delta_DRAFT.sql`
+
+It covers only the shared-table column gaps confirmed by the production inspection: profile verification/incognito flags, message media/read metadata, and 24-hour Moment expiry. It is deliberately stored outside `supabase/migrations` and clearly marked DRAFT so it cannot be mistaken for a deployable migration.
+
+This draft is not yet staged or executed. It does not contain the missing RPCs, supporting feature tables, notification relations, complete RLS/storage policies, or Edge Function prerequisites. It must be validated as part of the full ordered migration set before any production execution.
+
+## Staging requirement
+
+A Supabase staging branch was requested but the provider requires an explicit cost confirmation before it can be created. No staging branch was created and no charge was accepted. Until an isolated staging database is available, the production SQL remains unexecuted.
