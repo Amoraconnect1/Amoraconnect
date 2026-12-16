@@ -401,3 +401,10 @@ Fresh production/dev catalog comparison:
 A production-specific safety moderation/blocking draft is at `supabase/production/drafts/20261216_safety_moderation_blocking_DRAFT.sql`. It depends on the shared report-review columns and identity admin helper. It adds report admin RPCs, corrects grants, installs block-trigger unmatching and adds secure unmatch RPC. DRAFT ONLY.
 
 Retention decision remains open: `member_reports.reporter_id` and `reported_user_id` both cascade on auth-user deletion. Decide whether moderation evidence should be retained/anonymized before changing that behavior. No production SQL was executed.
+
+
+## Account-deletion retention follow-up — 2026-12-16
+
+The source migration `20261214204606_account_deletion_audit.sql` changes `membership_payments.user_id` to nullable and its FK to `ON DELETE SET NULL`, preserving transaction audit rows without a deleted member link. Production currently differs (FK is `ON DELETE CASCADE`). A production-specific draft now exists at `supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql`. DRAFT ONLY. It does not issue refunds or change subscriptions.
+
+Report evidence remains a deliberate hold: `member_reports.reporter_id` and `reported_user_id` currently cascade on auth deletion. Do not silently change this into retained identifying data. Decide whether reports should be deleted, retained with both identities anonymized, or retained only for a defined period before changing those FKs.
