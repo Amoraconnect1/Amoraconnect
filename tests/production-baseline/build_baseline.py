@@ -39,7 +39,7 @@ def function_signature(routine: dict) -> str:
 
 
 def role_name(value: str) -> str:
-    return "PUBLIC" if value.lower() == "public" else qi(value)
+    return "PUBLIC" if value.lower() in ("public", "") else qi(value)
 
 
 def build(snapshot: dict) -> str:
@@ -207,19 +207,19 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
                 continue
             add(
                 f"GRANT {grant['privilege']} ON TABLE {qi(table['schema'])}.{qi(table['name'])} "
-                f"TO {role_name(grantee)}" + (" WITH GRANT OPTION" if grant.get("is_grantable") == "YES" else "") + ";"
+                f"TO {role_name(grantee)}" + (" WITH GRANT OPTION" if grant.get("grantable") == "YES" or grant.get("is_grantable") is True else "") + ";"
             )
-        grouped: dict[tuple[str, str], list[str]] = {}
+        grouped: dict[tuple[str, str, bool], list[str]] = {}
         for grant in table.get("column_grants", []):
             grantee = grant["grantee"]
             if grantee == "postgres":
                 continue
-            grouped.setdefault((grantee, grant["privilege"]), []).append(grant["column"])
-        for (grantee, privilege), columns in grouped.items():
+            grouped.setdefault((grantee, grant["privilege"], grant.get("grantable") == "YES"), []).append(grant["column"])
+        for (grantee, privilege, grantable), columns in grouped.items():
             col_sql = ", ".join(qi(v) for v in sorted(set(columns)))
             add(
                 f"GRANT {privilege} ({col_sql}) ON TABLE "
-                f"{qi(table['schema'])}.{qi(table['name'])} TO {role_name(grantee)};"
+                f"{qi(table['schema'])}.{qi(table['name'])} TO {role_name(grantee)}" + (" WITH GRANT OPTION" if grantable else "") + ";"
             )
 
     # Restore non-internal triggers after their functions and tables exist.
