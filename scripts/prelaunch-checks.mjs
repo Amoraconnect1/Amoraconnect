@@ -51,7 +51,7 @@ walk("supabase/migrations");
 sqlFiles.push(read("supabase/dev/CORE_SCHEMA_SNAPSHOT.sql"));
 sqlFiles.push(read("supabase/dev/CURRENT_PUBLIC_FUNCTIONS.sql"));
 const sql = sqlFiles.join("\n");
-const rpcNames = [...new Set([...app.matchAll(/\.rpc\(["']([a-zA-Z0-9_]+)["']\)/g)].map((m) => m[1]))];
+const rpcNames = [...new Set([...app.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]))];
 for (const name of rpcNames) assert.ok(sql.toLowerCase().includes("function public." + name.toLowerCase() + "("), "No SQL definition found for app RPC: " + name);
 assert.ok(app.includes("const AMORA_PAGE_FEATURES"), "Client feature-route guards are missing");
 for (const [page, key] of Object.entries({
@@ -130,7 +130,7 @@ if (fs.existsSync(webhookPath)) {
 } else {
   throw new Error("Tracked Paystack webhook source is missing");
 }
-const storageRefs = [...new Set([...app.matchAll(/storage\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]))];
+const storageRefs = [...new Set([...app.matchAll(/storage\s*\.\s*from\s*\(["']([^"']+)["']/g)].map((m) => m[1]))];
 const buckets = new Set(["avatars","moments","verification-selfies","chat-media","profile-media"]);
 for (const bucket of storageRefs) assert.ok(buckets.has(bucket), "Storage bucket missing: " + bucket);
 // Keep displayed membership prices, client configuration, and server-side checkout amounts aligned.
