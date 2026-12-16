@@ -596,3 +596,20 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Verify payment history owner isolation and approved account-deletion payment retention behavior.
 
 **Group 5 boundary:** Source changes and a SQL draft are committed, but the migration has not been executed. No production payment was initiated, no webhook was invoked, no production SQL was written, no Edge Function was deployed, and no secret value was accessed. Live settlement and runtime behavior remain unverified.
+
+
+### Group 5 follow-up source fixes — 2026-12-16
+
+- [x] Confirmed production's existing profile-skin enforcement trigger is attached to INSERT and UPDATE on `profile_skin_selections`.
+- [x] Confirmed the production release calls `select_amora_profile_skin(text)`, but that RPC is absent from production; added an authenticated-only, SECURITY DEFINER, timestamp-gated implementation to the un-applied Group 5 draft.
+- [x] Confirmed the selection table is owner-readable only; added a safe Discover RPC draft that returns only currently entitled skins for discoverable profiles, and updated release `app.js` to use it.
+- [x] Updated release skin entitlement labels for Free/Plus/VIP/Premium tiers and added a Free-skin fallback when a previously selected paid skin expires.
+- [x] Updated early-renewal draft to serialize separate payment references for the same user, preserve remaining paid time, link payment to subscription, and close expired active rows.
+- [x] Verified release `app.js` parses successfully; verified all 30 SVG skin symbols are present and the six luxury/one-time skin cards have matching SVG symbols.
+- [x] Recorded a new critical account-deletion retention mismatch: production `membership_payments.user_id` is NOT NULL with ON DELETE CASCADE, conflicting with the approved payment-history retention approach. One-time skin purchases also currently cascade on account deletion.
+- [ ] Validate the expanded SQL draft on an isolated production-shaped database, including function ACLs, trigger behavior, renewal concurrency, expiry boundaries and public skin visibility.
+- [ ] Resolve payment-history and pending-payment handling during account deletion with Group 3 before rollout.
+- [ ] Verify Paystack live mode, KES settlement destination and secret presence by name/status only.
+- [ ] Run the full Paystack initialization/webhook and entitlement test matrix.
+- [ ] Implement payment reporting only after the admin authorization model is verified.
+- [ ] Group 5 remains incomplete and is not approved for paid production launch. No production SQL, deployment, secret access or live payment was performed in this follow-up.
