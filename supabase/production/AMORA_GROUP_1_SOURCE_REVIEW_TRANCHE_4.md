@@ -1,0 +1,163 @@
+# Group 1 — Source migration review tranche 4
+
+**Reviewed:** 2026-12-16  
+**Source branch:** `amora-prelaunch`  
+**Scope:** Full static source review of the remaining migration families, with cross-check against the previous tranches and the current client/Edge Function code.  
+**Execution:** Read-only. No SQL was run against production or development.
+
+## Source coverage
+
+The source directory contains 81 SQL files: one development core-schema snapshot and 80 post-baseline migrations. The core snapshot is intentionally excluded from the production candidate sequence. The 80 post-baseline migrations have now been accounted for across the source-review tranches and the four foundational feature migrations listed below.
+
+The four foundational migrations were reviewed in this tranche:
+- `20261214204507_group_dating.sql`
+- `20261214204514_interest_communities.sql`
+- `20261214204519_events_group_meetups.sql`
+- `20261214204526_music_discovery.sql`
+
+Additional migration files reviewed in this tranche:
+- `20261214204659_admin_payment_reporting.sql`
+- `20261214204704_admin_support_centre.sql`
+- `20261214204709_admin_activity_log.sql`
+- `20261214204714_admin_staff_permissions.sql`
+- `20261214204721_global_platform_settings.sql`
+- `20261214204726_admin_staff_permission_audit.sql`
+- `20261214204828_security_and_policy_hardening.sql`
+- `20261214204859_global_table_privilege_hardening.sql`
+- `20261215044517_public_feature_flags_and_maintenance.sql`
+- `20261215044703_service_role_public_settings_execute.sql`
+- `20261215044803_feature_flag_row_level_enforcement.sql`
+- `20261215044829_maintenance_row_level_gate.sql`
+- `20261215045013_support_staff_scope_enforcement.sql`
+- `20261215045345_public_flags_invoker_view.sql`
+- `20261215045422_public_flags_invoker_view_rls.sql`
+- `20261215045510_limit_visible_skin_lookup.sql`
+- `20261215045817_member_rpc_feature_and_maintenance_guards.sql`
+- `20261215045838_guard_feature_read_rpcs.sql`
+- `20261215045900_guard_discover_mutations.sql`
+- `20261215045937_storage_feature_and_maintenance_gates.sql`
+- `20261215050528_owner_premium_preview_entitlements.sql`
+- `20261215050548_group_date_feature_response_guard.sql`
+- `20261215061648_discover_age_distance_preferences.sql`
+- `20261215081616_visible_profile_membership_labels.sql`
+- `20261215212858_enforce_incognito_on_profile_maintenance_policy.sql`
+- `20261215213356_enforce_incognito_across_discovery_endpoints.sql`
+- `20261215213416_remove_broad_feature_and_maintenance_rls_policies.sql`
+- `20261215213452_complete_incognito_rls_visibility_rules.sql`
+- `20261215213501_allow_incognito_profiles_to_liked_members.sql`
+- `20261215213506_keep_initiated_incognito_likes_visible.sql`
+- `20261215213519_require_server_side_like_quota_enforcement.sql`
+- `20261215213602_hide_incognito_profiles_from_boost_ranking.sql`
+- `20261215213630_restrict_member_discovery_helper_rpcs.sql`
+- `20261215214357_add_secure_speed_dating_sessions.sql`
+- `20261215214410_harden_speed_date_session_decisions.sql`
+- `20261215214428_allow_early_speed_date_decisions.sql`
+- `20261215214559_require_speed_date_preference_profiles.sql`
+- `20261215214633_add_finish_speed_date_rpc.sql`
+- `20261215214655_require_finished_speed_date_before_choice.sql`
+- `20261215214727_bind_speed_date_signals_to_session_members.sql`
+- `20261215214740_enforce_speed_date_decision_deadline.sql`
+- `20261215214907_add_astrology_compatibility_lookup.sql`
+- `20261215215104_limit_astrology_to_visible_adult_profiles.sql`
+- `20261215215141_remove_duplicate_match_notifications_trigger.sql`
+- `20261215215206_cancel_speed_dates_after_member_block.sql`
+- `20261216063554_add_missing_foreign_key_indexes.sql`
+- `20261216063710_consolidate_member_profile_and_payment_policies.sql`
+
+The remaining post-baseline files are recorded in tranches 2 and 3. Cross-checking those lists against the source directory yields coverage of all 80 post-baseline migration filenames. This is a source-level review only; it is not proof of successful replay or runtime behavior.
+
+## Critical source findings
+
+### 1. Maintenance and feature gates are removed without complete replacements
+
+The source first creates restrictive gates:
+- `20261215045937_storage_feature_and_maintenance_gates.sql` adds restrictive policies to `storage.objects` for maintenance mode and the Moments feature flag.
+- `20261215044829_maintenance_row_level_gate.sql` adds a restrictive maintenance policy to every then-existing RLS-enabled public table.
+- `20261215044803_feature_flag_row_level_enforcement.sql` adds restrictive feature policies to Discover, Moments, communities, group dates, events, music and membership tables.
+
+Later migrations remove these gates:
+- `20261215213029_tighten_media_storage_policies.sql` drops both storage gate policies and creates no replacement.
+- `20261215213416_remove_broad_feature_and_maintenance_rls_policies.sql` drops the maintenance gate from every public table except `profiles` and drops the named feature gates across the feature tables.
+
+This is not fully compensated by RPC guards. Static client review confirms direct table writes remain in use for:
+- `moments` insert/delete;
+- `moment_likes` insert/delete;
+- `moment_comments` insert;
+- `profile_passes` upsert;
+- additional direct member settings, message-reaction and date-safety operations.
+
+The client also reads feature tables directly (including communities, events, music shares, Moments and profile extensions). Removing the restrictive table gates therefore allows some direct table operations and reads to continue while the feature is disabled or maintenance is active. The removed storage gates also leave the Moments bucket without those two explicit global restrictions.
+
+**Disposition:** Release blocker. Reconcile the final RLS/storage policies so maintenance and feature flags are enforced for every direct client table/storage operation, or move the affected operations behind guarded RPCs. Do not restore blanket policies blindly: preserve public feature-flag reads, member-owned safety/settings operations that are intentionally allowed during maintenance, and owner/service-role paths. Verify every table and bucket against the actual client call sites.
+
+### 2. Speed Dating session RPCs do not consistently enforce maintenance/feature switches
+
+The queue-join RPC checks both app availability and Discover availability. The later final definitions of:
+- `get_amora_speed_date_status()`
+- `finish_amora_speed_date(uuid)`
+- `respond_amora_speed_date(uuid, boolean)`
+
+do not check `is_amora_app_available()` or `is_amora_feature_enabled('discover_enabled')`. The Realtime signaling policies validate participant membership, active session state, and block status, but do not check maintenance or the Discover feature flag either.
+
+**Disposition:** Release blocker for the maintenance/feature-control contract. Add consistent server-side guards or explicitly define and test a safe drain/finish policy for already-active sessions. Do not simply prevent all session completion during maintenance if that would strand users in a live call.
+
+### 3. Notification producer inventory is now complete at source level
+
+Reviewed the SQL trigger producers and all six Edge Function entry points in the source branch. The SQL producers emit these eight types:
+- `new_match`
+- `new_message`
+- `moment_like`
+- `moment_comment`
+- `community_post`
+- `event_rsvp`
+- `event_cancelled`
+- `music_share`
+
+The Edge Functions do not insert notification rows. `send-push-notification` reads an existing notification by ID and routes known types to preferences/features; it also contains future routing branches for `community_join` and `group_*` / `group_date*`, but no current SQL or Edge Function producer in the 80 migrations emits those types.
+
+This confirms the eight-type allowlist in the existing notification compatibility draft for the current migration source set. Keep future-only types out until an actual producer and schema contract are added. The live production/development schema defect remains as recorded in tranche 3: type check only allows `new_match`, and `match_id` remains NOT NULL although non-match producers omit it.
+
+**Disposition:** Source allowlist confirmed; still requires disposable-database event tests and production-specific FK/index reconciliation before execution.
+
+### 4. Admin/staff and feature-flag chain
+
+- Staff permission assignments are separate from owner-admin membership. Do not broaden `is_amora_admin()` to include staff.
+- The support-scope migration grants only the support scope to support RPCs; any future staff-facing moderation, verification, payment or health RPC must check its own matching scope.
+- Staff permission changes are audited through a trigger; the audit table remains service-role-only and owner-visible through its RPC.
+- The public feature-flags view is narrowed to the eight public booleans and uses `security_invoker=true`; the underlying table grants only the two public columns and applies a row policy restricting visible keys.
+- The global settings table has an FK delete-behavior difference from production. Keep that decision explicit.
+- Admin payment reporting is read-only and owner-admin gated. It reports KES totals from the payment ledger; verify the meaning of `amount_kes` for converted non-KES payments before relying on those totals.
+
+### 5. Incognito, priority likes and recommendation hardening
+
+- The final source applies incognito visibility to recommendations, profile RLS, galleries/public profile details, memberships/skins, nearby discovery, boost ranking and astrology lookup.
+- The intended exception is that a member who has already been liked by an incognito member can see that initiating member in Likes You; the later migration deliberately preserves this.
+- The final client-facing priority-like inbox is based on a real `profile_likes` row with `is_priority=true`; its quota uses the same UTC daily window as ordinary likes.
+- The direct insert policies for ordinary likes and super likes are removed so quota enforcement is server-side. The client still writes passes directly; preserve an explicit feature/maintenance policy for that table if direct pass writes remain.
+
+### 6. Speed Dating session lifecycle and signaling
+
+- Queue matching requires an eligible 18+ discoverable non-incognito profile and a completed preference profile.
+- Queue matching is serialized with an advisory lock, locks a candidate queue row with SKIP LOCKED, and excludes blocked pairs and active/recent matched or passed pairs.
+- Realtime signaling was tightened to bind payload sender/recipient to the two session participants; retain this check.
+- Later migrations separate session finish from Like/Pass, bind choices to the session members, enforce a decision deadline and cancel active sessions after a block.
+- Verify the Realtime publication/channel behavior and all concurrent queue/decision cases in runtime tests; SQL policy definitions alone are not a live signaling test.
+
+### 7. Signup and index hardening
+
+- The final DOB trigger definition uses the corrected ASCII digit regex and validates the parsed date plus adult age before creating profile/private DOB rows. Do not use the immediately preceding intermediate regex version.
+- Username uniqueness errors are translated only for the expected lower-case unique constraint; unrelated unique violations are re-raised.
+- The final FK index migration adds indexes for newly introduced FK columns, including notification event FKs. It must run only after all referenced tables and columns exist.
+
+## Final source-review disposition
+
+- [x] All 80 post-baseline migration filenames accounted for and reviewed at source level across tranches 2, 3 and 4 plus the four foundational feature migrations.
+- [x] Notification SQL producers and Edge Function consumers inventoried; current emitted type allowlist confirmed.
+- [x] Critical maintenance/feature-gate regression identified and documented.
+- [x] Speed Dating maintenance/feature-guard gap identified and documented.
+- [ ] Correct the maintenance/feature RLS and storage design in a new reviewed draft.
+- [ ] Add consistent Speed Dating RPC/Realtime gate behavior in a new reviewed draft.
+- [ ] Reconcile every migration operation against the production baseline and preserve the two unresolved FK retention decisions.
+- [ ] Replay the corrected sequence on an isolated staging clone and run the complete client contract test matrix.
+
+**No production or development database schema, policies, data, storage objects or auth records were changed during this review.**
