@@ -105,3 +105,12 @@ The current release branch was separately rechecked because its client differs f
 - The Storage draft now includes owner-only deletion for verification selfies, required for failed-upload cleanup. Rejected resubmission currently deletes the old request row without first deleting the old selfie object; add a safe old-object cleanup and test it before enabling that flow.
 
 No live database, Storage, Edge Function or production deployment changes were made.
+
+
+## Security-advisor review — 2026-12-16
+
+Read-only Supabase security-advisor results:
+- Production: one informational RLS-enabled/no-policy finding on `amora_global_settings`; three SECURITY DEFINER exposure warnings (`get_amora_public_settings()` for anon/authenticated, `are_users_blocked(uuid,uuid)` for authenticated, and `get_amora_visible_profile_memberships(uuid[])` for authenticated); leaked-password protection disabled.
+- The public-settings routine is intentionally replaced in the candidate chain with a SECURITY INVOKER view/function contract. The block helper is caller-participant scoped, and the visible-membership RPC must retain strict visible-ID filtering; actor tests remain mandatory.
+- Development reports the expected broad set of authenticated SECURITY DEFINER RPCs plus one public username-availability RPC. These are not automatically vulnerabilities, but their bodies and EXECUTE ACLs must continue to be checked against the routine contract and actor tests.
+- Both environments report leaked-password protection disabled. This is an Auth configuration follow-up, not a database migration.
