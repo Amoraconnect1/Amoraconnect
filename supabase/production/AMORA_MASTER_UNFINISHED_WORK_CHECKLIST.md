@@ -290,3 +290,16 @@ No production SQL or storage changes were made.
 - [ ] Test report submission/review, block cleanup, unmatch ownership and all grants before deployment.
 
 No production SQL was executed.
+
+
+### Account deletion and safety moderation completion gates — 2026-12-16
+
+- [x] Created payment audit retention draft to align production FK with source account-deletion intent (ON DELETE SET NULL).
+- [x] Reviewed delete-account Edge Function source: recent reauthentication, typed email/phrase, fail-closed storage enumeration and deletion, then Auth deletion.
+- [x] Confirmed production release client has report/block actions but no unmatch RPC UI yet; development client has unmatch flow.
+- [ ] Deploy/test delete-account Edge Function only after confirming required production secrets and storage RPC are installed.
+- [ ] Port/test unmatch UI in a separate client change; don't assume it exists in current production release.
+- [ ] Owner decision: report evidence retention/deletion/anonymization period.
+- [ ] Test payment audit row survives test-user deletion with user_id NULL.
+
+No production database or Edge Function changes were made.
