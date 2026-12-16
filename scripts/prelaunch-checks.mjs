@@ -205,8 +205,10 @@ assert.ok(html.includes('id="amoraSettingsVisibilityForm"') &&
   "Member profile privacy settings form is missing");
 assert.ok(app.includes('async function loadAmoraSettingsVisibility()') &&
   app.includes('from("profiles")') &&
-  app.includes('update({ visibility, updated_at: new Date().toISOString() })'),
-  "Profile visibility must load and save against the authenticated member profile");
+  app.includes("incognito_enabled: incognito.checked") &&
+  app.includes("updated_at: new Date().toISOString()") &&
+  app.includes('.eq("id", user.id).select("visibility, incognito_enabled")'),
+  "Profile visibility and Incognito settings must load and save against the authenticated member profile");
 assert.ok(app.includes('loadAmoraSettingsVisibility().catch'),
   "Profile privacy settings must load when Settings opens");
 assert.ok(!html.includes("Preference controls to be added") &&
