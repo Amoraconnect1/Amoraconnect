@@ -1,26 +1,22 @@
 \set ON_ERROR_STOP on
 
--- Baseline backfills/defaults preserve existing rows and keep members unverified/not incognito.
-INSERT INTO public.messages(conversation_id,sender_id,body)
-VALUES ('dddddddd-dddd-4ddd-8ddd-ddddddddddd4','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','hello');
-INSERT INTO public.moments(user_id,media_path,media_type)
-VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2/m1.jpg','image');
-INSERT INTO public.profile_likes(from_user_id,to_user_id)
-VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2','cccccccc-cccc-4ccc-8ccc-ccccccccccc3');
-
+-- Backfill assertions use rows seeded before the foundation migration.
 DO $defaults$
 BEGIN
  IF EXISTS (SELECT 1 FROM public.profiles WHERE is_verified OR incognito_enabled) THEN
    RAISE EXCEPTION 'Existing profiles must remain unverified and discoverable by default';
  END IF;
- IF NOT EXISTS (SELECT 1 FROM public.messages WHERE body='hello' AND message_type='text' AND read_at IS NULL) THEN
+ IF NOT EXISTS (SELECT 1 FROM public.messages WHERE body='legacy text before migration' AND message_type='text' AND read_at IS NULL) THEN
    RAISE EXCEPTION 'Existing messages must backfill as unread text';
  END IF;
- IF NOT EXISTS (SELECT 1 FROM public.moments WHERE expires_at=created_at+interval '24 hours') THEN
+ IF NOT EXISTS (SELECT 1 FROM public.moments WHERE media_path LIKE '%legacy-moment.jpg' AND expires_at=created_at+interval '24 hours') THEN
    RAISE EXCEPTION 'Existing Moments must receive a 24-hour expiry';
  END IF;
  IF NOT EXISTS (SELECT 1 FROM public.profile_likes WHERE is_priority=false) THEN
    RAISE EXCEPTION 'Existing likes must remain ordinary likes';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.member_reports WHERE details='legacy report before migration' AND review_note IS NULL AND reviewed_by IS NULL) THEN
+   RAISE EXCEPTION 'Existing reports must be preserved with nullable review metadata';
  END IF;
 END
 $defaults$;
