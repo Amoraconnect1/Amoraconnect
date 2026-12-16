@@ -263,3 +263,10 @@ A fresh read-only comparison of the development database function definitions an
 - The development database confirms the exact routine signatures and that these SECURITY DEFINER routines use an empty `search_path`, are owned by `postgres`, deny anon execution and grant authenticated execution. The production database currently has none of the queried helper or Speed Dating routines, so migration prerequisites remain mandatory.
 
 This is a source/catalog contract check only. No SQL was executed and no client behavior was changed in either live database.
+
+
+## Global settings correction and dependency note — 2026-12-16
+
+A fresh exact `pg_constraint` comparison confirms production already accepts all eight settings keys, including `maintenance_mode`. The table structure also matches by column/type. The earlier dependency concern is therefore not a missing key constraint; it is the missing helper/function/policy sequence and the absence of persisted settings rows in production. Current helper semantics default feature flags to enabled and maintenance to disabled when rows are absent.
+
+The `updated_by` FK differs: production is nullable with `ON DELETE SET NULL`; development is non-null with `ON DELETE RESTRICT`. Retain production's current semantics unless the owner explicitly approves a stricter administrator deletion rule. This decision is separate from the payment-history FK, for which source intent clearly supports `ON DELETE SET NULL`.
