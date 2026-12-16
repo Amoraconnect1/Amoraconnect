@@ -97,30 +97,39 @@ after insert on public.user_blocks
 for each row execute function public.remove_match_after_block();
 
 create or replace function public.unmatch_amora_member(p_match_id uuid)
-returns boolean language plpgsql security definer set search_path=''
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
 as $$
 declare
-  v_user uuid := (select auth.uid());
-  v_other uuid;
-  v_removed uuid;
+  removed_match_id uuid;
+  current_user_id uuid := (select auth.uid());
 begin
-  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  select case when m.user_a=v_user then m.user_b else m.user_a end
-    into v_other
-  from public.matches m
-  where m.id=p_match_id and v_user in (m.user_a,m.user_b);
-  if v_other is null then return false; end if;
+  if current_user_id is null then
+    raise exception 'Authentication required';
+  end if;
 
+  -- Keep the ownership predicate inside the DELETE statement to avoid a
+  -- read/delete race if a match is removed concurrently.
   delete from public.profile_likes l
-  where (l.from_user_id=v_user and l.to_user_id=v_other)
-     or (l.from_user_id=v_other and l.to_user_id=v_user);
+  where (l.from_user_id = current_user_id and l.to_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  )) or (l.to_user_id = current_user_id and l.from_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  ));
+
   delete from public.matches m
-  where m.id=p_match_id and (m.user_a=v_user or m.user_b=v_user)
-  returning m.id into v_removed;
-  return v_removed is not null;
+  where m.id = p_match_id
+    and (m.user_a = current_user_id or m.user_b = current_user_id)
+  returning m.id into removed_match_id;
+
+  return removed_match_id is not null;
 end;
 $$;
-revoke all on function public.unmatch_amora_member(uuid) from public,anon;
+revoke all on function public.unmatch_amora_member(uuid) from public, anon;
 grant execute on function public.unmatch_amora_member(uuid) to authenticated;
 
 commit;
