@@ -218,6 +218,7 @@ create policy amora_release_moments_feature_gate_storage on storage.objects
   )
   with check (
     bucket_id <> 'moments'
+    or public.is_amora_admin()
     or (public.is_amora_app_available()
         and public.is_amora_feature_enabled('moments_enabled'))
   );
