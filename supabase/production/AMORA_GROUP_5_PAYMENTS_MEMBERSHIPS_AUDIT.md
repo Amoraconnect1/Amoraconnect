@@ -179,4 +179,24 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - [x] After adding exact provider-reference binding to the webhook verification, GitHub Actions run `49808036572` passed on candidate commit `dc2b4b7eacc447c1f378ae58356add695ccead8c`.
 - [x] Both Edge Function type-check steps passed.
 - [ ] SQL and Paystack runtime/concurrency tests remain open.
-\n\n## Payment lifecycle candidate validation update — 2026-12-16\n\n- Three source-level defects have candidate fixes on `production-release-2026-12-16`: failed provider-event reconciliation, immutable Obsidian retry attempts, and one-pending-membership-checkout protection.\n- The candidate SQL migration passed against a disposable PostgreSQL 17.12 fixture based on production catalog metadata. Assertions covered membership pending uniqueness, retry after failure, immutable skin attempts, idempotent entitlement processing, deleted-account delayed callback handling, and least-privilege access.\n- The skin RPC now uses `SECURITY INVOKER`; service-role permissions are explicit and public/authenticated access is denied.\n- Both Deno type-checks and the PostgreSQL migration/assertion job passed in [GitHub Actions run 49808857998](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998).\n- **Release boundary:** this is candidate-source and isolated-database evidence only. The SQL file remains in `production/drafts`; production Edge Functions remain v5/v4; no production DDL, deployment, Paystack transaction, or secret access was performed.\n- Remaining release blockers include Paystack test-mode runtime verification, membership payment retention during account deletion, pending-payment reconciliation policy, admin authorization, and ordered production migration approval.\n
+
+
+## Payment lifecycle candidate validation update — 2026-12-16
+
+- Three source-level defects have candidate fixes on `production-release-2026-12-16`: failed provider-event reconciliation, immutable Obsidian retry attempts, and one-pending-membership-checkout protection.
+- The candidate SQL migration passed against a disposable PostgreSQL 17.12 fixture based on production catalog metadata. Assertions covered membership pending uniqueness, retry after failure, immutable skin attempts, idempotent entitlement processing, deleted-account delayed callback handling, and least-privilege access.
+- The skin RPC now uses `SECURITY INVOKER`; service-role permissions are explicit and public/authenticated access is denied.
+- Both Deno type-checks and the PostgreSQL migration/assertion job passed in [GitHub Actions run 49808857998](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998).
+- **Release boundary:** this is candidate-source and isolated-database evidence only. The SQL file remains in `production/drafts`; production Edge Functions remain v5/v4; no production DDL, deployment, Paystack transaction, or secret access was performed.
+- Remaining release blockers include Paystack test-mode runtime verification, membership payment retention during account deletion, pending-payment reconciliation policy, admin authorization, and ordered production migration approval.
+
+
+## Account-deletion integration evidence — 2026-12-16
+
+- Payment retention candidate now preserves membership and legacy skin payment records with `user_id = NULL` after Auth deletion.
+- Verified late provider success for a deleted account is recorded as `captured_unapplied`; no membership or skin entitlement is created.
+- Report anonymization and moderation queue labeling are included in the deletion-retention candidate, gated on the production admin authorization/moderation foundation.
+- Storage inventory is restricted to `service_role` and includes a path fallback only when both owner metadata fields are absent.
+- Disposable PostgreSQL 17.12 migration, payment, report, Storage and duplicate-pending preflight tests plus all Deno checks passed in [CI run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
+- Production remains unchanged: payment-attempt table and admin moderation functions are absent; production Edge Functions remain Paystack initializer v5 and webhook v4. No account deletion function is deployed.
+- Remaining release gates: production admin authorization, UI integration, Paystack provider runtime tests, isolated Supabase Auth/Storage end-to-end deletion, and ordered deployment approval.
