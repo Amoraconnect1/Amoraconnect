@@ -40,6 +40,11 @@ CREATE TABLE public.profiles (
 );
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+CREATE POLICY profiles_select_self ON public.profiles
+  FOR SELECT TO authenticated USING (id=(SELECT auth.uid()));
+CREATE POLICY profiles_update_self ON public.profiles
+  FOR UPDATE TO authenticated USING (id=(SELECT auth.uid()))
+  WITH CHECK (id=(SELECT auth.uid()));
 
 CREATE TABLE public.messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
