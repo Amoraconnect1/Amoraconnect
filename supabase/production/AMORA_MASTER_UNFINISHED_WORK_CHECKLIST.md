@@ -403,3 +403,21 @@ No production database or Edge Function changes were made.
 
 - [x] Expanded the routine mapping from feature families to exact source migration chains for all 68 development-only public routine names.
 - [ ] Verify each exact overload/signature/default argument and final definition body against client/Edge Function call sites and the production baseline.
+
+
+### Group 1 final RLS / grants / Storage / Realtime audit — 2026-12-16
+
+- [x] Compared public policy counts and exact shared-table policy definitions: production 36, development 70.
+- [x] Identified old permissive policies on profiles, messages, Moments, payment/subscription records and skin purchases.
+- [x] Identified missing profile-pass undo policy and direct profile_likes INSERT privilege/policy that bypasses the final server-side like RPC.
+- [x] Verified ten development internal tables have no anon/authenticated table grants and are intended to remain server-only.
+- [x] Identified production API-role special table grants and unsafe postgres-owner default privileges.
+- [x] Created production ACL hardening draft, including default privileges for future postgres-owned public tables.
+- [x] Compared Storage buckets/policies; created explicit profile-media, chat-media and verification-selfies production bucket/policy draft.
+- [x] Confirmed profile-media is referenced by current app.js for gallery and voice intros but is not created by a checked-in source migration.
+- [x] Confirmed notification client subscribes to public.notifications but production publication currently contains only public.messages; created publication draft.
+- [x] Confirmed no client Postgres Changes subscription was found for Moments/profiles/matches; those client channels use Broadcast/Presence or regular reads.
+- [ ] Validate all RLS changes with anon, owner, other member, matched, blocked, admin, scoped staff and service_role actors on isolated staging.
+- [ ] Validate all three Storage buckets with owner/non-owner/matched/admin actors, public profile-media read behavior, and account-deletion cleanup.
+- [ ] Validate notification INSERT/UPDATE delivery through Realtime after publication change.
+- [ ] Validate service_role Edge Function operations after table ACL hardening and test default privileges for future public tables.
