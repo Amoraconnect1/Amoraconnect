@@ -680,3 +680,16 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Block new avatar uploads/updates and Moment media uploads/creation while deletion is active.
 - [x] Verify lock acquisition, concurrent-attempt rejection, blocked uploads and unlock recovery in disposable PostgreSQL CI run `49812119570`: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570.
 - [ ] Repeat Deno and SQL checks after the final confirmation-body validation change; then proceed to the admin foundation and Supabase Auth/Storage end-to-end test gates.
+
+### Admin authorization and moderation validation harness — 2026-12-16
+- [x] Re-read the production profiles, messages, moments, member_reports, profile_likes, user_blocks and matches column inventory; verified production still lacks profiles.is_verified, profiles.incognito_enabled, message type/media/read fields, Moment expiry, priority-like and report review fields.
+- [x] Re-reviewed the shared profile/messaging foundation, identity/private-selfie/admin draft and safety moderation/blocking draft in dependency order.
+- [x] Added a separate disposable PostgreSQL 17.12 fixture under tests/sql/admin-foundation/; it is explicitly a compatibility/security harness, not a full production clone.
+- [x] Added assertions for safe backfills, owner-only verification requests, non-admin rejection, private selfie access, admin verification review, reporter isolation, admin report review, block-trigger cleanup and caller-scoped unmatching.
+- [x] Added an isolated admin-foundation-check job to .github/workflows/payment-edge-check.yml that applies the three candidate drafts in order and runs the actor/assertion suite.
+- [ ] Obtain and inspect the GitHub Actions result for the new job; no run result is currently available through the connected GitHub Actions interface.
+- [ ] Fix any failures, then repeat on a faithful production-baseline clone with representative existing rows. The PostgreSQL fixture does not replace that staging gate.
+- [ ] Resolve the production owner-admin identity through the trusted Auth user list and explicit owner confirmation before provisioning; no UUID is embedded or guessed.
+- [ ] Only after the above gates, prepare timestamped production migrations and review them before any production execution.
+
+**Safety boundary:** Production schema remains unchanged. The new SQL fixture and workflow are committed on the release branch only; they do not deploy migrations, create admin users, change Storage policies, or touch member data.
