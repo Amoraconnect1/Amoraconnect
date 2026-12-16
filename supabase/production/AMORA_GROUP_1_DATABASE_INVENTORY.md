@@ -166,3 +166,45 @@ The existing file `supabase/production/drafts/20261216_shared_table_column_delta
 - [ ] Staging execution and validation completed.
 
 **No production database changes were made by this audit.**
+
+
+## Confirmed live schema deltas (column-level comparison)
+
+A second read-only catalog comparison has now confirmed these exact missing columns in production relative to development:
+
+| Production table | Missing development columns |
+|---|---|
+| `profiles` | `is_verified`, `incognito_enabled` |
+| `messages` | `message_type`, `media_path`, `media_mime_type`, `duration_seconds`, `read_at` |
+| `moments` | `expires_at` |
+| `notifications` | `moment_id`, `community_id`, `event_id`, `music_share_id` |
+| `profile_likes` | `is_priority` |
+| `member_reports` | `reviewed_by`, `review_note` |
+
+The comparison covered all public tables present in both environments. This is a column-name delta only; the constraints/defaults/types and dependent objects for each field still need source migration review.
+
+## Storage configuration comparison
+
+| Bucket | Production | Development |
+|---|---|---|
+| `avatars` | public, 5 MiB | public, 5 MiB |
+| `moments` | private, 50 MiB | private, 50 MiB |
+| `chat-media` | absent | private, 20 MiB |
+| `profile-media` | absent | public, 10 MiB |
+| `verification-selfies` | absent | private, 5 MiB |
+
+Production has 7 storage object policies; development has 16. The policy names and predicates must be compared individually before any policy is promoted. In particular, do not create a public bucket or relax access simply to make a client upload work.
+
+## RLS inventory comparison
+
+All 18 production public tables have RLS enabled. The production inventory reports 36 public-table policies in total; the development inventory reports 69. Policy counts are not a security equivalence test: policy command, role, USING predicate, WITH CHECK predicate, and function dependencies must be compared for each shared and new table.
+
+The catalog comparison also confirms the 6 production routines and 74 development routines. Development routines include many SECURITY DEFINER functions. Each one must be reviewed for authorization checks, fixed `search_path`, exact EXECUTE grants, and data exposure before any production counterpart is authored.
+
+## Updated findings
+
+- [x] Exact shared-table column-name delta captured.
+- [x] Storage bucket and storage-policy count delta captured.
+- [x] RLS-enabled status and public policy counts captured.
+- [ ] Full policy predicate/grant/trigger/index/constraint comparison completed.
+- [ ] Routine source/security review completed.
