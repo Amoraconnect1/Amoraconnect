@@ -74,6 +74,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/assertions.sql
+      - name: Apply service-role Storage inventory candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql
+      - name: Assert Storage ownership inventory and path fallback
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/storage-inventory.sql
       - name: Verify migration rejects pre-existing duplicate pending memberships
         shell: bash
         run: |
