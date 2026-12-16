@@ -15,7 +15,7 @@ Group 5 is **partially reviewed, not production-ready**. Production contains the
 
 - `initialize-paystack-payment`: ACTIVE, version 5, `verify_jwt=false`.
 - `paystack-webhook`: ACTIVE, version 4, `verify_jwt=false`.
-- Both deployed production function sources were reviewed. Prior Group 1 audit recorded them byte-for-byte identical to development and the GitHub source.
+- Both deployed production function sources were re-read on 2026-12-16 and are now preserved as source snapshots in `supabase/functions/initialize-paystack-payment/index.ts` and `supabase/functions/paystack-webhook/index.ts`. These snapshots are version-control baselines, not evidence that the current branch was used to deploy production. The prior audit's byte-for-byte equivalence statement must not be treated as current source provenance.
 - The initialization handler independently validates the bearer token with Supabase Auth, accepts only Plus/VIP/Premium plans (plus the separately scoped Obsidian Diamond purchase), creates a pending payment record, uses server-side `PAYSTACK_SECRET_KEY`, and requests a KES checkout.
 - The webhook validates the Paystack HMAC-SHA512 signature over the raw request body, verifies the transaction directly with Paystack, checks KES amount and customer email against the pending record, and processes membership payments through `process_amora_membership_payment`.
 - The webhook and database RPC contain duplicate-processing guards; the RPC locks the pending payment row with `FOR UPDATE`.
@@ -154,3 +154,14 @@ No production writes, deployments, payment attempts, or secret reads were perfor
 - [ ] Implement admin payment reporting only after a verified admin identity/authorization model exists.
 
 No production writes, Edge Function deployment, payment requests or secret reads were performed.
+
+
+### Version-controlled production Edge Function snapshots — 2026-12-16
+
+- [x] Added the exact active production initialization source (v5) to `supabase/functions/initialize-paystack-payment/index.ts`.
+- [x] Added the exact active production webhook source (v4) to `supabase/functions/paystack-webhook/index.ts`.
+- [x] Marked both files explicitly as production snapshots that have not been deployed from this repository.
+- [ ] Review and implement the payment-attempt lifecycle corrections described in `AMORA_GROUP_5_PAYMENT_LIFECYCLE_REMEDIATION.md`.
+- [ ] Compile/type-check and run isolated integration tests before considering any deployment.
+
+The source snapshot establishes a reviewable baseline. It does not fix the identified lifecycle defects and does not change the active production functions.
