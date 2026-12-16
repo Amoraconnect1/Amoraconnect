@@ -93,3 +93,27 @@ Completed: production function/source review, source-level signature and transac
 Not completed: live-mode/settlement verification, secret presence verification, runtime payment/webhook tests, renewal fix, expiry enforcement validation, non-refundable terms correction, and admin payment reporting.
 
 **Safety:** No production Edge Function was deployed or invoked, no SQL was written, no secrets were read, and no live payment was initiated.
+
+
+## Follow-up implementation work — 2026-12-16
+
+The following changes were committed to the release branch after the initial audit:
+
+- `app.js`: profile-skin membership lookup and member-dashboard membership lookup now load active subscription periods and select only a period whose start is not in the future and whose end is later than the current time. If none qualifies, the UI falls back to Free.
+- `index.html`: the plan-page note and Membership and Payments terms now disclose that completed paid membership purchases are non-refundable, including after account deletion. The preview notice remains: no payment is collected on this preview website and paid benefits must be confirmed before enabling payments.
+- Added `supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql`: renewal processing now anchors the next 30 days to the later of the existing paid-through date and payment timestamp; expired active rows are closed; payment rows are linked to the resulting subscription; the profile-skin database trigger now checks period start/end.
+
+### What these changes do not prove
+
+- The SQL file is a DRAFT and has not been applied to production or development. Its syntax, grants, trigger attachment, transaction behavior, concurrency and renewal cases still require execution in a faithful isolated production-shaped database.
+- Client UI checks are not a security boundary. The skin trigger and existing server-side membership RPCs must all be validated; any other premium feature must enforce expiry server-side too.
+- No production `pg_cron` extension/job was found. The current approach gates entitlements by timestamps and closes expired rows on the next successful payment; it does not run a scheduled status-expiry job. Decide whether a scheduled expiry job is required for reporting/cleanup.
+- Paystack live mode, settlement destination, KES settlement and production secret presence cannot be verified from repository/source/database read access. No secret values were accessed and no payment was attempted.
+- No production-shaped isolated test environment is available: Supabase rejected branch creation on the current Free plan. Do not substitute the development project, whose schema is ahead of production.
+- Admin payment reporting remains unimplemented/unverified. The reviewed release UI has no admin payment report, and the earlier production audit found no `public.amora_admins` table. Admin reporting must wait for a verified admin authorization model (do not expose payment rows to all authenticated users).
+
+### Updated completion boundary
+
+Source changes committed: early-renewal SQL draft, period-based app entitlement lookups, period-based profile-skin trigger draft, and non-refundable policy copy.
+
+Still blocked: isolated database execution/tests, Paystack dashboard/live settlement checks, safe secret-presence check, admin-role/reporting design and runtime payment/webhook test matrix. Group 5 remains incomplete and is not approved for paid production launch.
