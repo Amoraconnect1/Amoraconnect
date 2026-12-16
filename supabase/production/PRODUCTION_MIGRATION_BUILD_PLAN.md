@@ -183,3 +183,8 @@ Supabase announced that, from 2026-10-30, public tables are no longer automatica
 ## Migration-history reconciliation addendum — 2026-12-16
 
 Production's migration history has 18 records and development's has 81. Production's recorded latest version is `20261215205605`, while development's is `20261216072912`. The histories have separate origins and cannot be reconciled by replaying or inserting development version records. The production release must use newly generated migration versions, each checked against the live catalog and the production-specific dependency graph. This is an explicit reason not to run the seven candidate source bundles as a single migration or use blanket schema push.
+
+
+## Additional account-deletion dependency
+
+Before enabling the delete-account Edge Function in production, install and verify the service-role-only `amora_list_owned_storage_objects(uuid)` RPC and storage inventory coverage, deploy the reviewed Edge Function with required Supabase secrets, and test failure-safe cleanup on disposable test accounts. Align `membership_payments.user_id` FK to `ON DELETE SET NULL` using `20261216_account_deletion_payment_retention_DRAFT.sql` so payment audit rows survive account deletion. Keep the report FK behavior unchanged until report evidence retention/anonymization is explicitly decided. The release client currently lacks the development unmatch RPC UI and needs a separate tested client port.
