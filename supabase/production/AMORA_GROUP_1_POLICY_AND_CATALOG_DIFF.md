@@ -1,0 +1,97 @@
+# AmoraConnect Group 1 — Live policy, constraints, indexes and trigger diff
+
+**Date:** 2026-12-16  
+**Compared:** production project `jxhisqoyacqxpgcadsom` vs development project `lirnvuitsjiwpumaugev`  
+**Method:** read-only catalog queries against both live databases. No production writes.
+
+## Row-level security and storage policies
+
+The live `pg_policies` comparison returned **43 policies in production** and **86 in development** across `public` and `storage`. Keyed by schema, table and policy name, the development policy set contains 52 additional policy names, 9 production policy names are retired/replaced, and 2 same-named message policies have changed expressions.
+
+### New/replacement policy coverage in development
+
+- Communities: active community visibility, member-only posts and own membership visibility.
+- Events and group dates: own RSVPs/memberships and participation-gated visibility.
+- Music shares: member visibility.
+- Admin/support: own support tickets; owner/staff-scope administration.
+- Member profile extensions: gallery, public profile details, matching preferences, discovery locations, date plans, safety settings, message preferences and notification preferences.
+- Message reactions: matched participants only, blocked-pair aware.
+- Verification: member request lifecycle and admin-only selfie access.
+- Payments and skin purchases: member + administrator visibility.
+- Profile privacy: incognito-aware profile visibility, visible gallery/details, and permitted likes.
+- Moments: active (not expired) Moment, like and comment visibility.
+- Speed dating: session reads bound to the session participants.
+- Storage: private chat media access bound to the matched conversation, profile-media ownership, and private verification-selfie member/admin access.
+
+### Production policies replaced or retired
+
+- `membership_payments.Members can read their own payments`
+- `membership_subscriptions.Members can read their own subscriptions`
+- `moment_comments.Members can view approved comments or their own`
+- `moment_likes.Members can view likes on visible moments`
+- `moments.Members can view approved moments or their own`
+- `profile_likes.Members can like another profile once`
+- `profile_skin_purchases.Users can view their own skin purchases`
+- `profiles.Users can update their own profile`
+- `profiles.Users can view discoverable member profiles`
+
+These are replaced by newer policy names and predicates; the final development predicates must be preserved as a coordinated set, not applied piecemeal.
+
+### Same-name policy predicate changes
+
+- `messages.Matched members can read conversation messages`: development uses scalar-subquery `(select auth.uid())` form consistently while preserving matched-participant and block checks.
+- `messages.Matched members can send conversation messages`: same normalization in sender and participant checks; block checks remain.
+
+### Storage-specific result
+
+Production has 7 storage-object policies; development has 16. The nine development-only policy names add:
+- private matched-member upload/read/delete for `chat-media`;
+- own-folder upload/delete for `profile-media`;
+- own-folder upload/read/update for `verification-selfies`;
+- administrator read access for verification selfies.
+
+The development bucket definitions are:
+- `chat-media`: private, 20 MiB;
+- `profile-media`: public, 10 MiB (public read does not imply public write; writes remain owner-folder constrained);
+- `verification-selfies`: private, 5 MiB.
+
+Do not relax `moments` or `verification-selfies` to public. Do not copy any policy without its referenced tables, helper functions and grants.
+
+## Constraints and indexes
+
+| Catalog object | Production | Development |
+|---|---:|---:|
+| Public constraints | 88 | 253 |
+| Public indexes | 45 | 133 |
+
+Development has 165 constraint names and 88 index names absent from production. Most belong to the 31 development-only tables and their indexes. Two existing constraint definitions differ and require an explicit data-retention decision before promotion:
+
+1. `amora_global_settings.updated_by`: production FK uses `ON DELETE SET NULL`; development source uses `ON DELETE RESTRICT`.
+2. `membership_payments.user_id`: production FK uses `ON DELETE CASCADE`; development source uses `ON DELETE SET NULL`.
+
+The payment FK difference is especially important: the production cascade can delete payment history when an auth user is deleted, while the development definition retains the payment row with a null user reference. This must be resolved deliberately; the release must not silently change payment-history retention.
+
+## Triggers
+
+The catalog comparison returned 4 non-internal public triggers in production and 16 in development. Development-only triggers include:
+- staff-permission audit;
+- community post, event RSVP/cancellation and music-share notifications;
+- support-ticket audit;
+- report risk-signal capture;
+- message, Moment-comment and Moment-like notifications;
+- profile verification-flag protection;
+- block-triggered match removal.
+
+Production's existing `matches.on_match_create_notifications` is a differently named match notification trigger. The later development migration removes the duplicate trigger and installs one canonical notification trigger. The final migration must avoid duplicate notifications.
+
+## Release consequences
+
+- Apply final profile/incognito policy rules as a coordinated unit after helper RPCs exist.
+- Apply active-Moment expiry policies only after `moments.expires_at` is backfilled and constrained.
+- Install storage policies only after their private/public bucket configuration is correct.
+- Install event notification FKs only after the referenced community/event/music tables exist.
+- Install triggers only after helper functions and target tables exist.
+- Resolve the two FK definition differences before producing a final production deployment.
+- Keep API-role `TRUNCATE`, `TRIGGER` and `REFERENCES` privileges revoked; production currently has residual grants on `member_reports`, `profile_passes`, `profile_skin_purchases` and `user_blocks`.
+
+**Status:** live comparison complete; production changes not applied. Staging validation remains required.
