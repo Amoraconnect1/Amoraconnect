@@ -219,3 +219,14 @@ These are still drafts, not executed SQL. Before they can be called ready:
 3. Test every table/bucket operation in the matrix in each draft, including existing-match reads during Discover-off and existing media reads during maintenance.
 4. Verify queue/session concurrency and feature-off transitions with two authenticated test members.
 5. Reconcile absent production tables and storage buckets before generating the production migration.
+
+
+## Notification index compatibility cross-check
+
+A fresh read-only index-definition query confirms:
+- `notifications_one_match_notice` is a normal unique index on `(user_id, match_id, type)`, not `NULLS NOT DISTINCT`. Relaxing `match_id` to nullable therefore allows multiple non-match notification rows with NULL match IDs.
+- The source's `new_message` trigger intentionally uses that index to update/reset one grouped message notification per recipient/match/type.
+- Development has separate partial unique indexes for Moment, community, event and music-share notification IDs; the corresponding migrations create those indexes before their trigger upserts.
+- Production currently has only the original match index. The new partial indexes arrive with the feature migrations and must precede their respective notification triggers.
+
+The notification compatibility draft now records this index behavior. No indexes or constraints were changed in either live database.
