@@ -1,6 +1,6 @@
 -- AmoraConnect account-deletion Storage inventory hardening — DRAFT ONLY.
--- Extend owner metadata lookup with the app's bucket path conventions so
--- service-role-created objects without owner metadata are still enumerated.
+-- Create a service-role-only owner inventory for the account deletion Edge Function.
+-- Includes path conventions for app-owned objects created without Storage owner metadata.
 -- Requires the matching delete-account Edge Function and disposable tests.
 
 begin;
@@ -10,8 +10,11 @@ begin
   if to_regclass('storage.objects') is null then
     raise exception 'Supabase Storage objects table is missing';
   end if;
-  if to_regprocedure('public.amora_list_owned_storage_objects(uuid)') is null then
-    raise exception 'Storage inventory RPC is missing';
+  if not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='owner_id')
+     or not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='owner')
+     or not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='bucket_id')
+     or not exists (select 1 from information_schema.columns where table_schema='storage' and table_name='objects' and column_name='name') then
+    raise exception 'Storage objects table is missing required owner/path columns';
   end if;
 end;
 $preflight$;
