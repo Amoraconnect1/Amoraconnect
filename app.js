@@ -5309,6 +5309,24 @@ signupForm.addEventListener("submit", async event => {
     return;
   }
 
+  // Check username availability before creating an Auth user. The database
+  // trigger still enforces uniqueness to protect against simultaneous signups.
+  const { data: usernameAvailable, error: usernameCheckError } = await supabase.rpc(
+    "is_amora_username_available",
+    { p_username: username }
+  );
+  if (usernameCheckError) {
+    console.error("Username availability check:", usernameCheckError);
+    showToast("We couldn't check that username right now. Please try again.");
+    usernameInput.focus();
+    return;
+  }
+  if (usernameAvailable !== true) {
+    showToast("That username is already taken. Please choose another one.");
+    usernameInput.focus();
+    return;
+  }
+
   setBusy(signupButton, true, "Create account");
 
   try {
