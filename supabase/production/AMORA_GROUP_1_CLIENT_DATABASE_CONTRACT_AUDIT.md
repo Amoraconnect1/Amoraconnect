@@ -77,3 +77,16 @@ The 68 missing public routine names are statically covered in the candidate bund
 ## Evidence limitations
 
 This report records catalog queries and source inspection only. It does not claim that candidate SQL compiles, that policies behave as intended under real JWT actors, that migrations are idempotent, or that production is ready for cutover.
+
+
+## Live Edge Function deployment comparison
+
+A read-only list of deployed Edge Functions shows:
+
+- Development has six active functions: `delete-account`, `manage-push-subscription`, `initialize-paystack-payment`, `paystack-webhook`, `amora-turn-credentials`, and `send-push-notification`.
+- Production currently has only `initialize-paystack-payment` and `paystack-webhook`.
+- The two production payment functions are byte-for-byte identical to both development's deployed versions and the current GitHub `amora-prelaunch` source files. Both use `verify_jwt=false`; the function code performs its own bearer-token authentication for initialization and webhook signature validation for Paystack callbacks.
+- Production is missing `delete-account`, `manage-push-subscription`, `amora-turn-credentials`, and `send-push-notification`. These are deployment gates for account deletion, browser push registration/delivery and TURN credentials/call relay respectively. Do not deploy them until their DB prerequisites, required secrets and isolated tests are verified.
+- The currently deployed payment initializer also accepts a one-off `obsidian-diamond` skin purchase for KSh 70. Treat that as a product-scope confirmation before release; this audit did not change it.
+
+The payment function source parity is verified. It does not prove production payment settlement, webhook replay behavior, or secret configuration.
