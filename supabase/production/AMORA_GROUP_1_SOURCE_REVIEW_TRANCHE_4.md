@@ -171,3 +171,15 @@ Two non-executable correction drafts have now been added:
 2. `drafts/20261216_speed_dating_feature_gate_drain_DRAFT.sql` — defines explicit drain behavior: feature-off/maintenance blocks new queue joins, removes queued members who have no active session, but allows an already-created session to finish and return its terminal result. It replaces the status RPC only and leaves finish/respond available for the existing decision window. Realtime remains limited to the two participants while the session is active and unblocked.
 
 Both files are DRAFT ONLY and have not been run against either database. The source review remains complete; Group 1 still requires exact production catalog reconciliation, review of these drafts, isolated replay/testing, and a deliberate decision on the two differing foreign-key delete behaviors.
+
+
+## Live catalog cross-check of the gate defect
+
+A fresh read-only `pg_policy` / RLS catalog query was run against both the production project and the development project after preparing the drafts.
+
+- Production confirms RLS is enabled on the relevant existing feature tables, but the listed direct-write tables have only their ordinary member/admin permissive policies; the expected restrictive feature/maintenance gates are absent. The Moments storage bucket likewise has owner/upload/read policies but no restrictive maintenance or Moments feature gate.
+- Development confirms the later source state: feature tables have their ordinary member/admin policies, with no broad restrictive feature/maintenance gates; the profile table retains its own app-availability/Discover visibility logic. The storage catalog has object ownership policies but no restrictive maintenance/Moments feature gates.
+- The production catalog has no production-side community, event, group-date or music tables, so the scoped repair draft deliberately skips those absent tables. They must be installed only after their dependencies are introduced in the reviewed production migration sequence.
+- The development catalog includes those feature tables and confirms RLS is enabled. The repair draft is designed to apply the matching restrictive policy when each table exists.
+
+This is catalog evidence, not a runtime test. The two repair drafts remain unexecuted. The feature-gate draft was narrowed further so maintenance blocks only Moments and chat-media storage, leaving avatar/profile-media and verification-selfie storage workflows available; Moments also has its own feature-off gate.
