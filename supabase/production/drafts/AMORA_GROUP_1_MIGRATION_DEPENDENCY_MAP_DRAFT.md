@@ -196,3 +196,51 @@ This tranche is a source review, not a completed security sign-off. The remainin
 - The final migration cannot be validated until an isolated staging database exists. No staging database has been created and no paid staging cost has been approved.
 
 **Current source review progress:** 9 high-priority migration files read in full; this does not satisfy the requirement to inspect every source migration.
+
+
+## Additional migration/security review — 2026-12-16
+
+Additional source migrations inspected after the first two tranches:
+
+- Admin support centre, activity log, staff permissions, global settings and staff permission audit.
+- Security/policy hardening and global table privilege hardening.
+- Public feature flags, invoker-secure public settings view, maintenance and feature-flag enforcement.
+- Support staff scope enforcement.
+- Feature/maintenance guards for member RPCs, read RPCs, Discover mutations and storage.
+- Owner Premium preview entitlements and group-date feature response guard.
+- Discover age/distance preferences and visible membership labels.
+- Payment-record RLS, incognito enforcement across discovery, policy cleanup, priority likes.
+- Secure speed-date sessions and subsequent decision hardening, finish-before-choice, member-bound Realtime signals, deadline enforcement and cancellation after block.
+- Astrology compatibility visibility restrictions.
+- Duplicate match-notification trigger removal.
+- Final foreign-key index migration, profile/payment policy consolidation, username signup race fix and DOB validation correction.
+
+### Security design requirements identified from the source
+
+1. **Admin separation:** owner/admin RPCs check `is_amora_admin()`; staff permission rows are not themselves admin status. Each staff endpoint must enforce its own scope. Do not promote staff to owner by joining the staff table into `is_amora_admin()`.
+2. **Audit trail:** admin support and permission audit tables are service-role-only; trigger functions are private/non-callable by client roles. Preserve this separation.
+3. **Feature and maintenance gates:** client navigation is insufficient. Member-callable SECURITY DEFINER RPCs, read RPCs, mutations and storage policies must enforce feature and maintenance state server-side. Public settings must expose only safe flags.
+4. **Public settings:** the final public feature-flags view is intended to run as SECURITY INVOKER and expose only allowlisted keys. The table-level column grants and RLS policy are a sensitive dependency.
+5. **Incognito:** the source progressively tightens profile SELECT, gallery/public details, likes, received-like inboxes, nearby, recommendations, boosted ranking, skin/membership labels and helper RPCs. The complete final policy set must be applied as a unit; an intermediate incognito migration is not sufficient.
+6. **Speed dating:** queue/session tables deny direct client writes; members use authenticated RPCs. Realtime call signals must be bound to the two actual session participants, with block checks and decision deadline/finished-session guards.
+7. **Astrology:** compatibility RPC must only return data for visible adult profiles; do not expose private birth dates or return arbitrary user IDs.
+8. **Payment records:** payment/subscription/skin purchase visibility is limited to the member and administrator; webhook processing is service-role-only and idempotent.
+9. **Username/DOB signup:** the final trigger validates normalized username, valid calendar DOB and adult age, and the availability RPC is intentionally callable before authentication. This is a separate auth dependency and should be checked against production Auth trigger state.
+
+### Function security review caveat
+
+Most reviewed SECURITY DEFINER routines set an empty `search_path`, and their EXECUTE grants are explicitly revoked from public/anon before granting authenticated or service_role as needed. A smaller subset uses `search_path = public, auth` or another non-empty path. Those routines require individual schema-qualification and object-shadowing review before promotion. The release migration must use final routine definitions, not merely grant equivalence.
+
+### Dependency ordering (planning only)
+
+1. Establish required extensions/schemas and trusted helper functions.
+2. Create core feature tables and constraints (profile/match preferences, verification, safety, messaging, reactions, Moments, reports/risk flags, groups, communities, events, music, entitlements, support/admin, push, speed-date).
+3. Add/backfill shared-table columns and only then add FKs/indexes.
+4. Configure storage buckets and ownership/participant policies after the referenced tables and helper functions exist.
+5. Apply final RLS policies and narrow table/sequence grants; remove broad legacy policies and unnecessary API role privileges.
+6. Install final SECURITY DEFINER routines with explicit search_path, authorization, feature/maintenance checks, and exact EXECUTE grants.
+7. Install triggers only after their private helper functions and target columns/tables exist; remove duplicate legacy notification triggers.
+8. Verify Auth signup trigger and Realtime policies separately from public-schema migrations.
+9. Run client contract tests against staging for all referenced tables, buckets and RPC signatures.
+
+This ordering is provisional until every migration and actual catalog dependency has been reconciled. It is not executable SQL.
