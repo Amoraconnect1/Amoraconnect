@@ -440,3 +440,10 @@ No production database or Edge Function changes were made.
 - [x] Identified direct message/Moment/pass writes not independently guarded by final feature/maintenance policies.
 - [x] Added narrow direct-write feature/maintenance and storage upload gate draft.
 - [ ] Test feature-off, maintenance, admin bypass, safety/report/block exceptions and owner-delete behavior on isolated staging.
+
+
+### Additional direct-write RLS hardening — 2026-12-16
+
+- [x] Strengthened direct pass upsert policy to reject self-passes, incognito targets and either-direction blocks while preserving the client upsert contract.
+- [x] Strengthened Moment comment/like INSERT policies to reject expired Moments, not just unapproved Moments.
+- [ ] Validate these stricter predicates against real member actor scenarios in isolated staging.
