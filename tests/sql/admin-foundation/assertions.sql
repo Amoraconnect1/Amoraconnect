@@ -21,6 +21,44 @@ BEGIN
 END
 $defaults$;
 
+-- Incognito is an enforced visibility state, not merely a stored preference.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',false);
+UPDATE public.profiles SET incognito_enabled=true WHERE id=auth.uid();
+DO $incognito_owner$
+BEGIN
+ IF (SELECT count(*) FROM public.profiles WHERE id=auth.uid()) <> 1 THEN
+   RAISE EXCEPTION 'A member must still see their own profile while incognito';
+ END IF;
+END
+$incognito_owner$;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-ccccccccccc3',false);
+DO $incognito_other$
+BEGIN
+ IF (SELECT count(*) FROM public.profiles WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2') <> 0 THEN
+   RAISE EXCEPTION 'Other members must not see an incognito profile';
+ END IF;
+ BEGIN
+   INSERT INTO public.profile_likes(from_user_id,to_user_id)
+   VALUES (auth.uid(),'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2');
+   RAISE EXCEPTION 'Members must not like an incognito profile';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$incognito_other$;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',false);
+UPDATE public.profiles SET incognito_enabled=false WHERE id=auth.uid();
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
 -- Create the owner administrator only in this disposable fixture.
 INSERT INTO public.amora_admins(user_id)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1');
