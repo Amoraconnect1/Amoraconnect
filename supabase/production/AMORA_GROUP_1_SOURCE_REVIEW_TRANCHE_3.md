@@ -88,3 +88,20 @@
 ## Status
 
 This tranche documents another 10 migrations. It does not complete Group 1. Remaining work includes full semantic review of the remaining source set, production-specific migration packaging, and runtime validation. No production schema, policy, data, storage, or auth records were changed.
+
+
+## Additional live catalog verification — critical notification mismatch
+
+Read-only SQL was run against both the production and development projects after this source review.
+
+- Both projects still have `notifications.type` constrained to exactly `new_match`.
+- Both projects still declare `notifications.match_id` as NOT NULL.
+- Development has the additional nullable columns `moment_id`, `community_id`, `event_id`, and `music_share_id`; production does not yet have those columns.
+- Source event triggers insert `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share` notifications without a `match_id`. The message trigger emits `new_message` and does supply a match_id.
+
+**Impact:** In the current catalog state, the new event inserts are rejected by the type check; even after relaxing the type check, the Moment/community/event/music inserts would still fail because `match_id` is NOT NULL. This is a concrete source-to-schema incompatibility, not merely a test concern.
+
+A clearly marked draft correction has been added at:
+`supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql`
+
+The draft relaxes `match_id` nullability and replaces the one-value type check with the eight currently identified event types. It has NOT been executed. Before approval, complete an exhaustive scan of every notification producer in client code, SQL, and Edge Functions to confirm no additional type values exist, then test all event paths in a disposable database.
