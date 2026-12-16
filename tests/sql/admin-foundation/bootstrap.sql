@@ -40,8 +40,11 @@ CREATE TABLE public.profiles (
 );
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
-CREATE POLICY profiles_select_self ON public.profiles
-  FOR SELECT TO authenticated USING (id=(SELECT auth.uid()));
+CREATE POLICY "Users can view discoverable member profiles" ON public.profiles
+  FOR SELECT TO authenticated USING (
+    (SELECT auth.uid())=id OR
+    (is_discoverable=true AND visibility IN ('public','members'))
+  );
 CREATE POLICY profiles_update_self ON public.profiles
   FOR UPDATE TO authenticated USING (id=(SELECT auth.uid()))
   WITH CHECK (id=(SELECT auth.uid()));
@@ -74,6 +77,17 @@ CREATE TABLE public.profile_likes (
 );
 ALTER TABLE public.profile_likes ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, DELETE ON public.profile_likes TO authenticated;
+CREATE POLICY "Members can like another profile once" ON public.profile_likes
+  FOR INSERT TO authenticated WITH CHECK (
+    (SELECT auth.uid())=from_user_id
+    AND from_user_id <> to_user_id
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id=profile_likes.to_user_id
+        AND p.is_discoverable=true
+        AND p.visibility IN ('public','members')
+    )
+  );
 
 CREATE TABLE public.member_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
