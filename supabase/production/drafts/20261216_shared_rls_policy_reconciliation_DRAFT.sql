@@ -166,11 +166,9 @@ with check (
   )
 );
 
--- A member may undo only their own pass.
-drop policy if exists "Members can undo their own passes" on public.profile_passes;
-create policy "Members can undo their own passes"
-on public.profile_passes for delete to authenticated
-using ((select auth.uid())=from_user_id);
+-- profile_passes intentionally remains SELECT/INSERT only, matching the
+-- development grants and the current client (upsert with ignoreDuplicates).
+-- Do not add DELETE privilege/policy until a pass-undo feature is implemented.
 
 -- Comments and likes may be created only while the parent Moment is active.
 drop policy if exists "Members can submit pending comments on approved moments" on public.moment_comments;
