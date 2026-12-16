@@ -108,3 +108,19 @@ The advisor scan is a point-in-time read-only check. No production grants, polic
 The first disposable run exposed a fixture defect: authenticated test actors lacked SELECT grants on the `matches` and `conversations` tables referenced by the policy subqueries. This was a test-harness permission gap, not a production migration failure. The fixture now grants those SELECT permissions. GitHub Actions run #62 passed all four jobs, including the matched/unrelated/blocked actor tests. Run #63 also passed all four jobs after adding a second application of the candidate migration before assertions, confirming idempotency as well as behavior: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49819511287.
 
 **Safety status:** no production DDL, Auth configuration, function grants, secrets, member rows, payment rows or Storage objects were modified.
+
+
+## 10. SECURITY DEFINER reconciliation candidate validation
+
+The existing-routine reconciliation candidate now:
+- Converts the public block-check RPC to a SECURITY INVOKER wrapper around a private SECURITY DEFINER helper that only allows callers to check a pair containing their own account.
+- Converts the public settings RPC to SECURITY INVOKER and reads only the eight allowlisted feature/maintenance booleans through an invoker-secure view.
+- Requires RLS on the global settings table before exposing allowlisted settings columns.
+- Revokes table-level API-role access and grants only the two allowlisted settings columns; removes service-role REFERENCES/TRIGGER/TRUNCATE privileges while preserving its required operational privileges.
+- Keeps explicit function EXECUTE grants scoped to anon (settings only), authenticated members (settings + block helper), and service_role (settings only).
+
+The new disposable routine-reconciliation suite validates caller isolation, anon denial for block checks, public settings allowlisting, SECURITY INVOKER/DEFINER modes, function ACLs, column-only table access, and migration idempotency.
+
+GitHub Actions run #65 passed all five jobs, including the new routine-reconciliation job: https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49819934761.
+
+This remains a draft candidate tested against a focused PostgreSQL fixture. The complete production catalog replay and final client compatibility checks remain open; no production grants or functions were changed.
