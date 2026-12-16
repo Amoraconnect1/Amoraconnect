@@ -303,3 +303,12 @@ No production SQL was executed.
 - [ ] Test payment audit row survives test-user deletion with user_id NULL.
 
 No production database or Edge Function changes were made.
+
+
+### Production-release safety UI port — 2026-12-16
+
+- [x] Scanned exact release `index.html` and `app.js` for safety/admin/account-deletion entry points.
+- [x] Confirmed basic Discover report and block inserts exist in release app.
+- [x] Confirmed release app lacks blocked-members management, admin report queue, identity admin UI, account deletion UI and unmatch RPC UI.
+- [ ] Port the tested development safety/admin/account-deletion UI and required markup/styles into release branch, preserving existing release design and checking for duplicate IDs/listeners.
+- [ ] Verify report/block/unmatch/delete flows end-to-end against a disposable test account before production rollout.
