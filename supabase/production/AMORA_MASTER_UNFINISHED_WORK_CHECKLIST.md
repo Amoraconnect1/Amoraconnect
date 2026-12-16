@@ -354,3 +354,13 @@ No production database or Edge Function changes were made.
 - [ ] Individually review and schema-qualify those routine bodies before production packaging.
 - [ ] Verify exact client/Edge Function signatures and final grants.
 - [ ] Run security advisors and RLS actor-matrix tests on isolated production-shaped staging.
+
+
+### Group 1 SECURITY DEFINER search_path remediation draft — 2026-12-16
+
+- [x] Reviewed all 14 public SECURITY DEFINER routines whose development catalog retained `search_path=public, auth`; their bodies use schema-qualified application/auth references.
+- [x] Reviewed the service-role-only storage inventory function body; its storage reference is schema-qualified and it checks the service-role claim.
+- [x] Created `supabase/production/drafts/20261216_security_definer_search_path_hardening_DRAFT.sql` to set empty search_path and revoke direct API execution from the private auth trigger helper.
+- [ ] Confirm production/candidate presence of `private.handle_new_amora_user()` before including its ACL statement.
+- [ ] Execute and verify the hardening draft on isolated production-shaped staging.
+- [ ] Run full actor/permission tests after the routine changes.
