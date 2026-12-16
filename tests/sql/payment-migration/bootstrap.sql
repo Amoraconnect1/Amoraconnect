@@ -24,7 +24,6 @@ CREATE TABLE public.member_reports (
   reviewed_at timestamptz NULL,
   reviewed_by uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
   review_note text NULL CHECK (review_note IS NULL OR char_length(review_note) <= 500),
-  anonymized_at timestamptz NULL,
   CONSTRAINT member_reports_not_self CHECK (reporter_id <> reported_user_id)
 );
 
