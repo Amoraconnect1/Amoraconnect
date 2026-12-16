@@ -208,3 +208,23 @@ The catalog comparison also confirms the 6 production routines and 74 developmen
 - [x] RLS-enabled status and public policy counts captured.
 - [ ] Full policy predicate/grant/trigger/index/constraint comparison completed.
 - [ ] Routine source/security review completed.
+
+
+## Privilege audit — newly identified production hardening issue
+
+A direct `information_schema.role_table_grants` comparison shows that production has residual table-level privileges that should not be granted to API roles:
+
+- `anon` currently has `REFERENCES`, `TRIGGER`, and `TRUNCATE` on `member_reports`, `profile_passes`, `profile_skin_purchases`, and `user_blocks`.
+- `authenticated` also has `REFERENCES`, `TRIGGER`, and `TRUNCATE` on those same four tables.
+- Production authenticated role has direct `INSERT` on `profile_passes` and `profile_skin_selections`, which needs to be reconciled with the development server-side RPC model and the actual RLS/trigger protections.
+- Production's `member_reports` does not show a direct authenticated INSERT or SELECT grant in this catalog output, although the source moderation migration expects member report creation and privileged admin review. This mismatch needs to be corrected deliberately in the release migration.
+- Development still has one anon-exposed table/view, `amora_public_feature_flags`, with SELECT plus residual REFERENCES/TRIGGER/TRUNCATE grants; it should be checked for view security-invoker behavior and narrowed to SELECT only.
+
+These are table-level ACL findings, not proof that a role can bypass RLS for every operation. Nevertheless, the unnecessary TRUNCATE/TRIGGER/REFERENCES privileges should be explicitly revoked in the production-specific hardening plan. No privileges have been changed in production.
+
+## Full RLS/ACL comparison caveats
+
+- Production has RLS enabled on all 18 public tables.
+- Policy predicates are not interchangeable by name or count. In particular, production's profile and messaging policies predate the development feature/maintenance gates and final incognito visibility rules.
+- The final development migration set revokes direct writes for several security-sensitive actions and moves them behind SECURITY DEFINER RPCs (likes, passes, super-likes, skin selection, verification review). Production must match the final effective ACLs and RPC grants, not the intermediate migration state.
+- Production grants broad service_role table-level REFERENCES/TRIGGER/TRUNCATE privileges by default across its 18 tables. service_role is trusted server-side only, but the release plan will make explicit only where necessary rather than treating those defaults as an application-role contract.
