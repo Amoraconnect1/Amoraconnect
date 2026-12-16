@@ -8,6 +8,60 @@
 -- reporter and reported member, and erase free-text details/moderator notes that may contain PII.
 -- Do not retain profile snapshots, usernames, email addresses, phone numbers or reversible identifiers.
 
+-- Preflight before any DDL: this draft depends on the report-moderation foundation.
+do $preflight$
+begin
+  if to_regclass('public.membership_payments') is null then
+    raise exception 'Account deletion retention requires public.membership_payments';
+  end if;
+  if to_regclass('public.member_reports') is null then
+    raise exception 'Account deletion retention requires public.member_reports';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='review_note'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='reviewed_by'
+  ) then
+    raise exception 'Apply the reviewed member-report moderation foundation before account-deletion retention';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.membership_payments'::regclass
+      and conname='membership_payments_user_id_fkey'
+      and contype='f' and confdeltype='c'
+  ) then
+    raise exception 'Expected membership_payments.user_id ON DELETE CASCADE baseline was not found';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.member_reports'::regclass
+      and conname='member_reports_reporter_id_fkey'
+      and contype='f' and confdeltype='c'
+  ) or not exists (
+    select 1 from pg_constraint
+    where conrelid='public.member_reports'::regclass
+      and conname='member_reports_reported_user_id_fkey'
+      and contype='f' and confdeltype='c'
+  ) then
+    raise exception 'Expected member_reports participant ON DELETE CASCADE baseline was not found';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.member_reports'::regclass
+      and conname='member_reports_reviewed_by_fkey'
+      and contype='f' and confdeltype='n'
+  ) then
+    raise exception 'Expected member_reports.reviewed_by ON DELETE SET NULL foreign key was not found';
+  end if;
+end;
+$preflight$;
+
 begin;
 
 -- A payment row must survive auth.users deletion without retaining a direct account link.
