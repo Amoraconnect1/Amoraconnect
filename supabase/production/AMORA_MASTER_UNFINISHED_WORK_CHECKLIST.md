@@ -203,3 +203,5 @@ We will tackle **one group at a time**, in numerical order unless the user chang
 - [x] Prepared `drafts/20261216_feature_maintenance_gate_repair_DRAFT.sql`: scoped feature-table and storage gate repair; DRAFT ONLY, not executed.
 - [x] Prepared `drafts/20261216_speed_dating_feature_gate_drain_DRAFT.sql`: explicit feature-off/maintenance behavior for queued users versus existing sessions; DRAFT ONLY, not executed.
 - [ ] Review both corrective drafts against production's exact table/policy catalog and the final client call-site inventory; revise before isolated replay.
+
+- [x] Ran fresh read-only policy/RLS catalog checks on production and development; confirmed restrictive feature/maintenance gates are absent from the relevant feature tables and Moments storage in both current catalogs. Recorded evidence in tranche 4.
