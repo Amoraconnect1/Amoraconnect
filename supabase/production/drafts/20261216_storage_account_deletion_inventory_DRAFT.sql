@@ -36,6 +36,7 @@ $preflight$;
 -- upload acquires the same transaction advisory lock before checking this table.
 create table if not exists public.account_deletion_locks (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  request_id uuid not null unique,
   requested_at timestamptz not null default now()
 );
 alter table public.account_deletion_locks enable row level security;
@@ -66,7 +67,7 @@ $upload_gate$;
 revoke all on function public.amora_member_media_upload_allowed() from public, anon, service_role;
 grant execute on function public.amora_member_media_upload_allowed() to authenticated;
 
-create or replace function public.amora_begin_account_deletion(p_user_id uuid)
+create or replace function public.amora_begin_account_deletion(p_user_id uuid, p_request_id uuid)
 returns boolean
 language plpgsql
 security definer
@@ -78,23 +79,23 @@ begin
   if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'forbidden' using errcode='42501';
   end if;
-  if p_user_id is null then
-    raise exception 'user ID is required';
+  if p_user_id is null or p_request_id is null then
+    raise exception 'user ID and request ID are required';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
-  insert into public.account_deletion_locks(user_id)
-  values (p_user_id)
+  insert into public.account_deletion_locks(user_id, request_id)
+  values (p_user_id, p_request_id)
   on conflict (user_id) do nothing;
   get diagnostics v_inserted = row_count;
   return v_inserted = 1;
 end;
 $begin_delete$;
 
-revoke all on function public.amora_begin_account_deletion(uuid) from public, anon, authenticated, service_role;
-grant execute on function public.amora_begin_account_deletion(uuid) to service_role;
+revoke all on function public.amora_begin_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.amora_begin_account_deletion(uuid, uuid) to service_role;
 
-create or replace function public.amora_cancel_account_deletion(p_user_id uuid)
+create or replace function public.amora_cancel_account_deletion(p_user_id uuid, p_request_id uuid)
 returns void
 language plpgsql
 security definer
@@ -104,17 +105,18 @@ begin
   if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'forbidden' using errcode='42501';
   end if;
-  if p_user_id is null then
-    raise exception 'user ID is required';
+  if p_user_id is null or p_request_id is null then
+    raise exception 'user ID and request ID are required';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
-  delete from public.account_deletion_locks where user_id = p_user_id;
+  delete from public.account_deletion_locks
+  where user_id = p_user_id and request_id = p_request_id;
 end;
 $cancel_delete$;
 
-revoke all on function public.amora_cancel_account_deletion(uuid) from public, anon, authenticated, service_role;
-grant execute on function public.amora_cancel_account_deletion(uuid) to service_role;
+revoke all on function public.amora_cancel_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.amora_cancel_account_deletion(uuid, uuid) to service_role;
 
 -- Prevent a new upload or media update once the service has locked the account.
 drop policy "Members can upload their own profile photos" on storage.objects;
