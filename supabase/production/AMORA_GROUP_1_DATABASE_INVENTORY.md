@@ -339,3 +339,12 @@ The development source migration `20261214204721_global_platform_settings.sql` i
 **Unresolved policy choice:** production currently permits the `updated_by` reference to become NULL if an admin account is deleted; development blocks deletion while referenced. Keep production's existing behavior unless the owner explicitly chooses stricter admin-attribution retention. Do not silently change this FK or nullability as part of a feature migration.
 
 No settings rows, constraints, FKs or data were changed.
+
+
+## Applied migration-history reconciliation — 2026-12-16
+
+Fresh read-only queries of `supabase_migrations.schema_migrations` confirm production has 18 applied migration records and development has 81. The histories are not interchangeable: production contains its own 18 baseline/payment/privacy migrations, while development contains the dev-only core snapshot plus the 80 post-baseline feature/security migrations. Production's last recorded version is `20261215205605`; the development sequence includes a later `20261216072912` migration. No production migration history rows were added or edited.
+
+**Release rule:** the seven candidate bundles are source material only. Do not insert the development migration versions into production's history or use a blanket `db push` to force parity. Build new production-specific migrations from the audited production baseline, with fresh CLI-generated timestamps and explicit dependency order. Before each deployment, compare the actual catalog—not only migration history—to the expected prior state, because the existing production migrations have their own names and object definitions.
+
+This check confirms migration-history counts and entries only; it does not prove that every migration's effects are present or absent. Catalog reconciliation remains authoritative.
