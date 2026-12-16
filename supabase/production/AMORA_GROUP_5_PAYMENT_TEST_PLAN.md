@@ -154,5 +154,5 @@ These findings came from source review only; no webhook was sent and no payment 
 - [x] Verify a service-role deletion request acquires a unique lock and a concurrent request is rejected.
 - [x] Verify avatar uploads and Moment creation are blocked while the deletion lock exists.
 - [x] Verify cancelling the failed deletion request releases only that request's lock and restores uploads.
-- [x] Storage inventory, upload-lock and payment/report retention SQL assertions all passed in [CI run 49811962713](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49811962713).
+- [x] Storage inventory, upload-lock and payment/report retention SQL assertions all passed in [CI run 49812119570](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570).
 - [ ] Run the equivalent end-to-end upload race test against an isolated Supabase Auth + Storage project.
