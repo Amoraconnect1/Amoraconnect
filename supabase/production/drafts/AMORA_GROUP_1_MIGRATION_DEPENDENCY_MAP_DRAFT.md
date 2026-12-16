@@ -625,3 +625,71 @@ This list is generated from the live development-only routine inventory and the 
 | `public.unmatch_amora_member` | `20261214204445_blocked_members_unmatching.sql`<br>`20261215045817_member_rpc_feature_and_maintenance_guards.sql` |
 
 The source map covers **68 of 68** development-only public routine names. It is still a source-name map: exact overload signatures, default arguments, function body semantics, security mode, search_path, grants and client call-site compatibility remain separate validation gates.
+
+
+## Production RLS, API grants, Storage and Realtime reconciliation — 2026-12-16
+
+### Live catalog comparison
+
+| Area | Production | Development target | Required action |
+|---|---:|---:|---|
+| Public RLS policies | 36 | 70 | Reconcile final policy definitions on shared tables; install feature-slice policies with each new table. |
+| RLS-enabled public tables | 18 | 49 | Ten development tables have no policies and are intentionally server-only/internal; see below. |
+| RLS-enabled public tables with no policy | 1 | 10 | Production's one is `amora_global_settings`; the allowlist invoker-view draft addresses it. |
+| Storage object policies | 7 | 16 | Add exact profile-media, chat-media and verification-selfies policies. |
+| Storage buckets | 2 | 5 | Production is missing three development buckets. |
+| Realtime publication tables | `messages` | `messages` | Client also subscribes to `notifications`; add that table to production publication. |
+
+### Shared-table policy differences found
+
+The final development policy set differs from production on these shared tables:
+
+- `profiles`: production retains old discoverable-profile and owner-only update policies. Replace them with the consolidated policy that checks admin, maintenance, Discover flag, discoverability, visibility and incognito likes/matches.
+- `messages`: both production policies are older expressions. Replace with the final matched-member + not-blocked policies, using `(select auth.uid())`.
+- `moments`, `moment_comments`, `moment_likes`: production visibility does not enforce the 24-hour `expires_at` cutoff. Replace read policies with active-only versions.
+- `membership_payments`, `membership_subscriptions`, `profile_skin_purchases`: replace member-only read policies with the consolidated member-or-Amora-admin policy.
+- `profile_passes`: add the missing owner-only DELETE policy for undo.
+- `profile_likes`: remove the obsolete direct-insert policy and revoke authenticated INSERT. The client uses `send_amora_like(uuid)`; the final dev ACL exposes SELECT/DELETE only, so quota, block, incognito and entitlement checks cannot be bypassed through direct inserts.
+
+The exact final policy set for these differences is packaged in `20261216_shared_rls_policy_reconciliation_DRAFT.sql`. It must be applied after admin/feature helpers, incognito columns, Moment expiry fields and the caller-scoped block-check helper exist.
+
+### Ten development RLS tables without policies
+
+These are server-side/internal tables, not missing member policies: `amora_admin_activity_log`, `amora_admin_staff_permission_audit`, `amora_admin_staff_permissions`, `amora_admins`, `amora_profile_boosts`, `amora_push_subscriptions`, `amora_risk_flags`, `amora_speed_date_queue`, `amora_support_ticket_audit`, and `member_entitlement_usage`.
+
+Read-only ACL review found no anon/authenticated table grants on these tables. Service-role CRUD is limited to server-managed audit/staff/push tables; some other internal tables have no API-role grants and are used through definer RPCs. Preserve the no-member-access model and verify each RPC/server call in staging. Do not add blanket policies to these tables.
+
+### Storage bucket/source reconciliation
+
+- `chat-media`: private, 20 MiB, exact JPEG/PNG/WEBP/GIF, MP4/WEBM/QuickTime and audio MIME allowlist. The development source migration defines conversation-participant, path-owner and mutual-block checks for upload/read/delete.
+- `verification-selfies`: private, 5 MiB, JPEG/PNG/WEBP. Owner may upload/read/replace; Amora admin may read for verification review. The admin review function is required before adding the admin storage policy.
+- `profile-media`: public, 10 MiB, JPEG/PNG/WEBP and audio WEBM/OGG/MPEG/MP4. Client code uses this bucket for profile gallery images and voice intros; development catalog has it, but no checked-in migration in the current source list creates it. The release draft therefore creates it explicitly and limits writes/deletes to the member's first path folder.
+- Production already has `avatars` public 5 MiB and `moments` private 50 MiB; preserve their current settings and policies.
+- The final source migration `20261215213029_tighten_media_storage_policies.sql` drops the earlier broad Moments/maintenance restrictive Storage policies. Do not reintroduce those superseded policies as part of final production alignment.
+
+Storage definitions and policies are packaged in `20261216_storage_buckets_and_owner_policies_DRAFT.sql`. It must be staged after profile metadata, messaging/block checks and identity/admin objects.
+
+### Realtime publication alignment
+
+The current `app.js` subscribes to:
+- `public.messages` for conversation INSERT/UPDATE events filtered by `conversation_id`.
+- `public.notifications` for the signed-in member filtered by `user_id`.
+
+Both live databases currently publish only `public.messages`. Production needs `public.notifications` added after notification columns and RLS are installed. No client Postgres Changes subscriptions were found for Moments, likes, profiles or matches; typing/calls/presence use Realtime Broadcast/Presence and do not require publication table additions.
+
+Draft: `20261216_realtime_notifications_publication_DRAFT.sql`.
+
+### Production API table ACL/default-privilege defect
+
+The production catalog shows stale `REFERENCES`, `TRIGGER` and `TRUNCATE` privileges on many public tables for service_role, plus anon/authenticated on `member_reports`, `profile_passes`, `profile_skin_purchases` and `user_blocks`. All 18 production public tables are owned by `postgres`. Its public-schema default table ACL also grants future tables `Dxtm` (TRUNCATE, REFERENCES, TRIGGER, MAINTAIN) to anon/authenticated/service_role.
+
+Draft `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` removes the existing special privileges and updates default privileges for the current `postgres` table owner. It preserves ordinary CRUD grants needed by authenticated members and service_role. Verify no unintended direct API operation breaks before rollout. The existing general hardening source migration did not close the default-privilege issue.
+
+### New drafts
+
+- `20261216_storage_buckets_and_owner_policies_DRAFT.sql` — commit `f5545e00d2a1c478648fd06b07aa2ba6d4d919bb`.
+- `20261216_realtime_notifications_publication_DRAFT.sql` — commit `adc95048b6fdf8da7903edb61aaf8a8fc9929f3b`.
+- `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` — commit `3d54b4c52f151730f13c27dc61e97374d5157422`.
+- `20261216_shared_rls_policy_reconciliation_DRAFT.sql` — commit `272c4568da39053a60585be33964795acfd9ce65`.
+
+All are unexecuted drafts. No live policies, grants, buckets, or publication tables were changed.
