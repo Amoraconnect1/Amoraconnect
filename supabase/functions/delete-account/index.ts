@@ -84,21 +84,49 @@ Deno.serve(async (req: Request) => {
   // Lock member uploads before enumerating media. The database lock uses the same
   // transaction advisory lock as upload policies, so in-flight uploads finish first
   // and new uploads are denied until deletion succeeds or the lock is cancelled.
-  const { data: lockStarted, error: lockError } = await admin.rpc("amora_begin_account_deletion", {
-    p_user_id: user.id
-  });
-  if (lockError) {
-    return response({ error: "Amora could not safely prepare account deletion. No account data was deleted." }, 503, origin);
-  }
-  if (lockStarted !== true) {
-    return response({ error: "An account deletion is already being processed. If you did not start it, contact support." }, 409, origin);
+  const deletionRequestId = crypto.randomUUID();
+  const cancelDeletionLock = async () => {
+    try {
+      const { error } = await admin.rpc("amora_cancel_account_deletion", {
+        p_user_id: user.id,
+        p_request_id: deletionRequestId
+      });
+      if (error) console.error("Could not release account deletion lock:", error);
+      return !error;
+    } catch (error) {
+      console.error("Could not release account deletion lock:", error);
+      return false;
+    }
+  };
+
+  let lockStarted = false;
+  try {
+    const { data, error } = await admin.rpc("amora_begin_account_deletion", {
+      p_user_id: user.id,
+      p_request_id: deletionRequestId
+    });
+    if (error) {
+      const unlocked = await cancelDeletionLock();
+      return response({
+        error: unlocked
+          ? "Amora could not safely prepare account deletion. No account data was deleted."
+          : "Amora could not prepare account deletion or release its temporary upload lock. Please contact support."
+      }, 503, origin);
+    }
+    lockStarted = data === true;
+  } catch (error) {
+    const unlocked = await cancelDeletionLock();
+    console.error("Could not begin account deletion:", error);
+    return response({
+      error: unlocked
+        ? "Amora could not safely prepare account deletion. No account data was deleted."
+        : "Amora could not prepare account deletion or release its temporary upload lock. Please contact support."
+    }, 503, origin);
   }
 
-  const cancelDeletionLock = async () => {
-    const { error } = await admin.rpc("amora_cancel_account_deletion", { p_user_id: user.id });
-    if (error) console.error("Could not release account deletion lock:", error);
-    return !error;
-  };
+  if (!lockStarted) {
+    return response({ error: "An account deletion is already being processed. If you did not start it, contact support." }, 409, origin);
+  }
 
   try {
     const ownedObjects: Array<{ bucket_id: string; name: string }> = [];
