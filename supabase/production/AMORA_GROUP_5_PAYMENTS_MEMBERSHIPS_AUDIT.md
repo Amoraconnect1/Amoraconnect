@@ -139,3 +139,18 @@ Read-only checks on 2026-12-16 found further items that must be resolved before 
 - Resolve payment and one-time skin purchase retention behavior before account deletion is released.
 
 No production writes, deployments, payment attempts, or secret reads were performed during these checks.
+
+
+## Paystack source review follow-up
+
+- [x] Re-read active production Edge Function source for initialization (v5) and webhook (v4).
+- [x] Confirmed initialization validates the member token independently because gateway JWT verification is disabled; it uses server-side Paystack credentials and server-defined KES prices.
+- [x] Confirmed webhook validates HMAC-SHA512 over the raw body, verifies the transaction directly with Paystack, checks KES amount and account email, then invokes the locked payment RPC.
+- [x] Added comprehensive test matrix in `AMORA_GROUP_5_PAYMENT_TEST_PLAN.md`.
+- [ ] Remediate provider edge cases before runtime tests: failed/cancelled events remain pending; Obsidian retry overwrites the previous reference; membership checkout allows multiple pending attempts; deleted-account pending payments need explicit handling; no pending reconciliation worker exists.
+- [ ] Confirm Paystack live-mode and settlement settings in provider dashboard; current connected tools do not expose that dashboard.
+- [ ] Verify secret presence by name/status only. The current Supabase toolset does not expose a safe secret inventory action; no secret values were accessed.
+- [ ] Execute test-mode requests and replay/concurrency cases in an isolated environment. Production branch creation is unavailable on the Free organization plan.
+- [ ] Implement admin payment reporting only after a verified admin identity/authorization model exists.
+
+No production writes, Edge Function deployment, payment requests or secret reads were performed.
