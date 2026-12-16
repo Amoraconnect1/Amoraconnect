@@ -44,3 +44,12 @@
 ## CI coverage
 
 The release workflow applies the candidate payment migration, account-deletion retention migration and Storage inventory migration to disposable PostgreSQL, then asserts payment retention, report anonymization, moderator queue labels, service-role-only Storage inventory, and ownership/path fallback behavior. The duplicate-pending membership preflight is also tested on a separate disposable database.
+
+
+## Upload race protection — 2026-12-16
+
+- The Storage migration now creates a private `account_deletion_locks` table and service-role-only begin/cancel RPCs bound to a unique request ID.
+- Avatar uploads, avatar updates and Moment media uploads call a security-definer gate that acquires a transaction advisory lock shared with account deletion. This serializes deletion against in-flight uploads and blocks new uploads while deletion is active.
+- Moment row creation is blocked during the same window. If cleanup fails, the Edge Function cancels only its own request-scoped lock; a concurrent deletion cannot clear another request's lock.
+- CI verifies uploads work before the lock, a second deletion attempt is rejected, avatar/Moment uploads fail while locked, and uploads resume after safe cancellation.
+- The complete disposable migration/assertion suite passed in [GitHub Actions run 49811962713](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49811962713). The later JSON-body validation change is being rechecked by CI.
