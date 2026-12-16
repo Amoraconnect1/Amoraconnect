@@ -1,0 +1,86 @@
+-- AmoraConnect production-specific shared profile / messaging / safety foundation.
+-- DRAFT ONLY. Never execute this file directly.
+-- Build from the live production catalog; production has a distinct migration history.
+-- Intended prerequisites: existing production core tables profiles, messages, moments,
+-- profile_likes and member_reports. No new feature tables are created here.
+--
+-- Additive/backfill decisions:
+-- * is_verified=false: existing members are not verified merely by migration.
+-- * incognito_enabled=false: preserve existing discoverability until member chooses otherwise.
+-- * message_type='text': preserve all existing messages as text messages.
+-- * is_priority=false: existing likes are ordinary likes.
+-- * expires_at=created_at+24h for existing Moments; future rows default to now()+24h.
+-- * moderation fields remain nullable until a trusted admin reviews a report.
+--
+-- Before converting this draft into a timestamped production migration:
+-- 1) confirm exact live column/constraint names and data volumes;
+-- 2) verify all existing message and Moment rows satisfy proposed checks;
+-- 3) confirm app compatibility with all new fields;
+-- 4) run in a disposable local PostgreSQL clone with production schema/data shape;
+-- 5) verify rollback and post-migration catalog assertions.
+
+begin;
+
+alter table public.profiles
+  add column if not exists is_verified boolean not null default false,
+  add column if not exists incognito_enabled boolean not null default false;
+
+alter table public.messages
+  add column if not exists message_type text not null default 'text',
+  add column if not exists media_path text,
+  add column if not exists media_mime_type text,
+  add column if not exists duration_seconds integer,
+  add column if not exists read_at timestamptz;
+
+alter table public.messages
+  drop constraint if exists messages_message_type_check;
+alter table public.messages
+  add constraint messages_message_type_check
+  check (message_type in ('text','image','video','voice','sticker'));
+
+alter table public.messages
+  drop constraint if exists messages_media_path_type_check;
+alter table public.messages
+  add constraint messages_media_path_type_check
+  check (
+    (message_type in ('text','sticker') and media_path is null and duration_seconds is null)
+    or
+    (message_type in ('image','video','voice') and media_path is not null
+      and (duration_seconds is null or duration_seconds between 1 and 120))
+  );
+
+create index if not exists messages_conversation_created_idx
+  on public.messages(conversation_id, created_at);
+
+alter table public.moments
+  add column if not exists expires_at timestamptz;
+
+update public.moments
+set expires_at = created_at + interval '24 hours'
+where expires_at is null;
+
+alter table public.moments
+  alter column expires_at set default (now() + interval '24 hours'),
+  alter column expires_at set not null;
+
+alter table public.profile_likes
+  add column if not exists is_priority boolean not null default false;
+
+alter table public.member_reports
+  add column if not exists reviewed_by uuid references auth.users(id) on delete set null,
+  add column if not exists review_note text;
+
+alter table public.member_reports
+  drop constraint if exists member_reports_review_note_check;
+alter table public.member_reports
+  add constraint member_reports_review_note_check
+  check (review_note is null or char_length(review_note) <= 500);
+
+commit;
+
+-- Verification assertions to run after a reviewed/tested migration:
+-- select count(*) from public.profiles where is_verified is null or incognito_enabled is null;
+-- select count(*) from public.messages where message_type not in ('text','image','video','voice','sticker');
+-- select count(*) from public.moments where expires_at is null;
+-- select count(*) from public.profile_likes where is_priority is null;
+-- select count(*) from public.member_reports where char_length(review_note) > 500;
