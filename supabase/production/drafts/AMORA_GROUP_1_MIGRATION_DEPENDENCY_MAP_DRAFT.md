@@ -159,3 +159,40 @@ Relevant source migrations include:
 - [ ] Generate a production-specific migration sequence and test it against a client with matching feature gates.
 
 **No production SQL has been executed as part of this planning map.**
+
+
+## Source migration review — first critical tranche (2026-12-16)
+
+The following source files were opened and read in full from `amora-prelaunch`:
+
+- `20261214204311_identity_verification.sql`
+- `20261214204422_advanced_messaging.sql`
+- `20261214204455_moments_24_hour_stories.sql`
+- `20261214204449_member_report_moderation.sql`
+- `20261214204621_notification_event_triggers.sql`
+- `20261215213029_tighten_media_storage_policies.sql`
+- `20261215212822_add_incognito_profile_privacy.sql`
+- `20261216063554_add_missing_foreign_key_indexes.sql`
+- `20261216063710_consolidate_member_profile_and_payment_policies.sql`
+
+Important implementation notes from those sources:
+
+1. **Identity verification:** the source creates `verification_requests`, adds `profiles.is_verified`, enforces member-owned selfie paths, and creates a private 5 MiB `verification-selfies` bucket. Its member update policy must not be copied without the later admin-review and member-update-lock migrations. The source file itself warns not to run on production.
+2. **Advanced messaging:** the source adds message metadata, reactions, a private 20 MiB `chat-media` bucket and matched-member object policies. A later section adds `read_at`, member read-receipt preferences and a SECURITY DEFINER read RPC with an empty search_path. The complete source must be reconciled as a unit, including later hardening.
+3. **Moments:** the source backfills expiry to creation + 24 hours, makes it non-null, constrains expiry and replaces read policies for active Moments/comments/likes. Production has no `expires_at` yet, so backfill semantics must be included in the production plan.
+4. **Report moderation:** the source adds reviewer metadata and admin-only review RPCs. The RPCs use SECURITY DEFINER and an empty search_path, and explicitly revoke public/anon execution. These access controls are required, not optional.
+5. **Notification triggers:** the source creates private SECURITY DEFINER helpers with an empty search_path, creates match/message notification triggers and respects member preferences. Its event-type handling must be reconciled with the later event-specific notification migrations and the actual production notification constraints.
+6. **Incognito:** the source rewrites discovery/like visibility and profile SELECT policies. It depends on the incognito column and matching visibility predicates. Policy consolidation later changes the final policy shape, so only the final reviewed policy set should be migrated.
+7. **Indexes:** the listed FK-index migration refers to numerous dev-only tables/columns. It cannot be run wholesale against production; only indexes for objects that exist after their prerequisites should be included.
+8. **Policy consolidation:** this migration drops/replaces multiple profile and payment policies and depends on helper functions such as app availability, feature flags and admin checks. It must be applied only after those helpers and their own authorization rules have been validated.
+
+This tranche is a source review, not a completed security sign-off. The remaining source migrations still need full inspection, and the final function definitions/policies must be reconciled with the actual production catalog.
+
+## Newly confirmed blockers before a safe production migration
+
+- Production's `notifications.type` constraint currently permits only `new_match`, while development's notification workflow also uses other event types. Event-type constraints must be explicitly widened in the correct dependency order, not bypassed.
+- Production currently lacks the three development storage buckets listed above. Their privacy settings and per-object policies must be created from reviewed source definitions.
+- Production's existing schema is a smaller pre-feature foundation; the development core snapshot is not a safe baseline.
+- The final migration cannot be validated until an isolated staging database exists. No staging database has been created and no paid staging cost has been approved.
+
+**Current source review progress:** 9 high-priority migration files read in full; this does not satisfy the requirement to inspect every source migration.
