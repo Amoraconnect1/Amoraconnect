@@ -143,11 +143,62 @@ with check (
   )
 );
 
+-- Direct pass upserts are part of the current client contract. Restrict them
+-- to visible, non-incognito, unblocked profiles and the authenticated sender.
+drop policy if exists "Members can pass discoverable profiles" on public.profile_passes;
+drop policy if exists "Members can pass visible non-incognito profiles" on public.profile_passes;
+create policy "Members can pass visible non-incognito profiles"
+on public.profile_passes for insert to authenticated
+with check (
+  from_user_id=(select auth.uid())
+  and from_user_id<>to_user_id
+  and exists (
+    select 1 from public.profiles p
+    where p.id=profile_passes.to_user_id
+      and p.is_discoverable=true
+      and coalesce(p.incognito_enabled,false)=false
+      and p.visibility=any(array['public','members']::text[])
+  )
+  and not exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id=(select auth.uid()) and b.blocked_user_id=profile_passes.to_user_id)
+       or (b.blocker_id=profile_passes.to_user_id and b.blocked_user_id=(select auth.uid()))
+  )
+);
+
 -- A member may undo only their own pass.
 drop policy if exists "Members can undo their own passes" on public.profile_passes;
 create policy "Members can undo their own passes"
 on public.profile_passes for delete to authenticated
 using ((select auth.uid())=from_user_id);
+
+-- Comments and likes may be created only while the parent Moment is active.
+drop policy if exists "Members can submit pending comments on approved moments" on public.moment_comments;
+create policy "Members can submit pending comments on approved moments"
+on public.moment_comments for insert to authenticated
+with check (
+  user_id=(select auth.uid())
+  and moderation_status='pending'
+  and exists (
+    select 1 from public.moments m
+    where m.id=moment_comments.moment_id
+      and m.moderation_status='approved'
+      and m.expires_at>now()
+  )
+);
+
+drop policy if exists "Members can like approved moments once" on public.moment_likes;
+create policy "Members can like approved moments once"
+on public.moment_likes for insert to authenticated
+with check (
+  user_id=(select auth.uid())
+  and exists (
+    select 1 from public.moments m
+    where m.id=moment_likes.moment_id
+      and m.moderation_status='approved'
+      and m.expires_at>now()
+  )
+);
 
 -- Moments and related interactions must expire with their parent Moment.
 drop policy if exists "Members can view approved moments or their own" on public.moments;
