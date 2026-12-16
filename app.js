@@ -684,7 +684,7 @@ const alreadySeen = new Set([
         likeButton.disabled = true;
 
         try {
-          const { data: likeCreated, error } = await supabase
+          const { error } = await supabase
             .rpc("send_amora_like", {
               p_to_user_id: profile.id
             });
