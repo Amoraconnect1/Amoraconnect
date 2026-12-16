@@ -251,3 +251,15 @@ No FK, column nullability or payment records were changed during this check.
 ## Storage policy name and command cross-check
 
 The current production `storage.objects` catalog has only owner-scoped Moments and avatar policies; the development catalog adds matched chat-media, profile-media and verification-selfie policies. Neither catalog has any policy named for maintenance or feature gating. The proposed repair policy names are not currently in use. The revised maintenance policies apply to INSERT/UPDATE/DELETE only for Moments/chat-media, so existing authenticated reads of media remain possible during maintenance; the Moments feature policy remains an all-command restriction. Existing bucket privacy and owner-folder policies remain the actual access-granting layer.
+
+
+## Speed Dating client-contract cross-check — 2026-12-16
+
+A fresh read-only comparison of the development database function definitions and the development client found:
+
+- `get_amora_speed_date_status()` is `jsonb` with no arguments; the proposed replacement preserves that signature and returns the existing `waiting`, `session`, `matched`, `passed`, `expired`, `cancelled` and `idle` states, adding `unavailable` when maintenance/Discover is off and no session needs draining.
+- The development client at `app.js` polls this RPC and explicitly handles `waiting` and `session`, then handles terminal results; any other state currently falls through to the idle UI and leaves the Join button visible. Therefore the new `unavailable` state requires an explicit client branch that hides/disables Join/Leave/Start/Decision controls, stops polling/countdowns, and shows a temporary-unavailable message.
+- The current `production-release-2026-12-16` `app.js` predates Speed Dating and contains no Speed Dating UI. The feature client must be integrated into the release branch with the unavailable-state handler before the RPC repair is considered client-compatible.
+- The development database confirms the exact routine signatures and that these SECURITY DEFINER routines use an empty `search_path`, are owned by `postgres`, deny anon execution and grant authenticated execution. The production database currently has none of the queried helper or Speed Dating routines, so migration prerequisites remain mandatory.
+
+This is a source/catalog contract check only. No SQL was executed and no client behavior was changed in either live database.
