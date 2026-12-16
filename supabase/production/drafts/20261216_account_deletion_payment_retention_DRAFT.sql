@@ -32,6 +32,11 @@ begin
     raise exception 'Apply the reviewed member-report moderation foundation before account-deletion retention';
   end if;
 
+  if to_regprocedure('public.is_amora_admin()') is null
+     or to_regprocedure('public.admin_list_member_reports()') is null then
+    raise exception 'Apply the trusted admin authorization and report moderation foundation before report anonymization';
+  end if;
+
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.membership_payments'::regclass
@@ -169,6 +174,50 @@ drop trigger if exists amora_anonymize_member_reports_before_user_delete on auth
 create trigger amora_anonymize_member_reports_before_user_delete
 before delete on auth.users
 for each row execute function public.amora_anonymize_member_reports_before_user_delete();
+
+-- Keep anonymized reports visible to authorized moderators without exposing a
+-- deleted member's identity. The moderation foundation must already provide
+-- the same return signature and the trusted is_amora_admin() check.
+create or replace function public.admin_list_member_reports()
+returns table(
+  report_id uuid,
+  reported_user_id uuid,
+  reported_username text,
+  reported_display_name text,
+  reporter_username text,
+  reporter_display_name text,
+  reason text,
+  details text,
+  status text,
+  created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  if not public.is_amora_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+
+  return query
+  select r.id, r.reported_user_id,
+         coalesce(reported.username, 'Deleted member'),
+         coalesce(reported.display_name, 'Deleted member'),
+         coalesce(reporter.username, 'Deleted member'),
+         coalesce(reporter.display_name, 'Deleted member'),
+         r.reason, r.details, r.status, r.created_at
+  from public.member_reports r
+  left join public.profiles reported on reported.id = r.reported_user_id
+  left join public.profiles reporter on reporter.id = r.reporter_id
+  where r.status in ('pending','reviewing')
+  order by r.created_at asc;
+end;
+$;
+
+revoke all on function public.admin_list_member_reports() from public, anon;
+grant execute on function public.admin_list_member_reports() to authenticated;
 
 commit;
 
