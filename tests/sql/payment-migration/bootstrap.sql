@@ -22,6 +22,7 @@ AS $auth_uid$
 $auth_uid$;
 
 CREATE SCHEMA storage;
+GRANT USAGE ON SCHEMA auth, storage TO authenticated, service_role;
 CREATE TABLE storage.objects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   bucket_id text,
