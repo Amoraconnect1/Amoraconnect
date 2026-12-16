@@ -613,3 +613,18 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Run the full Paystack initialization/webhook and entitlement test matrix.
 - [ ] Implement payment reporting only after the admin authorization model is verified.
 - [ ] Group 5 remains incomplete and is not approved for paid production launch. No production SQL, deployment, secret access or live payment was performed in this follow-up.
+
+
+### Group 5 Paystack test preparation — 2026-12-16
+
+- [x] Rechecked active production Paystack Edge Function versions and read their current source through Supabase.
+- [x] Confirmed membership and Obsidian KSh amounts are server-defined and KES-only; confirmed webhook verifies Paystack transaction state and customer email before granting membership.
+- [x] Added `AMORA_GROUP_5_PAYMENT_TEST_PLAN.md` with initialization, webhook, replay/concurrency, entitlement, expiry, retention and provider-readiness test cases.
+- [x] Identified additional code blockers: failed/cancelled provider events are ignored, Obsidian retries overwrite prior references, membership initialization permits multiple pending attempts, pending-account deletion is unresolved, and there is no pending-payment reconciliation worker.
+- [ ] Fix the above payment-attempt lifecycle issues in version-controlled Edge Function source and review before deployment.
+- [ ] Resolve account-deletion retention and pending-charge handling with Group 3.
+- [ ] Verify Paystack live activation, KES settlement and webhook configuration in the provider dashboard.
+- [ ] Verify required Edge Function secrets by name/status only (no secret-value access).
+- [ ] Run test-mode scenarios in an isolated production-shaped environment; Supabase branching is blocked by the Free plan.
+- [ ] Implement payment reporting after admin authorization is verified.
+- [ ] Group 5 remains incomplete; no production SQL, function deployment, live payment, or secret access was performed.
