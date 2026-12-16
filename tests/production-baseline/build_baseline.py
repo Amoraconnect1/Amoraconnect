@@ -227,9 +227,13 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
                 f"{qi(table['schema'])}.{qi(table['name'])} TO {role_name(grantee)}" + (" WITH GRANT OPTION" if grantable else "") + ";"
             )
 
-    # Restore non-internal triggers after their functions and tables exist.
+    # Restore application triggers. Supabase-managed Storage lifecycle
+    # triggers are deliberately omitted: this schema-only snapshot does not
+    # include the full Storage system catalog (e.g. lifecycle state tables and
+    # all dependent routines), so recreating only a subset would be misleading.
+    add("-- NOTE: Supabase-managed storage.* triggers are intentionally not reconstructed.")
     for table in tables:
-        if table.get("kind") == "v":
+        if table.get("kind") == "v" or table.get("schema") == "storage":
             continue
         for trigger in table.get("triggers", []):
             add(trigger["definition"] + ";")
