@@ -296,3 +296,12 @@ For `membership_payments.user_id`, the source migration's nullable + ON DELETE S
 5. **Incognito policy replacement:** only after the `incognito_enabled` column and required helpers exist. Replace exact old profile policies rather than adding overlapping permissive policies.
 
 This is a provisional sequence. Dependency checks still required for admin helper ownership, storage policy dependencies, existing function signatures and current production data.
+
+
+## Identity verification dependency and security review
+
+**Dependency:** shared profile foundation must add `profiles.is_verified NOT NULL DEFAULT false` first. Then create the no-client-access `amora_admins` registry and `is_amora_admin()`; then `verification_requests`, private bucket and owner/admin storage policies; then admin queue/review RPCs and verified-flag trigger. Provision the first production admin only through a separately verified auth UUID and trusted SQL-editor action; never embed a member ID in a migration or expose admin registry writes to API roles.
+
+Live dev comparison confirms member UPDATE is revoked on verification_requests, while rejected requests can be deleted and resubmitted. Preserve this final locked behavior; do not replay the earlier temporary UPDATE grant from the initial feature migration. Add owner-only storage DELETE because the client needs to clean failed uploads. Fix rejected-resubmission flow to delete the prior selfie object (the current client leaves it orphaned). Add an explicit account-deletion/orphan retention cleanup process.
+
+The current client uses signed URLs valid for 90 seconds for admin previews. The private bucket and admin-only read path are appropriate. Test all roles and object paths before production.
