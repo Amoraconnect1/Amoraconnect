@@ -1272,6 +1272,7 @@ async function loadMyProfile(user) {
 
     await loadProfileGallery(user);
     await loadMyPublicProfileDetails(user);
+    await loadDatingPreferences(user);
 
   } catch (error) {
     console.error("Profile loading error:", error);
@@ -1388,6 +1389,35 @@ async function loadMyPublicProfileDetails(user) {
     document.getElementById("profilePromptTwoAnswer").value = data?.prompt_two_answer || "";
   } catch (error) {
     console.warn("Could not load public profile details:", error);
+  }
+}
+
+async function loadDatingPreferences(user) {
+  const form = document.getElementById("datingPreferencesForm");
+  if (!form || !user || !supabase) return;
+  try {
+    const { data, error } = await supabase.from("member_match_profiles")
+      .select("gender,relationship_intention,preferred_intentions,interests,lifestyle_tags,personality_answers,preferred_genders,preferred_min_age,preferred_max_age,preferred_max_distance_km")
+      .eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    document.getElementById("datingGender").value = data?.gender || "";
+    document.getElementById("datingIntention").value = data?.relationship_intention || "";
+    document.getElementById("datingMinAge").value = data?.preferred_min_age ?? 18;
+    document.getElementById("datingMaxAge").value = data?.preferred_max_age ?? 99;
+    document.getElementById("datingMaxDistance").value = data?.preferred_max_distance_km ?? "";
+    document.getElementById("datingInterests").value = Array.isArray(data?.interests) ? data.interests.join(", ") : "";
+    document.getElementById("datingLifestyleTags").value = Array.isArray(data?.lifestyle_tags) ? data.lifestyle_tags.join(", ") : "";
+    const preferredGenders = data?.preferred_genders || ["male","female","nonbinary"];
+    form.querySelectorAll('input[name="preferred_gender"]').forEach(input => input.checked = preferredGenders.includes(input.value));
+    const preferredIntentions = data?.preferred_intentions || ["serious","casual"];
+    form.querySelectorAll('input[name="preferred_intention"]').forEach(input => input.checked = preferredIntentions.includes(input.value));
+    const answers = data?.personality_answers || {};
+    document.getElementById("personalityWeekend").value = answers.weekend || "";
+    document.getElementById("personalityCommunication").value = answers.communication || "";
+    document.getElementById("personalityFirstDate").value = answers.first_date || "";
+    document.getElementById("personalityPace").value = answers.pace || "";
+  } catch (error) {
+    console.warn("Could not load dating preferences:", error);
   }
 }
 
@@ -3135,6 +3165,62 @@ profileDetailsForm?.addEventListener("submit", async event => {
       button.disabled = false;
       button.textContent = "Save profile details";
     }
+  }
+});
+
+const datingPreferencesForm = document.getElementById("datingPreferencesForm");
+datingPreferencesForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
+  const button = datingPreferencesForm.querySelector('button[type="submit"]');
+  if (button) { button.disabled = true; button.textContent = "Saving preferences..."; }
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in before saving dating preferences.");
+    const preferredGenders = [...datingPreferencesForm.querySelectorAll('input[name="preferred_gender"]:checked')].map(input => input.value);
+    const preferredIntentions = [...datingPreferencesForm.querySelectorAll('input[name="preferred_intention"]:checked')].map(input => input.value);
+    if (!preferredGenders.length) throw new Error("Choose at least one gender preference.");
+    if (!preferredIntentions.length) throw new Error("Choose at least one relationship intention.");
+    const minAge = Number(document.getElementById("datingMinAge").value);
+    const maxAge = Number(document.getElementById("datingMaxAge").value);
+    if (!Number.isInteger(minAge) || !Number.isInteger(maxAge) || minAge < 18 || maxAge > 99 || minAge > maxAge) throw new Error("Choose a valid age range from 18 to 99.");
+    const distanceValue = document.getElementById("datingMaxDistance").value.trim();
+    const maxDistance = distanceValue ? Number(distanceValue) : null;
+    if (maxDistance !== null && (!Number.isInteger(maxDistance) || maxDistance < 1 || maxDistance > 5000)) throw new Error("Maximum distance must be between 1 and 5,000 km.");
+    const parseTags = (value, limit, label) => {
+      const values = [...new Set(value.split(",").map(item => item.trim().toLowerCase()).filter(Boolean))];
+      if (values.length > limit) throw new Error("Choose up to " + limit + " " + label + ".");
+      return values;
+    };
+    const interests = parseTags(document.getElementById("datingInterests").value, 12, "interests");
+    const lifestyleTags = parseTags(document.getElementById("datingLifestyleTags").value, 8, "lifestyle tags");
+    const personalityAnswers = {};
+    const answerFields = {weekend:"personalityWeekend",communication:"personalityCommunication",first_date:"personalityFirstDate",pace:"personalityPace"};
+    Object.entries(answerFields).forEach(([key,id]) => { const value=document.getElementById(id).value; if(value) personalityAnswers[key]=value; });
+    const updates = {
+      user_id:user.id,
+      gender:document.getElementById("datingGender").value || null,
+      relationship_intention:document.getElementById("datingIntention").value || null,
+      preferred_genders:preferredGenders,
+      preferred_intentions:preferredIntentions,
+      preferred_min_age:minAge,
+      preferred_max_age:maxAge,
+      preferred_max_distance_km:maxDistance,
+      interests,
+      lifestyle_tags:lifestyleTags,
+      personality_answers:personalityAnswers,
+      updated_at:new Date().toISOString()
+    };
+    const { error } = await supabase.from("member_match_profiles").upsert(updates,{onConflict:"user_id"});
+    if (error) throw error;
+    await loadDatingPreferences(user);
+    showToast("Your dating preferences have been saved.");
+  } catch (error) {
+    console.error("Dating preference save error:",error);
+    showToast(error.message || "Could not save dating preferences.");
+  } finally {
+    if (button) { button.disabled=false; button.textContent="Save dating preferences"; }
   }
 });
 
