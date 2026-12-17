@@ -103,6 +103,7 @@ with me as (
   where p.id <> (select auth.uid())
     and p.is_discoverable = true
     and p.visibility in ('public','members')
+    and coalesce(p.incognito_enabled,false) = false
     and (m.gender is null or m.gender = any(me.preferred_genders))
     and (me.gender is null or m.preferred_genders is null or me.gender = any(m.preferred_genders))
     and (m.birth_date is null or extract(year from age(current_date, m.birth_date))::integer
