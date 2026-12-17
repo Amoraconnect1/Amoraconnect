@@ -69,3 +69,23 @@ This map extends `AMORA_GROUP_2_DATABASE_ARCHITECTURE_GAP_AUDIT.md`. All 31 deve
 - Generate one clean, ordered production migration series and validate it against a disposable database before production application.
 
 No schema or data changes were made by producing this dependency map.
+
+
+## RLS policy inventory: intentional server-only candidates
+
+A separate read-only policy inventory found these development tables have RLS enabled but zero direct policies:
+
+- `amora_admin_activity_log`
+- `amora_admin_staff_permission_audit`
+- `amora_admin_staff_permissions`
+- `amora_admins`
+- `amora_profile_boosts`
+- `amora_push_subscriptions`
+- `amora_risk_flags`
+- `amora_speed_date_queue`
+- `amora_support_ticket_audit`
+- `member_entitlement_usage`
+
+For the admin/staff, risk, audit, entitlement, push, and queue tables, default-deny RLS may be intentional if all access is mediated by trusted Edge Functions or tightly scoped RPCs. Before production migration, verify each table has a working server-side access path, service-role secrets are never shipped to the browser, and no client workflow expects direct PostgREST reads/writes. Do not add broad member policies merely to silence the no-policy advisory.
+
+The development schema also has several feature tables with only SELECT policies (`amora_communities`, `amora_community_members`, `amora_community_posts`, `amora_event_rsvps`, `amora_events`, `amora_group_date_members`, `amora_group_dates`, `amora_music_shares`, `amora_speed_date_sessions`, and `profile_super_likes`). This is not automatically a defect: writes may be RPC/trigger-driven. Trace each feature's intended mutation path and verify it before declaring the module complete.
