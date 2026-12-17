@@ -82,21 +82,37 @@ create table if not exists public.amora_admins (
   created_at timestamptz not null default now()
 );
 alter table public.amora_admins enable row level security;
-revoke all on public.amora_admins from anon, authenticated;
+revoke all on public.amora_admins from public, anon, authenticated, service_role;
 
-create or replace function public.is_amora_admin()
+-- Keep the table lookup inside the non-exposed schema. The public RPC is an
+-- invoker wrapper, so the Data API never exposes a public SECURITY DEFINER
+-- administrator predicate.
+create or replace function private.is_amora_admin()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.amora_admins a
     where a.user_id = (select auth.uid())
   );
-$$;
-revoke all on function public.is_amora_admin() from public, anon;
+$;
+revoke all on function private.is_amora_admin() from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.is_amora_admin() to authenticated;
+
+create or replace function public.is_amora_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select private.is_amora_admin();
+$;
+revoke all on function public.is_amora_admin() from public, anon, service_role;
 grant execute on function public.is_amora_admin() to authenticated;
 
 create or replace function public.admin_list_verification_requests()
