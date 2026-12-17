@@ -1383,10 +1383,111 @@ async function loadAdminOverview() {
     box.replaceChildren();
     const heading = document.createElement("h2");
     heading.textContent = "Platform overview";
-    const pre = document.createElement("pre");
-    pre.className = "admin-json-summary";
-    pre.textContent = JSON.stringify({ payments: payments.data }, null, 2);
-    box.append(heading, pre);
+    box.append(heading);
+
+    const paymentData = payments.data || {};
+    const summaryGrid = document.createElement("div");
+    summaryGrid.className = "admin-payment-summary";
+    const summaryItems = [
+      ["All-time received", "KSh " + Number(paymentData.all_time_successful_kes || 0).toLocaleString()],
+      ["Received this month", "KSh " + Number(paymentData.month_successful_kes || 0).toLocaleString()],
+      ["Successful", Number(paymentData.successful_count || 0).toLocaleString()],
+      ["Pending", Number(paymentData.pending_count || 0).toLocaleString()],
+      ["Failed", Number(paymentData.failed_count || 0).toLocaleString()],
+      ["Refunded", Number(paymentData.refunded_count || 0).toLocaleString()]
+    ];
+    summaryItems.forEach(([label,value]) => {
+      const tile = document.createElement("article");
+      tile.className = "admin-payment-stat";
+      const caption = document.createElement("small");
+      caption.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      tile.append(caption,strong);
+      summaryGrid.append(tile);
+    });
+    box.append(summaryGrid);
+
+    const paymentsHeading = document.createElement("h3");
+    paymentsHeading.textContent = "Recent membership payments";
+    const filterRow = document.createElement("div");
+    filterRow.className = "admin-payment-filters";
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.id = "adminPaymentSearch";
+    searchInput.placeholder = "Search reference, member or plan";
+    searchInput.setAttribute("aria-label", "Search recent payments");
+    const statusFilter = document.createElement("select");
+    statusFilter.id = "adminPaymentStatusFilter";
+    statusFilter.setAttribute("aria-label", "Filter payments by status");
+    [["all","All statuses"],["successful","Successful"],["pending","Pending"],["failed","Failed"],["refunded","Refunded"],["captured_unapplied","Captured, not applied"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      statusFilter.append(option);
+    });
+    filterRow.append(searchInput,statusFilter);
+
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "admin-payment-table-wrap";
+    const table = document.createElement("table");
+    table.className = "admin-payment-table";
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    ["Date","Member","Plan","Amount","Status","Reference"].forEach(label => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      headerRow.append(th);
+    });
+    thead.append(headerRow);
+    const tbody = document.createElement("tbody");
+    tbody.id = "adminPaymentsTableBody";
+    table.append(thead,tbody);
+    tableWrap.append(table);
+
+    const recentPayments = Array.isArray(paymentData.recent_payments) ? paymentData.recent_payments : [];
+    const renderPaymentRows = () => {
+      tbody.replaceChildren();
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedStatus = statusFilter.value;
+      const filtered = recentPayments.filter(payment => {
+        const matchesStatus = selectedStatus === "all" || payment.status === selectedStatus;
+        const searchable = [payment.reference,payment.plan,payment.username,payment.display_name].join(" ").toLowerCase();
+        return matchesStatus && searchable.includes(query);
+      });
+      if (!filtered.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "No payments match these filters.";
+        row.append(cell);
+        tbody.append(row);
+        return;
+      }
+      filtered.forEach(payment => {
+        const row = document.createElement("tr");
+        const cells = [
+          payment.created_at ? new Date(payment.created_at).toLocaleString() : "—",
+          payment.display_name || payment.username || "Deleted member",
+          String(payment.plan || "—").toUpperCase(),
+          "KSh " + Number(payment.amount_kes || 0).toLocaleString(),
+          String(payment.status || "unknown").replaceAll("_"," "),
+          payment.reference || "—"
+        ];
+        cells.forEach((value,index) => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          if (index === 5) cell.className = "admin-payment-reference";
+          row.append(cell);
+        });
+        tbody.append(row);
+      });
+    };
+    searchInput.addEventListener("input",renderPaymentRows);
+    statusFilter.addEventListener("change",renderPaymentRows);
+    renderPaymentRows();
+    box.append(paymentsHeading,filterRow,tableWrap);
 
     const values = settings.data || {};
     const settingInputs = {
