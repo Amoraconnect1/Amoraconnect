@@ -71,6 +71,12 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.get_amora_boosted_profile_ids();
   IF v_count <> 0 THEN RAISE EXCEPTION 'Boosted profile RPC must hide incognito profiles'; END IF;
 
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Direct profile reads must hide incognito profiles'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000005';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Direct profile reads must hide unrelated incognito admin profiles'; END IF;
+
   v_failed := false;
   BEGIN
     PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
@@ -100,6 +106,8 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_count FROM public.get_amora_boosted_profile_ids();
   IF v_count <> 0 THEN RAISE EXCEPTION 'Already-liked boosted profile must not remain in Discover boost results'; END IF;
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Visible public profile should be readable while Discover is enabled'; END IF;
 END
 $normal_like_rpc$;
 RESET ROLE;
@@ -304,13 +312,18 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='moments_enabled';
 
--- Turning off Discover blocks passes without blocking member safety actions.
+-- Turning off Discover blocks public discovery reads, while preserving existing matches
+-- and active Speed Date sessions.
+INSERT INTO public.amora_speed_date_sessions(id,participant_a,participant_b,status,starts_at,ends_at)
+VALUES ('74000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','active',now()-interval '1 minute',now()+interval '10 minutes');
 UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='discover_enabled';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 DO $discover_off$
-DECLARE v_failed boolean := false;
+DECLARE
+  v_failed boolean := false;
+  v_count integer;
 BEGIN
   BEGIN
     INSERT INTO public.profile_passes(from_user_id,to_user_id)
@@ -352,6 +365,15 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block direct match creation'; END IF;
 
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000005';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Discover-off must hide unrelated public profiles'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000002';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Existing matches must remain visible when Discover is off'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Active Speed Date peers must remain visible when Discover is off'; END IF;
+
   -- Discover-off must not strand existing matches from starting a conversation.
   INSERT INTO public.conversations(id,match_id)
   VALUES ('73000000-0000-0000-0000-000000000003','72000000-0000-0000-0000-000000000003');
@@ -371,6 +393,29 @@ $boost_discover_off$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+
+-- A block overrides both the active Speed Date exception and Discover visibility.
+INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
+VALUES ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $blocked_profile$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Blocked profile must remain hidden even during an active Speed Date'; END IF;
+END
+$blocked_profile$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+DELETE FROM public.user_blocks
+WHERE blocker_id='00000000-0000-0000-0000-000000000004'
+  AND blocked_user_id='00000000-0000-0000-0000-000000000001';
+DELETE FROM public.amora_speed_date_sessions
+WHERE id='74000000-0000-0000-0000-000000000001';
+
 UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='discover_enabled';
 
 SELECT 'direct-write feature and maintenance gate assertions passed' AS result;
