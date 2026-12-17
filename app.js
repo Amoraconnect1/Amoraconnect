@@ -414,13 +414,69 @@ if (paymentCallbackParams.get("payment") === "callback") {
   window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
 }
 
+async function loadPaymentHistory(user) {
+  const list = document.getElementById("paymentHistoryList");
+  if (!list || !user || !supabase) return;
+  list.replaceChildren();
+  const [membershipResult, skinResult] = await Promise.all([
+    supabase.from("membership_payments")
+      .select("reference,plan,amount_kes,currency,status,created_at,paid_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("profile_skin_purchases")
+      .select("reference,skin_id,amount_kes,currency,status,created_at,paid_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20)
+  ]);
+  if (membershipResult.error) throw membershipResult.error;
+  if (skinResult.error) throw skinResult.error;
+
+  const entries = [
+    ...(membershipResult.data || []).map(item => ({ ...item, product: String(item.plan || "").toUpperCase() + " membership" })),
+    ...(skinResult.data || []).map(item => ({ ...item, product: item.skin_id === "obsidian-diamond" ? "Obsidian Diamond skin" : "Profile skin" }))
+  ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0,20);
+
+  if (!entries.length) {
+    list.textContent = "No payment transactions yet.";
+    return;
+  }
+  entries.forEach(entry => {
+    const row = document.createElement("article");
+    row.className = "payment-history-item";
+    const title = document.createElement("strong");
+    title.textContent = entry.product;
+    const amount = document.createElement("span");
+    amount.textContent = "KSh " + Number(entry.amount_kes).toLocaleString() + " " + String(entry.currency || "KES");
+    const status = document.createElement("span");
+    status.className = "payment-history-status status-" + String(entry.status || "unknown").replace(/[^a-z_]/g,"");
+    status.textContent = String(entry.status || "unknown").replaceAll("_"," ");
+    const date = document.createElement("small");
+    date.textContent = new Date(entry.paid_at || entry.created_at).toLocaleString();
+    const reference = document.createElement("small");
+    reference.textContent = "Reference: " + entry.reference;
+    row.append(title, amount, status, date, reference);
+    list.append(row);
+  });
+}
+
 async function loadPaymentStatus(user) {
   const message = document.getElementById("paymentStatusMessage");
   const details = document.getElementById("paymentStatusDetails");
   if (!message || !details || !user || !supabase) return;
   message.textContent = "We're checking your Paystack payment.";
   details.textContent = "";
+  try {
+    await loadPaymentHistory(user);
+  } catch (historyError) {
+    console.warn("Payment history unavailable:", historyError);
+  }
   const reference = activePaymentReference || localStorage.getItem("amoraPaymentReference");
+  if (!reference) {
+    message.textContent = "Your recent Amora payment activity is shown below.";
+    return;
+  }
   try {
     if (reference) {
       const { data: skinPayment, error: skinError } = await supabase
