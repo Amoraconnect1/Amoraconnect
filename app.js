@@ -1518,48 +1518,96 @@ async function loadAdminReports() {
   try {
     const { data, error } = await supabase.rpc("admin_list_member_reports");
     if (error) throw error;
-    if (!data?.length) { box.textContent = "No member reports are waiting for review."; return; }
-    data.forEach(report => {
-      const card = makeAdminCard(report.reported_display_name || report.reported_username || "Anonymized report",
-        "Reported by: " + (report.reporter_display_name || report.reporter_username || "Anonymized member") +
-        " · Reason: " + report.reason + " · Status: " + report.status);
-      if (report.details) {
-        const details = document.createElement("p");
-        details.textContent = report.details;
-        card.append(details);
-      }
-      if (["pending", "reviewing"].includes(report.status)) {
-        const note = document.createElement("textarea");
-        note.maxLength = 500;
-        note.placeholder = "Internal review note (optional)";
-        const actions = document.createElement("div");
-        actions.className = "admin-actions";
-        [["reviewing","Mark reviewing"],["resolved","Resolve"],["dismissed","Dismiss"]].forEach(([status,label]) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "btn secondary";
-          button.textContent = label;
-          button.addEventListener("click", async () => {
-            button.disabled = true;
-            try {
-              const { error } = await supabase.rpc("admin_review_member_report", {
-                p_report_id: report.report_id,
-                p_status: status,
-                p_review_note: note.value.trim() || null
-              });
-              if (error) throw error;
-              await loadAdminReports();
-            } catch (error) {
-              showToast(error.message || "Could not update the report.");
-              button.disabled = false;
-            }
-          });
-          actions.append(button);
-        });
-        card.append(note, actions);
-      }
-      box.append(card);
+    const reports = data || [];
+    if (!reports.length) {
+      box.textContent = "No member reports are waiting for review.";
+      return;
+    }
+
+    const filters = document.createElement("div");
+    filters.className = "admin-payment-filters";
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "Search member, reporter, reason or report details";
+    search.setAttribute("aria-label", "Search member reports");
+    const status = document.createElement("select");
+    status.setAttribute("aria-label", "Filter reports by status");
+    [["all","All statuses"],["pending","Pending"],["reviewing","Reviewing"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      status.append(option);
     });
+    filters.append(search,status);
+    const results = document.createElement("div");
+    results.className = "admin-report-results";
+    const render = () => {
+      results.replaceChildren();
+      const query = search.value.trim().toLowerCase();
+      const selectedStatus = status.value;
+      const filtered = reports.filter(report => {
+        const matchesStatus = selectedStatus === "all" || report.status === selectedStatus;
+        const haystack = [
+          report.reported_display_name,report.reported_username,
+          report.reporter_display_name,report.reporter_username,
+          report.reason,report.details,report.status
+        ].join(" ").toLowerCase();
+        return matchesStatus && haystack.includes(query);
+      });
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No reports match these filters.";
+        results.append(empty);
+        return;
+      }
+      filtered.forEach(report => {
+        const card = makeAdminCard(report.reported_display_name || report.reported_username || "Anonymized report",
+          "Reported by: " + (report.reporter_display_name || report.reporter_username || "Anonymized member") +
+          " · Reason: " + report.reason + " · Status: " + report.status);
+        if (report.details) {
+          const details = document.createElement("p");
+          details.textContent = report.details;
+          card.append(details);
+        }
+        if (["pending", "reviewing"].includes(report.status)) {
+          const note = document.createElement("textarea");
+          note.maxLength = 500;
+          note.placeholder = "Internal review note (optional)";
+          const actions = document.createElement("div");
+          actions.className = "admin-actions";
+          [["reviewing","Mark reviewing"],["resolved","Resolve"],["dismissed","Dismiss"]].forEach(([nextStatus,label]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn secondary";
+            button.textContent = label;
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              try {
+                const { error: reviewError } = await supabase.rpc("admin_review_member_report", {
+                  p_report_id: report.report_id,
+                  p_status: nextStatus,
+                  p_review_note: note.value.trim() || null
+                });
+                if (reviewError) throw reviewError;
+                showToast("Report status updated.");
+                await loadAdminReports();
+              } catch (error) {
+                showToast(error.message || "Could not update the report.");
+                button.disabled = false;
+              }
+            });
+            actions.append(button);
+          });
+          card.append(note,actions);
+        }
+        results.append(card);
+      });
+    };
+    search.addEventListener("input",render);
+    status.addEventListener("change",render);
+    box.append(filters,results);
+    render();
   } catch (error) {
     box.textContent = "Member reports are temporarily unavailable.";
     console.warn("Admin reports error:", error);
