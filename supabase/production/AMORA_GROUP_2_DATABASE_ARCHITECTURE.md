@@ -96,6 +96,8 @@ Use the following dependency layers when turning the reviewed source into produc
 - [x] Perform an initial static index-overlap scan across seven candidate bundles; see `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
 - [x] Perform an initial shared-table delta review across the production tables touched by candidate bundles; see `AMORA_GROUP_2_SHARED_TABLE_RECONCILIATION.md`.
 - [x] Complete structural FK-supporting-index review across 77 captured/source FK definitions; no missing non-partial leading-column index remains after the two bundle 07 additions.
+- [x] Capture a per-object baseline inventory of all 18 public production tables, including columns, nullability, PK/unique/check/FK constraints and index definitions (`AMORA_GROUP_2_PRODUCTION_CONSTRAINT_INDEX_INVENTORY.md`).
+- [x] Map auxiliary production drafts and identify duplicate/superseded migrations (`AMORA_GROUP_2_AUXILIARY_DRAFT_DEPENDENCIES.md`).
 - [ ] Complete semantic expression/partial-index, prefix-overlap and query-plan review against the final production catalog.
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
@@ -111,5 +113,7 @@ Use the following dependency layers when turning the reviewed source into produc
 **Status:** No-cost path selected and baseline reconstruction tooling exists. Full seven-bundle plus auxiliary-draft replay has not yet been run; fidelity and final assertions remain open for the final testing phase.
 
 ## 9. Release boundary
+
+The production baseline constraint/index inventory and auxiliary draft dependency map are static review artifacts only; neither executes or authorizes a migration.
 
 This blueprint does not create tables, alter constraints, grant API access, change RLS, provision admins, create Storage buckets, apply migrations or modify member/payment data. It documents the target architecture and the dependencies that later implementation must preserve. Final regression and end-to-end testing remain reserved for the final Amora testing phase, as requested by the owner.
