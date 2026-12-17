@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=67">
+  <link rel="stylesheet" href="styles.css?v=68">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
@@ -478,6 +478,19 @@
         Edit Profile
       </button>
     </div>
+  </div>
+
+  <div class="profile-panel profile-completion-panel" id="profileCompletionPanel">
+    <div class="profile-completion-heading">
+      <div>
+        <span class="eyebrow">PROFILE COMPLETION</span>
+        <h2>Build a profile people remember</h2>
+      </div>
+      <strong id="profileCompletionPercent" aria-live="polite">0%</strong>
+    </div>
+    <progress id="profileCompletionProgress" class="profile-completion-progress" max="100" value="0" aria-label="Profile completion"></progress>
+    <p id="profileCompletionHint" role="status">Complete a few essentials to help people get to know you.</p>
+    <ul id="profileCompletionChecklist" class="profile-completion-checklist"></ul>
   </div>
 
   <div class="profile-content-grid">
