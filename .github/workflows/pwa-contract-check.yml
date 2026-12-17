@@ -36,5 +36,5 @@ jobs:
           node-version: 22
       - name: Verify PWA shell and offline contracts
         run: node tests/pwa/pwa-contract-check.mjs
-      - name: Exercise service worker lifecycle and offline fallback
+      - name: Run service worker install, cache isolation and offline fallback regression
         run: node tests/pwa/service-worker-runtime-check.mjs
