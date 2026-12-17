@@ -82,6 +82,7 @@ with me as (
   from public.member_match_profiles m
   left join public.member_discovery_locations l on l.user_id = m.user_id
   where m.user_id = (select auth.uid())
+    and m.birth_date is not null
     and public.is_amora_app_available()
     and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))
 ), candidates as (
@@ -103,6 +104,7 @@ with me as (
   where p.id <> (select auth.uid())
     and p.is_discoverable = true
     and p.visibility in ('public','members')
+    and m.birth_date is not null
     and (
       coalesce(p.incognito_enabled,false)=false
       or exists (
