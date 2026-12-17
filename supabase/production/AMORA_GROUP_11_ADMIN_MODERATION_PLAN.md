@@ -1,0 +1,41 @@
+# AmoraConnect Group 11 — Admin and Moderation
+
+**Prepared:** 2026-12-17  
+**Status:** Admin UI shell and core moderation workflows implemented; trusted admin provisioning and final authorization review remain gated.
+
+## Admin access model
+
+- Admin visibility is controlled by the server-side `is_amora_admin()` RPC; a hidden client button is not the security boundary.
+- Each admin RPC independently checks `is_amora_admin()` or the narrowly scoped support-staff permission.
+- Verification selfies remain in a private bucket and are exposed to the admin UI only through short-lived signed URLs.
+- Staff permission changes, support replies and moderation actions are audited server-side.
+- The exact production owner/admin Auth user ID still needs to be provisioned through the approved allowlist process before the dashboard becomes available to the owner.
+
+## Client work added
+
+- Added an Admin navigation entry that is hidden unless `is_amora_admin()` returns true.
+- Added a private admin dashboard with:
+  - Payment/platform overview.
+  - Member report review: reviewing, resolve, dismiss.
+  - Identity verification: short-lived private selfie URL, approve/reject and review note.
+  - Risk signal review: reviewed/action required.
+  - Support tickets: reply and status change.
+  - Recent admin activity log.
+- All actions use the dedicated admin RPCs; the client does not write moderation state directly.
+- Added responsive dashboard styling and updated the PWA asset cache.
+
+## Remaining Group 11 work
+
+- Provision and verify the actual owner/admin identity in the trusted production allowlist; do not hardcode a guessed UUID.
+- Add staff-scoped navigation and separate permission views for support, verification and moderation.
+- Add admin member lookup with privacy-safe fields and explicit reason/audit logging.
+- Add report evidence/context and block/unmatch review tools.
+- Add community, event, Moment and content moderation queues.
+- Add global settings/feature-flag editing with allowlisted fields and confirmation prompts.
+- Add staff permission management and audit views.
+- Add data-retention and appeal workflows.
+- Final actor-matrix and privileged-access tests remain deferred to the final testing phase.
+
+## Release boundary
+
+No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
