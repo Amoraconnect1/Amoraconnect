@@ -166,3 +166,11 @@ The report table, RPCs and client are candidate-only. They have not been applied
 - Added an owner-only Member Lookup Audit panel. Staff with only the `member_lookup` scope cannot view the audit panel.
 - Updated `20261217_admin_member_lookup_DRAFT.sql` with the audit table and restricted audit-list RPC.
 - Current shell: `amora-shell-v85`, `app.js?v=69`, `styles.css?v=67`, service-worker registration `?v=57`.
+
+
+## Verification scope storage and profile-trigger alignment — 2026-12-17
+
+- Extended the candidate private verification-selfie Storage read policy to owner admins and verification-scoped staff only.
+- Updated the verified-badge protection trigger so a verification-scoped staff member can change the flag only through the guarded verification review RPC; ordinary authenticated members remain blocked.
+- This closes the server-side gap between the new scoped verification UI and the private selfie/profile update policies.
+- The changes are in `20261217_admin_staff_scope_enforcement_DRAFT.sql`; production Storage policies and triggers remain unchanged.
