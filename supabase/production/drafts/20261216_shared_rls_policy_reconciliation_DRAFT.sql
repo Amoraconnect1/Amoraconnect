@@ -141,8 +141,12 @@ using (
   and (
     (storage.foldername(name))[1]=(select auth.uid())::text
     or exists (
-      select 1 from public.profiles p
-      where p.id::text=(storage.foldername(name))[1]
+      select 1 from public.member_profile_gallery g
+      where g.storage_path=storage.objects.name
+    )
+    or exists (
+      select 1 from public.member_profile_public_details d
+      where d.voice_intro_path=storage.objects.name
     )
   )
 );
