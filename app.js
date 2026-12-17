@@ -871,10 +871,16 @@ async function loadDiscover(user) {
         card.append(dailyPick);
       }
 
-      if (Number.isFinite(Number(profile.compatibility_score))) {
+      const compatibilityScore = Number(profile.compatibility_score);
+      if (Number.isFinite(compatibilityScore) && compatibilityScore > 0) {
         const compatibility = document.createElement("p");
         compatibility.className = "discover-compatibility-score";
-        compatibility.textContent = "Compatibility: " + Number(profile.compatibility_score) + "%";
+        compatibility.textContent = "Compatibility: " + compatibilityScore + "%";
+        card.append(compatibility);
+      } else if (Number.isFinite(compatibilityScore)) {
+        const compatibility = document.createElement("p");
+        compatibility.className = "discover-compatibility-score muted";
+        compatibility.textContent = "No shared signals yet. More profile details can improve compatibility insights.";
         card.append(compatibility);
       }
 
@@ -899,12 +905,14 @@ async function loadDiscover(user) {
       tag.className = "tag";
       tag.textContent = "Amora member";
       card.append(tag);
+      const reasons = document.createElement("p");
+      reasons.className = "discover-match-reasons";
       if (Array.isArray(profile.match_reasons) && profile.match_reasons.length) {
-        const reasons = document.createElement("p");
-        reasons.className = "discover-match-reasons";
-        reasons.textContent = profile.match_reasons.join(" · ");
-        card.append(reasons);
+        reasons.textContent = "Why this match: " + profile.match_reasons.join(" · ");
+      } else {
+        reasons.textContent = "Why this match: no shared signals are available yet.";
       }
+      card.append(reasons);
 
       const viewProfileButton = document.createElement("button");
       viewProfileButton.type = "button";
