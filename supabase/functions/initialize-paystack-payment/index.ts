@@ -47,8 +47,14 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user?.email) return json({ error: "Your session is invalid. Please log in again." }, 401);
 
-    const body = await req.json();
-    const product = String(body.product || "").toLowerCase();
+    const rawBody = await req.text();
+    if (rawBody.length > 4096) return json({ error: "Payment request is too large." }, 413);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return json({ error: "Invalid payment request." }, 400);
+    }
+    const body = parsedBody as Record<string, unknown>;
+    const product = String(body.product || "").trim().toLowerCase();
     if (product) {
       return json({ error: "One-time paid skin purchases are paused. Obsidian Diamond is included with Premium membership." }, 410);
     }
