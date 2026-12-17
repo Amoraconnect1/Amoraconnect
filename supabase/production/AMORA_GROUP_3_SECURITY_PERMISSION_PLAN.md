@@ -5,7 +5,7 @@
 
 ## Security objectives
 
-- No API role receives unnecessary TRUNCATE, TRIGGER or REFERENCES privileges.
+- No API role receives unnecessary TRUNCATE, TRIGGER, REFERENCES or MAINTAIN privileges.
 - Member-visible rows are protected by RLS with explicit owner/participant checks.
 - SECURITY DEFINER functions use a fixed search_path, validate the caller and have narrow EXECUTE grants.
 - Sensitive actions (likes, skin selection, payments, verification review, admin actions) cannot be performed by bypassing their trusted RPC/Edge Function.
@@ -17,7 +17,7 @@
 
 | Area | Production finding | Planned implementation |
 |---|---|---|
-| API table ACLs | Residual REFERENCES/TRIGGER/TRUNCATE for anon/authenticated on reports, passes, skin purchases and blocks; broad service_role grants also present | `20261217_api_role_privilege_hardening_DRAFT.sql` |
+| API table ACLs | Residual REFERENCES/TRIGGER/TRUNCATE for anon/authenticated on reports, passes, skin purchases and blocks; broad service_role grants also present; PostgreSQL 17 MAINTAIN is included in the hardening allowlist | `20261217_api_role_privilege_hardening_DRAFT.sql` |
 | Likes | Direct authenticated INSERT on profile_likes | Revoke direct INSERT; use `send_amora_like(uuid)` |
 | Skin selections | Direct member write grants remain | Revoke INSERT/UPDATE/DELETE; use `select_amora_profile_skin(text)` |
 | Profiles | Older discoverable-profile policy; missing incognito field in production | Apply canonical self/admin/discover/incognito policy after schema and helper prerequisites |
@@ -42,7 +42,7 @@ A direct catalog query confirmed:
 
 ## Ordered security implementation
 
-1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
+1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
 2. **Routine hardening:** private participant-scoped block helper; SECURITY INVOKER public wrapper; invoker-secure public settings view/RPC.
 3. **Schema prerequisites:** shared profile/message/Moment/report fields and trusted admin allowlist foundation.
 4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment visibility; owner/admin payment visibility; direct write revocations.
