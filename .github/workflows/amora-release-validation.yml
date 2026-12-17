@@ -36,6 +36,7 @@ jobs:
           if (!app.includes('"obsidian-diamond": "premium"')) throw new Error("Obsidian must be Premium-included");
           if (!html.includes("<span>Premium included</span>")) throw new Error("Obsidian card label is not Premium-included");
           if (!payment.includes("One-time paid skin purchases are paused.")) throw new Error("Payment initializer must reject new skin checkout");
+          if (payment.includes("isSkinPurchase") || payment.includes("profile_skin_purchases") || payment.includes("profile_skin_payment_attempts")) throw new Error("Dead standalone skin payment branch remains");
           if (!sw.includes("app.js?v=42") || !sw.includes("amora-auth-v56")) throw new Error("Release PWA cache is not aligned");
           console.log("Release client product-scope and cache checks passed.");
           NODE
