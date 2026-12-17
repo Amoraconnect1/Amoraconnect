@@ -203,6 +203,16 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_turn_credential_rate_limit_DRAFT.sql
       - name: Apply tier-based profile skin entitlements
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql
+      - name: Assert feature flags, profile verification, messages and Moment expiry
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/assertions.sql
+      - name: Apply direct-write and feature read/maintenance gates
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql
+      - name: Assert direct-write, feature-read and maintenance gates
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/direct-write-gates.sql
+      - name: Assert tier-based skin entitlements
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/skin-entitlements.sql
+      - name: Assert TURN authorization and rate limits
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/turn-authorization.sql
       - name: Extract exact Super Like RPC candidate
         run: |
           awk '/^create or replace function public.send_amora_super_like\(/ { copy=1 } copy { print } copy && /^\$function\$;$/ { exit }' supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql > /tmp/amora-super-like-function.sql
@@ -215,13 +225,3 @@ jobs:
           test -s /tmp/amora-priority-like-function.sql
       - name: Assert Priority Like entitlements, quotas and privacy
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
-      - name: Assert feature flags, profile verification, messages and Moment expiry
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/assertions.sql
-      - name: Apply direct-write and feature read/maintenance gates
-        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql
-      - name: Assert direct-write, feature-read and maintenance gates
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/direct-write-gates.sql
-      - name: Assert tier-based skin entitlements
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/skin-entitlements.sql
-      - name: Assert TURN authorization and rate limits
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/turn-authorization.sql
