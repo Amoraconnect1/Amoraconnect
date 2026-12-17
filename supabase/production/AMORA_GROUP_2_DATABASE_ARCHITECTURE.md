@@ -86,7 +86,7 @@ Use the following dependency layers when turning the reviewed source into produc
 ## 7. Work sequence for Group 2
 
 - [x] Establish domain boundaries and core relationship/dependency blueprint.
-- [x] Convert the source inventory into a machine-readable table dependency graph; function signatures/security inventory remains a follow-up.
+- [x] Convert the source inventory into machine-readable table and function reference maps (`AMORA_GROUP_2_DATABASE_DEPENDENCY_MAP.json`, `AMORA_GROUP_2_FUNCTION_DEPENDENCY_MAP.json`).
 - [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
