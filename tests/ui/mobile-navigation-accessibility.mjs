@@ -79,5 +79,10 @@ assert.match(html, /data-page="discover"/);
 assert.match(html, /data-page="messages"/);
 assert.match(html, /data-page="skins"/);
 assert.match(html, /id="notifications"/);
+assert.match(html, /<strong>All notifications<\/strong>[\s\S]*?data-page="notifications"/,
+  "settings notification shortcut must open the notifications page, not the dashboard");
+assert.match(app, /viewNotificationsButton\?\.addEventListener\("click"[\s\S]*?navigate\("notifications"\)[\s\S]*?loadNotifications\(session\.user\)/,
+  "dashboard notification action must authenticate, navigate and load the current member notifications");
+
 
 console.log("Mobile layout, form sizing and keyboard accessibility checks passed.");
