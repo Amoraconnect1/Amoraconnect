@@ -15,3 +15,6 @@ verify_jwt = true
 
 [functions.reconcile-pending-payments]
 verify_jwt = true
+
+[functions.get-push-public-key]
+verify_jwt = true
