@@ -189,7 +189,7 @@ grant execute on function public.get_amora_recommendations() to authenticated;
 
 -- SOURCE: supabase/migrations/20261215081616_visible_profile_membership_labels.sql
 -- SHA: d0f59f64a9ba54c68c2cb8465f5ecb023f810a6d
-create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
+create or replace function private.get_amora_visible_profile_memberships(p_user_ids uuid[])
 returns table(user_id uuid, plan text)
 language sql
 stable
@@ -221,6 +221,20 @@ as $function$
         )
       )
     );
+$function$;
+
+revoke all on function private.get_amora_visible_profile_memberships(uuid[]) from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.get_amora_visible_profile_memberships(uuid[]) to authenticated;
+
+create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
+returns table(user_id uuid, plan text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select * from private.get_amora_visible_profile_memberships(p_user_ids);
 $function$;
 revoke all on function public.get_amora_visible_profile_memberships(uuid[]) from public;
 grant execute on function public.get_amora_visible_profile_memberships(uuid[]) to authenticated;
@@ -613,7 +627,7 @@ with check (
   )
 );
 
-create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
+create or replace function private.get_amora_visible_profile_memberships(p_user_ids uuid[])
 returns table(user_id uuid, plan text)
 language sql
 stable
@@ -660,10 +674,24 @@ as $function$
       )
     );
 $function$;
+
+revoke all on function private.get_amora_visible_profile_memberships(uuid[]) from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.get_amora_visible_profile_memberships(uuid[]) to authenticated;
+
+create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
+returns table(user_id uuid, plan text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select * from private.get_amora_visible_profile_memberships(p_user_ids);
+$function$;
 revoke all on function public.get_amora_visible_profile_memberships(uuid[]) from public, anon;
 grant execute on function public.get_amora_visible_profile_memberships(uuid[]) to authenticated;
 
-create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
+create or replace function private.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
 returns table(user_id uuid, skin_id text)
 language sql
 stable
@@ -720,6 +748,20 @@ as $function$
       where psp.user_id=sel.user_id and psp.skin_id='obsidian-diamond' and psp.status='successful'
     )))
    );
+$function$;
+
+revoke all on function private.get_amora_visible_profile_skin_selections(uuid[]) from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
+
+create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
+returns table(user_id uuid, skin_id text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select * from private.get_amora_visible_profile_skin_selections(p_user_ids);
 $function$;
 revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
