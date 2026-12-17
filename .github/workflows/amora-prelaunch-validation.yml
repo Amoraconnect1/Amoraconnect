@@ -1,0 +1,63 @@
+name: Amora Prelaunch Validation
+
+on:
+  push:
+    branches:
+      - amora-prelaunch
+  pull_request:
+    branches:
+      - amora-prelaunch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-client-and-edge-functions:
+    name: Check prelaunch client and Edge Function source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: node --check app.js
+      - name: Verify TURN context contract and skin product scope
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const sw = readFileSync("service-worker.js", "utf8");
+          const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
+          const turn = readFileSync("supabase/functions/amora-turn-credentials/index.ts", "utf8");
+          const config = readFileSync("supabase/config.toml", "utf8");
+          const checks = {
+            turnContextType: app.includes("contextType: amoraCallContextType"),
+            turnContextId: app.includes("contextId: amoraCallContextId"),
+            turnPartnerId: app.includes("partnerId: amoraCallPartnerId"),
+            noStandaloneSkinCheckout: !app.includes("beginSkinCheckout") && !app.includes("ownsObsidian"),
+            obsidianPremiumIncluded: html.includes("<span>Premium included</span>"),
+            obsidianWaitsForBackend: app.includes("Premium update pending"),
+            initializerRejectsSkinProduct: payment.includes("One-time paid skin purchases are paused."),
+            turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
+            turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=124") && sw.includes("amora-auth-v141")
+          };
+          for (const [name, ok] of Object.entries(checks)) {
+            if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
+          }
+          console.log("Prelaunch contract checks passed:", Object.keys(checks).join(", "));
+          NODE
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check updated Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
+          deno check --no-lock supabase/functions/amora-turn-credentials/index.ts
+          deno check --no-lock supabase/functions/delete-account/index.ts
