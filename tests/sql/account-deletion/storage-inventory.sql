@@ -106,9 +106,11 @@ BEGIN
   END IF;
   IF has_function_privilege('authenticated','public.amora_begin_account_deletion(uuid,uuid)','EXECUTE')
      OR has_function_privilege('authenticated','public.amora_cancel_account_deletion(uuid,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.amora_renew_account_deletion(uuid,uuid)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.amora_begin_account_deletion(uuid,uuid)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.amora_cancel_account_deletion(uuid,uuid)','EXECUTE') THEN
-    RAISE EXCEPTION 'Only service_role may begin or cancel account deletion';
+     OR NOT has_function_privilege('service_role','public.amora_cancel_account_deletion(uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.amora_renew_account_deletion(uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Only service_role may begin, renew or cancel account deletion';
   END IF;
   IF NOT has_function_privilege('authenticated','public.amora_member_media_upload_allowed()','EXECUTE')
      OR has_function_privilege('anon','public.amora_member_media_upload_allowed()','EXECUTE') THEN
@@ -148,12 +150,84 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- A failed deletion can safely cancel the lock and restore uploads.
+-- Renewal extends a live lease; expired locks no longer block uploads.
 SET ROLE service_role;
 SELECT set_config('request.jwt.claim.role','service_role',false);
-SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001');
+UPDATE public.account_deletion_locks
+SET expires_at = now() + interval '1 minute'
+WHERE user_id = '30000000-0000-0000-0000-000000000001'
+  AND request_id = '40000000-0000-0000-0000-000000000001';
+DO $renew$
+DECLARE
+  v_renewed boolean;
+  v_expiry timestamptz;
+BEGIN
+  SELECT public.amora_renew_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001') INTO v_renewed;
+  SELECT expires_at INTO v_expiry FROM public.account_deletion_locks
+  WHERE user_id = '30000000-0000-0000-0000-000000000001';
+  IF v_renewed IS DISTINCT FROM true OR v_expiry <= now() + interval '29 minutes' THEN
+    RAISE EXCEPTION 'Renewal should extend a live deletion lease by 30 minutes';
+  END IF;
+END
+$renew$;
+UPDATE public.account_deletion_locks
+SET expires_at = now() - interval '1 second'
+WHERE user_id = '30000000-0000-0000-0000-000000000001'
+  AND request_id = '40000000-0000-0000-0000-000000000001';
 RESET ROLE;
 RESET request.jwt.claim.role;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',false);
+DO $expired$
+BEGIN
+  IF public.amora_member_media_upload_allowed() IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Expired deletion lease must not block uploads indefinitely';
+  END IF;
+END
+$expired$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- A new deletion request can replace an expired lease, renew it, and cancel only
+-- its own request ID. The old request ID must not cancel the new lock.
+SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
+DO $replacement_lock$
+DECLARE
+  v_started boolean;
+  v_renewed boolean;
+BEGIN
+  SELECT public.amora_begin_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000003') INTO v_started;
+  IF v_started IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'New request should replace an expired deletion lease';
+  END IF;
+  SELECT public.amora_renew_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000003') INTO v_renewed;
+  IF v_renewed IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'New deletion lease should renew';
+  END IF;
+END
+$replacement_lock$;
+SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001');
+DO $active$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.account_deletion_locks
+    WHERE user_id='30000000-0000-0000-0000-000000000001'
+      AND request_id='40000000-0000-0000-0000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'Old request cancellation must not remove the newer lock';
+  END IF;
+END
+$active$;
+SELECT public.amora_cancel_account_deletion('30000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000003');
+RESET ROLE;
+RESET request.jwt.claim.role;
+
+-- A failed deletion can safely cancel the lock and restore uploads.
+
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
