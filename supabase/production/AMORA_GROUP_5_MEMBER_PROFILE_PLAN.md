@@ -40,3 +40,15 @@
 ## Release boundary
 
 The Incognito client field requires the corresponding database migration before deployment. No production schema, profile row, avatar object or member account was changed. Final cross-member visibility and real-device testing remain in the final testing phase.
+
+
+## Profile gallery privacy and management added
+
+- Added a six-photo gallery management panel to the member profile page.
+- Uploads are restricted to JPEG/PNG/WEBP images up to 10 MiB, with an optional caption.
+- Gallery rows are owner-scoped; members can remove only their own photos. Failed row inserts attempt to clean up the just-uploaded object, and partial multi-photo uploads refresh the gallery to show successful additions.
+- Changed the candidate `profile-media` bucket from public to private. The Storage SELECT policy now checks the gallery/public-details row and applies profile visibility, incognito, Discover, maintenance and block rules before issuing signed URLs.
+- The client creates one-hour signed URLs for gallery images instead of storing/exposing public URLs. The `public_url` metadata column is nullable and new uploads store NULL there.
+- Voice-intro paths in `member_profile_public_details` are covered by the same private Storage read policy.
+
+This closes a public-bucket privacy bypass: RLS on gallery rows alone cannot protect files in a public Storage bucket. The new bucket and policies must be migrated before the gallery UI is released.
