@@ -1,0 +1,43 @@
+# AmoraConnect Group 9 — Moments, Communities and Social Features
+
+**Prepared:** 2026-12-17  
+**Status:** Member-facing social hub client work implemented; database deployment and final validation remain open.
+
+## Moments improvements
+
+- Feed query now filters out moments whose `expires_at` is not in the future.
+- Moment deletion removes its private Storage object first and checks for Storage errors before deleting the row.
+- The expiry policy remains based on each moment's creation/expiry timestamp, not a shared migration timestamp.
+
+## Communities
+
+- Added a Communities & Events member page and main navigation entry.
+- Members can browse active communities, see member counts, join and leave.
+- Members can read recent posts only after joining a community.
+- Joined members can publish posts through the checked `create_amora_community_post` RPC.
+- Community creation validates name, topic and description client-side and calls the checked `create_amora_community` RPC.
+- All rendered user-generated text uses text nodes/textContent; it is not interpreted as HTML.
+
+## Events
+
+- Members can browse upcoming planned events.
+- Members can host an event with category, public venue/meeting point, date/time, description and optional capacity.
+- The event host is automatically counted as attending.
+- Members can RSVP or leave an event; hosts can cancel their own upcoming events.
+- Attendance counts are returned by the restricted `get_amora_event_rsvp_counts` RPC.
+- Event write actions use checked RPCs; client code does not directly insert/update event tables.
+
+## Release boundary and remaining work
+
+- All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
+- No production migrations or database changes were applied.
+- Community/event client integration is not production-ready until schema availability, RPC grants, RLS behavior, event capacity concurrency and moderation controls are verified.
+- Remaining social work includes community reporting/moderation, event safety/reporting, pagination and final cross-account tests.
+- Full regression and release testing remain reserved for the final Amora phase.
+
+## Shell versions
+
+- `amora-shell-v77`
+- `styles.css?v=64`
+- `app.js?v=61`
+- service-worker registration `?v=49`
