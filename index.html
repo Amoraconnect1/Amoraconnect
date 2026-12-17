@@ -554,10 +554,72 @@
     <details class="profile-panel amora-settings-group" id="settings-dating">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Dating preferences</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Preferred age range</strong><small>Choose the age range you are interested in.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Preferred distance</strong><small>Choose how far away potential matches can be.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Set your discovery preferences.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Dating intention</strong><small>Serious dating, casual dating or both.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <form id="datingPreferencesForm" class="dating-preferences-form">
+          <label>My gender
+            <select id="datingGender">
+              <option value="">Prefer not to say</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="nonbinary">Non-binary</option>
+            </select>
+          </label>
+          <label>What I'm looking for
+            <select id="datingIntention">
+              <option value="">Not decided yet</option>
+              <option value="serious">Serious dating</option>
+              <option value="casual">Casual dating</option>
+              <option value="both">Both</option>
+            </select>
+          </label>
+          <fieldset>
+            <legend>Who I'd like to discover</legend>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="male" checked> Men</label>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="female" checked> Women</label>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="nonbinary" checked> Non-binary members</label>
+          </fieldset>
+          <fieldset>
+            <legend>Relationship intentions I'm open to</legend>
+            <label class="check"><input type="checkbox" name="preferred_intention" value="serious" checked> Serious dating</label>
+            <label class="check"><input type="checkbox" name="preferred_intention" value="casual" checked> Casual dating</label>
+          </fieldset>
+          <div class="dating-preferences-grid">
+            <label>Minimum age<input id="datingMinAge" type="number" min="18" max="99" value="18" required></label>
+            <label>Maximum age<input id="datingMaxAge" type="number" min="18" max="99" value="99" required></label>
+          </div>
+          <label>Maximum distance in kilometres (optional)
+            <input id="datingMaxDistance" type="number" min="1" max="5000" placeholder="No distance limit">
+          </label>
+          <label>Interests (comma-separated, up to 12)
+            <input id="datingInterests" type="text" maxlength="400" placeholder="Music, travel, cooking">
+          </label>
+          <label>Lifestyle tags (comma-separated, up to 8)
+            <input id="datingLifestyleTags" type="text" maxlength="300" placeholder="Fitness, outdoors, reading">
+          </label>
+          <fieldset>
+            <legend>Personality and connection style</legend>
+            <label>My ideal weekend
+              <select id="personalityWeekend">
+                <option value="">Choose one</option><option value="relaxing">Relaxing</option><option value="outdoors">Outdoors</option><option value="social">Social plans</option><option value="creative">Creative projects</option>
+              </select>
+            </label>
+            <label>Communication style
+              <select id="personalityCommunication">
+                <option value="">Choose one</option><option value="direct">Direct and clear</option><option value="thoughtful">Thoughtful</option><option value="playful">Playful</option><option value="deep">Deep conversations</option>
+              </select>
+            </label>
+            <label>Favourite first date
+              <select id="personalityFirstDate">
+                <option value="">Choose one</option><option value="coffee">Coffee and conversation</option><option value="adventure">An adventure</option><option value="dinner">Dinner</option><option value="culture">A cultural activity</option>
+              </select>
+            </label>
+            <label>Relationship pace
+              <select id="personalityPace">
+                <option value="">Choose one</option><option value="slow">Take it slow</option><option value="balanced">Balanced</option><option value="spontaneous">Spontaneous</option>
+              </select>
+            </label>
+          </fieldset>
+          <button class="btn primary" type="submit">Save dating preferences</button>
+        </form>
       </div>
     </details>
 
