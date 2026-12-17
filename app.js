@@ -1439,6 +1439,7 @@ async function loadLikedMemberHighlights(user) {
       .from("moments")
       .select("id, user_id, media_path, media_type, caption, created_at")
       .in("user_id", likedIds)
+      .eq("moderation_status", "approved")
       .order("created_at", { ascending: false })
       .limit(60);
     if (momentsError) throw momentsError;
@@ -2184,6 +2185,7 @@ async function loadMoments(user) {
       .from("moments")
       .select("id, user_id, media_path, media_type, caption, created_at")
       .order("created_at", { ascending: false })
+      .eq("moderation_status", "approved")
       .limit(30);
 
     if (error) throw error;
