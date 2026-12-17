@@ -4039,6 +4039,21 @@ async function loadMatchedConversations(user) {
       }
     }
 
+    const conversationIds = [...conversationMap.values()];
+    const unreadCounts = new Map();
+    if (conversationIds.length) {
+      const { data: unreadMessages, error: unreadError } = await supabase
+        .from("messages")
+        .select("conversation_id")
+        .in("conversation_id", conversationIds)
+        .neq("sender_id", user.id)
+        .is("read_at", null);
+      if (unreadError) throw unreadError;
+      (unreadMessages || []).forEach(message => {
+        unreadCounts.set(message.conversation_id, (unreadCounts.get(message.conversation_id) || 0) + 1);
+      });
+    }
+
     const otherUserIds = visibleMatches.map(match =>
       match.user_a === user.id ? match.user_b : match.user_a
     );
@@ -4096,6 +4111,15 @@ async function loadMatchedConversations(user) {
       meta.textContent = "";
       details.append(name, preview);
 
+      const unreadCount = unreadCounts.get(conversationId) || 0;
+      let unreadBadge = null;
+      if (unreadCount > 0) {
+        unreadBadge = document.createElement("span");
+        unreadBadge.className = "conversation-unread-count";
+        unreadBadge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+        unreadBadge.setAttribute("aria-label", unreadCount + " unread messages");
+      }
+
       const { data: latestMessage } = await supabase
         .from("messages")
         .select("body, created_at")
@@ -4112,11 +4136,14 @@ async function loadMatchedConversations(user) {
       const presence = document.createElement("span");
       presence.className = "conversation-presence";
       presence.setAttribute("aria-label", "Amora member");
-      button.append(avatar, details, meta, presence);
-      button.addEventListener("click", () => {
+      button.append(avatar, details, meta);
+      if (unreadBadge) button.append(unreadBadge);
+      button.append(presence);
+      button.addEventListener("click", async () => {
         document.querySelectorAll("#conversationsList .conversation-button").forEach(item => item.classList.remove("active"));
         button.classList.add("active");
-        openConversation(conversationId, memberName, user, profile?.avatar_url || "");
+        await openConversation(conversationId, memberName, user, profile?.avatar_url || "");
+        unreadBadge?.remove();
       });
 
       list.append(button);
