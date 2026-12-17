@@ -2,7 +2,7 @@
 // Requires migration 20261216_group_5_payment_attempt_safeguards.sql before deployment.
 // Not deployed. Do not deploy until migration and integration tests pass.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const encoder = new TextEncoder();
 function toHex(buffer: ArrayBuffer) {
@@ -52,8 +52,9 @@ Deno.serve(async (req) => {
       return new Response("Provider transaction is not in a terminal state", { status: 503 });
     }
 
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return new Response("Payment service is not configured", { status: 503 });
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     if (isTerminalFailure) {
