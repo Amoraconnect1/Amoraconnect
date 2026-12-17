@@ -48,8 +48,11 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if user_one is null or user_two is null or user_one = user_two then
-    raise exception 'Two distinct member IDs are required.' using errcode = '22023';
+  if user_one is null or user_two is null then
+    raise exception 'Two member IDs are required.' using errcode = '22023';
+  end if;
+  if user_one = user_two then
+    return false;
   end if;
   if (select auth.uid()) is null
      or ((select auth.uid()) <> user_one and (select auth.uid()) <> user_two) then
