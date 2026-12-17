@@ -90,7 +90,7 @@ The available connected Supabase tools do not expose a safe secret-presence inve
 - [x] Record required secret names without reading secret values.
 - [ ] Install and validate required production database migrations on an isolated production-shaped test database.
 - [ ] Verify production secrets are present (names/status only; never expose values).
-- [ ] Resolve TURN call authorization and rate-limiting requirements.
+- [x] Implemented the service-role-only TURN reservation RPC candidate with participant, mutual-block, active-session and rolling-window checks; disposable SQL assertions pass in release validation run 54.
 - [ ] Run successful and unauthorized function requests against disposable test fixtures.
 - [ ] Test push webhook replay and delivery failure behavior.
 - [ ] Deploy each function to production only after its own prerequisites pass.
@@ -122,7 +122,7 @@ The release-branch `supabase/functions/amora-turn-credentials/index.ts` has been
 - reduces Cloudflare credential TTL from six hours to one hour;
 - avoids reflecting provider secrets or raw upstream error bodies.
 
-This candidate depends on `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` and the matching client request change. It has not been Deno-compiled, deployed or request-tested. Do not deploy until the RPC is staged and the client sends the new context contract.
+This candidate depends on `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` and the matching client request change. Deno type-check passed in release validation run 54, and the reservation SQL assertions passed in the disposable PostgreSQL fixture. It has not been deployed or request-tested against a live Supabase Auth/Realtime/Cloudflare path. Do not deploy until the RPC is staged and the client sends the new context contract.
 
 
 ## Account deletion source reconciliation — 2026-12-17
@@ -146,9 +146,16 @@ Its SQL prerequisites are already present as reviewed drafts:
 
 ## Account-deletion lock recovery hardening — 2026-12-17
 
-The canonical Storage inventory draft now gives each deletion lock a 30-minute lease and adds a service-role-only renewal RPC. The upload gate ignores expired leases; a new request can replace an expired lock, and an old request ID cannot cancel a newer lock. The release-branch delete-account candidate renews the lease before each inventory page, each 100-object removal batch and the final Auth deletion. The Storage SQL assertion file now covers renewal, expiry recovery, reacquisition and request-ID isolation. These new lease/renewal additions have not yet been run in CI; the earlier successful CI runs validate the pre-lease version of the SQL and lock-aware function.
+The canonical Storage inventory draft now gives each deletion lock a 30-minute lease and adds a service-role-only renewal RPC. The upload gate ignores expired leases; a new request can replace an expired lock, and an old request ID cannot cancel a newer lock. The release-branch delete-account candidate renews the lease before each inventory page, each 100-object removal batch and the final Auth deletion. The Storage SQL assertion file now covers renewal, expiry recovery, reacquisition and request-ID isolation. The updated lease/renewal SQL assertions and lock-aware function Deno type-check passed in release validation run 54.
 
 
 ## Prelaunch call client contract alignment — 2026-12-17
 
-The `amora-prelaunch` client now sends `contextType`, `contextId` and `partnerId` when requesting TURN credentials. Context is derived from the established private call channel: ordinary matched conversation channels use `conversation` plus the conversation ID; `amora-speed-date` channels use `speed_date` plus the active session ID. Both caller and receiver use the same context state. The client retains STUN fallback when the secure TURN function is unavailable. The prelaunch branch's function source and `supabase/config.toml` are aligned with the release candidate, but the function has not been deployed because the database reservation RPC is not yet applied. The prelaunch client cache was bumped to `amora-auth-v142` / `app.js?v=125`.
+The `amora-prelaunch` client now sends `contextType`, `contextId` and `partnerId` when requesting TURN credentials. Context is derived from the established private call channel: ordinary matched conversation channels use `conversation` plus the conversation ID; `amora-speed-date` channels use `speed_date` plus the active session ID. Both caller and receiver use the same context state. The client retains STUN fallback when the secure TURN function is unavailable. The prelaunch branch's function source and `supabase/config.toml` are aligned with the release candidate, but the function has not been deployed because the database reservation RPC is not yet applied. The prelaunch client cache is `amora-auth-v143` / `app.js?v=126`, with matching HTML and service-worker references.
+
+## Disposable CI and prelaunch validation evidence — 2026-12-17
+
+- GitHub Actions release validation run 54 passed all three jobs: release Edge Function Deno checks; payment, retention, Storage and notification PostgreSQL assertions; and P00/P10 feature flags, Moments, messages, tier-based skins and TURN authorization/rate-limit SQL assertions.
+- The prelaunch dedicated validation workflow run 11 passed, including browser JavaScript syntax, TURN request contract, Premium skin scope, PWA cache alignment and Deno checks for the updated payment, TURN and account-deletion functions.
+- The existing prelaunch static/database-payment checks run 424 also passed after the HTML/service-worker app version mismatch was corrected.
+- No production/development Supabase schema changes or Edge Function deployments were made. Disposable PostgreSQL CI success does not remove the isolated Supabase staging and live integration-test gates.
