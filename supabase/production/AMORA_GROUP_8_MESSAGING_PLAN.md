@@ -34,6 +34,12 @@
 - Review voice/video call signaling UI and ensure no media is relayed through the database.
 - Final multi-account, private Storage, realtime and read-receipt tests remain deferred to the final testing phase.
 
+## Conversation list and stable history improvements — 2026-12-17
+
+- Conversation list now displays per-conversation unread message counts from the current member's unread incoming messages; counts clear after the conversation has been opened and marked read.
+- Message history pagination now uses a composite `created_at` + `id` cursor with deterministic ordering, avoiding skipped messages that share the same timestamp.
+- These client changes remain dependent on the final private-message RLS and read-receipt RPC migration; multi-account and pagination boundary checks remain in the final testing phase.
+
 ## Release boundary
 
 No production conversations, messages, reactions, Storage objects, read receipts or message preferences were changed. Client work depends on the candidate messaging schema, private Storage bucket and RLS/realtime policies.
