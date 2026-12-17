@@ -48,7 +48,17 @@ Deno.serve(async (req: Request) => {
   if (authError || !authData.user) return respond({ error: "Your session expired. Sign in again." }, 401, origin);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return respond({ error: "Invalid request body." }, 400, origin); }
+  try {
+    const rawBody = await req.text();
+    if (rawBody.length > 8192) return respond({ error: "Request body is too large." }, 413, origin);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return respond({ error: "Invalid request body." }, 400, origin);
+    }
+    body = parsedBody as Record<string, unknown>;
+  } catch {
+    return respond({ error: "Invalid request body." }, 400, origin);
+  }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (body.action === "remove") {
@@ -60,20 +70,32 @@ Deno.serve(async (req: Request) => {
     return respond({ ok: true, message: "This device has been disconnected from push alerts." }, 200, origin);
   }
 
-  if (body.action !== "save" || !body.subscription || typeof body.subscription !== "object") {
+  if (body.action !== "save" || !body.subscription || typeof body.subscription !== "object" || Array.isArray(body.subscription)) {
     return respond({ error: "Unsupported subscription action." }, 400, origin);
   }
   const sub = body.subscription as Record<string, unknown>;
   const endpoint = typeof sub.endpoint === "string" ? sub.endpoint : "";
   let parsed: URL;
   try { parsed = new URL(endpoint); } catch { return respond({ error: "Invalid push endpoint." }, 400, origin); }
-  if (parsed.protocol !== "https:" || !allowedPushHosts.has(parsed.hostname) || endpoint.length > 2048) {
+  if (
+    parsed.protocol !== "https:" ||
+    !allowedPushHosts.has(parsed.hostname) ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    (parsed.port !== "" && parsed.port !== "443") ||
+    endpoint.length < 20 ||
+    endpoint.length > 2048
+  ) {
     return respond({ error: "This browser push provider is not supported." }, 400, origin);
   }
   const keys = sub.keys as Record<string, unknown> | undefined;
   const p256dh = typeof keys?.p256dh === "string" ? keys.p256dh : "";
   const authKey = typeof keys?.auth === "string" ? keys.auth : "";
-  if (p256dh.length < 20 || p256dh.length > 256 || authKey.length < 8 || authKey.length > 256) {
+  const base64UrlKey = /^[A-Za-z0-9_-]+$/;
+  if (
+    p256dh.length < 20 || p256dh.length > 256 || !base64UrlKey.test(p256dh) ||
+    authKey.length < 8 || authKey.length > 256 || !base64UrlKey.test(authKey)
+  ) {
     return respond({ error: "The browser returned an invalid push subscription." }, 400, origin);
   }
 
