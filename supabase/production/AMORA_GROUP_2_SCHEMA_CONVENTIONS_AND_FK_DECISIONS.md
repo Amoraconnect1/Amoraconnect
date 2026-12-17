@@ -113,7 +113,9 @@ The following require source/catalog comparison before any migration is authored
 - [x] Machine-readable dependency map created for 31 development-only tables and known shared-table deltas.
 - [x] Known production/development FK conflicts recorded with explicit decisions.
 - [x] Existing naming, identifier, timestamp, status, security and RLS conventions documented from reviewed SQL.
-- [ ] Complete per-object FK/unique/check/index catalog reconciliation.
+- [x] Record production-specific shared-table compatibility decisions for payment retention, attachment-only messages and social notification events.
+- [x] Initial static candidate-index overlap scan documented in `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
+- [ ] Complete per-object FK/unique/check/index catalog reconciliation, including semantic expression/partial-index review.
 - [ ] Production-specific migration manifest validated against all seven candidate bundles.
 - [ ] No-cost isolated schema rehearsal path selected and proven sufficiently faithful.
 - [ ] Group 2 architecture handoff reviewed before Group 3 implementation.
