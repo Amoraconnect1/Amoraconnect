@@ -48,6 +48,15 @@ begin
     raise exception 'Invalid call context' using errcode = '22023';
   end if;
 
+  -- The service-role caller supplies the already-verified Auth user ID. During
+  -- maintenance, only an explicitly registered Amora admin may continue.
+  if public.is_amora_feature_enabled('maintenance_mode')
+     and not exists (
+       select 1 from public.amora_admins a where a.user_id = p_user_id
+     ) then
+    raise exception 'Amora is temporarily under maintenance' using errcode = '55000';
+  end if;
+
   -- Serialize issuance checks for one member so parallel requests cannot
   -- race past the rolling-window threshold.
   perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
