@@ -41,3 +41,11 @@ Production was read-only inspected on 2026-12-16. It still has no `profiles.is_v
 - [ ] Production owner approves the exact migration/deployment plan.
 
 **Safety boundary:** No production SQL, admin bootstrap, Storage bucket/policy mutation, member deletion, payment, secret access or Edge Function deployment was performed during this work.
+
+## Staff permission separation follow-up — 2026-12-17
+
+- Added a disposable PostgreSQL test that applies the support ticket schema, owner support inbox, staff permission registry, support-only scope enforcement and immutable staff permission audit migrations.
+- The test proves a support-only staff member remains non-admin, receives only the support scope, can list/reply to tickets through scoped RPCs, cannot inspect owner-only staff audit/permission controls, cannot grant access, and loses access immediately after owner revocation. Grant, reply and revocation actors are recorded in audit tables.
+- Prelaunch UI keeps moderation, identity review, member lookup, payment reporting and platform health scopes disabled until their server-side tools are implemented and tested.
+- GitHub Actions release validation run #197 passed all three jobs, including the staff permission assertions and the independent payment/account-deletion/Storage suite. This is disposable PostgreSQL evidence, not production staging evidence.
+- Production and development Supabase projects remain unchanged. The current Free-plan lack of an isolated production-shaped branch remains the deployment blocker.
