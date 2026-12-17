@@ -30,8 +30,8 @@
 ## Remaining profile work
 
 - [x] Add gallery management UI for up to six profile photos, with owner-scoped private Storage operations.
-- Add matching profile fields (gender, relationship intention, interests, lifestyle tags) and map them to `member_match_profiles` (coordinate with Group 6 matching preferences).
-- [x] Add a member-facing profile preview dialog; profile completion guidance remains open.
+- [x] Add matching profile fields (gender, relationship intention, interests, lifestyle tags, personality answers and discovery preferences) and persist them to `member_match_profiles`; Group 6 remains responsible for matching/scoring behavior.
+- [x] Add a member-facing profile preview dialog; profile completion guidance remains the next client enhancement.
 - [x] Verified badge is displayed from the server-controlled `profiles.is_verified` field and is not editable in the member form.
 - [x] Align gallery and public-detail row/Storage access with incognito, block, Discover and visibility rules.
 - [x] Remove previous owned avatars on replacement and gallery objects on owner deletion; cross-user Storage deletes remain denied by owner-folder policies.
@@ -61,6 +61,6 @@ This closes a public-bucket privacy bypass: RLS on gallery rows alone cannot pro
 - Corrected Discover's skin lookup to call the canonical `get_amora_visible_profile_skin_selections(uuid[])` RPC rather than the nonexistent `get_amora_visible_profile_skins` name.
 - Consolidated profile SELECT visibility into the feature/maintenance-aware policy, with incognito exceptions and mutual-block denial. The older permissive discover policy is dropped so it cannot bypass feature-off or block restrictions.
 - Added block and Discover/app-availability checks to gallery/public-detail and profile-media access policies.
-- Moved the profile-media Storage read policy into candidate bundle 04, after the feature/app-availability helper functions exist, so the migration dependency order is valid.
+- Moved the profile-media Storage read policy into the Group 3 shared RLS reconciliation draft, after the feature/app-availability helper functions exist, so the migration dependency order is valid.
 
 The current Discover client still needs final end-to-end review against the exact production migration sequence. No tests were run in this implementation phase, per the agreed final-testing order.
