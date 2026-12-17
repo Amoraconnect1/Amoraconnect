@@ -1832,6 +1832,35 @@ create unique index if not exists notifications_user_music_share_type_uidx
   on public.notifications(user_id, music_share_id, type)
   where music_share_id is not null;
 
+-- Require each notification to reference exactly the event family represented
+-- by its type. This prevents malformed rows with a null or unrelated parent.
+alter table public.notifications
+  drop constraint if exists notifications_event_reference_check;
+alter table public.notifications
+  add constraint notifications_event_reference_check
+  check (
+    (type in ('new_match','new_message')
+      and match_id is not null
+      and moment_id is null and community_id is null
+      and event_id is null and music_share_id is null)
+    or
+    (type in ('moment_like','moment_comment')
+      and match_id is null and moment_id is not null
+      and community_id is null and event_id is null and music_share_id is null)
+    or
+    (type = 'community_post'
+      and match_id is null and moment_id is null and community_id is not null
+      and event_id is null and music_share_id is null)
+    or
+    (type in ('event_rsvp','event_cancelled')
+      and match_id is null and moment_id is null and community_id is null
+      and event_id is not null and music_share_id is null)
+    or
+    (type = 'music_share'
+      and match_id is null and moment_id is null and community_id is null
+      and event_id is null and music_share_id is not null)
+  );
+
 -- Preserve every existing notification preference gate and add the
 -- dedicated Music Discovery preference.
 create or replace function private.amora_notification_allowed(p_user_id uuid, p_type text)
