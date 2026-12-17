@@ -1146,6 +1146,24 @@ begin
     raise exception 'Payment amount or currency does not match the membership plan';
   end if;
 
+  -- Account deletion may null the owner link while a provider callback is delayed.
+  -- Record the verified charge as captured but unapplied; never create an entitlement
+  -- or subscription for an account that no longer exists. The Group 5 payment
+  -- safeguards migration must install the captured_unapplied status allowlist first.
+  if v_payment.user_id is null then
+    update public.membership_payments
+       set status = 'captured_unapplied',
+           paid_at = v_paid_at
+     where id = v_payment.id
+       and status = 'pending'
+       and user_id is null;
+
+    if not found then
+      raise exception 'Deleted-account payment was already reconciled';
+    end if;
+    return true;
+  end if;
+
   select s.id into v_subscription_id
   from public.membership_subscriptions s
   where s.user_id = v_payment.user_id
