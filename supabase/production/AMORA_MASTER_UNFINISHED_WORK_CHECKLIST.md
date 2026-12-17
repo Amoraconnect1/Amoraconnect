@@ -957,3 +957,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added release CI steps to apply the support ticket, staff permission, scope enforcement and permission-audit migrations in a disposable database before running the new staff assertions.
 - [x] Added prelaunch static checks confirming moderation, verification, member lookup, payments and health scopes remain disabled in the staff UI until their server-side tools are implemented; prelaunch run 71 passed.
 - [ ] The new release staff SQL assertion is being validated in the current release workflow; do not treat it as complete until the disposable PostgreSQL job passes. No live database was changed.
+
+- [x] The first disposable run successfully passed all staff permission separation/audit assertions; it then exposed a duplicate owner fixture seed in the subsequent profile/admin assertions. The fixture seed is now idempotent, and the full release harness is being rerun.
