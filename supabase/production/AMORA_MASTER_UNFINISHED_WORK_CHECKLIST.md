@@ -876,3 +876,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Compared all candidate bundle DROP POLICY/TRIGGER targets with the current production pg_policies/pg_trigger catalog using read-only queries.
 - [x] Recorded exact name matches, absent source-only names, retained production policies and the old/new match-notification trigger handoff in AMORA_GROUP_1_CANDIDATE_BUNDLE_STATIC_REVIEW.md.
 - [ ] Complete predicate-level policy/grant reconciliation and run the full ordered candidate sequence on isolated production-shaped staging. No live database changes were made.
+### Profile skin direct-write privilege reconciliation — 2026-12-17
+
+- [x] Read-only production/development grant comparison confirmed production currently grants authenticated INSERT/UPDATE on profile_skin_selections, while development does not.
+- [x] Confirmed candidate bundle 02 revokes those direct-write grants; skin changes then use the maintenance-checked selection RPC, with the membership trigger as an independent tier guard.
+- [x] Confirmed the disposable skin entitlement assertions already test the no-direct-write privilege boundary and passed in release validation run 54. No redundant RLS policy was added and no live grants were changed.
