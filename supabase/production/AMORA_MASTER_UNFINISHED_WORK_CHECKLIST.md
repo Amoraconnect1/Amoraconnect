@@ -783,3 +783,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Bumped the release client script to `app.js?v=42`, updated the service-worker precache to the same asset version, and advanced the cache name to `amora-auth-v56` so tier-based skin changes are not masked by the previous cached script.
 - [ ] Verify install/update behavior and skin selection in the final browser/device test phase.
+
+
+### Account-deletion lock lease recovery — 2026-12-17
+
+- [x] Added a 30-minute renewable lease to the account-deletion upload lock; expired locks no longer block uploads indefinitely and a new request can replace an expired lease.
+- [x] Added service-role-only renewal RPC and updated delete-account to renew before each inventory page, each media removal batch and final Auth deletion.
+- [x] Expanded Storage SQL assertions for lease renewal, expiry recovery, reacquisition and request-ID isolation.
+- [ ] Run the updated lease/renewal assertions and Deno check in GitHub Actions; earlier successful CI runs validate the pre-lease version only.
