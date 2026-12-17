@@ -90,7 +90,10 @@ Use the following dependency layers when turning the reviewed source into produc
 - [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
-- [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.\n- [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
+- [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.
+- [x] Perform an initial static index-overlap scan across seven candidate bundles; see `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
+- [ ] Complete semantic index and FK-supporting-index review against the final production catalog.
+- [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
 
 ## 8. Release boundary
