@@ -1653,9 +1653,11 @@ async function loadProfileSkins(user) {
   let selectedSkin = "classic-crown";
 
   if (user) {
+    const membershipNow = new Date().toISOString();
     const { data: subscription } = await supabase.from("membership_subscriptions")
-      .select("plan").eq("user_id", user.id).eq("status", "active")
-      .or("current_period_end.is.null,current_period_end.gt." + new Date().toISOString())
+      .select("plan, current_period_start, current_period_end").eq("user_id", user.id).eq("status", "active")
+      .or("current_period_start.is.null,current_period_start.lte." + membershipNow)
+      .or("current_period_end.is.null,current_period_end.gt." + membershipNow)
       .order("current_period_end", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(1).maybeSingle();
     currentPlan = subscription?.plan || "free";
 
