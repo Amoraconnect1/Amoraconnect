@@ -78,6 +78,7 @@ using (
     and public.is_amora_feature_enabled('discover_enabled')
     and is_discoverable=true
     and visibility=any(array['public','members']::text[])
+    and not public.are_users_blocked(profiles.id,(select auth.uid()))
     and (
       coalesce(incognito_enabled,false)=false
       or exists (
@@ -162,11 +163,7 @@ with check (
       and coalesce(p.incognito_enabled,false)=false
       and p.visibility=any(array['public','members']::text[])
   )
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id=(select auth.uid()) and b.blocked_user_id=profile_passes.to_user_id)
-       or (b.blocker_id=profile_passes.to_user_id and b.blocked_user_id=(select auth.uid()))
-  )
+  and not public.are_users_blocked((select auth.uid()),profile_passes.to_user_id)
 );
 
 -- profile_passes intentionally remains SELECT/INSERT only, matching the
@@ -188,6 +185,7 @@ with check (
     where m.id=moment_comments.moment_id
       and m.moderation_status='approved'
       and m.expires_at>now()
+      and not public.are_users_blocked(m.user_id,(select auth.uid()))
   )
 );
 
@@ -201,6 +199,7 @@ with check (
     where m.id=moment_likes.moment_id
       and m.moderation_status='approved'
       and m.expires_at>now()
+      and not public.are_users_blocked(m.user_id,(select auth.uid()))
   )
 );
 
@@ -212,6 +211,10 @@ on public.moments for select to authenticated
 using (
   expires_at>now()
   and (user_id=(select auth.uid()) or moderation_status='approved')
+  and (
+    user_id=(select auth.uid())
+    or not public.are_users_blocked(user_id,(select auth.uid()))
+  )
 );
 
 drop policy if exists "Members can view approved comments or their own" on public.moment_comments;
@@ -227,15 +230,18 @@ using (
       where m.id=moment_comments.moment_id
         and m.moderation_status='approved'
         and m.expires_at>now()
+        and not public.are_users_blocked(m.user_id,(select auth.uid()))
     )
   )
   or (
     moderation_status='approved'
+    and not public.are_users_blocked(moment_comments.user_id,(select auth.uid()))
     and exists (
       select 1 from public.moments m
       where m.id=moment_comments.moment_id
         and m.moderation_status='approved'
         and m.expires_at>now()
+        and not public.are_users_blocked(m.user_id,(select auth.uid()))
     )
   )
 );
@@ -247,7 +253,10 @@ on public.moment_likes for select to authenticated
 using (
   exists (
     select 1 from public.moments m
-    where m.id=moment_likes.moment_id and m.expires_at>now()
+    where m.id=moment_likes.moment_id
+      and m.expires_at>now()
+      and not public.are_users_blocked(m.user_id,(select auth.uid()))
+      and not public.are_users_blocked(moment_likes.user_id,(select auth.uid()))
   )
 );
 
