@@ -23,8 +23,11 @@ begin
      or to_regclass('public.moment_likes') is null
      or to_regclass('public.profile_super_likes') is null
      or to_regclass('public.member_entitlement_usage') is null
-     or to_regclass('public.amora_profile_boosts') is null then
-    raise exception 'One or more direct-write or Discover RPC tables are missing';
+     or to_regclass('public.amora_profile_boosts') is null
+     or to_regclass('public.amora_speed_date_sessions') is null
+     or to_regprocedure('public.are_users_blocked(uuid,uuid)') is null
+     or to_regprocedure('public.amora_is_active_speed_date_peer(uuid)') is null then
+    raise exception 'One or more direct-write, privacy or Discover RPC dependencies are missing';
   end if;
 end;
 $preflight$;
@@ -370,6 +373,96 @@ as $$
 $$;
 revoke all on function public.get_amora_boosted_profile_ids() from public, anon;
 grant execute on function public.get_amora_boosted_profile_ids() to authenticated;
+
+-- Restrict direct profile reads to Discover-visible members, existing
+-- relationships and active Speed Date peers. The separate maintenance policy
+-- continues to close normal member reads while maintenance is active.
+drop policy if exists amora_profile_discover_privacy_gate on public.profiles;
+create policy amora_profile_discover_privacy_gate
+on public.profiles as restrictive
+for select to authenticated
+using (
+  id=(select auth.uid())
+  or public.is_amora_admin()
+  or (
+    not public.are_users_blocked(id,(select auth.uid()))
+    and (
+      (
+        public.is_amora_feature_enabled('discover_enabled')
+        and is_discoverable=true
+        and visibility in ('public','members')
+        and (
+          coalesce(incognito_enabled,false)=false
+          or exists (
+            select 1 from public.profile_likes l
+            where l.from_user_id=profiles.id and l.to_user_id=(select auth.uid())
+          )
+          or exists (
+            select 1 from public.matches m
+            where (m.user_a=profiles.id and m.user_b=(select auth.uid()))
+               or (m.user_b=profiles.id and m.user_a=(select auth.uid()))
+          )
+        )
+      )
+      or exists (
+        select 1 from public.profile_likes l
+        where l.from_user_id=profiles.id and l.to_user_id=(select auth.uid())
+      )
+      or exists (
+        select 1 from public.matches m
+        where (m.user_a=profiles.id and m.user_b=(select auth.uid()))
+           or (m.user_b=profiles.id and m.user_a=(select auth.uid()))
+      )
+      or public.amora_is_active_speed_date_peer(id)
+    )
+  )
+);
+
+create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
+returns table(user_id uuid, plan text)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  with active_plans as (
+    select distinct on (s.user_id) s.user_id,s.plan
+    from public.membership_subscriptions s
+    where s.status='active'
+      and (s.current_period_start is null or s.current_period_start<=now())
+      and (s.current_period_end is null or s.current_period_end>now())
+    order by s.user_id,s.current_period_end desc nulls first,s.created_at desc
+  )
+  select ap.user_id,ap.plan
+  from active_plans ap
+  join public.profiles p on p.id=ap.user_id
+  where public.is_amora_app_available()
+    and ap.user_id=any(coalesce(p_user_ids,array[]::uuid[]))
+    and (
+      ap.user_id=(select auth.uid())
+      or public.is_amora_admin()
+      or (
+        not public.are_users_blocked(ap.user_id,(select auth.uid()))
+        and (
+          (
+            public.is_amora_feature_enabled('discover_enabled')
+            and p.is_discoverable=true
+            and p.visibility in ('public','members')
+            and (
+              coalesce(p.incognito_enabled,false)=false
+              or exists(select 1 from public.profile_likes l where l.from_user_id=ap.user_id and l.to_user_id=(select auth.uid()))
+              or exists(select 1 from public.matches m where (m.user_a=ap.user_id and m.user_b=(select auth.uid())) or (m.user_b=ap.user_id and m.user_a=(select auth.uid())))
+            )
+          )
+          or exists(select 1 from public.profile_likes l where l.from_user_id=ap.user_id and l.to_user_id=(select auth.uid()))
+          or exists(select 1 from public.matches m where (m.user_a=ap.user_id and m.user_b=(select auth.uid())) or (m.user_b=ap.user_id and m.user_a=(select auth.uid())))
+          or public.amora_is_active_speed_date_peer(ap.user_id)
+        )
+      )
+    );
+$function$;
+revoke all on function public.get_amora_visible_profile_memberships(uuid[]) from public, anon;
+grant execute on function public.get_amora_visible_profile_memberships(uuid[]) to authenticated;
 
 commit;
 
