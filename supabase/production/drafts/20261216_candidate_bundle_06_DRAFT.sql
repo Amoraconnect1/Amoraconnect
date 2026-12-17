@@ -190,6 +190,7 @@ declare
   v_undo_used integer;
   v_boost_used integer;
   v_boost_until timestamptz;
+  v_has_undoable_pass boolean := false;
   v_today date := (now() at time zone 'utc')::date;
 begin
   if not public.is_amora_app_available() then
@@ -224,6 +225,9 @@ begin
   from public.member_entitlement_usage u
   where u.user_id = v_user and u.action = 'undo_pass' and u.period_start = v_today;
   v_undo_used := coalesce(v_undo_used,0);
+  select exists (
+    select 1 from public.profile_passes p where p.from_user_id = v_user
+  ) into v_has_undoable_pass;
 
   select count(*)::integer into v_boost_used
   from public.amora_profile_boosts b
@@ -244,6 +248,7 @@ begin
     'daily_priority_likes_used', coalesce(v_priority_used,0),
     'daily_undo_limit', v_undo_limit,
     'daily_undo_used', v_undo_used,
+    'has_undoable_pass', v_has_undoable_pass,
     'monthly_boost_limit', v_boost_limit,
     'monthly_boost_used', coalesce(v_boost_used,0),
     'boost_active_until', v_boost_until,
