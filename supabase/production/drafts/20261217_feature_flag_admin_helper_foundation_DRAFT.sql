@@ -34,6 +34,7 @@ create table if not exists public.amora_admins (
 
 alter table public.amora_admins enable row level security;
 revoke all on public.amora_admins from public, anon, authenticated;
+grant select, insert, update, delete on public.amora_admins to service_role;
 
 create or replace function public.is_amora_admin()
 returns boolean
@@ -50,7 +51,7 @@ as $function$
 $function$;
 
 revoke all on function public.is_amora_admin() from public, anon;
-grant execute on function public.is_amora_admin() to authenticated;
+grant execute on function public.is_amora_admin() to authenticated, service_role;
 
 create or replace function public.is_amora_feature_enabled(p_feature text)
 returns boolean
@@ -60,7 +61,7 @@ security definer
 set search_path = ''
 as $function$
   select case
-    when p_feature not in (
+    when p_feature is null or p_feature not in (
       'discover_enabled',
       'moments_enabled',
       'communities_enabled',
@@ -103,6 +104,7 @@ grant execute on function public.is_amora_app_available() to authenticated, serv
 -- required and must be installed before the public RPC is switched to invoker.
 grant select (setting_key, setting_value)
   on public.amora_global_settings to anon, authenticated;
+grant select on public.amora_global_settings to service_role;
 
 drop policy if exists amora_public_settings_read on public.amora_global_settings;
 create policy amora_public_settings_read
