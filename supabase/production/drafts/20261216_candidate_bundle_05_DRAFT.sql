@@ -916,3 +916,56 @@ as $function$
     )
   order by l.created_at desc limit 50;
 $function$;
+
+
+-- Passes use the same server-side eligibility contract as likes so a client
+-- cannot hide arbitrary profile IDs or pass a member it was not allowed to see.
+create or replace function public.send_amora_pass(p_to_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+begin
+  if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Discover is temporarily unavailable.' using errcode='55000';
+  end if;
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
+  if v_user is null then raise exception 'Please log in first.'; end if;
+  if p_to_user_id is null or p_to_user_id = v_user then
+    raise exception 'You cannot pass this profile.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
+
+  if exists (
+    select 1 from public.profile_passes p
+    where p.from_user_id = v_user and p.to_user_id = p_to_user_id
+  ) then
+    return false;
+  end if;
+  if exists (
+    select 1 from public.profile_likes l
+    where l.from_user_id = v_user and l.to_user_id = p_to_user_id
+  ) then
+    raise exception 'You have already liked this member.';
+  end if;
+  if not exists (
+    select 1 from public.get_amora_recommendations() r
+    where r.id = p_to_user_id
+  ) then
+    raise exception 'This profile is not available for passing.';
+  end if;
+
+  insert into public.profile_passes(from_user_id,to_user_id)
+  values (v_user,p_to_user_id)
+  on conflict (from_user_id,to_user_id) do nothing;
+  return found;
+end;
+$function$;
+revoke all on function public.send_amora_pass(uuid) from public, anon, service_role;
+grant execute on function public.send_amora_pass(uuid) to authenticated;
