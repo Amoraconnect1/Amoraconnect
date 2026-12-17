@@ -131,6 +131,9 @@ The following require source/catalog comparison before any migration is authored
 
 ## 6. Group 2 completion gates
 
+The exact production baseline object definitions for all 18 public tables are indexed in `AMORA_GROUP_2_PRODUCTION_CONSTRAINT_INDEX_INVENTORY.md`. Auxiliary drafts and their ordering/overlap risks are indexed in `AMORA_GROUP_2_AUXILIARY_DRAFT_DEPENDENCIES.md`.
+
+
 - [x] Logical database domains and dependency layers documented.
 - [x] Machine-readable dependency map created for 31 development-only tables and known shared-table deltas.
 - [x] Known production/development FK conflicts recorded with explicit decisions.
