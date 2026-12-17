@@ -12,7 +12,8 @@ begin
   if to_regclass('public.amora_admins') is null
      or to_regprocedure('public.is_amora_admin()') is null
      or to_regclass('public.verification_requests') is null
-     or to_regclass('storage.objects') is null then
+     or to_regclass('storage.objects') is null
+     or to_regclass('storage.buckets') is null then
     raise exception 'Identity verification follow-up requires the Group 2 bundle 01 foundation';
   end if;
   if not exists (
