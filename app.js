@@ -1394,7 +1394,8 @@ async function loadAdminOverview() {
       ["Successful", Number(paymentData.successful_count || 0).toLocaleString()],
       ["Pending", Number(paymentData.pending_count || 0).toLocaleString()],
       ["Failed", Number(paymentData.failed_count || 0).toLocaleString()],
-      ["Refunded", Number(paymentData.refunded_count || 0).toLocaleString()]
+      ["Refunded", Number(paymentData.refunded_count || 0).toLocaleString()],
+      ["Captured, not applied", Number(paymentData.captured_unapplied_count || 0).toLocaleString()]
     ];
     summaryItems.forEach(([label,value]) => {
       const tile = document.createElement("article");
