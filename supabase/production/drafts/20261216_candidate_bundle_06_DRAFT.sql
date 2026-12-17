@@ -90,6 +90,7 @@ declare
   v_like_used integer;
   v_priority_limit integer;
   v_priority_used integer;
+  v_existing_priority boolean;
 begin
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
     raise exception 'Discover is temporarily unavailable.' using errcode='55000';
@@ -104,10 +105,11 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
 
-  if exists (
-    select 1 from public.profile_likes
-    where from_user_id = v_user and to_user_id = p_to_user_id
-  ) then
+  select l.is_priority into v_existing_priority
+  from public.profile_likes l
+  where l.from_user_id = v_user and l.to_user_id = p_to_user_id;
+  if found then
+    if v_existing_priority then return false; end if;
     raise exception 'You have already liked this member.';
   end if;
 
@@ -115,7 +117,6 @@ begin
     select 1 from public.profiles p
     where p.id = p_to_user_id
       and p.is_discoverable = true
-      and coalesce(p.incognito_enabled, false) = false
       and p.visibility in ('public','members')
   ) then
     raise exception 'This profile is not available.';
@@ -127,6 +128,9 @@ begin
        or (b.blocker_id = p_to_user_id and b.blocked_user_id = v_user)
   ) then
     raise exception 'This profile is not available.';
+  end if;
+  if not exists (select 1 from public.get_amora_recommendations() r where r.id = p_to_user_id) then
+    raise exception 'This profile is not available for matching.';
   end if;
 
   v_plan := public.amora_current_membership_plan();
