@@ -100,7 +100,8 @@ The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED
 - [x] Complete structural FK-supporting-index review across 77 captured/source FK definitions; no missing non-partial leading-column index remains after the two bundle 07 additions.
 - [x] Capture a per-object baseline inventory of all 18 public production tables, including columns, nullability, PK/unique/check/FK constraints and index definitions (`AMORA_GROUP_2_PRODUCTION_CONSTRAINT_INDEX_INVENTORY.md`).
 - [x] Map auxiliary production drafts and identify duplicate/superseded migrations (`AMORA_GROUP_2_AUXILIARY_DRAFT_DEPENDENCIES.md`).
-- [ ] Complete semantic expression/partial-index, prefix-overlap and query-plan review against the final production catalog.
+- [x] Review all five candidate partial-index predicates and confirm no candidate expression indexes or candidate-to-candidate prefix overlaps.
+- [ ] Validate partial-index semantics and actual query plans in the final production-shaped catalog; review the profile_likes prefix overlap before considering any DROP INDEX.
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete remaining Group 2 architecture gates before final migration packaging: confirm account-retention precedes bundle 02, finish semantic partial/expression-index review, and confirm Group 3 RLS/grant contracts against the documented table inventory. Delayed-payment/null-owner behavior is now handled in the Group 5 SQL and Edge Function drafts, but final rehearsal remains open.
 
