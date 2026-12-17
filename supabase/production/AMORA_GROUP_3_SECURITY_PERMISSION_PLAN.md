@@ -105,6 +105,19 @@ The shared RLS draft now reapplies the five matched-call/typing/message-update R
 - The profile media bucket may be public-read by design, but writes and deletes must remain owner-controlled.
 - Account deletion must remove private media safely while preserving the approved anonymized report and payment audit records.
 
+## Final security test matrix (deferred; do not run until the final testing phase)
+
+1. **Role ACL matrix:** anon/authenticated/service_role cannot TRUNCATE, TRIGGER, REFERENCES or MAINTAIN Amora tables; anon has no direct public-table access; service_role has only allowlisted column SELECT on global settings.
+2. **Sensitive writes:** direct profile_likes INSERT/DELETE and profile_skin_selections INSERT/UPDATE/DELETE fail; authorized RPCs work; direct profile_passes INSERT remains owner/visible/unblocked and respects app/Discover gates.
+3. **Profiles and Moments:** self/admin access remains; incognito profiles are hidden except liked/matched exceptions; two-way blocks hide profiles, Moments, comments and likes; expired/pending content remains hidden.
+4. **Chat/Realtime:** non-participants and either-direction blocked members cannot read/send messages, media, call signals, typing signals or message updates; maintenance mode disables all five topic families.
+5. **Speed Dating:** non-participants cannot read session status; blocked pairs are cancelled and cannot signal/respond; Discover-off/maintenance returns unavailable; active sessions cannot survive a new block.
+6. **Safety:** block insertion atomically removes both-direction profile likes/super-likes and cross-party Moment likes, cancels active Speed Dating sessions and removes the match; unmatch rejects non-owned match IDs.
+7. **TURN:** malformed IDs, non-participants, blocked pairs and maintenance are rejected; 10 requests/5 minutes allowed, 11th rate-limited; duplicate concurrent requests cannot bypass the counter; provider failures do not leak secrets.
+8. **Push ownership:** two accounts racing to claim one endpoint produce one winner; same-owner refresh works; another account cannot remove the endpoint.
+9. **Verification/admin:** non-admin review/read attempts fail; admin can review; selfie bucket stays private; user cannot change profiles.is_verified; owner can delete own selfie/request according to status.
+10. **Auth dashboard:** enable and verify leaked-password protection after explicit owner approval; do not infer success from SQL tests.
+
 ## Release boundary
 
 All SQL remains draft-only. No production grants, RLS policies, functions, buckets, Auth settings or member data were changed. Apply nothing until production-specific catalog reconciliation, isolated rehearsal, security actor-matrix tests in the final testing phase, and explicit owner approval.
