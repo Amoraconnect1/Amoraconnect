@@ -99,4 +99,8 @@ A read-only comparison of `has_table_privilege` across production and developmen
 - `user_blocks` retains authenticated insert/delete in both projects so blocking and unblocking remain available as safety actions during maintenance.
 - `membership_payments` and `membership_subscriptions` remain read-only to authenticated members; payment writes stay service-role/provider-controlled.
 
-The direct-write gate draft and its new disposable CI assertions are being validated in release workflow run 76. No live grants or policies were changed.
+The direct-write gate draft and its new disposable CI assertions passed in release workflow run 76, including baseline writes, maintenance denials, admin bypass, Moments-off and Discover-off behavior. No live grants or policies were changed.
+
+## Direct-write gate disposable CI result — 2026-12-17
+
+The release validation workflow run 76 applied the direct-write feature/maintenance gate draft to the disposable production-shaped fixture and passed the new direct-write assertions. The fixture now includes a source-like `profile_passes` policy and a message INSERT policy so the restrictive gates are tested against actual permissive paths rather than passing only because a table had no INSERT policy. The test also confirms that avatar uploads remain available during maintenance, while Moment uploads are blocked. This is disposable PostgreSQL evidence only; production migration replay remains open.
