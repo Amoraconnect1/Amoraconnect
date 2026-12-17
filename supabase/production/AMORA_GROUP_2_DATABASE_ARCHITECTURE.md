@@ -87,6 +87,8 @@ Use the following dependency layers when turning the reviewed source into produc
 
 ## 7. Work sequence for Group 2
 
+The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED_TABLE_CONSTRAINT_DIFF.md`.
+
 - [x] Establish domain boundaries and core relationship/dependency blueprint.
 - [x] Convert the source inventory into machine-readable table and function reference maps (`AMORA_GROUP_2_DATABASE_DEPENDENCY_MAP.json`, `AMORA_GROUP_2_FUNCTION_DEPENDENCY_MAP.json`).
 - [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
