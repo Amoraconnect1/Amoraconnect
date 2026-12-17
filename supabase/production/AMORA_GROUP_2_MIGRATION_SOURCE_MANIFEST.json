@@ -417,5 +417,15 @@
       "ordering": "Must run after the report/admin foundations and payment safeguards, but before candidate bundle 02 changes membership_payments.user_id to SET NULL; otherwise its explicit production-baseline preflight will correctly stop.",
       "status": "draft_only_not_approved"
     }
-  ]
+  ],
+  "source_manifest_validation": {
+    "checked_on": "2026-12-17",
+    "method": "Compare each manifest source path and SHA against the embedded '-- SOURCE:' and '-- SHA:' header in its candidate bundle; source migration files are not present as standalone files on this branch.",
+    "manifest_source_count": 80,
+    "embedded_source_header_count": 80,
+    "matching_source_headers": 80,
+    "mismatches": 0,
+    "status": "source_manifest_matches_all_embedded_bundle_headers",
+    "limitation": "This verifies path/SHA header alignment and bundle coverage, not a cryptographic re-hash of the original source file bytes."
+  }
 }
