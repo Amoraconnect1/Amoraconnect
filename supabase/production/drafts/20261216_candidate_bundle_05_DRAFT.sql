@@ -587,7 +587,10 @@ with check (
 
 create or replace function public.get_amora_visible_profile_memberships(p_user_ids uuid[])
 returns table(user_id uuid, plan text)
-language sql stable security definer set search_path to ''
+language sql
+stable
+security definer
+set search_path = ''
 as $function$
   with active_plans as (
     select distinct on (s.user_id) s.user_id,s.plan
@@ -606,15 +609,31 @@ as $function$
       ap.user_id=(select auth.uid())
       or public.is_amora_admin()
       or (
-        p.is_discoverable=true and p.visibility in ('public','members')
+        public.is_amora_feature_enabled('discover_enabled')
+        and p.is_discoverable=true
+        and p.visibility in ('public','members')
         and (
           coalesce(p.incognito_enabled,false)=false
-          or exists(select 1 from public.profile_likes l where l.from_user_id=ap.user_id and l.to_user_id=(select auth.uid()))
-          or exists(select 1 from public.matches m where (m.user_a=ap.user_id and m.user_b=(select auth.uid())) or (m.user_b=ap.user_id and m.user_a=(select auth.uid())))
+          or exists (
+            select 1 from public.profile_likes l
+            where l.from_user_id=ap.user_id and l.to_user_id=(select auth.uid())
+          )
+          or exists (
+            select 1 from public.matches m
+            where (m.user_a=ap.user_id and m.user_b=(select auth.uid()))
+               or (m.user_b=ap.user_id and m.user_a=(select auth.uid()))
+          )
+        )
+        and not exists (
+          select 1 from public.user_blocks b
+          where (b.blocker_id=ap.user_id and b.blocked_user_id=(select auth.uid()))
+             or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=ap.user_id)
         )
       )
     );
 $function$;
+revoke all on function public.get_amora_visible_profile_memberships(uuid[]) from public, anon;
+grant execute on function public.get_amora_visible_profile_memberships(uuid[]) to authenticated;
 
 create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
 returns table(user_id uuid, skin_id text)
