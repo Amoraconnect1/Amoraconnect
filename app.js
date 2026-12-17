@@ -5439,6 +5439,7 @@ async function startAuth() {
     } = await supabase.auth.getSession();
 
     updateAmoraAccess(session?.user || null);
+    updateAccountSessionStatus(session?.user || null);
     const recoveryLink = /(?:^|[&#])type=recovery(?:&|$)/i.test(window.location.hash) ||
       new URLSearchParams(window.location.search).get("type") === "recovery";
     if (recoveryLink && session?.user) navigate("reset-password");
