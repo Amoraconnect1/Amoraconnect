@@ -3099,30 +3099,35 @@ async function loadSocialHub(user) {
       const description = document.createElement("p");
       description.textContent = eventItem.description;
       const going = counts.get(eventItem.id) || 0;
+      const eventIsFull = eventItem.capacity != null && going >= Number(eventItem.capacity);
       const count = document.createElement("small");
-      count.textContent = going + (going === 1 ? " going" : " going") +
-        (eventItem.capacity ? " · " + eventItem.capacity + " places" : "");
+      count.textContent = going + " going" +
+        (eventItem.capacity ? " · " + eventItem.capacity + " places" + (eventIsFull ? " · Waitlist available" : "") : "");
       card.append(title, category, details, description, count);
 
       const myStatus = myRsvps.get(eventItem.id);
       const isHost = eventItem.host_user_id === user.id;
-      const isFull = eventItem.capacity != null && going >= Number(eventItem.capacity);
+      const isFull = eventIsFull;
       const rsvpButton = document.createElement("button");
       rsvpButton.type = "button";
       rsvpButton.className = "btn secondary";
       rsvpButton.textContent = isHost ? "You're hosting"
         : myStatus === "going" ? "Leave event"
-        : isFull ? "Event full" : "I'm going";
-      rsvpButton.disabled = isHost || (isFull && myStatus !== "going");
+        : myStatus === "waitlisted" ? "Leave waitlist"
+        : isFull ? "Join waitlist" : "I'm going";
+      rsvpButton.disabled = isHost;
       if (!isHost) {
         rsvpButton.addEventListener("click", async () => {
           rsvpButton.disabled = true;
           try {
-            const { error } = await supabase.rpc(myStatus === "going" ? "leave_amora_event" : "rsvp_amora_event", {
+            const leaving = myStatus === "going" || myStatus === "waitlisted";
+            const { error } = await supabase.rpc(leaving ? "leave_amora_event" : "rsvp_amora_event", {
               p_event_id: eventItem.id
             });
             if (error) throw error;
-            showToast(myStatus === "going" ? "You left the guest list." : "You're on the guest list.");
+            showToast(myStatus === "waitlisted" ? "You left the event waitlist."
+              : myStatus === "going" ? "You left the guest list."
+              : isFull ? "You're on the event waitlist." : "You're on the guest list.");
             await loadSocialHub(user);
           } catch (error) {
             showToast(error.message || "Could not update your RSVP.");
