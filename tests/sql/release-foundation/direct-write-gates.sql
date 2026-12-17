@@ -23,6 +23,9 @@ VALUES ('72000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-00000000
 INSERT INTO public.amora_profile_boosts(user_id,starts_at,ends_at,created_at)
 VALUES ('00000000-0000-0000-0000-000000000004',now()-interval '5 minutes',now()+interval '25 minutes',now()-interval '5 minutes');
 
+INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
+VALUES ('moments','00000000-0000-0000-0000-000000000002/approved-moment.jpg','00000000-0000-0000-0000-000000000002',null);
+
 -- Ordinary direct writes work while the platform and feature switches are on.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -274,7 +277,9 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 DO $moments_off$
-DECLARE v_failed boolean;
+DECLARE
+  v_failed boolean;
+  v_count integer;
 BEGIN
   v_failed := false;
   BEGIN
@@ -307,6 +312,26 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Moments feature-off must block Moment media uploads'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.moments WHERE user_id='00000000-0000-0000-0000-000000000002';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members approved Moments'; END IF;
+  SELECT count(*) INTO v_count FROM public.moments WHERE user_id=auth.uid();
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own Moments while Moments is off'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.moment_comments WHERE user_id='00000000-0000-0000-0000-000000000002';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members comments'; END IF;
+  SELECT count(*) INTO v_count FROM public.moment_comments WHERE user_id=auth.uid();
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own comments while Moments is off'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.moment_likes WHERE user_id='00000000-0000-0000-0000-000000000002';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members likes'; END IF;
+
+  SELECT count(*) INTO v_count FROM storage.objects
+  WHERE bucket_id='moments' AND name like '00000000-0000-0000-0000-000000000002/%';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members Moment media'; END IF;
+  SELECT count(*) INTO v_count FROM storage.objects
+  WHERE bucket_id='moments' AND name like auth.uid()::text||'/%';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own Moment media while Moments is off'; END IF;
 
   INSERT INTO public.messages(conversation_id,sender_id,body)
   VALUES ('71000000-0000-0000-0000-000000000001',auth.uid(),'Messaging remains available');
