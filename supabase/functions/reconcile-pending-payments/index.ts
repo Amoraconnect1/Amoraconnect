@@ -257,7 +257,7 @@ Deno.serve(async (req: Request) => {
         const { error } = await admin.from("profile_skin_purchases")
           .update({
             status: linkedAttempt.status,
-            paid_at: linkedAttempt.paid_at || purchase.created_at
+            paid_at: linkedAttempt.status === 'failed' ? null : linkedAttempt.paid_at
           })
           .eq("id", purchase.id).eq("status", "pending");
         if (error) {
