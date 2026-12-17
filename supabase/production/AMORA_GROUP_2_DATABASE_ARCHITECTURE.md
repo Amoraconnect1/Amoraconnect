@@ -78,7 +78,7 @@ Use the following dependency layers when turning the reviewed source into produc
 | Migration histories diverge | Production: 18 records; development: 81 | Never replay all development migrations wholesale |
 | Public API exposure defaults changed | Supabase enforces explicit exposure for new public tables | Add explicit grants and verify Data API exposure per table |
 | Notification schema is incomplete | Production type constraint only allows `new_match`; event FKs absent | Apply dependency-ordered notification compatibility changes |
-| Payment retention conflicts | Production payment FK currently cascades on user deletion | Resolve to approved nullable SET NULL retention design |
+| Payment retention conflicts | Production `membership_payments.user_id` is NOT NULL with ON DELETE CASCADE; bundle 02 drops NOT NULL and changes the FK to SET NULL, but `process_amora_membership_payment()` has no explicit null-owner branch for a delayed callback after account deletion | Reconcile FK + nullability and define terminal webhook behavior that preserves the audit without granting entitlement |
 | Sensitive media buckets missing in production | `chat-media`, `profile-media`, `verification-selfies` absent | Add only with reviewed private/public bucket and object policies |
 | Admin identity not provisioned | Production admin helper/allowlist foundation absent | Resolve trusted owner identity and least-privilege model before admin rollout |
 | Staging unavailable on Free plan | Supabase rejected branch creation because branching requires Pro | Use a no-cost, faithful isolated baseline only if its fidelity can be demonstrated; do not upgrade automatically |
@@ -91,7 +91,7 @@ Use the following dependency layers when turning the reviewed source into produc
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
 - [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.\n- [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
-- [ ] Complete architecture review before Group 3 security work consumes the schema contracts.
+- [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
 
 ## 8. Release boundary
 
