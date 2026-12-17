@@ -398,7 +398,7 @@ begin
      and (select auth.uid()) is not null
      and not public.is_amora_admin()
      and not public.is_amora_staff_scope('verification') then
-    raise exception 'Only Amora administrators can change verification status'
+    raise exception 'Only authorized verification staff can change verification status'
       using errcode = '42501';
   end if;
   return new;
