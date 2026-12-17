@@ -74,7 +74,7 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Observed difference:** Production `notifications.match_id` is `NOT NULL`, and `notifications_type_check` permits only `new_match`. Candidate social-event producers create Moment, community, event and music notifications with their own nullable event FK and omit `match_id`.
 
-**Decision:** Make `match_id` nullable while retaining its existing FK and match uniqueness rule. Expand the notification type allowlist to the complete producer set found in the seven candidate bundles: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share`. Keep the event-specific partial unique indexes to provide idempotent fan-out.
+**Decision:** Make `match_id` nullable while retaining its existing FK and match uniqueness rule. Expand the notification type allowlist to the complete producer set found in the seven candidate bundles: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share`. Keep the event-specific partial unique indexes to provide idempotent fan-out. Candidate bundle 02 also adds `notifications_event_reference_check`, requiring each type to carry exactly its corresponding parent FK (match, Moment, community, event, or music share) and no unrelated event FK.
 
 **Migration impact:** Candidate bundle 02 now changes nullability and the type CHECK before adding event columns or installing producers (commit `2a2c48f`). Existing match notifications remain valid; social-event notifications can use their own FK without a fabricated match ID.
 
