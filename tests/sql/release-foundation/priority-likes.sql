@@ -158,4 +158,9 @@ BEGIN
 END
 $priority_acl$;
 
+-- Restore the fixture's active Premium period for the later skin entitlement assertions.
+UPDATE public.membership_subscriptions
+SET current_period_end=now()+interval '30 days'
+WHERE user_id='00000000-0000-0000-0000-000000000004';
+
 SELECT 'Priority Like entitlement, quota, privacy and ACL assertions passed' AS result;
