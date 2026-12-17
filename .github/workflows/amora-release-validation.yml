@@ -93,3 +93,11 @@ jobs:
             exit 1
           fi
           echo "Duplicate-pending preflight rejection passed."
+      - name: Build notification compatibility fixture
+        run: |
+          createdb amora_notification_test
+          PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/bootstrap.sql
+      - name: Apply notification compatibility draft
+        run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
+      - name: Assert notification type and match-link compatibility
+        run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/assertions.sql
