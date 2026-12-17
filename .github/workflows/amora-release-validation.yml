@@ -33,6 +33,7 @@ jobs:
           const sw = readFileSync("service-worker.js", "utf8");
           const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
           const discoverSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql", "utf8");
+          const speedDateSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_07_DRAFT.sql", "utf8");
           const accessGates = readFileSync("supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql", "utf8");
           if (app.includes("beginSkinCheckout") || app.includes("ownsObsidian")) throw new Error("Standalone paid skin client flow remains");
           if (!app.includes('"obsidian-diamond": "premium"')) throw new Error("Obsidian must be Premium-included");
@@ -40,6 +41,7 @@ jobs:
           if (!payment.includes("One-time paid skin purchases are paused.")) throw new Error("Payment initializer must reject new skin checkout");
           if (payment.includes("isSkinPurchase") || payment.includes("profile_skin_purchases") || payment.includes("profile_skin_payment_attempts")) throw new Error("Dead standalone skin payment branch remains");
           if (!discoverSource.includes("and coalesce(p.incognito_enabled,false) = false")) throw new Error("Recommendation RPC must exclude incognito profiles");
+          if (!speedDateSource.includes("and public.is_amora_app_available()\n    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))")) throw new Error("Astrology compatibility RPC must respect Discover and maintenance gates");
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
