@@ -20,6 +20,9 @@ begin
      or to_regclass('public.profile_skin_purchases') is null then
     raise exception 'One or more shared tables are missing';
   end if;
+  if to_regclass('realtime.messages') is null then
+    raise exception 'Realtime messages relation is missing';
+  end if;
   if to_regprocedure('public.is_amora_admin()') is null
      or to_regprocedure('public.is_amora_app_available()') is null
      or to_regprocedure('public.is_amora_feature_enabled(text)') is null
@@ -257,6 +260,87 @@ using (
       and m.expires_at>now()
       and not public.are_users_blocked(m.user_id,(select auth.uid()))
       and not public.are_users_blocked(moment_likes.user_id,(select auth.uid()))
+  )
+);
+
+-- Realtime topics are not protected by the public-table maintenance gate.
+-- Reapply explicit participant/block checks plus the global app-availability gate.
+drop policy if exists "Matched members can receive Amora call signals" on realtime.messages;
+create policy "Matched members can receive Amora call signals"
+on realtime.messages for select to authenticated
+using (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'amora-call'
+  and public.is_amora_app_available()
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Matched members can send Amora call signals" on realtime.messages;
+create policy "Matched members can send Amora call signals"
+on realtime.messages for insert to authenticated
+with check (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'amora-call'
+  and public.is_amora_app_available()
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Matched members can receive Amora typing signals" on realtime.messages;
+create policy "Matched members can receive Amora typing signals"
+on realtime.messages for select to authenticated
+using (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'typing'
+  and public.is_amora_app_available()
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Matched members can send Amora typing signals" on realtime.messages;
+create policy "Matched members can send Amora typing signals"
+on realtime.messages for insert to authenticated
+with check (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'typing'
+  and public.is_amora_app_available()
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
+  )
+);
+
+drop policy if exists "Matched members can join Amora message update topics" on realtime.messages;
+create policy "Matched members can join Amora message update topics"
+on realtime.messages for select to authenticated
+using (
+  split_part(realtime.topic(), ':', 1) = 'messages'
+  and public.is_amora_app_available()
+  and exists (
+    select 1 from public.conversations c
+    join public.matches m on m.id = c.match_id
+    where c.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = m.user_a or (select auth.uid()) = m.user_b)
+      and not public.are_users_blocked(m.user_a,m.user_b)
   )
 );
 
