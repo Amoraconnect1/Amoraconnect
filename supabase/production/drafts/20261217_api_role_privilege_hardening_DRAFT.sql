@@ -18,8 +18,9 @@ begin
      or to_regclass('public.profile_skin_selections') is null then
     raise exception 'One or more expected production tables are missing';
   end if;
-  if to_regprocedure('public.send_amora_like(uuid)') is null then
-    raise exception 'send_amora_like(uuid) must exist before direct like INSERT is revoked';
+  if to_regprocedure('public.send_amora_like(uuid)') is null
+     or to_regprocedure('public.send_amora_super_like(uuid)') is null then
+    raise exception 'Like and Super Like RPCs must exist before direct writes are revoked';
   end if;
   if to_regprocedure('public.select_amora_profile_skin(text)') is null then
     raise exception 'select_amora_profile_skin(text) must exist before direct skin writes are revoked';
@@ -38,6 +39,11 @@ revoke references, trigger, truncate, maintain
 -- Removal is handled by the trusted block/unmatch workflows.
 revoke insert, delete on table public.profile_likes from anon, authenticated;
 
+-- Super Likes are quota- and eligibility-sensitive; all reads/writes use
+-- server-side RPCs so direct table access cannot bypass daily limits.
+drop policy if exists "Members can send super likes" on public.profile_super_likes;
+revoke all on table public.profile_super_likes from anon, authenticated;
+
 -- Skin selection is membership/entitlement-sensitive. Keep existing read
 -- access but route all writes through select_amora_profile_skin(text).
 revoke insert, update, delete
@@ -53,7 +59,7 @@ commit;
 -- Expected final posture (verify on a disposable production-shaped catalog):
 -- * anon/authenticated/service_role have no REFERENCES/TRIGGER/TRUNCATE on
 --   public application tables.
--- * authenticated cannot INSERT/DELETE profile_likes; authenticated can still
+-- * authenticated cannot INSERT/DELETE profile_likes and cannot access profile_super_likes directly; authenticated can still
 --   call send_amora_like(uuid) subject to server-side authorization.
 -- * authenticated can SELECT but cannot directly INSERT/UPDATE/DELETE
 --   profile_skin_selections; select_amora_profile_skin(text) remains callable.
