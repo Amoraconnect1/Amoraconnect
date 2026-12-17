@@ -871,3 +871,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Rechecked bundles 06/07 for CREATE INDEX CONCURRENTLY, VACUUM, ALTER SYSTEM and CREATE DATABASE; none were found.
 - [x] Updated AMORA_GROUP_1_CANDIDATE_BUNDLE_STATIC_REVIEW.md with current byte counts, wrapper counts and the static scan result.
 - [ ] Replay all seven bundles against an isolated production-shaped database and reconcile any runtime/production catalog conflicts before creating final production-specific migrations. No Supabase database was changed.
+### Live production policy/trigger drop reconciliation — 2026-12-17
+
+- [x] Compared all candidate bundle DROP POLICY/TRIGGER targets with the current production pg_policies/pg_trigger catalog using read-only queries.
+- [x] Recorded exact name matches, absent source-only names, retained production policies and the old/new match-notification trigger handoff in AMORA_GROUP_1_CANDIDATE_BUNDLE_STATIC_REVIEW.md.
+- [ ] Complete predicate-level policy/grant reconciliation and run the full ordered candidate sequence on isolated production-shaped staging. No live database changes were made.
