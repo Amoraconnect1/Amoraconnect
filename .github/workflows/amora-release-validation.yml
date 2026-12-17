@@ -36,6 +36,10 @@ jobs:
           const speedDateSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_07_DRAFT.sql", "utf8");
           const accessGates = readFileSync("supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql", "utf8");
           const tierSkin = readFileSync("supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql", "utf8");
+          const deleteAccount = readFileSync("supabase/functions/delete-account/index.ts", "utf8");
+          const pushSender = readFileSync("supabase/functions/send-push-notification/index.ts", "utf8");
+          const pushSubscriptions = readFileSync("supabase/functions/manage-push-subscription/index.ts", "utf8");
+          const turnFunction = readFileSync("supabase/functions/amora-turn-credentials/index.ts", "utf8");
           if (app.includes("beginSkinCheckout") || app.includes("ownsObsidian")) throw new Error("Standalone paid skin client flow remains");
           if (!app.includes('"obsidian-diamond": "premium"')) throw new Error("Obsidian must be Premium-included");
           if (!html.includes("<span>Premium included</span>")) throw new Error("Obsidian card label is not Premium-included");
@@ -46,6 +50,10 @@ jobs:
           for (const gate of ["amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee", "not public.are_users_blocked"]) {
             if (!tierSkin.includes(gate)) throw new Error(`Missing shared-context skin privacy gate: ${gate}`);
           }
+          if (!deleteAccount.includes("rawBody.length > 4096") || !deleteAccount.includes("auth_time")) throw new Error("Account deletion must bound its payload and require recent reauthentication");
+          if (!pushSender.includes("rawBody.length > 8192") || !pushSender.includes("constantTimeEqual")) throw new Error("Push sender must bound webhook payloads and authenticate its webhook secret");
+          if (!pushSubscriptions.includes("rawBody.length > 8192") || !pushSubscriptions.includes(">= 20") || !pushSubscriptions.includes("parsed.port") || pushSubscriptions.includes(".upsert(")) throw new Error("Push subscription endpoint must validate payloads, hosts, device cap and atomic ownership-safe insert/update");
+          if (!turnFunction.includes("rawBody.length > 2048") || !turnFunction.includes("reserve_amora_turn_credentials")) throw new Error("TURN credential endpoint must bound request payloads and reserve authenticated call authorization");
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "amora_communities_read_feature_gate", "amora_community_posts_read_feature_gate", "amora_community_members_read_feature_gate", "amora_group_dates_read_feature_gate", "amora_group_date_members_read_feature_gate", "amora_events_read_feature_gate", "amora_event_rsvps_read_feature_gate", "amora_music_shares_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
