@@ -936,3 +936,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Verify Supabase Auth redirect allowlist includes the exact deployed app URL and perform a real email reset using a disposable account. No live signup or password-reset email has been sent.
 
 - [x] Follow-up review added password-recovery to the unauthenticated navigation allowlist and public-page restore list; otherwise the forgot-password link would have been redirected to Home. The latest navigation/cache assertion is pending another CI run.
+
+- [x] Recovery flow follow-up: password-recovery is public to logged-out visitors, expired links return to a clear request form, and Supabase recovery tokens are removed from the address bar after session parsing. App/service-worker cache and static contract checks were advanced accordingly; latest follow-up changes still need another CI run.
