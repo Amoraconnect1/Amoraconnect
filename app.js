@@ -5693,6 +5693,7 @@ async function loadMoments(user, options = {}) {
   if (olderButton) olderButton.disabled = true;
 
   if (!user) {
+    if (olderButton) olderButton.hidden = true;
     status.textContent = "Log in to view and share Moments.";
     return;
   }
