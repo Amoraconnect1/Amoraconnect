@@ -253,6 +253,23 @@ CREATE TABLE public.user_blocks (
   blocked_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   PRIMARY KEY(blocker_id,blocked_user_id)
 );
+CREATE OR REPLACE FUNCTION public.are_users_blocked(user_one uuid,user_two uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  select auth.uid() is not null
+    and auth.uid() in (user_one,user_two)
+    and exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=user_one and b.blocked_user_id=user_two)
+         or (b.blocker_id=user_two and b.blocked_user_id=user_one)
+    );
+$function$;
+REVOKE ALL ON FUNCTION public.are_users_blocked(uuid,uuid) FROM public,anon;
+GRANT EXECUTE ON FUNCTION public.are_users_blocked(uuid,uuid) TO authenticated;
 CREATE TABLE public.amora_speed_date_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   participant_a uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
