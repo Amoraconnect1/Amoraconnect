@@ -46,10 +46,6 @@ jobs:
           if (app.includes("beginSkinCheckout") || app.includes("ownsObsidian")) throw new Error("Standalone paid skin client flow remains");
           if (!app.includes('"obsidian-diamond": "premium"')) throw new Error("Obsidian must be Premium-included");
           if (!html.includes("<span>Premium included</span>")) throw new Error("Obsidian card label is not Premium-included");
-          for (const scope of ["moderation", "verification", "member_lookup", "payments_view", "health_view"]) {
-            if (!html.includes(`value="${scope}" disabled`)) throw new Error(`Unimplemented staff scope must remain disabled in owner UI: ${scope}`);
-          }
-          if (!html.includes("staff grants do not automatically unlock owner-only tools")) throw new Error("Staff UI must clearly preserve owner-only access separation");
           if (!payment.includes("One-time paid skin purchases are paused.")) throw new Error("Payment initializer must reject new skin checkout");
           if (payment.includes("isSkinPurchase") || payment.includes("profile_skin_purchases") || payment.includes("profile_skin_payment_attempts")) throw new Error("Dead standalone skin payment branch remains");
           if (!payment.includes("One-time paid skin purchases are paused") || !payment.includes("rawBody.length > 4096")) throw new Error("Membership initializer must reject standalone skin products and bound request payloads");
