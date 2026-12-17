@@ -21,6 +21,7 @@ begin
      or to_regclass('public.moments') is null
      or to_regclass('public.moment_comments') is null
      or to_regclass('public.moment_likes') is null
+     or to_regclass('storage.objects') is null
      or to_regclass('public.profile_super_likes') is null
      or to_regclass('public.member_entitlement_usage') is null
      or to_regclass('public.amora_profile_boosts') is null
