@@ -1147,9 +1147,12 @@ async function loadDiscover(user) {
           });
           if (error) throw error;
           if (sent === true) {
-            if (rpcName === "send_amora_like" && discoverEntitlement.dailyLikesLimit !== null) {
+            // Every Like variant creates a profile_likes row, so all consume
+            // the shared daily Like allowance as well as their own special quota.
+            if (discoverEntitlement.dailyLikesLimit !== null) {
               discoverEntitlement.dailyLikesUsed++;
-            } else if (rpcName === "send_amora_super_like") {
+            }
+            if (rpcName === "send_amora_super_like") {
               discoverEntitlement.dailySuperLikesUsed++;
             } else if (rpcName === "send_amora_priority_like") {
               discoverEntitlement.dailyPriorityLikesUsed++;
