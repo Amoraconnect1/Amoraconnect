@@ -940,3 +940,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Recovery flow follow-up: password-recovery is public to logged-out visitors, expired links return to a clear request form, and Supabase recovery tokens are removed from the address bar after session parsing. App/service-worker cache and static contract checks were advanced accordingly; latest follow-up changes passed in prelaunch validation run 53 (JavaScript syntax, recovery contract, TURN/skin contract and Deno checks).
 
 - [x] Added a resend-confirmation control to the login page, using Supabase Auth resend with the same deployed-page redirect and generic responses that avoid exposing account-confirmation status. Prelaunch validation run 63 and static checks run 476 passed after this addition, including JavaScript syntax, the Auth recovery/resend contract, PWA asset integrity, payment wiring and Edge Function Deno checks.
+
+### Group 5 — Membership payment return flow — 2026-12-17
+
+- [x] After a verified successful membership payment, the prelaunch client now refreshes membership entitlements, profile skins/badge and the member profile rather than relying on a later page reload.
+- [ ] Verify the full checkout → provider return → webhook → idempotent subscription grant flow in Paystack test mode with a disposable account; this has not been exercised against the provider or deployed Edge Functions.
