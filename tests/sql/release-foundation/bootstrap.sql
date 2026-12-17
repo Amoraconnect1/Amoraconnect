@@ -196,3 +196,31 @@ INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_s
 ('00000000-0000-0000-0000-000000000004','premium','active',now()-interval '1 day',now()+interval '30 days');
 
 -- The admin row is seeded only in this disposable test fixture.
+
+
+-- Seed Moments before the expiry migration so the backfill is exercised.
+INSERT INTO public.moments(id,user_id,moderation_status,created_at,media_path) VALUES
+('50000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','approved',now()-interval '48 hours','00000000-0000-0000-0000-000000000002/expired.jpg'),
+('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','approved',now()-interval '1 hour','00000000-0000-0000-0000-000000000002/active.jpg');
+
+INSERT INTO storage.objects(bucket_id,name,owner_id,owner) VALUES
+('moments','00000000-0000-0000-0000-000000000002/expired.jpg','00000000-0000-0000-0000-000000000002',null),
+('moments','00000000-0000-0000-0000-000000000002/active.jpg','00000000-0000-0000-0000-000000000002',null);
+
+INSERT INTO public.moment_likes(moment_id,user_id) VALUES
+('50000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'),
+('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002');
+
+INSERT INTO public.moment_comments(moment_id,user_id,body,moderation_status) VALUES
+('50000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','Expired comment','approved'),
+('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002','Active comment','approved');
+
+CREATE TABLE public.notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  match_id uuid NOT NULL,
+  type text NOT NULL DEFAULT 'new_match',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT notifications_type_check CHECK (type='new_match'),
+  CONSTRAINT notifications_one_match_notice UNIQUE(user_id,match_id,type)
+);
