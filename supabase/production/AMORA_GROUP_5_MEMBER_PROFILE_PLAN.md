@@ -31,7 +31,8 @@
 
 - [x] Add gallery management UI for up to six profile photos, with owner-scoped private Storage operations.
 - [x] Add matching profile fields (gender, relationship intention, interests, lifestyle tags, personality answers and discovery preferences) and persist them to `member_match_profiles`; Group 6 remains responsible for matching/scoring behavior.
-- [x] Add a member-facing profile preview dialog; profile completion guidance remains the next client enhancement.
+- [x] Add a member-facing profile preview dialog.
+- [x] Add a live profile completion meter and checklist covering identity, avatar, bio, country, dating preferences, interests, personality, gallery and public details.
 - [x] Verified badge is displayed from the server-controlled `profiles.is_verified` field and is not editable in the member form.
 - [x] Align gallery and public-detail row/Storage access with incognito, block, Discover and visibility rules.
 - [x] Remove previous owned avatars on replacement and gallery objects on owner deletion; cross-user Storage deletes remain denied by owner-folder policies.
@@ -53,6 +54,12 @@ The Incognito client field requires the corresponding database migration before 
 
 This closes a public-bucket privacy bypass: RLS on gallery rows alone cannot protect files in a public Storage bucket. The new bucket and policies must be migrated before the gallery UI is released.
 
+
+## Profile completion guidance added — 2026-12-17
+
+- Added a live completion percentage, progress bar and checklist to the member profile page.
+- Progress updates while profile, dating-preference and public-detail fields are edited, after the profile is loaded, and after gallery changes.
+- The checklist uses only the member's own profile fields and does not publish or change any profile data.
 
 ## Full profile preview and discovery contract
 
