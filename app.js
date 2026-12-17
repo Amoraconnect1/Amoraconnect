@@ -67,26 +67,32 @@ function navigate(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
+// HOMEPAGE PHOTO SLIDESHOW — pauses for reduced motion, focus and hover.
 (() => {
   const slides = [...document.querySelectorAll(".hc-hero-photo")];
   const dots = [...document.querySelectorAll("[data-hero-slide]")];
+  const hero = document.querySelector(".hc-hero");
   if (slides.length < 2) return;
 
   let activeSlide = 0;
   let slideTimer;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const showSlide = index => {
     activeSlide = (index + slides.length) % slides.length;
     slides.forEach((slide, i) => slide.classList.toggle("is-active", i === activeSlide));
     dots.forEach((dot, i) => {
       dot.classList.toggle("active", i === activeSlide);
-      dot.setAttribute("aria-current", i === activeSlide ? "true" : "false");
+      if (i === activeSlide) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
     });
   };
 
+  const stopTimer = () => window.clearInterval(slideTimer);
   const restartTimer = () => {
-    window.clearInterval(slideTimer);
+    stopTimer();
+    if (document.hidden || motionPreference.matches ||
+        hero?.matches(":hover") || hero?.contains(document.activeElement)) return;
     slideTimer = window.setInterval(() => showSlide(activeSlide + 1), 5000);
   };
 
@@ -95,10 +101,17 @@ function navigate(pageId) {
     restartTimer();
   }));
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) window.clearInterval(slideTimer);
-    else restartTimer();
-  });
+  hero?.addEventListener("mouseenter", stopTimer);
+  hero?.addEventListener("mouseleave", restartTimer);
+  hero?.addEventListener("focusin", stopTimer);
+  hero?.addEventListener("focusout", () => window.setTimeout(restartTimer, 0));
+
+  document.addEventListener("visibilitychange", restartTimer);
+  if (typeof motionPreference.addEventListener === "function") {
+    motionPreference.addEventListener("change", restartTimer);
+  } else if (typeof motionPreference.addListener === "function") {
+    motionPreference.addListener(restartTimer);
+  }
 
   restartTimer();
 })();
