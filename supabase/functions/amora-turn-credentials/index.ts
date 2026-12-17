@@ -52,7 +52,13 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 2048) return json({ error: "Call context payload is too large." }, 413, origin);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return json({ error: "Invalid call context." }, 400, origin);
+    }
+    body = parsedBody as Record<string, unknown>;
   } catch {
     return json({ error: "Invalid call context." }, 400, origin);
   }
@@ -67,6 +73,12 @@ Deno.serve(async (req: Request) => {
     partnerId === userId
   ) {
     return json({ error: "A valid call context and partner are required." }, 400, origin);
+  }
+
+  const turnKeyId = Deno.env.get("TURN_KEY_ID") || "";
+  const turnKeySecret = Deno.env.get("TURN_KEY_API_TOKEN") || "";
+  if (!turnKeyId || !turnKeySecret) {
+    return json({ error: "TURN relay has not been configured for this Amora environment." }, 503, origin);
   }
 
   // The caller identity is derived from the verified bearer token. The client
@@ -93,12 +105,6 @@ Deno.serve(async (req: Request) => {
     }
     console.error("TURN authorization reservation failed:", reservationError.code || "unknown");
     return json({ error: "Call authorization is temporarily unavailable." }, 503, origin);
-  }
-
-  const turnKeyId = Deno.env.get("TURN_KEY_ID") || "";
-  const turnKeySecret = Deno.env.get("TURN_KEY_API_TOKEN") || "";
-  if (!turnKeyId || !turnKeySecret) {
-    return json({ error: "TURN relay has not been configured for this Amora environment." }, 503, origin);
   }
 
   try {
