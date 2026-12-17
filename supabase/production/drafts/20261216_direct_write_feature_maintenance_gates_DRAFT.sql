@@ -25,8 +25,12 @@ begin
      or to_regclass('public.member_entitlement_usage') is null
      or to_regclass('public.amora_profile_boosts') is null
      or to_regclass('public.amora_speed_date_sessions') is null
+     or to_regclass('public.amora_communities') is null
+     or to_regclass('public.amora_community_posts') is null
      or to_regclass('public.amora_community_members') is null
+     or to_regclass('public.amora_group_dates') is null
      or to_regclass('public.amora_group_date_members') is null
+     or to_regclass('public.amora_events') is null
      or to_regclass('public.amora_event_rsvps') is null
      or to_regprocedure('public.are_users_blocked(uuid,uuid)') is null
      or to_regprocedure('public.amora_is_active_speed_date_peer(uuid)') is null
@@ -422,6 +426,66 @@ as $$
 $$;
 revoke all on function public.get_amora_boosted_profile_ids() from public, anon;
 grant execute on function public.get_amora_boosted_profile_ids() to authenticated;
+
+-- Feature-off read gates are restrictive because the base table policies
+-- are intentionally permissive for active members/approved content.
+drop policy if exists amora_communities_read_feature_gate on public.amora_communities;
+create policy amora_communities_read_feature_gate
+on public.amora_communities as restrictive
+for select to authenticated
+using (public.is_amora_admin() or public.is_amora_feature_enabled('communities_enabled'));
+
+drop policy if exists amora_community_posts_read_feature_gate on public.amora_community_posts;
+create policy amora_community_posts_read_feature_gate
+on public.amora_community_posts as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('communities_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_community_members_read_feature_gate on public.amora_community_members;
+create policy amora_community_members_read_feature_gate
+on public.amora_community_members as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('communities_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_group_dates_read_feature_gate on public.amora_group_dates;
+create policy amora_group_dates_read_feature_gate
+on public.amora_group_dates as restrictive
+for select to authenticated
+using (public.is_amora_admin() or public.is_amora_feature_enabled('group_dates_enabled'));
+
+drop policy if exists amora_group_date_members_read_feature_gate on public.amora_group_date_members;
+create policy amora_group_date_members_read_feature_gate
+on public.amora_group_date_members as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('group_dates_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_events_read_feature_gate on public.amora_events;
+create policy amora_events_read_feature_gate
+on public.amora_events as restrictive
+for select to authenticated
+using (public.is_amora_admin() or public.is_amora_feature_enabled('events_enabled'));
+
+drop policy if exists amora_event_rsvps_read_feature_gate on public.amora_event_rsvps;
+create policy amora_event_rsvps_read_feature_gate
+on public.amora_event_rsvps as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('events_enabled')
+  or user_id=(select auth.uid())
+);
 
 -- Restrict direct profile reads to Discover-visible members, existing
 -- relationships and active Speed Date peers. The separate maintenance policy
