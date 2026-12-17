@@ -1366,7 +1366,7 @@ async function loadAdminOverview() {
     };
     Object.entries(settingInputs).forEach(([key,id]) => {
       const input = document.getElementById(id);
-      if (input) input.checked = values[key] !== false;
+      if (input) input.checked = key === "maintenance_mode" ? values[key] === true : values[key] !== false;
     });
   } catch (error) {
     box.textContent = "Platform overview is temporarily unavailable.";
