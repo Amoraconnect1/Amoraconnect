@@ -940,55 +940,6 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('profile-media','profile-media',false,10485760,array['image/jpeg','image/png','image/webp','audio/webm','audio/ogg','audio/mpeg','audio/mp4'])
 on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "Amora profile media upload own folder" on storage.objects;
-drop policy if exists "Amora profile media visible to permitted members" on storage.objects;
-create policy "Amora profile media visible to permitted members"
-on storage.objects for select to authenticated
-using (
- bucket_id='profile-media'
- and (
-  exists (
-   select 1 from public.member_profile_gallery g
-   where g.storage_path=objects.name
-     and (
-       g.user_id=(select auth.uid())
-       or public.is_amora_admin()
-       or (
-         public.is_amora_app_available()
-         and public.is_amora_feature_enabled('discover_enabled')
-         and exists (
-           select 1 from public.profiles p
-           where p.id=g.user_id
-             and p.is_discoverable=true
-             and p.visibility in ('public','members')
-             and (
-               coalesce(p.incognito_enabled,false)=false
-               or exists(select 1 from public.profile_likes l where l.from_user_id=p.id and l.to_user_id=(select auth.uid()))
-               or exists(select 1 from public.matches m where (m.user_a=p.id and m.user_b=(select auth.uid())) or (m.user_b=p.id and m.user_a=(select auth.uid())))
-             )
-             and not exists(select 1 from public.user_blocks b where (b.blocker_id=p.id and b.blocked_user_id=(select auth.uid())) or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=p.id))
-         )
-       )
-     )
-  )
-  or exists (
-   select 1 from public.member_profile_public_details d
-   join public.profiles p on p.id=d.user_id
-   where d.voice_intro_path=objects.name
-     and (
-       d.user_id=(select auth.uid())
-       or public.is_amora_admin()
-       or (
-         public.is_amora_app_available()
-         and public.is_amora_feature_enabled('discover_enabled')
-         and p.is_discoverable=true
-         and p.visibility in ('public','members')
-         and coalesce(p.incognito_enabled,false)=false
-         and not exists(select 1 from public.user_blocks b where (b.blocker_id=p.id and b.blocked_user_id=(select auth.uid())) or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=p.id))
-       )
-     )
-  )
- )
-);
 create policy "Amora profile media upload own folder" on storage.objects for insert to authenticated
 with check(bucket_id='profile-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
 drop policy if exists "Amora profile media delete own folder" on storage.objects;
