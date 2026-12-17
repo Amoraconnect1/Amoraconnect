@@ -5302,7 +5302,7 @@ loginForm.addEventListener("submit", async event => {
   setBusy(loginButton, true, "Continue");
 
   try {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
     });
