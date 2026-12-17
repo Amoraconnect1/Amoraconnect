@@ -66,3 +66,6 @@ No admin identity, staff permission, moderation record, verification request, su
 - New social content defaults to pending; RLS exposes only approved content to other members while authors retain visibility of their own submissions.
 - Added an owner-only pending social-content queue and approve/reject RPC with audit logging.
 - Added moderation indexes for the three queues and a dashboard review panel.
+
+
+- New communities also enter the pending queue. The join RPC rejects unapproved/rejected communities for non-owners, and the admin social queue includes community approvals.
