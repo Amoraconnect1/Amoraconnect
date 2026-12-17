@@ -43,6 +43,8 @@ jobs:
             noStandaloneSkinCheckout: !app.includes("beginSkinCheckout") && !app.includes("ownsObsidian"),
             noStandaloneSkinPriceLabel: !app.includes("Buy once") && !app.includes("data-amora-skin-price-kes"),
             obsidianPremiumIncluded: html.includes("<span>Premium included</span>"),
+            unimplementedStaffScopesLocked: ["moderation", "verification", "member_lookup", "payments_view", "health_view"].every(scope => html.includes(`value="${scope}" disabled`)),
+            staffUiOwnerSeparation: html.includes("Owner-only staff access control") && html.includes("Staff grants do not automatically unlock owner-only tools"),
             obsidianWaitsForBackend: app.includes("Premium update pending"),
             initializerRejectsSkinProduct: payment.includes("One-time paid skin purchases are paused."),
             membershipPriceKes: payment.includes('plus: { amountKes: 299, amountKobo: 29900 }') && payment.includes('vip: { amountKes: 499, amountKobo: 49900 }') && payment.includes('premium: { amountKes: 799, amountKobo: 79900 }'),
