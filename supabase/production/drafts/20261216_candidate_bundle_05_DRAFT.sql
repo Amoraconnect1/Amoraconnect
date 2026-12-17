@@ -770,12 +770,18 @@ using (
     id=(select auth.uid())
     or public.is_amora_admin()
     or (
-      is_discoverable=true
+      public.is_amora_feature_enabled('discover_enabled')
+      and is_discoverable=true
       and visibility in ('public','members')
       and (
         coalesce(incognito_enabled,false)=false
         or exists(select 1 from public.profile_likes l where l.from_user_id=profiles.id and l.to_user_id=(select auth.uid()))
         or exists(select 1 from public.matches m where (m.user_a=profiles.id and m.user_b=(select auth.uid())) or (m.user_b=profiles.id and m.user_a=(select auth.uid())))
+      )
+      and not exists (
+        select 1 from public.user_blocks b
+        where (b.blocker_id=profiles.id and b.blocked_user_id=(select auth.uid()))
+           or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=profiles.id)
       )
     )
   )
