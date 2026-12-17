@@ -4220,7 +4220,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=38") 
+     .register("./service-worker.js?v=39") 
       .catch(() => {});
   });
 }
