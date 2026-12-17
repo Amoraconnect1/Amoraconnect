@@ -372,3 +372,35 @@ using (
 );
 
 commit;
+
+
+-- Verification-scoped staff may review private verification selfies and
+-- set the verified flag only through the guarded review RPC.
+drop policy if exists "Amora admins can read verification selfies" on storage.objects;
+create policy "Amora admins and verification staff can read verification selfies"
+on storage.objects for select to authenticated
+using (
+  bucket_id='verification-selfies'
+  and (
+    public.is_amora_admin()
+    or public.is_amora_staff_scope('verification')
+  )
+);
+
+create or replace function public.protect_profile_verified_flag()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.is_verified is distinct from old.is_verified
+     and (select auth.uid()) is not null
+     and not public.is_amora_admin()
+     and not public.is_amora_staff_scope('verification') then
+    raise exception 'Only Amora administrators can change verification status'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
