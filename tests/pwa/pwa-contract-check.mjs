@@ -26,9 +26,9 @@ for (const asset of [
   assert.ok(shellSet.has(asset), `app shell must precache ${asset}`);
 }
 
-assert.match(app, /register\("\.\/service-worker\.js\?v=28"\)/,
+assert.match(app, /register\("\.\/service-worker\.js\?v=29"\)/,
   "client registration URL must be versioned to trigger the updated worker");
-assert.match(worker, /amora-shell-v56/,
+assert.match(worker, /amora-shell-v57/,
   "cache name must change when the app shell changes");
 assert.doesNotMatch(worker, /app\.js\?v=39/,
   "stale app.js cache key must not remain");
@@ -45,5 +45,19 @@ for (const size of ["192x192", "512x512"]) {
   assert.ok(manifest.icons.some(icon => icon.sizes === size),
     `manifest must include a ${size} install icon`);
 }
+
+
+assert.match(html, /id="installAppButton"[^>]*type="button"/,
+  "install control must be an explicit non-submit button");
+assert.match(app, /window\.addEventListener\("beforeinstallprompt"[\s\S]*?event\.preventDefault\(\)[\s\S]*?deferredInstallPrompt = event/,
+  "install prompt event must be captured for a user-initiated install");
+assert.match(app, /installButton\.addEventListener\("click", async \(\) => \{[\s\S]*?deferredInstallPrompt\.prompt\(\)[\s\S]*?deferredInstallPrompt\.userChoice/,
+  "install prompt must only be displayed after the visitor clicks the install control");
+assert.match(app, /const isIOS = \/iphone\|ipad\|ipod\/i\.test\(window\.navigator\.userAgent\)[\s\S]*?Add to Home Screen/,
+  "browsers without the native install prompt must receive platform-specific instructions");
+assert.match(app, /window\.addEventListener\("appinstalled"[\s\S]*?installButton\.hidden = true[\s\S]*?deferredInstallPrompt = null/,
+  "successful installation must hide the install control and clear the stale prompt");
+assert.match(worker, /if \(request\.method !== "GET" \|\| new URL\(request\.url\)\.origin !== self\.location\.origin\)/,
+  "service worker must not intercept non-GET or cross-origin requests");
 
 console.log("PWA contract checks passed.");
