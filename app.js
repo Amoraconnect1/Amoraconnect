@@ -5652,6 +5652,14 @@ comments.forEach(comment => {
 
       commentsBox.append(commentForm);
       card.append(commentsBox);
+      const activeMomentFilter = document.querySelector("[data-moment-filter].active")?.dataset.momentFilter || "all";
+      const isMine = moment.user_id === user.id;
+      card.hidden = !(
+        activeMomentFilter === "all" ||
+        (activeMomentFilter === "image" && moment.media_type === "image") ||
+        (activeMomentFilter === "video" && moment.media_type === "video") ||
+        (activeMomentFilter === "mine" && isMine)
+      );
       feed.append(card);
     }
 
