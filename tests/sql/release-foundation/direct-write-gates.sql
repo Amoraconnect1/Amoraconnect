@@ -57,6 +57,10 @@ VALUES ('moments','00000000-0000-0000-0000-000000000001/gate-open.jpg','00000000
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+INSERT INTO public.moments(id,user_id,moderation_status,media_path,expires_at)
+VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','approved',null,now()+interval '24 hours');
+INSERT INTO public.moment_comments(moment_id,user_id,body,moderation_status)
+VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Own approved Moment comment','pending');
 
 -- SECURITY DEFINER like/boost RPCs must enforce incognito and Discover privacy.
 -- Temporarily disable shared contexts so the incognito test is isolated.
@@ -318,13 +322,14 @@ BEGIN
 
   SELECT count(*) INTO v_count FROM public.moments WHERE user_id='00000000-0000-0000-0000-000000000002';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members approved Moments'; END IF;
-  SELECT count(*) INTO v_count FROM public.moments WHERE user_id=auth.uid();
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own Moments while Moments is off'; END IF;
+  SELECT count(*) INTO v_count FROM public.moments WHERE id='50000000-0000-0000-0000-000000000003';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own approved Moments while Moments is off'; END IF;
 
   SELECT count(*) INTO v_count FROM public.moment_comments WHERE user_id='00000000-0000-0000-0000-000000000002';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members comments'; END IF;
-  SELECT count(*) INTO v_count FROM public.moment_comments WHERE user_id=auth.uid();
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own comments while Moments is off'; END IF;
+  SELECT count(*) INTO v_count FROM public.moment_comments
+  WHERE user_id=auth.uid() AND moment_id='50000000-0000-0000-0000-000000000003';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own comments on approved Moments while Moments is off'; END IF;
 
   SELECT count(*) INTO v_count FROM public.moment_likes WHERE user_id='00000000-0000-0000-0000-000000000002';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members likes'; END IF;
