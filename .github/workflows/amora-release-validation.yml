@@ -101,3 +101,52 @@ jobs:
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
       - name: Assert notification type and match-link compatibility
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/assertions.sql
+
+  release-foundation-postgres:
+    name: Disposable PostgreSQL feature flags, Moments, skins and TURN checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_release_foundation_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_release_foundation_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_release_foundation_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build release foundation fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+      - name: Apply feature flag and admin helper foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply shared columns and Moment expiry
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql
+      - name: Apply notification compatibility
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
+      - name: Apply TURN authorization and rate limiting
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_turn_credential_rate_limit_DRAFT.sql
+      - name: Apply tier-based profile skin entitlements
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql
+      - name: Assert feature flags, profile verification, messages and Moment expiry
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/assertions.sql
+      - name: Assert tier-based skin entitlements
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/skin-entitlements.sql
+      - name: Assert TURN authorization and rate limits
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/turn-authorization.sql
