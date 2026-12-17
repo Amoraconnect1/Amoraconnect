@@ -230,9 +230,6 @@ function renderAmoraCurrencyPrices() {
     if (!Number.isFinite(kes)) return;
     node.textContent = formatAmoraPrice(kes);
   });
-  document.querySelectorAll(".skin-select-button[data-amora-skin-price-kes]").forEach(button => {
-    button.textContent = `Buy once · ${formatAmoraPrice(Number(button.dataset.amoraSkinPriceKes))}`;
-  });
   const currencyLabel = document.getElementById("amoraCurrencyStatus");
   const hasRate = amoraDisplayCurrency === "KES" || Number.isFinite(Number(amoraKesRates[amoraDisplayCurrency]));
   if (currencyLabel) currencyLabel.textContent = hasRate
