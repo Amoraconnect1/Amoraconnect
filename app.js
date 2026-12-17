@@ -2198,6 +2198,7 @@ sendMessageForm?.addEventListener("submit", async event => {
       media_mime_type: mediaMimeType
     });
     if (error) throw error;
+    uploadedMediaPath = null; // The object is now referenced by a committed message row.
 
     messageInput.value = "";
     if (messageAttachmentInput) messageAttachmentInput.value = "";
