@@ -2133,7 +2133,7 @@ async function loadNotificationPreferences(user) {
   try {
     const { data, error } = await supabase
       .from("member_notification_preferences")
-      .select("likes_matches,messages,moments,community_activity,music_discovery,product_updates,group_notifications,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,quiet_hours_timezone")
+      .select("likes_matches,messages,moments,community_activity,music_discovery,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,quiet_hours_timezone")
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw error;
@@ -2147,8 +2147,6 @@ async function loadNotificationPreferences(user) {
     document.getElementById("notifyMoments").checked = data.moments !== false;
     document.getElementById("notifyCommunity").checked = data.community_activity !== false;
     document.getElementById("notifyMusic").checked = data.music_discovery !== false;
-    document.getElementById("notifyProductUpdates").checked = data.product_updates === true;
-    document.getElementById("notifyGrouping").checked = data.group_notifications !== false;
     document.getElementById("notifyQuietHours").checked = data.quiet_hours_enabled === true;
     document.getElementById("notifyQuietStart").value = String(data.quiet_hours_start || "22:00").slice(0,5);
     document.getElementById("notifyQuietEnd").value = String(data.quiet_hours_end || "08:00").slice(0,5);
@@ -2257,8 +2255,6 @@ notificationPreferencesForm?.addEventListener("submit", async event => {
       moments: document.getElementById("notifyMoments").checked,
       community_activity: document.getElementById("notifyCommunity").checked,
       music_discovery: document.getElementById("notifyMusic").checked,
-      product_updates: document.getElementById("notifyProductUpdates").checked,
-      group_notifications: document.getElementById("notifyGrouping").checked,
       quiet_hours_enabled: quietEnabled,
       quiet_hours_start: quietStart || "22:00",
       quiet_hours_end: quietEnd || "08:00",
