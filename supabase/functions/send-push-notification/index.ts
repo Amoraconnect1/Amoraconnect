@@ -45,8 +45,22 @@ Deno.serve(async (req: Request) => {
   }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
-  const record = (body.record && typeof body.record === "object" ? body.record : body) as Record<string, unknown>;
+  try {
+    const rawBody = await req.text();
+    if (rawBody.length > 8192) return json({ error: "Webhook payload is too large." }, 413);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return json({ error: "Invalid webhook payload." }, 400);
+    }
+    body = parsedBody as Record<string, unknown>;
+  } catch {
+    return json({ error: "Invalid webhook payload." }, 400);
+  }
+  const recordValue = body.record;
+  if (recordValue !== undefined && (!recordValue || typeof recordValue !== "object" || Array.isArray(recordValue))) {
+    return json({ error: "Invalid webhook notification record." }, 400);
+  }
+  const record = (recordValue || body) as Record<string, unknown>;
   const notificationId = typeof record.id === "string" ? record.id : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(notificationId)) {
     return json({ error: "A valid notification record is required." }, 400);
