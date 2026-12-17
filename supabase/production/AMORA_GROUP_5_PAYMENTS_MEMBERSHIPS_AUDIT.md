@@ -207,3 +207,6 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - Legacy webhook reconciliation remains in place for any already-created historical skin payment references; no new standalone skin checkout can be initiated by the initializer.
 - Release validation run 60 passed the membership-only initializer assertion, Deno type-checks, payment-attempt SQL assertions, account-deletion retention checks and the other release foundation jobs.
 - No provider transactions, production deployments, secret reads or live database changes were performed. Paystack live-mode/settlement verification and isolated provider runtime tests remain open.
+## Membership non-refund wording alignment — 2026-12-17
+
+The prelaunch Terms now state the non-refundable rule for completed membership purchases and limit the legacy skin-purchase clause to transactions made before standalone skin checkout was paused. The account-deletion acknowledgement continues to make clear that deleting an account does not refund completed purchases. Prelaunch validation run 19 and static checks run 432 passed the updated wording/cache checks.
