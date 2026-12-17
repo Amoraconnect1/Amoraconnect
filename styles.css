@@ -1832,3 +1832,10 @@
 
 /* Conversation unread badges */
 .conversation-unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:999px;background:var(--pink,#e85a9c);color:#fff;font-size:.7rem;font-weight:800;line-height:1;white-space:nowrap;}
+
+
+/* Private chat attachment preview */
+.message-attachment-preview{display:flex;align-items:center;justify-content:flex-start;max-width:100%;margin:.5rem 0;}
+.message-attachment-preview img,.message-attachment-preview video{display:block;max-width:min(100%,240px);max-height:180px;border-radius:12px;object-fit:contain;background:#120d1c;}
+.message-attachment-preview audio{display:block;width:min(100%,280px);max-width:100%;}
+.message-attachment-preview[hidden]{display:none!important;}
