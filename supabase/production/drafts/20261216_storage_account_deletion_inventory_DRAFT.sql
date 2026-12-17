@@ -97,7 +97,7 @@ begin
     set request_id = excluded.request_id,
         requested_at = excluded.requested_at,
         lease_expires_at = excluded.lease_expires_at
-    where public.account_deletion_locks.lease_expires_at <= now();
+    where account_deletion_locks.lease_expires_at <= now();
   get diagnostics v_inserted = row_count;
   return v_inserted = 1;
 end;
