@@ -6742,10 +6742,9 @@ document.getElementById("amoraPasswordRecoveryForm")?.addEventListener("submit",
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
     form.reset();
-    status.textContent = "Your password has been updated. You can now log in with the new password.";
+    status.textContent = "Your password has been updated successfully. You are still signed in.";
     showToast("Your password has been reset.");
-    await supabase.auth.signOut({ scope: "local" });
-    navigate("login");
+    navigate("discover");
   } catch (error) {
     status.textContent = error.message || "Could not update your password. Request a new reset link.";
     showToast(error.message || "Could not update your password.");
