@@ -1,7 +1,7 @@
 # AmoraConnect Group 7 — Notifications
 
 **Prepared:** 2026-12-17  
-**Status:** Preference and inbox controls implemented; push delivery and final event coverage remain open.
+**Status:** Preference controls, event mapping, push lifecycle source and paginated inbox implemented; deployment wiring, retention decision and final event validation remain open.
 
 ## Existing notification architecture
 
@@ -29,6 +29,15 @@
 - Add notification deep links to the relevant conversation, Moment, profile or event.
 - Confirm notification deletion/retention policy and pagination for long inbox histories.
 - Final multi-user event and quiet-hour boundary tests remain in the final testing phase.
+
+## Notification coverage and inbox lifecycle — 2026-12-17
+
+- Audited the final allowed notification types: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled` and `music_share`. Each has a matching in-app deep-link route and category preference mapping in the SQL trigger/helper and push sender.
+- Browser push source includes permission UX, VAPID public-key retrieval, per-device registration, endpoint ownership checks, subscription refresh, unsubscribe, expired endpoint cleanup (404/410) and notification-click deep links.
+- The push sender applies category preferences and local-time quiet hours. Quiet hours suppress the browser push at that time; the in-app notification remains in the inbox. UI copy now states this accurately instead of implying deferred push delivery or an unimplemented essential-alert bypass.
+- Added inbox pagination in 20-item pages with a Load older notifications control; the first page remains newest-first and member-scoped.
+- Final validation of notification trigger delivery, webhook secret/configuration, VAPID deployment secrets, permission lifecycle, deep links, quiet-hour boundaries and long-history paging remains deferred to the final testing phase.
+- Retention/deletion policy still needs an owner decision; no destructive retention job or member notification-delete control has been added.
 
 ## Release boundary
 
