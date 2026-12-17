@@ -2779,6 +2779,14 @@ async function loadMusicShares(user) {
         link.textContent = "Open music link";
         card.append(link);
       }
+      if (share.user_id !== user.id) {
+        const reportButton = document.createElement("button");
+        reportButton.type = "button";
+        reportButton.className = "btn secondary social-report-button";
+        reportButton.textContent = "Report music share";
+        reportButton.addEventListener("click", () => openSocialContentReport("music_share", share.id));
+        card.append(reportButton);
+      }
       if (share.user_id === user.id) {
         const remove = document.createElement("button");
         remove.type = "button";
