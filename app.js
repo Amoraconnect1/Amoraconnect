@@ -2961,6 +2961,65 @@ document.querySelectorAll('[data-page="connect"]').forEach(button => {
 
 // AMORA MEMBER PROFILE
 
+function updateProfileCompletionGuidance() {
+  const panel = document.getElementById("profileCompletionPanel");
+  if (!panel) return;
+
+  const value = id => String(document.getElementById(id)?.value || "").trim();
+  const photo = document.getElementById("profilePhotoPreview");
+  const avatarComplete = Boolean(photo && photo.style.display !== "none" && photo.getAttribute("src"));
+  const interests = value("datingInterests").split(",").map(item => item.trim()).filter(Boolean);
+  const personalityComplete = ["personalityWeekend","personalityCommunication","personalityFirstDate","personalityPace"]
+    .some(id => Boolean(value(id)));
+  const publicDetailsComplete = ["profileFavoriteMusic","profileEducation","profileOccupation","profileLanguages","profilePromptOneAnswer","profilePromptTwoAnswer"]
+    .some(id => Boolean(value(id)));
+  const galleryComplete = document.querySelectorAll("#profileGalleryGrid .profile-gallery-item").length > 0;
+
+  const checks = [
+    { label: "Display name", complete: Boolean(value("profileDisplayName")) },
+    { label: "Username", complete: Boolean(value("profileUsername")) },
+    { label: "Profile photo", complete: avatarComplete },
+    { label: "About me", complete: Boolean(value("profileBio")) },
+    { label: "Country", complete: Boolean(value("profileCountry")) },
+    { label: "Gender", complete: Boolean(value("datingGender")) },
+    { label: "Dating intention", complete: Boolean(value("datingIntention")) },
+    { label: "At least one interest", complete: interests.length > 0 },
+    { label: "Connection style", complete: personalityComplete },
+    { label: "Gallery photo", complete: galleryComplete },
+    { label: "Extra profile details", complete: publicDetailsComplete }
+  ];
+
+  const completed = checks.filter(item => item.complete).length;
+  const percent = Math.round(completed / checks.length * 100);
+  const progress = document.getElementById("profileCompletionProgress");
+  const percentLabel = document.getElementById("profileCompletionPercent");
+  const hint = document.getElementById("profileCompletionHint");
+  const list = document.getElementById("profileCompletionChecklist");
+  if (progress) progress.value = percent;
+  if (percentLabel) percentLabel.textContent = percent + "%";
+  if (hint) {
+    const next = checks.find(item => !item.complete);
+    hint.textContent = next
+      ? `Next step: add your ${next.label.toLowerCase()}.`
+      : "Great work—your profile has all the essentials. Keep your details and photos up to date.";
+  }
+  if (list) {
+    list.replaceChildren();
+    checks.forEach(item => {
+      const li = document.createElement("li");
+      li.classList.toggle("complete", item.complete);
+      li.textContent = `${item.complete ? "✓" : "○"} ${item.label}`;
+      list.append(li);
+    });
+  }
+}
+
+["profileForm","datingPreferencesForm","profileDetailsForm"].forEach(id => {
+  const form = document.getElementById(id);
+  form?.addEventListener("input", updateProfileCompletionGuidance);
+  form?.addEventListener("change", updateProfileCompletionGuidance);
+});
+
 async function loadMyProfile(user) {
   const form = document.getElementById("profileForm");
   if (!form || !user || !supabase) return;
@@ -3029,6 +3088,7 @@ async function loadMyProfile(user) {
     await loadDatingPreferences(user);
     await loadNotificationPreferences(user);
     await loadMessagePreferences(user);
+    updateProfileCompletionGuidance();
 
   } catch (error) {
     console.error("Profile loading error:", error);
@@ -3056,6 +3116,7 @@ async function loadProfileGallery(user) {
       empty.className = "muted";
       empty.textContent = "Your gallery is empty. Add a few photos to show more of your personality.";
       grid.append(empty);
+      updateProfileCompletionGuidance();
       return;
     }
 
@@ -3113,6 +3174,7 @@ async function loadProfileGallery(user) {
       item.append(remove);
       grid.append(item);
     }
+    updateProfileCompletionGuidance();
 
   } catch (error) {
     console.error("Profile gallery loading error:", error);
@@ -3120,6 +3182,7 @@ async function loadProfileGallery(user) {
     unavailable.className = "muted";
     unavailable.textContent = "Your photo gallery is temporarily unavailable.";
     grid.append(unavailable);
+    updateProfileCompletionGuidance();
   }
 }
 
@@ -5004,6 +5067,7 @@ profilePhotoInput?.addEventListener("change", () => {
 
   const placeholder = document.querySelector(".profile-avatar-placeholder");
   if (placeholder) placeholder.style.display = "none";
+  updateProfileCompletionGuidance();
 });
 
 const profileForm = document.getElementById("profileForm");
