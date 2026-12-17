@@ -1,0 +1,1 @@
+Temporary draft-PR trigger for validating the release candidate's disposable PostgreSQL and static CI checks. This file is not part of the production release and must not be merged.
