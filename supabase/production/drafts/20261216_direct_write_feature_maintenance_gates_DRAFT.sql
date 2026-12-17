@@ -15,6 +15,8 @@ begin
   end if;
   if to_regclass('public.messages') is null
      or to_regclass('public.profile_passes') is null
+     or to_regclass('public.matches') is null
+     or to_regclass('public.conversations') is null
      or to_regclass('public.moments') is null
      or to_regclass('public.moment_comments') is null
      or to_regclass('public.moment_likes') is null then
@@ -27,6 +29,28 @@ $preflight$;
 drop policy if exists amora_message_insert_available on public.messages;
 create policy amora_message_insert_available
 on public.messages as restrictive
+for insert to authenticated
+with check (public.is_amora_app_available());
+
+-- A member must not create a match directly while Discover is disabled or
+-- maintenance is active, even when mutual likes already exist.
+drop policy if exists amora_match_insert_feature_gate on public.matches;
+create policy amora_match_insert_feature_gate
+on public.matches as restrictive
+for insert to authenticated
+with check (
+  public.is_amora_admin()
+  or (
+    public.is_amora_app_available()
+    and public.is_amora_feature_enabled('discover_enabled')
+  )
+);
+
+-- Existing matches may start their first conversation while Discover is off,
+-- but no new conversation may be created during platform maintenance.
+drop policy if exists amora_conversation_insert_maintenance_gate on public.conversations;
+create policy amora_conversation_insert_maintenance_gate
+on public.conversations as restrictive
 for insert to authenticated
 with check (public.is_amora_app_available());
 
