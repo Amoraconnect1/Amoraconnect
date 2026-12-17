@@ -1674,3 +1674,10 @@
 .member-profile-dialog-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .member-profile-dialog-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
 @media(max-width:520px){.member-profile-dialog-inner{padding:18px}.member-profile-dialog-heading img{width:72px;height:72px;flex-basis:72px}.member-profile-dialog-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+.profile-details-form{display:grid;gap:12px;margin-top:14px}
+.profile-details-form label{display:grid;gap:6px;color:var(--muted);font-size:.86rem}
+.profile-details-form input,.profile-details-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.profile-details-form textarea{resize:vertical;min-height:70px}
+.profile-details-form .btn{justify-self:start}
