@@ -1,0 +1,21 @@
+# Supabase CLI function deployment configuration.
+# Project ref is intentionally omitted so deploy commands cannot silently target
+# production; operators must explicitly link/select the intended project.
+
+[functions.initialize-paystack-payment]
+verify_jwt = false
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.send-push-notification]
+verify_jwt = false
+
+[functions.manage-push-subscription]
+verify_jwt = true
+
+[functions.amora-turn-credentials]
+verify_jwt = true
