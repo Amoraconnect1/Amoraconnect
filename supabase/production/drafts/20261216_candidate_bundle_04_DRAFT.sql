@@ -1,6 +1,8 @@
 -- AmoraConnect production compatibility candidate 04/07 — DRAFT, STAGING ONLY.
 -- Source migrations 37–48 of the 80 post-baseline migrations, exact source order.
 -- Core schema snapshot intentionally excluded; this is not approved for production.
+
+BEGIN;
 -- SOURCE: supabase/migrations/20261215044703_service_role_public_settings_execute.sql
 -- SHA: 0e49ef9959f5dfa51581f4c0698fe53b71131efa
 -- Allow trusted Edge Functions using service_role to read the same safe feature flags.
