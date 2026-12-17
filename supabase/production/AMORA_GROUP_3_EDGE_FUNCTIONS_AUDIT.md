@@ -59,9 +59,11 @@ No schema or data was changed by these queries.
 ### `manage-push-subscription`
 - Requires a verified signed-in user and binds all writes/deletes to the authenticated user's ID.
 - Validates supported HTTPS push endpoint hosts and subscription key sizes.
-- Prevents a device endpoint already assigned to another account from being silently reassigned.
+- The development v8 source used a lookup-then-upsert sequence with a race: two accounts could both pass the lookup and the later upsert could reassign the endpoint.
+- **Source remediation committed (not deployed):** `supabase/functions/manage-push-subscription/index.ts` now calls a service-role-only atomic `save_amora_push_subscription()` RPC. Its `INSERT ... ON CONFLICT ... DO UPDATE WHERE user_id = excluded.user_id` prevents cross-account reassignment even under concurrent requests. It also rejects expired browser subscriptions and pins Supabase JS to `2.120.0`.
+- New SQL draft `20261217_push_subscription_atomic_save_DRAFT.sql` adds the atomic RPC after the Group 2 push table exists. `supabase/config.toml` explicitly keeps JWT verification enabled.
 - **Production blocker:** `amora_push_subscriptions` is absent. Its production schema, unique endpoint constraint, owner RLS policies and grants must be installed and tested before deployment.
-- Required tests: anonymous request, invalid JWT, unsupported endpoint, malformed keys, endpoint owned by another account, own save, own remove and cross-user deletion denial.
+- Required tests: anonymous request, invalid JWT, unsupported endpoint, malformed keys, two-account concurrent endpoint claim, same-owner refresh, own remove and cross-user deletion denial.
 
 ### `amora-turn-credentials`
 - Requires a verified signed-in user; keeps TURN API key material server-side and returns short-lived ICE server credentials.
