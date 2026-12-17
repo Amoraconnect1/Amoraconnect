@@ -744,3 +744,5 @@ as $function$
     )
   order by l.created_at desc limit 50;
 $function$;
+
+COMMIT;
