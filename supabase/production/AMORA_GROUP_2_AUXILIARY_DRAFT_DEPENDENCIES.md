@@ -18,7 +18,7 @@
 | Order | Draft | Key prerequisites / dependencies | Reconciliation note |
 |---:|---|---|---|
 | 1 | candidate_bundle_01 | Existing production profiles, messages, member_reports, Auth and existing admin baseline | Creates profile/messaging/safety foundations and admin predicate; adds member report review fields. |
-| 2 | candidate_bundle_02 | Bundle 01; payment retention preflight must be reconciled first | Creates Moments/social features and notification event schema/producers; changes membership payment FK/status. |
+| 2 | candidate_bundle_02 | Bundle 01; payment retention preflight must be reconciled first | Creates Moments/social features and notification event schema/producers; adds the captured_unapplied membership-payment status and null-owner processor guard. The account-retention draft owns the user_id FK change. |
 | 3 | candidate_bundle_03 | Bundles 01–02 | Push preferences/subscriptions, support/admin tables and global settings compatibility. |
 | 4 | candidate_bundle_04 | Bundles 01–03 | App/feature helpers, staff scopes and core RPC dependencies. |
 | 5 | candidate_bundle_05 | Bundles 01–04 | Discover, matching, skin metadata and member-facing RPCs. |
