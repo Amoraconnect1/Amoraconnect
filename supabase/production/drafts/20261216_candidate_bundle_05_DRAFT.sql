@@ -111,8 +111,14 @@ with me as (
           and incoming.to_user_id=(select auth.uid())
       )
     )
-    and (m.gender is null or m.gender = any(me.preferred_genders))
-    and (me.gender is null or m.preferred_genders is null or me.gender = any(m.preferred_genders))
+    and (
+      (m.gender is null and array['male','female','nonbinary']::text[] <@ me.preferred_genders)
+      or m.gender = any(me.preferred_genders)
+    )
+    and (
+      (me.gender is null and (m.preferred_genders is null or array['male','female','nonbinary']::text[] <@ m.preferred_genders))
+      or (me.gender is not null and (m.preferred_genders is null or me.gender = any(m.preferred_genders)))
+    )
     and (m.birth_date is null or extract(year from age(current_date, m.birth_date))::integer
          between me.preferred_min_age and me.preferred_max_age)
     and (me.my_age is null or m.birth_date is null or
@@ -178,7 +184,7 @@ with me as (
 )
 select r.id, r.username, r.display_name, r.bio, r.avatar_url, r.country, r.is_verified,
        coalesce(r.score,0), coalesce(r.common_interests,'{}'::text[]),
-       coalesce(r.reasons,'{}'::text[]), r.recommendation_rank <= 5, r.gender, r.age
+       coalesce(r.reasons,'{}'::text[]), (r.recommendation_rank = 1 and coalesce(r.score,0) > 0), r.gender, r.age
 from ranked r
 order by coalesce(r.score,0) desc, r.recommendation_rank;
 $function$;
