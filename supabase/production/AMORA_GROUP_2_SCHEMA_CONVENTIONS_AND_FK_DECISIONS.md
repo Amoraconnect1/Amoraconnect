@@ -122,7 +122,7 @@ The following require source/catalog comparison before any migration is authored
 - [ ] Validate the full production-specific migration sequence, including auxiliary-draft ordering, against the isolated production-shaped rehearsal.
 - [x] Select no-cost GitHub Actions PostgreSQL 17.12 + schema-only production-baseline reconstruction harness; fidelity limits are documented in `AMORA_GROUP_2_DATABASE_ARCHITECTURE.md`.
 - [ ] Prove the full seven-bundle plus auxiliary-draft sequence against the reconstructed baseline during final testing; separately cover managed Auth, Storage lifecycle, Realtime and provider runtime limits.
-- [ ] Group 2 architecture handoff reviewed before Group 3 implementation.
+- [x] Group 2 architecture handoff reviewed for Group 3 implementation; the full migration replay and end-to-end verification remain reserved for final testing.
 
 ## 7. Safety boundary
 
