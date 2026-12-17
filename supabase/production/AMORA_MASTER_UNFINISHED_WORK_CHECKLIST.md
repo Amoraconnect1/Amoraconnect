@@ -752,7 +752,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Reconciled the release candidate with the coordinated deletion-lock SQL draft. The current release candidate uses `amora_begin_account_deletion`, `amora_cancel_account_deletion` and `amora_list_owned_storage_objects`; all are defined in the existing storage inventory draft.
 - [x] Restored the lock-aware release candidate rather than the older active development v9 snapshot. It serializes uploads against deletion, inventories Storage objects and cancels the lock on failure.
 - [x] Confirmed the existing storage inventory SQL and account-retention SQL passed disposable PostgreSQL CI assertions in run `49810993362`.
-- [ ] Deno-compile and exercise the lock-aware Edge Function itself, including all cleanup/error branches, against isolated Supabase Auth/Storage fixtures before deployment.
+- [x] Deno type-check for the lock-aware Edge Function passed in CI run `49812119570`.
+- [ ] Exercise the function's authenticated Supabase Auth/Storage cleanup and all error branches against an isolated Supabase project before deployment.
 
 
 ### Owned Storage inventory and upload lock — 2026-12-17
