@@ -4,6 +4,45 @@ const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
+let discoverEntitlement = {
+  plan: "free",
+  dailyLikesLimit: 25,
+  dailyLikesUsed: 0,
+  dailySuperLikesLimit: 1,
+  dailySuperLikesUsed: 0,
+  dailyPriorityLikesLimit: 0,
+  dailyPriorityLikesUsed: 0
+};
+
+function updateDiscoverEntitlementUi() {
+  const status = document.getElementById("discoverEntitlementStatus");
+  const likesRemaining = discoverEntitlement.dailyLikesLimit === null
+    ? null
+    : Math.max(0, discoverEntitlement.dailyLikesLimit - discoverEntitlement.dailyLikesUsed);
+  const superRemaining = Math.max(0, discoverEntitlement.dailySuperLikesLimit - discoverEntitlement.dailySuperLikesUsed);
+  const priorityRemaining = Math.max(0, discoverEntitlement.dailyPriorityLikesLimit - discoverEntitlement.dailyPriorityLikesUsed);
+
+  if (status) {
+    const likesText = likesRemaining === null ? "Unlimited Likes" : `${likesRemaining} Likes left`;
+    const priorityText = discoverEntitlement.dailyPriorityLikesLimit > 0
+      ? `${priorityRemaining} Priority Likes left`
+      : "Priority Likes with VIP/Premium";
+    status.textContent = `${discoverEntitlement.plan.toUpperCase()} · ${likesText} · ${superRemaining} Super Likes left · ${priorityText} · Resets at midnight UTC`;
+  }
+
+  document.querySelectorAll(".discover-like-button").forEach(button => {
+    button.disabled = likesRemaining === 0;
+    button.textContent = likesRemaining === null ? "♡ Like" : `♡ Like (${likesRemaining} left)`;
+  });
+  document.querySelectorAll(".discover-super-like-button").forEach(button => {
+    button.disabled = superRemaining === 0;
+    button.textContent = `⭐ Super Like (${superRemaining} left)`;
+  });
+  document.querySelectorAll(".discover-priority-like-button").forEach(button => {
+    button.disabled = priorityRemaining === 0;
+    button.textContent = `⚡ Priority Like (${priorityRemaining} left)`;
+  });
+}
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
@@ -814,8 +853,22 @@ async function loadDiscover(user) {
       return;
     }
     let discoverPlan = "free";
-    const { data: planData, error: planError } = await supabase.rpc("amora_current_membership_plan");
-    if (!planError && typeof planData === "string") discoverPlan = planData;
+    const { data: entitlementData, error: entitlementError } = await supabase.rpc("get_amora_entitlement_status");
+    if (!entitlementError && entitlementData) {
+      discoverEntitlement = {
+        plan: String(entitlementData.plan || "free"),
+        dailyLikesLimit: entitlementData.daily_likes_limit == null
+          ? (entitlementData.daily_likes_limit === null ? null : 25)
+          : Number(entitlementData.daily_likes_limit),
+        dailyLikesUsed: Number(entitlementData.daily_likes_used || 0),
+        dailySuperLikesLimit: Number(entitlementData.daily_super_likes_limit ?? 1),
+        dailySuperLikesUsed: Number(entitlementData.daily_super_likes_used || 0),
+        dailyPriorityLikesLimit: Number(entitlementData.daily_priority_likes_limit || 0),
+        dailyPriorityLikesUsed: Number(entitlementData.daily_priority_likes_used || 0)
+      };
+      discoverPlan = discoverEntitlement.plan;
+    }
+    updateDiscoverEntitlementUi();
 
     const { data, error } = await supabase
       .rpc("get_amora_recommendations")
@@ -961,19 +1014,19 @@ async function loadDiscover(user) {
 
       const likeButton = document.createElement("button");
       likeButton.type = "button";
-      likeButton.className = "btn primary";
+      likeButton.className = "btn primary discover-like-button";
       likeButton.textContent = "♡ Like";
 
       const superLikeButton = document.createElement("button");
       superLikeButton.type = "button";
-      superLikeButton.className = "btn secondary";
+      superLikeButton.className = "btn secondary discover-super-like-button";
       superLikeButton.textContent = "⭐ Super Like";
 
       let priorityLikeButton = null;
       if (discoverPlan === "vip" || discoverPlan === "premium") {
         priorityLikeButton = document.createElement("button");
         priorityLikeButton.type = "button";
-        priorityLikeButton.className = "btn secondary";
+        priorityLikeButton.className = "btn secondary discover-priority-like-button";
         priorityLikeButton.textContent = "⚡ Priority Like";
       }
 
@@ -985,6 +1038,16 @@ async function loadDiscover(user) {
             p_to_user_id: profile.id
           });
           if (error) throw error;
+          if (sent === true) {
+            if (rpcName === "send_amora_like" && discoverEntitlement.dailyLikesLimit !== null) {
+              discoverEntitlement.dailyLikesUsed++;
+            } else if (rpcName === "send_amora_super_like") {
+              discoverEntitlement.dailySuperLikesUsed++;
+            } else if (rpcName === "send_amora_priority_like") {
+              discoverEntitlement.dailyPriorityLikesUsed++;
+            }
+            updateDiscoverEntitlementUi();
+          }
 
           const firstUser = user.id < profile.id ? user.id : profile.id;
           const secondUser = user.id < profile.id ? profile.id : user.id;
@@ -1011,6 +1074,7 @@ async function loadDiscover(user) {
           console.error(label + " error:", error);
           showToast(error.message || `Could not send your ${label.toLowerCase()}.`);
           actionButtons.forEach(item => item.disabled = false);
+          updateDiscoverEntitlementUi();
         }
       }
 
@@ -1146,6 +1210,7 @@ actions.append(passButton, likeButton, superLikeButton, blockButton, reportButto
       card.append(actions);
       grid.append(card);
     });
+    updateDiscoverEntitlementUi();
     applyDiscoverFilters();
 
   } catch (error) {
