@@ -64,10 +64,10 @@ begin
   if v_reporter is null then
     raise exception 'Sign in to report content' using errcode='42501';
   end if;
-  if p_subject_type not in ('community','community_post','event','music_share') then
+  if p_subject_type is null or p_subject_type not in ('community','community_post','event','music_share') then
     raise exception 'Unsupported content type';
   end if;
-  if p_reason not in ('harassment','hate_or_abuse','sexual_content','spam_or_scam','misinformation','unsafe_meetup','other') then
+  if p_reason is null or p_reason not in ('harassment','hate_or_abuse','sexual_content','spam_or_scam','misinformation','unsafe_meetup','other') then
     raise exception 'Choose a valid report reason';
   end if;
   if p_details is not null and char_length(p_details)>500 then
