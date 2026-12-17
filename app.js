@@ -5432,6 +5432,34 @@ signupForm.addEventListener("submit", async event => {
   }
 });
 
+document.getElementById("amoraResendConfirmation")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const email = String(loginForm.querySelector('input[name="email"]')?.value || "").trim();
+  const status = document.getElementById("amoraResendConfirmationStatus");
+  if (!email) {
+    if (status) status.textContent = "Enter your email address in the login form first.";
+    return;
+  }
+  if (!authReady || !supabase) {
+    if (status) status.textContent = "Amora is still connecting. Please try again in a moment.";
+    return;
+  }
+  button.disabled = true;
+  if (status) status.textContent = "";
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) throw error;
+    if (status) status.textContent = "If that account still needs confirmation, a new email will arrive shortly. Check your inbox and spam folder.";
+    showToast("Confirmation email requested.");
+  } catch (error) {
+    if (status) status.textContent = error.message || "Could not request a confirmation email. Please try again later.";
+  } finally { button.disabled = false; }
+});
+
 // LOGIN
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
