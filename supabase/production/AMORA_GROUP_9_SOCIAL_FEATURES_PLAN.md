@@ -64,7 +64,7 @@
 - Added candidate migration `20261217_event_waitlist_DRAFT.sql`, which adds a `waitlisted` RSVP state and a queue index.
 - RSVP and leave operations lock the event row, preventing concurrent overbooking. When a full event receives an RSVP, the member joins the waitlist; when a going member leaves, the oldest waitlisted member is promoted into the open place.
 - Event cards now show when a waitlist is available, let new members join it, and let waitlisted members leave it. Existing attendees can still leave a full event.
-- Server-side event-row locking and queue promotion are authoritative; final concurrency and cancellation tests remain deferred.
+- Server-side event-row locking and queue promotion are authoritative. The promoted attendee receives an in-app `event_rsvp` notification through the existing category preference gate; the event host also receives the existing RSVP notification. Final concurrency and cancellation tests remain deferred.
 
 ## Release boundary and remaining work
 
