@@ -22,6 +22,16 @@
 - The candidate index scan found 57 distinct signatures, no duplicate definitions across bundles, and one exact overlap with the production catalog: `messages_conversation_created_idx` in bundle 01, safely declared with `IF NOT EXISTS`.
 - This review does not yet prove all FK actions, unique/check constraints, partial/expression indexes, SQL grants, RLS policies, or trigger order are correct. Those require complete catalog reconciliation and the final isolated rehearsal.
 
+## Final rehearsal assertions to preserve for the last testing phase
+
+1. Insert an attachment-only image/video/voice message with an empty body; it succeeds. Insert a text message with an empty body; it fails. A body over 5,000 characters fails.
+2. Insert each supported notification type with its appropriate FK and a null `match_id`; it succeeds. An unknown notification type fails. Replaying the same event notification does not create a duplicate.
+3. Existing `new_match` notifications still satisfy the retained match FK and uniqueness constraint.
+4. Existing Moment rows receive `expires_at = created_at + 24 hours`, not migration time plus 24 hours; future inserts receive the same 24-hour rule.
+5. Production `amora_global_settings` retains the `maintenance_mode` key and nullable `updated_by` with `ON DELETE SET NULL`; feature-flag RPCs do not accidentally erase or reject that existing setting.
+6. A deleted member's late successful membership payment becomes `captured_unapplied`; direct RPC replay returns an idempotent no-op and creates no subscription.
+7. Profile incognito and priority-like additions preserve existing profile/like rows and unique pair behavior.
+
 ## Safety
 
 No database was modified. This report is not executable SQL and does not authorize applying any candidate bundle.
