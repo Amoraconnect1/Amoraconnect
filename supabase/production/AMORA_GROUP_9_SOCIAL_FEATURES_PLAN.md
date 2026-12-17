@@ -41,3 +41,11 @@
 - `styles.css?v=64`
 - `app.js?v=61`
 - service-worker registration `?v=49`
+
+
+## Social content reporting extension — 2026-12-17
+
+- Members can report communities, community posts and events using a private report dialog.
+- Added candidate report and audit tables, self-report prevention, duplicate-open-report protection, controlled reason categories and moderation queue RPCs.
+- Admin/moderation staff can review, resolve or dismiss reports through the scoped dashboard.
+- Migration draft: `supabase/production/drafts/20261217_social_content_reporting_DRAFT.sql`.
