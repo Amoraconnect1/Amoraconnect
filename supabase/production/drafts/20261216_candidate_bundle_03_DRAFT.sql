@@ -73,32 +73,25 @@ stable
 security definer
 set search_path = ''
 as $$
-  select
-    (case
-      when p_type = 'new_match' then coalesce(
-        (select pref.likes_matches from public.member_notification_preferences pref
-         where pref.user_id = p_user_id), true)
-      when p_type = 'new_message' then coalesce(
-        (select pref.messages from public.member_notification_preferences pref
-         where pref.user_id = p_user_id), true)
-      when p_type in ('moment_like','moment_comment') then coalesce(
-        (select pref.moments from public.member_notification_preferences pref
-         where pref.user_id = p_user_id), true)
-      when p_type in ('community_post','event_rsvp','event_cancelled') then coalesce(
-        (select pref.community_activity from public.member_notification_preferences pref
-         where pref.user_id = p_user_id), true)
-      when p_type = 'music_share' then coalesce(
-        (select pref.music_discovery from public.member_notification_preferences pref
-         where pref.user_id = p_user_id), true)
-      else true
-    end)
-    and case
-      when p_type in (
-        'new_match','new_message','moment_like','moment_comment',
-        'community_post','event_rsvp','event_cancelled','music_share'
-      ) then not private.amora_notification_quiet_hours(p_user_id)
-      else true
-    end;
+  -- Quiet hours suppress browser push delivery, not in-app inbox records.
+  select case
+    when p_type = 'new_match' then coalesce(
+      (select pref.likes_matches from public.member_notification_preferences pref
+       where pref.user_id = p_user_id), true)
+    when p_type = 'new_message' then coalesce(
+      (select pref.messages from public.member_notification_preferences pref
+       where pref.user_id = p_user_id), true)
+    when p_type in ('moment_like','moment_comment') then coalesce(
+      (select pref.moments from public.member_notification_preferences pref
+       where pref.user_id = p_user_id), true)
+    when p_type in ('community_post','event_rsvp','event_cancelled') then coalesce(
+      (select pref.community_activity from public.member_notification_preferences pref
+       where pref.user_id = p_user_id), true)
+    when p_type = 'music_share' then coalesce(
+      (select pref.music_discovery from public.member_notification_preferences pref
+       where pref.user_id = p_user_id), true)
+    else false
+  end;
 $$;
 
 revoke all on function private.amora_notification_allowed(uuid, text)
