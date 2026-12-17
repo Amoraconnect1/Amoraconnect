@@ -57,8 +57,8 @@ VALUES ('moments','00000000-0000-0000-0000-000000000001/gate-open.jpg','00000000
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
-INSERT INTO public.moments(id,user_id,media_path,media_type,caption,moderation_status,expires_at)
-VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/approved-own.jpg','image','Own approved fixture','approved',now()+interval '24 hours');
+INSERT INTO public.moments(id,user_id,media_path,caption,moderation_status,expires_at)
+VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/approved-own.jpg','Own approved fixture','approved',now()+interval '24 hours');
 INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
 VALUES ('moments','00000000-0000-0000-0000-000000000001/approved-own.jpg','00000000-0000-0000-0000-000000000001',null);
 INSERT INTO public.moment_comments(moment_id,user_id,body,moderation_status)
