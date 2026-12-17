@@ -315,6 +315,11 @@ using (
            or (m.user_b = profiles.id and m.user_a = (select auth.uid()))
       )
     )
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=profiles.id and b.blocked_user_id=(select auth.uid()))
+         or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=profiles.id)
+    )
   )
 );
 
