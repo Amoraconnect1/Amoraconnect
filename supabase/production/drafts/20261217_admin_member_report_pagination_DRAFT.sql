@@ -1,0 +1,73 @@
+-- AmoraConnect Group 11 — paginated member-report moderation queue.
+-- Draft only. Apply after admin/staff scope and member-report schema migrations.
+
+begin;
+
+create or replace function public.admin_list_member_reports_page(
+  p_status text default 'all',
+  p_search text default '',
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_limit integer := greatest(1, least(coalesce(p_limit,25),50));
+  v_offset integer := greatest(0,coalesce(p_offset,0));
+  v_search text := left(trim(coalesce(p_search,'')),120);
+  v_result jsonb;
+begin
+  if not public.is_amora_admin() and not public.is_amora_staff_scope('moderation') then
+    raise exception 'Moderation permission required' using errcode = '42501';
+  end if;
+  if p_status not in ('all','pending','reviewing') then
+    raise exception 'Invalid report status filter' using errcode = '22023';
+  end if;
+
+  with filtered as (
+    select r.id as report_id,
+           r.reported_user_id,
+           reported.username as reported_username,
+           reported.display_name as reported_display_name,
+           reporter.username as reporter_username,
+           reporter.display_name as reporter_display_name,
+           r.reason,r.details,r.status,r.created_at
+    from public.member_reports r
+    left join public.profiles reported on reported.id=r.reported_user_id
+    left join public.profiles reporter on reporter.id=r.reporter_id
+    where r.status in ('pending','reviewing')
+      and (p_status='all' or r.status=p_status)
+      and (
+        v_search=''
+        or coalesce(reported.username,'') ilike '%'||v_search||'%'
+        or coalesce(reported.display_name,'') ilike '%'||v_search||'%'
+        or coalesce(reporter.username,'') ilike '%'||v_search||'%'
+        or coalesce(reporter.display_name,'') ilike '%'||v_search||'%'
+        or r.reason ilike '%'||v_search||'%'
+        or coalesce(r.details,'') ilike '%'||v_search||'%'
+      )
+  )
+  select jsonb_build_object(
+    'total_count',(select count(*) from filtered),
+    'reports',coalesce((
+      select jsonb_agg(to_jsonb(page) order by page.created_at asc,page.report_id asc)
+      from (
+        select * from filtered
+        order by created_at asc,report_id asc
+        limit v_limit offset v_offset
+      ) page
+    ),'[]'::jsonb)
+  ) into v_result;
+
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.admin_list_member_reports_page(text,text,integer,integer) from public,anon;
+grant execute on function public.admin_list_member_reports_page(text,text,integer,integer) to authenticated;
+
+commit;
