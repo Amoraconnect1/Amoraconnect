@@ -67,6 +67,8 @@ The shared RLS draft now also applies the app-availability and Discover gates to
 
 The shared RLS draft now reapplies the five matched-call/typing/message-update Realtime policies with `public.is_amora_app_available()` in addition to participant and two-way-block checks. This closes the gap where an existing Realtime topic could continue during maintenance even though public-table access was gated. It also redefines Speed Dating session reads and Realtime signals to enforce Discover/maintenance state and the participant-scoped two-way-block helper. The block trigger cancels active/awaiting Speed Dating sessions, while the status/decision RPCs now enforce app availability, Discover state and block state.
 
+The shared RLS draft now constrains profile gallery rows to the member's own `profile-media` folder, requires `public_url IS NULL`, and constrains voice-intro paths to the owner's folder. The private bucket's SELECT policy exposes only objects referenced by a visible gallery row or visible voice-intro row (plus the owner's own files); the profile RLS policy carries incognito/block visibility into Storage.
+
 ## Edge-function security follow-ups
 
 - TURN credentials now require a verified member plus a current conversation/match participant relationship, no two-way block, app availability and a 10-per-five-minute per-user quota. Source and SQL draft are committed but not deployed; client call integration remains open.
@@ -81,7 +83,7 @@ The shared RLS draft now reapplies the five matched-call/typing/message-update R
 4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment/comment/like visibility with two-way block checks; owner/admin payment visibility; direct write revocations.
 5. **Safety workflow:** report grants and admin review RPCs; block cleanup; unmatch ownership checks.
 6. **Verification workflow:** private selfie storage, owner cleanup, admin-only review, protected verification flag.
-7. **Storage/Realtime:** private chat media, profile media ownership, verification selfie restrictions, participant/block-scoped call topics, and maintenance-mode gating for call/typing/message-update topics.
+7. **Storage/Realtime:** private chat media, owner-only upload/delete and referenced-object-only profile media reads, verification selfie restrictions, participant/block-scoped call topics, and maintenance-mode gating for call/typing/message-update topics.
 8. **Client compatibility:** ensure UI uses the intended RPCs and no stale direct writes remain.
 
 ## Draft inventory and dependencies
