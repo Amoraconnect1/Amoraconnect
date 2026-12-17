@@ -2729,21 +2729,91 @@ async function loadAdminActivity() {
   const box = document.getElementById("adminActivityList");
   if (!box) return;
   box.replaceChildren();
-  try {
-    const { data, error } = await supabase.rpc("admin_list_activity_log", { p_limit: 50 });
-    if (error) throw error;
-    if (!data?.length) { box.textContent = "No recent admin activity."; return; }
-    data.forEach(entry => {
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search action, actor or ticket ID";
+  search.setAttribute("aria-label","Search admin activity");
+  const results = document.createElement("div");
+  results.className = "admin-activity-results";
+  const pagination = document.createElement("div");
+  pagination.className = "admin-payment-pagination";
+  const previousButton = document.createElement("button");
+  previousButton.type = "button";
+  previousButton.className = "btn secondary";
+  previousButton.textContent = "Previous";
+  const pageStatus = document.createElement("small");
+  pageStatus.setAttribute("aria-live","polite");
+  const nextButton = document.createElement("button");
+  nextButton.type = "button";
+  nextButton.className = "btn secondary";
+  nextButton.textContent = "Next";
+  pagination.append(previousButton,pageStatus,nextButton);
+  box.append(search,results,pagination);
+
+  let page = 0;
+  let total = 0;
+  let requestId = 0;
+  let searchTimer = null;
+  const pageSize = 25;
+
+  async function loadPage() {
+    const currentRequest = ++requestId;
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    pageStatus.textContent = "Loading activity…";
+    const { data, error } = await supabase.rpc("admin_list_activity_log_page", {
+      p_search: search.value.trim(),
+      p_limit: pageSize,
+      p_offset: page * pageSize
+    });
+    if (currentRequest !== requestId) return;
+    if (error) {
+      results.textContent = "Admin activity is temporarily unavailable.";
+      pageStatus.textContent = "Could not load activity.";
+      console.warn("Admin activity error:",error);
+      return;
+    }
+    const entries = Array.isArray(data?.entries) ? data.entries : [];
+    total = Number(data?.total_count || 0);
+    results.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = total ? "No activity on this page." : "No activity matches this search.";
+      results.append(empty);
+    }
+    entries.forEach(entry => {
       const item = document.createElement("p");
       item.className = "admin-activity-item";
-      item.textContent = entry.action + " · " + new Date(entry.created_at).toLocaleString() +
+      item.textContent = entry.action + " · Actor: " + entry.actor_id +
+        (entry.ticket_id ? " · Ticket: " + entry.ticket_id : "") +
+        " · " + new Date(entry.created_at).toLocaleString() +
         (entry.previous_status ? " · " + entry.previous_status + " → " + entry.new_status : "");
-      box.append(item);
+      results.append(item);
     });
-  } catch (error) {
-    box.textContent = "Admin activity is temporarily unavailable.";
-    console.warn("Admin activity error:", error);
+    const first = total ? page * pageSize + 1 : 0;
+    const last = Math.min((page + 1) * pageSize,total);
+    pageStatus.textContent = total ? `Showing ${first}–${last} of ${total}` : "No activity";
+    previousButton.disabled = page === 0;
+    nextButton.disabled = (page + 1) * pageSize >= total;
   }
+
+  previousButton.addEventListener("click", async () => {
+    if (page <= 0) return;
+    page--;
+    await loadPage();
+  });
+  nextButton.addEventListener("click", async () => {
+    if ((page + 1) * pageSize >= total) return;
+    page++;
+    await loadPage();
+  });
+  search.addEventListener("input", () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { page = 0; loadPage(); },300);
+  });
+  await loadPage();
 }
 
 document.querySelectorAll('[data-page="admin"]').forEach(button => {
