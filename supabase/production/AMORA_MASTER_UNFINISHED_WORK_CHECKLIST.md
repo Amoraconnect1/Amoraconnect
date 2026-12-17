@@ -948,3 +948,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Verify the full checkout → provider return → webhook → idempotent subscription grant flow in Paystack test mode with a disposable account; this has not been exercised against the provider or deployed Edge Functions.
 
 - [x] Prelaunch validation run 68 passed the static assertions for Plus/VIP/Premium KES price amounts, KES checkout currency and the GitHub Pages payment callback URL, alongside browser syntax and Edge Function type checks.
+
+- [x] Prelaunch validation run 70 passed additional static checks for member JWT authentication, HMAC-SHA512 webhook signature verification, Paystack transaction verification, KES amount/currency matching, idempotent membership RPC processing and retained late charges for deleted accounts.
