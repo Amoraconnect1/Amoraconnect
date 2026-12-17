@@ -70,6 +70,11 @@ The existing `member_match_profiles` contract supports:
 - The entitlement JSON now returns `has_undoable_pass`, derived from the signed-in member's own pass rows, so the client can correctly reveal the Undo last pass control. The prior override omitted this key and left the control permanently hidden.
 - These are candidate SQL changes only. Verify the RPC JSON, disabled feature behavior, and Undo Pass journey during the final testing phase.
 
+## Shared Like quota UI correction — 2026-12-17
+
+- Corrected Discover's local entitlement counter so a successful Super Like or Priority Like also consumes one shared daily Like allowance, matching the server RPCs that create a `profile_likes` row for each action.
+- The special-action counters still increment independently. Server-side quota enforcement remains authoritative; final UI/RPC consistency tests are deferred.
+
 ## Release boundary
 
 No production database or member preference rows were changed. The UI depends on the Group 2/3 schema and helper migrations. The DOB synchronization and protection triggers are candidate SQL only.
