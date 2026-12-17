@@ -24,6 +24,7 @@
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
       <button data-page="connect" class="nav-link">Communities & Events</button>
+      <button data-page="admin" class="nav-link" id="adminNavLink" hidden>Admin</button>
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="dashboard" class="nav-link">Dashboard</button>
       <button data-page="messages" class="nav-link">Messages</button>
@@ -275,6 +276,23 @@
       </form>
       <div id="musicSharesList" class="social-hub-list"><p class="muted">Loading music shares…</p></div>
     </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="admin">
+  <div class="section-heading">
+    <span class="eyebrow">PRIVATE ADMIN AREA</span>
+    <h1>Amora Admin</h1>
+    <p>Review member safety, identity verification, support and platform activity.</p>
+  </div>
+  <div id="adminAccessMessage" class="profile-panel"><p class="muted">Checking administrator access…</p></div>
+  <div id="adminOverview" class="profile-panel"></div>
+  <div class="admin-dashboard-grid">
+    <section class="profile-panel"><h2>Member reports</h2><div id="adminReportsList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Identity verification</h2><div id="adminVerificationList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Risk signals</h2><div id="adminRiskList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Support tickets</h2><div id="adminSupportList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Recent activity</h2><div id="adminActivityList" class="admin-list"></div></section>
   </div>
 </section>
 
