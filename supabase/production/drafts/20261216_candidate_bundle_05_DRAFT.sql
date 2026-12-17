@@ -206,7 +206,8 @@ as $function$
   )
   select ap.user_id, ap.plan
   from active_plans ap
-  where public.is_amora_app_available()
+  where cardinality(coalesce(p_user_ids,array[]::uuid[])) between 1 and 100
+    and public.is_amora_app_available()
     and ap.user_id = any(coalesce(p_user_ids, array[]::uuid[]))
     and (
       ap.user_id = (select auth.uid())
@@ -645,7 +646,8 @@ as $function$
   select ap.user_id,ap.plan
   from active_plans ap
   join public.profiles p on p.id=ap.user_id
-  where public.is_amora_app_available()
+  where cardinality(coalesce(p_user_ids,array[]::uuid[])) between 1 and 100
+    and public.is_amora_app_available()
     and ap.user_id=any(coalesce(p_user_ids,array[]::uuid[]))
     and (
       ap.user_id=(select auth.uid())
@@ -710,7 +712,8 @@ as $function$
  from public.profile_skin_selections sel
  join public.profiles p on p.id=sel.user_id
  left join active_plans ap on ap.user_id=sel.user_id
- where public.is_amora_app_available()
+ where cardinality(coalesce(p_user_ids,array[]::uuid[])) between 1 and 100
+    and public.is_amora_app_available()
    and sel.user_id=any(coalesce(p_user_ids,array[]::uuid[]))
    and (
      sel.user_id=(select auth.uid())
