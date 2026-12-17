@@ -58,12 +58,12 @@ function navigate(pageId) {
     );
     if (control.closest(".global-feature-nav")) {
       control.classList.toggle("selected", isCurrentPage);
-      control.setAttribute("aria-current", isCurrentPage ? "page" : "false");
+      if (isCurrentPage) control.setAttribute("aria-current", "page");
+      else control.removeAttribute("aria-current");
     }
   });
 
-  nav?.classList.remove("open");
-  menuToggle?.setAttribute("aria-expanded", "false");
+  setMainMenuOpen(false);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -184,9 +184,33 @@ document.addEventListener("click", async event => {
 
 
 
-menuToggle?.addEventListener("click", () => {
-  const open = nav.classList.toggle("open");
+function setMainMenuOpen(open, restoreFocus = false) {
+  if (!nav || !menuToggle) return;
+  nav.classList.toggle("open", open);
   menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+  if (open) {
+    const firstLink = nav.querySelector('button:not([hidden]), a:not([hidden])');
+    firstLink?.focus();
+  } else if (restoreFocus) {
+    menuToggle.focus();
+  }
+}
+
+menuToggle?.addEventListener("click", () => {
+  setMainMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav?.classList.contains("open")) {
+    setMainMenuOpen(false, true);
+  }
+});
+
+document.addEventListener("pointerdown", event => {
+  if (!nav?.classList.contains("open")) return;
+  if (nav.contains(event.target) || menuToggle?.contains(event.target)) return;
+  setMainMenuOpen(false);
 });
 
 updateSelectedPlanNotice();
