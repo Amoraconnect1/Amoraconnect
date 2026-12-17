@@ -118,16 +118,15 @@ These conventions are evidenced by the existing production catalog and reviewed 
 - Do not rewrite Supabase's migration ledger to claim development migrations were applied to production.
 - Keep candidate bundles clearly labelled DRAFT/STAGING ONLY; split them further if review shows unrelated ownership, privilege or rollback boundaries.
 
-## 5. Explicitly unresolved conventions
+## 5. Remaining schema conventions to verify
 
-The following require source/catalog comparison before any migration is authored:
-- Whether every timestamp has a default or is supplied by the trusted server.
-- Exact FK delete action for each of the 31 development-only tables.
-- Exact uniqueness rules for member pairs, queue entries, RSVP rows, reactions and provider references.
-- Existing index names and whether a candidate index duplicates a production index.
-- Exact enum/type usage and whether text CHECK constraints are the canonical source.
-- Exact public RPC argument names, defaults, return types and overloads.
-- Whether each feature table is intentionally Data API exposed or accessed only through RPC/Edge Functions.
+The static source and production baseline inventories now cover the captured 18 public tables, the 32 candidate new table definitions, shared-table constraint deltas, and 59 explicit candidate indexes. Remaining checks are:
+- Confirm timestamp defaults and server-supplied timestamps against final migration definitions.
+- Confirm exact public RPC argument names, defaults, return types and overloads against the final function dependency map.
+- Confirm each feature table's Data API exposure and effective table/column grants against the Group 3 security contract.
+- Confirm FK actions, uniqueness/check constraints and index definitions against the final replayed PostgreSQL catalog.
+- Confirm partial-index plans and the retained profile_likes recipient-index overlap using EXPLAIN evidence.
+
 
 ## 6. Group 2 completion gates
 
@@ -135,12 +134,13 @@ The exact production baseline object definitions for all 18 public tables are in
 
 
 - [x] Logical database domains and dependency layers documented.
-- [x] Machine-readable dependency map created for 31 development-only tables and known shared-table deltas.
+- [x] Machine-readable dependency map created for 31 source-migration tables, one additional admin moderation audit table and known shared-table deltas.
 - [x] Known production/development FK conflicts recorded with explicit decisions.
 - [x] Existing naming, identifier, timestamp, status, security and RLS conventions documented from reviewed SQL.
 - [x] Record production-specific shared-table compatibility decisions for payment retention, attachment-only messages and social notification events.
 - [x] Initial static candidate-index overlap scan documented in `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
-- [ ] Complete per-object FK/unique/check/index catalog reconciliation, including semantic expression/partial-index review.
+- [x] Complete static per-object FK/unique/check/index comparison for the 18 production public tables and 32 candidate new table definitions.
+- [ ] Confirm the static comparison against the final replayed PostgreSQL catalog and query plans.
 - [x] Production-specific migration manifest path/SHA headers matched all seven candidate bundles (80/80 source headers; see `source_manifest_validation` in `AMORA_GROUP_2_MIGRATION_SOURCE_MANIFEST.json`).
 - [ ] Validate the full production-specific migration sequence, including auxiliary-draft ordering, against the isolated production-shaped rehearsal.
 - [x] Select no-cost GitHub Actions PostgreSQL 17.12 + schema-only production-baseline reconstruction harness; fidelity limits are documented in `AMORA_GROUP_2_DATABASE_ARCHITECTURE.md`.
