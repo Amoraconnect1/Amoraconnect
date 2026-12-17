@@ -76,3 +76,16 @@ Commits:
 - Signup trigger ACL: `f89df8dca03747573d75ddf10b6fadbe06410430`
 - Skin trigger ACL: `7c1830d0ed602f98db0e7d6eea441934f19efdb6`
 
+
+
+## Profile metadata RPC privacy hardening completed
+
+A focused review of the final SECURITY DEFINER profile metadata lookups found that the visible membership-tier and profile-skin RPCs bypass table RLS by design, so they must reproduce the visibility rules inside the function itself. The final candidate definitions now:
+- require app availability and Discover enabled for other members;
+- require discoverable profiles with public/member visibility;
+- respect incognito mode while preserving the existing liked-by/matched-member exceptions;
+- deny results across either direction of a block;
+- preserve self/admin access and the existing skin entitlement filtering;
+- revoke public/anon EXECUTE and grant the lookup RPCs only to authenticated members.
+
+Updated in `20261216_candidate_bundle_05_DRAFT.sql`. These are SQL-source changes only; no live RLS policy or function was changed.
