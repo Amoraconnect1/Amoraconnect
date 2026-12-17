@@ -22,7 +22,7 @@
 
 The exact per-table shared constraint decisions are expanded in `AMORA_GROUP_2_SHARED_TABLE_CONSTRAINT_DIFF.md`.
 
-- The candidate source files are not retained as standalone files on this branch; the migration manifest was checked against the embedded source path/SHA headers (80/80 match).
+- The candidate source files are not retained as standalone files on this branch; the migration manifest was checked against the embedded source path/SHA headers (80/80 match). The candidate bundles contain 31 source-migration feature tables plus the additional amora_admin_content_moderation_audit table (32 unique new table definitions after deduplication).
 - The candidate index scan found 57 distinct signatures, no duplicate definitions across bundles, and one exact overlap with the production catalog: `messages_conversation_created_idx` in bundle 01, safely declared with `IF NOT EXISTS`.
 - A static scan parsed 59 `REFERENCES` clauses across the seven candidate bundles; all 59 now specify an explicit `ON DELETE` action (37 CASCADE, 16 SET NULL, 6 RESTRICT). The one previously implicit support-audit actor action was made explicit as RESTRICT in bundle 03 to match the adjacent admin activity audit model.
 - A scan of all `CREATE TABLE IF NOT EXISTS public.*` statements found only one collision with an existing production table: `amora_global_settings` in bundle 03. Because production already has that table, the create statement is a no-op; preserve the production eight-key CHECK and `updated_by ON DELETE SET NULL` definition documented above.
