@@ -84,6 +84,8 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Decision rule:** Use `ON DELETE CASCADE` only for data whose lifecycle is strictly subordinate to the member and which is safe to erase (for example, ephemeral queue rows or private preferences). Use `SET NULL` where a durable audit/financial record must survive while personal linkage is removed. Use `RESTRICT` only where deleting the parent would violate an explicit business invariant.
 
+**Additional explicit decision:** The new `amora_support_ticket_audit.actor_id` FK is `ON DELETE RESTRICT` (bundle 03, commit `4ffce1c8`), matching `amora_admin_activity_log.actor_id` and preserving the staff actor identity for append-only support audit rows. This replaces an implicit PostgreSQL NO ACTION behavior with an explicit, reviewed action.
+
 **Status:** Apply per FK after checking the exact source definition and retention requirements; do not mass-rewrite FK actions.
 
 ## 4. Migration packaging convention
