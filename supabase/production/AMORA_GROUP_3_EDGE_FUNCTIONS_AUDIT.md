@@ -97,3 +97,16 @@ The available connected Supabase tools do not expose a safe secret-presence inve
 - [ ] Verify production function status, CORS, auth behavior and error responses.
 
 **Safety decision:** No Edge Function was deployed or invoked against production during this audit. Production database and existing Paystack functions remain unchanged. Group 3 source/dependency review is complete for this checkpoint; production deployment and request testing remain blocked by missing database prerequisites, unverified secrets and pending security tests.
+
+
+## Source snapshots versioned on the release branch — 2026-12-17
+
+The three Group 3 functions that previously existed only in the development Supabase project have now been copied into the release repository from their exact active development versions:
+
+| Function | Development version | Source SHA-256 | Release-branch path |
+|---|---:|---|---|
+| `send-push-notification` | 8 | `4f6128196c64265b9e461c82e271e2b3e074f00e1aa10b7e4791049d691c6bde` | `supabase/functions/send-push-notification/index.ts` |
+| `manage-push-subscription` | 8 | `ce85fce39f93455eeb27b3728e6fc9dd8289a410870b938468933a7119ceff04` | `supabase/functions/manage-push-subscription/index.ts` |
+| `amora-turn-credentials` | 2 | `494e215de3a55c4b06f33c5cf9840124bc25e42f9b3de702487fbca7a329cc52` | `supabase/functions/amora-turn-credentials/index.ts` |
+
+The existing `delete-account` source was already tracked at `supabase/functions/delete-account/index.ts`. These are source snapshots only, not production deployments. The TURN source remains blocked on participant authorization and rate limiting as specified in `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md`.
