@@ -1,6 +1,8 @@
 -- AmoraConnect production compatibility candidate 07/07 — DRAFT, STAGING ONLY.
 -- Source migrations 73–80 of the 80 post-baseline migrations, exact source order.
 -- Core schema snapshot intentionally excluded; this is not approved for production.
+
+BEGIN;
 -- SOURCE: supabase/migrations/20261215214907_add_astrology_compatibility_lookup.sql
 -- SHA: de9b70ba16e6b04df2935bea2220fd83a5de0366
 create or replace function public.get_amora_astrology_compatibility(p_user_ids uuid[])
@@ -471,3 +473,5 @@ begin
   return new;
 end;
 $function$;
+
+COMMIT;
