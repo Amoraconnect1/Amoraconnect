@@ -103,6 +103,14 @@ with me as (
   where p.id <> (select auth.uid())
     and p.is_discoverable = true
     and p.visibility in ('public','members')
+    and (
+      coalesce(p.incognito_enabled,false)=false
+      or exists (
+        select 1 from public.profile_likes incoming
+        where incoming.from_user_id=p.id
+          and incoming.to_user_id=(select auth.uid())
+      )
+    )
     and (m.gender is null or m.gender = any(me.preferred_genders))
     and (me.gender is null or m.preferred_genders is null or me.gender = any(m.preferred_genders))
     and (m.birth_date is null or extract(year from age(current_date, m.birth_date))::integer
