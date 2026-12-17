@@ -1656,3 +1656,21 @@
 .profile-gallery-item p{margin:0;font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
 .profile-gallery-item .btn{width:100%;padding:7px 8px;font-size:.76rem}
 @media(max-width:560px){.profile-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+.member-profile-dialog{width:min(680px,calc(100% - 24px));max-width:680px;max-height:min(88vh,820px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #0008;overflow:auto}
+.member-profile-dialog::backdrop{background:#100b18b8;backdrop-filter:blur(4px)}
+.member-profile-dialog-inner{position:relative;padding:24px;display:grid;gap:18px}
+.member-profile-dialog-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--text);font-size:1.5rem;cursor:pointer}
+.member-profile-dialog-heading{display:flex;align-items:center;gap:16px;padding-right:42px}
+.member-profile-dialog-heading img{width:92px;height:92px;flex:0 0 92px;object-fit:cover;border-radius:18px}
+.member-profile-dialog-heading h2{margin:0 0 4px;font-size:1.35rem}
+.member-profile-dialog-heading p{margin:0;color:var(--muted)}
+.profile-verified-label{display:inline-block;margin-top:7px;color:var(--success,#198754);font-size:.82rem;font-weight:700}
+.member-profile-dialog-body{display:grid;gap:12px;line-height:1.55}
+.member-profile-dialog-body>p{margin:0}
+.member-profile-dialog-body blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--pink);background:var(--card);border-radius:8px}
+.member-profile-dialog-body blockquote p{margin:6px 0 0}
+.member-profile-dialog-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.member-profile-dialog-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+@media(max-width:520px){.member-profile-dialog-inner{padding:18px}.member-profile-dialog-heading img{width:72px;height:72px;flex-basis:72px}.member-profile-dialog-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
