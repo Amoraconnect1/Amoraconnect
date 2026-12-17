@@ -1329,6 +1329,8 @@ document.getElementById("discoverUndoPass")?.addEventListener("click", async () 
       showToast("There is no recent pass available to undo.");
       return;
     }
+    discoverEntitlement.dailyUndoUsed++;
+    updateDiscoverEntitlementUi();
     showToast("Your last pass was undone.");
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
