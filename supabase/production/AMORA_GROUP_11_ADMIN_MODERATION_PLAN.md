@@ -148,3 +148,11 @@ No staff permissions were assigned, no private media was accessed, and no produc
 - Current shell: `amora-shell-v84`, `app.js?v=68`, `styles.css?v=67`, service-worker registration `?v=56`.
 
 The report table, RPCs and client are candidate-only. They have not been applied to a database or used to process real reports.
+
+
+## Social content report queue integrated — 2026-12-17
+
+- Added a separate report workflow for communities, community posts and events, rather than conflating reports about content with reports about member accounts.
+- Moderation staff can review these reports using dedicated RPCs; review actions write an audit row.
+- Report subjects are retained as typed IDs without a cascading foreign key, while reporter and reported-owner links are anonymized on account deletion.
+- The moderation workspace includes the new queue and remains unavailable to ordinary members and support-only staff.
