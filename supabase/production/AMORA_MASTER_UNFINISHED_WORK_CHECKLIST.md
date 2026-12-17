@@ -824,21 +824,21 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch TURN function source and explicit JWT config, but did not deploy it because the reservation RPC migration is still unvalidated/unapplied.
 - [x] Removed standalone Obsidian KSh 70 checkout from prelaunch UI and initializer source; Obsidian is labeled Premium-included.
 - [x] Kept Obsidian selection temporarily disabled in prelaunch until the development database's legacy paid-skin entitlement guard is replaced by the tier-based migration; this avoids a misleading button that would fail server-side.
-- [x] Refreshed prelaunch PWA cache to `amora-auth-v144` and `app.js?v=127`; the HTML script URL and service-worker precache are aligned.
+- [x] Refreshed prelaunch PWA cache to `amora-auth-v145` and `app.js?v=127`; the HTML script URL and service-worker precache are aligned.
 - [ ] Apply and validate the tier-based skin migration and TURN reservation migration in isolated staging before enabling Obsidian selection or deploying the secure TURN function.
 
 
 ### Prelaunch client validation workflow — 2026-12-17
 
 - [x] Added `.github/workflows/amora-prelaunch-validation.yml` on `amora-prelaunch` to run `node --check app.js`, verify TURN context and Premium skin product-scope invariants, check PWA asset/cache alignment and Deno-type-check the updated TURN/payment/account-deletion Edge Function sources.
-- [x] GitHub Actions run 15 passed: JavaScript syntax, TURN context, Premium skin scope, removal of the old standalone skin price label, PWA cache assertions, and Deno checks for payment/TURN/account-deletion functions.
+- [x] GitHub Actions run 19 passed: JavaScript syntax, TURN context, Premium skin scope, removal of the old standalone skin price label, membership-only refund wording, PWA cache assertions, and Deno checks for payment/TURN/account-deletion functions.
 
 
 ### Prelaunch membership entitlement timing — 2026-12-17
 
 - [x] Updated the prelaunch skin membership lookup to require both `current_period_start <= now()` (or NULL) and `current_period_end > now()` (or NULL), matching the server-side entitlement functions.
-- [x] Refreshed the prelaunch asset version to `app.js?v=127` and service-worker cache to `amora-auth-v144`; aligned the HTML script URL and workflow assertions.
-- [x] Prelaunch source/PWA static checks passed in GitHub Actions run 428 (12 checks) and the dedicated validation workflow run 15. Runtime tier display remains blocked on the isolated database entitlement migration.
+- [x] Refreshed the prelaunch asset version to `app.js?v=127` and service-worker cache to `amora-auth-v145`; aligned the HTML script URL and workflow assertions.
+- [x] Prelaunch source/PWA static checks passed in GitHub Actions run 432 (12 checks) and the dedicated validation workflow run 19. Runtime tier display remains blocked on the isolated database entitlement migration.
 
 
 ### Release browser-client validation — 2026-12-17
@@ -886,3 +886,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Extended the production-shaped release fixture with a source-like `profile_passes` table/policy and a message INSERT policy so the restrictive gates are tested against real permissive write paths.
 - [x] Added CI coverage for message, pass, Moment, comment, like and Moment-media inserts; maintenance blocks ordinary members, admin bypass remains, avatar uploads remain available, Moments-off blocks Moments writes/media, and Discover-off blocks passes.
 - [x] Release validation run 76 passed all three jobs, including the new direct-write gate SQL assertions. No live Supabase policy, grant or data changes were made.
+### Membership refund wording alignment — 2026-12-17
+
+- [x] Updated the prelaunch Terms so the non-refundable rule applies to completed membership purchases, with the legacy skin-purchase clause clearly limited to purchases made before standalone skin checkout was paused.
+- [x] Prelaunch validation run 19 passed the membership-only refund wording assertion and all Edge Function checks; prelaunch static checks run 432 also passed.
+- [ ] Final legal review and country-specific consumer-law compliance remain before public launch.
