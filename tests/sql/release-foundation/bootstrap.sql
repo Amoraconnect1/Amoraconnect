@@ -279,6 +279,33 @@ CREATE TABLE public.amora_speed_date_sessions (
   ends_at timestamptz NOT NULL
 );
 
+CREATE TABLE public.amora_communities (
+  id uuid PRIMARY KEY,
+  name text NOT NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.amora_community_posts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  community_id uuid NOT NULL REFERENCES public.amora_communities(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.amora_group_dates (
+  id uuid PRIMARY KEY,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'planned',
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz NOT NULL
+);
+CREATE TABLE public.amora_events (
+  id uuid PRIMARY KEY,
+  title text NOT NULL,
+  status text NOT NULL DEFAULT 'planned',
+  starts_at timestamptz NOT NULL
+);
+
 CREATE TABLE public.amora_community_members (
   community_id uuid NOT NULL,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -302,6 +329,36 @@ CREATE TABLE public.amora_event_rsvps (
   PRIMARY KEY(event_id,user_id)
 );
 
+ALTER TABLE public.amora_communities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_community_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_community_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_group_dates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_group_date_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_event_rsvps ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.amora_communities,public.amora_community_posts,public.amora_community_members,
+  public.amora_group_dates,public.amora_group_date_members,public.amora_events,public.amora_event_rsvps TO authenticated;
+CREATE POLICY "Members can view active communities" ON public.amora_communities
+FOR SELECT TO authenticated USING(is_active);
+CREATE POLICY "Community members can view posts" ON public.amora_community_posts
+FOR SELECT TO authenticated USING(EXISTS(
+  SELECT 1 FROM public.amora_community_members m
+  WHERE m.community_id=amora_community_posts.community_id AND m.user_id=(SELECT auth.uid())
+));
+CREATE POLICY "Members can view own community memberships" ON public.amora_community_members
+FOR SELECT TO authenticated USING(user_id=(SELECT auth.uid()));
+CREATE POLICY "Members can view group dates they belong to" ON public.amora_group_dates
+FOR SELECT TO authenticated USING(EXISTS(
+  SELECT 1 FROM public.amora_group_date_members m
+  WHERE m.group_date_id=amora_group_dates.id AND m.user_id=(SELECT auth.uid())
+));
+CREATE POLICY "Members can view own group date membership" ON public.amora_group_date_members
+FOR SELECT TO authenticated USING(user_id=(SELECT auth.uid()));
+CREATE POLICY "Authenticated members can view upcoming events" ON public.amora_events
+FOR SELECT TO authenticated USING(status='planned' AND starts_at>now());
+CREATE POLICY "Members can view their own event RSVPs" ON public.amora_event_rsvps
+FOR SELECT TO authenticated USING(user_id=(SELECT auth.uid()));
+
 INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000002'),
 ('00000000-0000-0000-0000-000000000003'),
@@ -317,9 +374,17 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000005','amora_admin','Amora Admin'),
 ('00000000-0000-0000-0000-000000000006','turn_peer','TURN Peer');
 
+INSERT INTO public.amora_communities(id,name,is_active)
+VALUES ('75000000-0000-0000-0000-000000000001','Fixture Community',true);
+INSERT INTO public.amora_group_dates(id,created_by,status,starts_at,ends_at)
+VALUES ('76000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','planned',now()+interval '1 hour',now()+interval '2 hours');
+INSERT INTO public.amora_events(id,title,status,starts_at)
+VALUES ('77000000-0000-0000-0000-000000000001','Fixture Event','planned',now()+interval '1 hour');
 INSERT INTO public.amora_community_members(community_id,user_id) VALUES
 ('75000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001'),
 ('75000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004');
+INSERT INTO public.amora_community_posts(community_id,user_id,body)
+VALUES ('75000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','Fixture community post');
 INSERT INTO public.amora_group_date_members(group_date_id,user_id,status) VALUES
 ('76000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','accepted'),
 ('76000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','accepted');
