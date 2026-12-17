@@ -471,3 +471,7 @@ begin
   return new;
 end;
 $function$;
+
+-- This trigger-only SECURITY DEFINER function must never be callable as a client RPC.
+alter function private.handle_new_amora_user() set search_path = '';
+revoke all on function private.handle_new_amora_user() from public, anon, authenticated, service_role;
