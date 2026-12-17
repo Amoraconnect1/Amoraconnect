@@ -15,7 +15,8 @@ begin
      or to_regclass('public.profile_likes') is null
      or to_regclass('public.profile_super_likes') is null
      or to_regclass('public.moments') is null
-     or to_regclass('public.moment_likes') is null then
+     or to_regclass('public.moment_likes') is null
+     or to_regclass('public.amora_speed_date_sessions') is null then
     raise exception 'Safety/blocking migration preflight failed: a required table is missing';
   end if;
   if to_regprocedure('public.is_amora_admin()') is null then
@@ -119,6 +120,13 @@ begin
       (ml.user_id=new.blocker_id and m.user_id=new.blocked_user_id)
       or (ml.user_id=new.blocked_user_id and m.user_id=new.blocker_id)
     );
+  update public.amora_speed_date_sessions s
+  set status='cancelled',
+      ends_at=least(s.ends_at,now()),
+      decision_expires_at=now()
+  where ((s.participant_a=new.blocker_id and s.participant_b=new.blocked_user_id)
+      or (s.participant_a=new.blocked_user_id and s.participant_b=new.blocker_id))
+    and s.status in ('active','awaiting_decision');
   delete from public.matches m
   where (m.user_a=new.blocker_id and m.user_b=new.blocked_user_id)
      or (m.user_a=new.blocked_user_id and m.user_b=new.blocker_id);
@@ -183,7 +191,7 @@ commit;
 -- * Confirm a non-reporter cannot read the report; anon cannot access.
 -- * Confirm admin RPC rejects non-admin even though EXECUTE is granted to authenticated.
 -- * Confirm admin can list and update only pending/reviewing reports; review note <=500.
--- * Confirm block insert removes both directional profile_likes/profile_super_likes and cross-party moment_likes, plus the match atomically.
+-- * Confirm block insert removes both directional profile_likes/profile_super_likes and cross-party moment_likes, cancels active Speed Dating sessions, and removes the match atomically.
 -- * Confirm repeated block insert and self-block are rejected by existing constraints.
 -- * Confirm unmatch rejects a match ID not belonging to the caller and removes both directional like tables.
 -- * Confirm either-direction blocks hide profiles, Moments, comments, likes, chat messages/media and Realtime topics.
