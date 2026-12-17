@@ -127,3 +127,8 @@ The following require source/catalog comparison before any migration is authored
 ## 7. Safety boundary
 
 No live or development database was modified. This document is not executable SQL and does not authorize migration deployment, role changes, storage provisioning, or production release.
+
+
+### ADR-DB-006 — FK-supporting indexes and prefix overlap
+
+A static structural scan of 77 production/candidate FK definitions against 156 captured/candidate indexes found no missing non-partial leading-column index after bundle 07 added indexes for amora_risk_flags.member_id and amora_admin_content_moderation_audit.actor_id. The candidate index set has 59 distinct explicit signatures, no duplicates, and one exact overlap with production (messages_conversation_created_idx, guarded by IF NOT EXISTS). A non-exact prefix overlap remains: profile_likes_priority_inbox_idx begins with the existing profile_likes_to_user_id_idx. Both remain until query-plan evidence justifies removing the older index. Expression/partial index semantics and live catalog confirmation remain open.
