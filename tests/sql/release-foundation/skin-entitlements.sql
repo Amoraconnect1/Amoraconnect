@@ -5,6 +5,29 @@ CREATE TRIGGER profile_skin_membership_guard
 BEFORE INSERT OR UPDATE OF skin_id ON public.profile_skin_selections
 FOR EACH ROW EXECUTE FUNCTION public.enforce_profile_skin_membership();
 
+DO $acl$
+BEGIN
+  IF has_table_privilege('authenticated','public.profile_skin_selections','INSERT')
+     OR has_table_privilege('authenticated','public.profile_skin_selections','UPDATE') THEN
+    RAISE EXCEPTION 'Members must use the guarded skin-selection RPC, not direct table writes';
+  END IF;
+END
+$acl$;
+
+-- The trigger independently rejects an out-of-tier write even when exercised
+-- by a privileged test runner, proving the table guard is not only client-side.
+DO $trigger_guard$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    INSERT INTO public.profile_skin_selections(user_id,skin_id)
+    VALUES ('00000000-0000-0000-0000-000000000002','royal-gold');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Plus member must be blocked from direct VIP skin write'; END IF;
+END
+$trigger_guard$;
+
 -- Free member: free skin succeeds.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
