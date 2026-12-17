@@ -46,9 +46,14 @@ jobs:
             initializerRejectsSkinProduct: payment.includes("One-time paid skin purchases are paused."),
             noLegacySkinPaymentPath: !payment.includes("profile_skin_purchases") && !payment.includes("isSkinPurchase"),
             refundTermsMatchMembershipOnly: html.includes("Completed membership purchases are non-refundable") && !html.includes("Completed membership and skin purchases are non-refundable"),
+            passwordRecoveryRequestForm: html.includes('id="amoraPasswordResetRequestForm"'),
+            passwordRecoveryForm: html.includes('id="amoraPasswordRecoveryForm"'),
+            passwordRecoveryEmailRequest: app.includes("supabase.auth.resetPasswordForEmail(email"),
+            passwordRecoveryEvent: app.includes('event === "PASSWORD_RECOVERY"'),
+            passwordRecoveryRedirect: app.includes('redirectTo: window.location.origin + window.location.pathname'),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=127") && sw.includes("amora-auth-v145")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=128") && sw.includes("amora-auth-v146")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
