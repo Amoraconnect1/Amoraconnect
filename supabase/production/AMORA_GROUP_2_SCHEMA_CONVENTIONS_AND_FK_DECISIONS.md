@@ -70,7 +70,17 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Status:** Static source/client contract mismatch identified and corrected in the DRAFT migration. Runtime insert behavior remains unverified until the isolated PostgreSQL rehearsal.
 
-### ADR-DB-004 — Feature-owned member rows
+### ADR-DB-004 — Production notification schema compatibility
+
+**Observed difference:** Production `notifications.match_id` is `NOT NULL`, and `notifications_type_check` permits only `new_match`. Candidate social-event producers create Moment, community, event and music notifications with their own nullable event FK and omit `match_id`.
+
+**Decision:** Make `match_id` nullable while retaining its existing FK and match uniqueness rule. Expand the notification type allowlist to the complete producer set found in the seven candidate bundles: `new_match`, `new_message`, `moment_like`, `moment_comment`, `community_post`, `event_rsvp`, `event_cancelled`, and `music_share`. Keep the event-specific partial unique indexes to provide idempotent fan-out.
+
+**Migration impact:** Candidate bundle 02 now changes nullability and the type CHECK before adding event columns or installing producers (commit `2a2c48f`). Existing match notifications remain valid; social-event notifications can use their own FK without a fabricated match ID.
+
+**Status:** Production/client/source incompatibility identified and corrected in the DRAFT migration. Verify every producer, unique conflict target, and RLS read path in isolated rehearsal.
+
+### ADR-DB-005 — Feature-owned member rows
 
 **Decision rule:** Use `ON DELETE CASCADE` only for data whose lifecycle is strictly subordinate to the member and which is safe to erase (for example, ephemeral queue rows or private preferences). Use `SET NULL` where a durable audit/financial record must survive while personal linkage is removed. Use `RESTRICT` only where deleting the parent would violate an explicit business invariant.
 
