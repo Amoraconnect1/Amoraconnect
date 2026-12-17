@@ -174,9 +174,9 @@ commit;
 -- * Confirm a non-reporter cannot read the report; anon cannot access.
 -- * Confirm admin RPC rejects non-admin even though EXECUTE is granted to authenticated.
 -- * Confirm admin can list and update only pending/reviewing reports; review note <=500.
--- * Confirm block insert removes both directional likes and the match atomically.
+-- * Confirm block insert removes both directional profile_likes and profile_super_likes rows plus the match atomically.
 -- * Confirm repeated block insert and self-block are rejected by existing constraints.
--- * Confirm unmatch rejects a match ID not belonging to the caller and removes both likes.
+-- * Confirm unmatch rejects a match ID not belonging to the caller and removes both directional like tables.
 -- * Review retention: member_reports currently cascades when reporter or reported auth user is deleted.
 --   Decide whether moderation evidence should be retained/anonymized before changing FK behavior.
 -- * Verify function ACLs, SECURITY DEFINER ownership and empty search_path after installation.
