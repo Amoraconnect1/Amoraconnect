@@ -69,3 +69,8 @@ A fresh query against production returned zero rows for the 15 known shared-tabl
 This contract is a verified source mapping, not an applied migration. All 15 columns are absent from production and present in development. The seven candidate bundles already contain the source operations, but they have not been reconciled into final production-specific migrations or executed against an isolated production baseline.
 
 No schema, data, grants, policies, functions, triggers or migration ledger was changed.
+
+
+## Sequencing note — Priority Like metadata deferred
+
+`profile_likes.is_priority` remains a confirmed production/development column difference, but it is intentionally excluded from the shared profile/message/Moment field wave. Do not add a directly writable priority flag by itself. Add it only in the same atomic feature migration as the authenticated Priority Like RPC, active membership/entitlement check, quota reservation and inbox ordering/index contract. The 2026-12-17 shared-column draft therefore omits this column pending that feature wave.
