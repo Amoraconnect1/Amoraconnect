@@ -77,6 +77,29 @@ CREATE TABLE public.messages (
 );
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE ON public.messages TO authenticated;
+CREATE POLICY "Matched members can send conversation messages"
+ON public.messages FOR INSERT TO authenticated
+WITH CHECK (sender_id=(SELECT auth.uid()));
+
+CREATE TABLE public.profile_passes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  from_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  to_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(from_user_id,to_user_id),
+  CHECK(from_user_id<>to_user_id)
+);
+ALTER TABLE public.profile_passes ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.profile_passes TO authenticated;
+CREATE POLICY "Members can view their own passes"
+ON public.profile_passes FOR SELECT TO authenticated
+USING (from_user_id=(SELECT auth.uid()));
+CREATE POLICY "Members can pass discoverable profiles"
+ON public.profile_passes FOR INSERT TO authenticated
+WITH CHECK (
+  from_user_id=(SELECT auth.uid())
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=profile_passes.to_user_id AND p.is_discoverable=true)
+);
 
 CREATE TABLE public.profile_likes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
