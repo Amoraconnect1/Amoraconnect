@@ -47,6 +47,12 @@
 - Candidate migration: `supabase/production/drafts/20261217_admin_member_report_pagination_DRAFT.sql`; it depends on the staff-scope authorization foundation and member-report schema.
 - Other moderation/support/verification/activity queues still need their own pagination and filter coverage; final cross-role tests remain deferred.
 
+## Support queue pagination — 2026-12-17
+
+- Added `admin_list_support_tickets_page`, restricted to owner admins and support-scoped staff, with server-side status/search filters, total-count metadata and a 50-row maximum page size.
+- The support workspace now loads 25 tickets per page and searches subject, member label, category and message. Reply/status actions still use the audited server RPC.
+- The support pagination RPC is in the same candidate migration draft as member-report pagination; final scope, RLS and paging tests remain deferred.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
