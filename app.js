@@ -547,6 +547,142 @@ function createMemberAvatar(profile, skinId) {
 }
 // DISCOVER MEMBERS
 
+async function openMemberProfile(profile) {
+  const dialog = document.getElementById("memberProfileDialog");
+  const content = document.getElementById("memberProfileDialogContent");
+  if (!dialog || !content || !profile || !supabase) return;
+
+  content.replaceChildren();
+  const loading = document.createElement("p");
+  loading.className = "muted";
+  loading.textContent = "Loading profile…";
+  content.append(loading);
+  if (!dialog.open) dialog.showModal();
+
+  const heading = document.createElement("div");
+  heading.className = "member-profile-dialog-heading";
+  if (profile.avatar_url) {
+    const avatar = document.createElement("img");
+    avatar.src = profile.avatar_url;
+    avatar.alt = "";
+    heading.append(avatar);
+  }
+  const identity = document.createElement("div");
+  const title = document.createElement("h2");
+  title.id = "memberProfileDialogTitle";
+  title.textContent = profile.display_name || profile.username || "Amora member";
+  identity.append(title);
+  const username = document.createElement("p");
+  username.textContent = profile.username ? "@" + profile.username.replace(/^@/, "") : "";
+  identity.append(username);
+  if (profile.is_verified) {
+    const verified = document.createElement("span");
+    verified.className = "profile-verified-label";
+    verified.textContent = "✓ Verified";
+    identity.append(verified);
+  }
+  heading.append(identity);
+
+  const body = document.createElement("div");
+  body.className = "member-profile-dialog-body";
+  const bio = document.createElement("p");
+  bio.textContent = profile.bio || "This member hasn't added a bio yet.";
+  body.append(bio);
+  if (profile.country) {
+    const country = document.createElement("p");
+    country.className = "muted";
+    country.textContent = profile.country;
+    body.append(country);
+  }
+
+  content.replaceChildren(heading, body);
+
+  try {
+    const [galleryResult, detailsResult, membershipResult] = await Promise.all([
+      supabase.from("member_profile_gallery")
+        .select("storage_path,caption,position,created_at")
+        .eq("user_id", profile.id)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase.from("member_profile_public_details")
+        .select("favorite_music,education,occupation,languages,prompt_one,prompt_one_answer,prompt_two,prompt_two_answer")
+        .eq("user_id", profile.id)
+        .maybeSingle(),
+      supabase.rpc("get_amora_visible_profile_memberships", { p_user_ids: [profile.id] })
+    ]);
+
+    if (galleryResult.error) console.warn("Member gallery unavailable:", galleryResult.error);
+    if (detailsResult.error) console.warn("Member public details unavailable:", detailsResult.error);
+    if (membershipResult.error) console.warn("Member membership label unavailable:", membershipResult.error);
+
+    const plan = membershipResult.data?.[0]?.plan;
+    if (plan && plan !== "free") {
+      const badge = document.createElement("span");
+      badge.className = "membership-badge " + plan + "-badge";
+      badge.textContent = plan.toUpperCase() + " MEMBER";
+      body.append(badge);
+    }
+
+    const details = detailsResult.data;
+    if (details) {
+      const detailPairs = [
+        ["Favorite music", details.favorite_music],
+        ["Education", details.education],
+        ["Occupation", details.occupation],
+        ["Languages", Array.isArray(details.languages) ? details.languages.join(", ") : ""]
+      ];
+      detailPairs.forEach(([label, value]) => {
+        if (!value) return;
+        const row = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.append(strong, document.createTextNode(value));
+        body.append(row);
+      });
+
+      [["prompt_one", "prompt_one_answer"], ["prompt_two", "prompt_two_answer"]].forEach(([promptKey, answerKey]) => {
+        if (!details[promptKey] || !details[answerKey]) return;
+        const prompt = document.createElement("blockquote");
+        const question = document.createElement("strong");
+        question.textContent = details[promptKey];
+        const answer = document.createElement("p");
+        answer.textContent = details[answerKey];
+        prompt.append(question, answer);
+        body.append(prompt);
+      });
+    }
+
+    const gallery = galleryResult.data || [];
+    if (gallery.length) {
+      const galleryHeading = document.createElement("h3");
+      galleryHeading.textContent = "Photo gallery";
+      body.append(galleryHeading);
+      const grid = document.createElement("div");
+      grid.className = "member-profile-dialog-gallery";
+      for (const photo of gallery) {
+        const { data: signed, error: signedError } = await supabase.storage
+          .from("profile-media")
+          .createSignedUrl(photo.storage_path, 60 * 60);
+        if (signedError || !signed?.signedUrl) continue;
+        const image = document.createElement("img");
+        image.src = signed.signedUrl;
+        image.alt = photo.caption || "Profile gallery photo";
+        image.loading = "lazy";
+        grid.append(image);
+      }
+      if (grid.children.length) body.append(grid);
+    }
+  } catch (error) {
+    console.warn("Could not load all member profile details:", error);
+  }
+}
+
+const memberProfileDialog = document.getElementById("memberProfileDialog");
+document.getElementById("closeMemberProfileDialog")?.addEventListener("click", () => memberProfileDialog?.close());
+memberProfileDialog?.addEventListener("click", event => {
+  if (event.target === memberProfileDialog) memberProfileDialog.close();
+});
+
 async function loadDiscover(user) {
   const status = document.getElementById("discoverStatus");
   const grid = document.getElementById("profileGrid");
@@ -565,7 +701,7 @@ async function loadDiscover(user) {
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, country")
+      .select("id, username, display_name, bio, avatar_url, country, is_verified")
       .eq("is_discoverable", true)
       .in("visibility", ["public", "members"])
       .neq("id", user.id)
@@ -666,6 +802,13 @@ const alreadySeen = new Set([
       tag.className = "tag";
       tag.textContent = "Amora member";
       card.append(tag);
+
+      const viewProfileButton = document.createElement("button");
+      viewProfileButton.type = "button";
+      viewProfileButton.className = "btn secondary";
+      viewProfileButton.textContent = "View profile";
+      viewProfileButton.addEventListener("click", () => openMemberProfile(profile));
+      card.append(viewProfileButton);
 
       const actions = document.createElement("div");
       actions.style.display = "flex";
