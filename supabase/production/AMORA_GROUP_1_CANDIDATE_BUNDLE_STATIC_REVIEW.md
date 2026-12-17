@@ -61,3 +61,24 @@ No database, migration ledger, policy, grant, trigger, function, Storage object,
 - Added explicit outer BEGIN/COMMIT wrappers to candidate bundles 06 and 07 so all seven ordered candidate bundles have consistent atomic execution boundaries.
 - Rechecked the two bundles for CREATE INDEX CONCURRENTLY, VACUUM, ALTER SYSTEM and CREATE DATABASE; none were found.
 - Bundle sizes and wrapper counts above reflect the updated files. No SQL was executed; all bundles remain DRAFT / STAGING ONLY.
+
+## Fresh production policy/trigger drop reconciliation — 2026-12-17
+
+A read-only comparison of all seven candidate bundles against the live production pg_policies/pg_trigger catalog found 98 DROP POLICY/TRIGGER statements. Fifteen statements (including repeated occurrences) match an exact existing production object name; 83 target names absent from the current production catalog. Most absent names belong to dev-only feature tables/policies that are introduced earlier in the ordered source sequence, but they still require table-existence/order validation.
+
+Existing production policies affected by exact or later matching drops:
+- `messages`: both current participant policies are replaced by the consolidated source policies.
+- `profiles`: current discoverable-read and self-update policies are replaced by the final feature/maintenance-aware policy set.
+- `membership_payments`, `membership_subscriptions` and `profile_skin_purchases`: current member-read policies are replaced; the candidate adds the corresponding verified-admin read path.
+- `moments`, `moment_likes` and `moment_comments`: current visible-read policies are replaced; the existing member submit/delete/like/remove policies are retained unless changed by the separate direct-write gate repair.
+- `profile_likes`: the current like-insert policy is replaced; the existing involved-member read and self-delete policies remain.
+- `profile_passes`: the candidate's source-only undo-policy drop does not match the live production policy set. The existing pass-insert and own-pass-read policies remain; the direct-write feature/maintenance gate repair must cover pass insertion.
+- `profile_skin_selections`: the current own-row read/insert/update policies remain; the maintenance-gate policy name is absent in production. The separate direct-write gate repair must be validated against these retained policies.
+- Current policies on `private_user_details`, `matches`, `notifications`, `conversations`, `member_reports` and `user_blocks` are not removed by these candidate drops.
+
+Trigger reconciliation:
+- Production currently has `on_match_create_notifications` on `matches`, invoking `private.create_match_notifications()`.
+- Candidate bundle 02 creates `amora_match_notification_after_insert` using the preference-aware `private.create_match_notifications()` implementation; bundle 07 later drops the old production trigger `on_match_create_notifications`. The final ordered sequence therefore leaves one match-notification trigger, but the disposable replay must continue asserting exactly one producer and no duplicate notifications.
+- Other source trigger drops in the bundles target names absent from the current production trigger catalog; confirm their target tables exist at the point of each migration.
+
+This is a name/object reconciliation only. Predicate semantics, grants, RLS actor behavior and intermediate migration ordering still require the complete isolated production-shaped replay. No live policy or trigger was changed.
