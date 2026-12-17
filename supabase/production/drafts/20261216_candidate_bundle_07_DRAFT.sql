@@ -637,6 +637,13 @@ alter table public.amora_music_shares
   add column if not exists moderated_at timestamptz,
   add column if not exists moderation_note text;
 
+create index if not exists amora_community_posts_moderation_created_idx
+  on public.amora_community_posts(moderation_status,created_at);
+create index if not exists amora_events_moderation_created_idx
+  on public.amora_events(moderation_status,created_at);
+create index if not exists amora_music_shares_moderation_created_idx
+  on public.amora_music_shares(moderation_status,created_at);
+
 alter table public.amora_admin_content_moderation_audit
   drop constraint if exists amora_admin_content_moderation_audit_content_type_check;
 alter table public.amora_admin_content_moderation_audit
