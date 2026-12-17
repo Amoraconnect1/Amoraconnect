@@ -117,3 +117,13 @@ Release validation run 118 passed all three jobs after expanding the direct-writ
 - Tests cover ordinary writes, admin bypass, maintenance, Discover-off, incognito, mutual blocks, active Speed Date, shared community/group-date/event access, and disabling those shared features.
 
 Run 118 passed the direct-write assertions, tier-based skin/privacy assertions, TURN authorization assertions, browser static checks, Edge Function Deno checks, and the separate payment/retention/Storage job. This is isolated PostgreSQL CI evidence; production migration replay and deployment remain open.
+## Feature-off read visibility coverage — 2026-12-17
+
+Release validation run 140 passed all three jobs. The disposable SQL fixture now verifies restrictive SELECT gates as well as write gates:
+
+- Moments, comments, likes and `moments` Storage objects are hidden from unrelated members while Moments is off; members retain access to their own moments, eligible own comments and own media for management.
+- Community listings/posts, group-date listings and event listings are hidden when their respective feature flags are off; own membership/RSVP rows remain available for cleanup.
+- Music shares are hidden from other members when Music is off; own shares remain available.
+- The profile privacy gate and membership/skin lookup RPCs preserve access only through enabled Discover or legitimate existing social contexts (matches, inbound likes, active Speed Date, shared community, accepted group date or event RSVP), and mutual blocks override all such exceptions.
+
+Run 140 passed the complete feature/privacy/skin/TURN PostgreSQL job, payment/retention/Storage job, and Edge Function/browser static checks. This validates the draft against the disposable release-foundation fixture, not a full production migration replay.
