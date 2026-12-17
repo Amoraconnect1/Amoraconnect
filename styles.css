@@ -1598,3 +1598,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Moments bottom navigation: comfortable touch targets on phones */
+@media (max-width: 650px) {
+  .moments-mobile-nav button {
+    min-width: 44px;
+    min-height: 44px;
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
