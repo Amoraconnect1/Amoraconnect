@@ -54,6 +54,8 @@
 | W-15 | Database error mid-processing | Payment and subscription changes roll back atomically |
 | W-16 | Valid Obsidian purchase | Purchase becomes successful exactly once |
 | W-17 | Duplicate Obsidian callback | No duplicate purchase or entitlement mutation |
+| W-18 | Verified membership charge arrives after account deletion (`user_id IS NULL`) | Payment becomes `captured_unapplied`; no subscription or entitlement is created |
+| W-19 | Duplicate callback or direct RPC replay for `captured_unapplied` | Idempotent no-op; status remains `captured_unapplied`; no subscription is created |
 
 ## Test matrix — membership periods and skins
 
