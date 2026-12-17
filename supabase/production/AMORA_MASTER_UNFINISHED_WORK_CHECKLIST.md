@@ -25,7 +25,7 @@
 - [ ] Add notification relationships and required triggers.
 - [ ] Review grants, RLS policies and storage policies for every feature.
 - [ ] Verify schema and RPC signatures against the release client.
-- [ ] Keep the development-only core schema snapshot out of production.
+- [x] Keep the development-only core schema snapshot out of production (all seven candidate bundles explicitly exclude it; static review confirms no core snapshot is included).
 
 - [x] Record read-only production/development schema and migration-history test evidence in PRODUCTION_SHAPED_TEST_EVIDENCE.md.
 - [x] Finalize the ordered production migration dependency sequence in PRODUCTION_MIGRATION_BUILD_PLAN.md.
