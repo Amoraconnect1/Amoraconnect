@@ -1,0 +1,1511 @@
+{
+  "metadata": {
+    "generated_on": "2026-12-17",
+    "source_snapshot": "PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json",
+    "source_map": "AMORA_GROUP_1_CLIENT_AND_SOURCE_MAP.md",
+    "scope": "Production compatibility candidate graph only; not a deployment plan.",
+    "production_public_table_count": 18,
+    "production_public_routine_count": 6,
+    "source_table_count": 32,
+    "source_routine_count": 83
+  },
+  "candidate_bundles": [
+    {
+      "bundle": 1,
+      "source_migrations": [
+        "supabase/migrations/20261214204311_identity_verification.sql",
+        "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+        "supabase/migrations/20261214204321_lock_verification_member_updates.sql",
+        "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+        "supabase/migrations/20261214204333_compatibility_matching.sql",
+        "supabase/migrations/20261214204415_advanced_discover.sql",
+        "supabase/migrations/20261214204422_advanced_messaging.sql",
+        "supabase/migrations/20261214204427_voice_video_calls.sql",
+        "supabase/migrations/20261214204434_better_profiles.sql",
+        "supabase/migrations/20261214204439_safety_tools.sql",
+        "supabase/migrations/20261214204445_blocked_members_unmatching.sql",
+        "supabase/migrations/20261214204449_member_report_moderation.sql"
+      ]
+    },
+    {
+      "bundle": 2,
+      "source_migrations": [
+        "supabase/migrations/20261214204455_moments_24_hour_stories.sql",
+        "supabase/migrations/20261214204507_group_dating.sql",
+        "supabase/migrations/20261214204514_interest_communities.sql",
+        "supabase/migrations/20261214204519_events_group_meetups.sql",
+        "supabase/migrations/20261214204526_music_discovery.sql",
+        "supabase/migrations/20261214204600_membership_entitlements.sql",
+        "supabase/migrations/20261214204606_account_deletion_audit.sql",
+        "supabase/migrations/20261214204615_notification_preferences.sql",
+        "supabase/migrations/20261214204621_notification_event_triggers.sql",
+        "supabase/migrations/20261214204625_moment_notification_events.sql",
+        "supabase/migrations/20261214204631_community_event_notification_events.sql",
+        "supabase/migrations/20261214204637_music_discovery_notification_events.sql"
+      ]
+    },
+    {
+      "bundle": 3,
+      "source_migrations": [
+        "supabase/migrations/20261214204642_notification_quiet_hours_and_grouping.sql",
+        "supabase/migrations/20261214204648_amora_push_subscriptions.sql",
+        "supabase/migrations/20261214204652_amora_support_tickets.sql",
+        "supabase/migrations/20261214204659_admin_payment_reporting.sql",
+        "supabase/migrations/20261214204704_admin_support_centre.sql",
+        "supabase/migrations/20261214204709_admin_activity_log.sql",
+        "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+        "supabase/migrations/20261214204721_global_platform_settings.sql",
+        "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+        "supabase/migrations/20261214204828_security_and_policy_hardening.sql",
+        "supabase/migrations/20261214204859_global_table_privilege_hardening.sql",
+        "supabase/migrations/20261215044517_public_feature_flags_and_maintenance.sql"
+      ]
+    },
+    {
+      "bundle": 4,
+      "source_migrations": [
+        "supabase/migrations/20261215044703_service_role_public_settings_execute.sql",
+        "supabase/migrations/20261215044803_feature_flag_row_level_enforcement.sql",
+        "supabase/migrations/20261215044829_maintenance_row_level_gate.sql",
+        "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+        "supabase/migrations/20261215045345_public_flags_invoker_view.sql",
+        "supabase/migrations/20261215045422_public_flags_invoker_view_rls.sql",
+        "supabase/migrations/20261215045510_limit_visible_skin_lookup.sql",
+        "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+        "supabase/migrations/20261215045838_guard_feature_read_rpcs.sql",
+        "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+        "supabase/migrations/20261215045937_storage_feature_and_maintenance_gates.sql",
+        "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql"
+      ]
+    },
+    {
+      "bundle": 5,
+      "source_migrations": [
+        "supabase/migrations/20261215050548_group_date_feature_response_guard.sql",
+        "supabase/migrations/20261215061648_discover_age_distance_preferences.sql",
+        "supabase/migrations/20261215081616_visible_profile_membership_labels.sql",
+        "supabase/migrations/20261215212822_add_incognito_profile_privacy.sql",
+        "supabase/migrations/20261215212858_enforce_incognito_on_profile_maintenance_policy.sql",
+        "supabase/migrations/20261215213029_tighten_media_storage_policies.sql",
+        "supabase/migrations/20261215213202_secure_membership_payment_records.sql",
+        "supabase/migrations/20261215213356_enforce_incognito_across_discovery_endpoints.sql",
+        "supabase/migrations/20261215213416_remove_broad_feature_and_maintenance_rls_policies.sql",
+        "supabase/migrations/20261215213452_complete_incognito_rls_visibility_rules.sql",
+        "supabase/migrations/20261215213501_allow_incognito_profiles_to_liked_members.sql",
+        "supabase/migrations/20261215213506_keep_initiated_incognito_likes_visible.sql"
+      ]
+    },
+    {
+      "bundle": 6,
+      "source_migrations": [
+        "supabase/migrations/20261215213519_require_server_side_like_quota_enforcement.sql",
+        "supabase/migrations/20261215213602_hide_incognito_profiles_from_boost_ranking.sql",
+        "supabase/migrations/20261215213630_restrict_member_discovery_helper_rpcs.sql",
+        "supabase/migrations/20261215214101_add_priority_likes.sql",
+        "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+        "supabase/migrations/20261215214410_harden_speed_date_session_decisions.sql",
+        "supabase/migrations/20261215214428_allow_early_speed_date_decisions.sql",
+        "supabase/migrations/20261215214559_require_speed_date_preference_profiles.sql",
+        "supabase/migrations/20261215214633_add_finish_speed_date_rpc.sql",
+        "supabase/migrations/20261215214655_require_finished_speed_date_before_choice.sql",
+        "supabase/migrations/20261215214727_bind_speed_date_signals_to_session_members.sql",
+        "supabase/migrations/20261215214740_enforce_speed_date_decision_deadline.sql"
+      ]
+    },
+    {
+      "bundle": 7,
+      "source_migrations": [
+        "supabase/migrations/20261215214907_add_astrology_compatibility_lookup.sql",
+        "supabase/migrations/20261215215104_limit_astrology_to_visible_adult_profiles.sql",
+        "supabase/migrations/20261215215141_remove_duplicate_match_notifications_trigger.sql",
+        "supabase/migrations/20261215215206_cancel_speed_dates_after_member_block.sql",
+        "supabase/migrations/20261216063554_add_missing_foreign_key_indexes.sql",
+        "supabase/migrations/20261216063710_consolidate_member_profile_and_payment_policies.sql",
+        "supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql",
+        "supabase/migrations/20261216072912_correct_signup_date_validation_regex.sql"
+      ]
+    }
+  ],
+  "tables": {
+    "amora_admin_activity_log": {
+      "source_migration": "supabase/migrations/20261214204709_admin_activity_log.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_support_tickets"
+      ]
+    },
+    "amora_admin_staff_permission_audit": {
+      "source_migration": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_admin_staff_permissions": {
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_admins": {
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_communities": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_community_members": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_communities"
+      ]
+    },
+    "amora_community_posts": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_communities"
+      ]
+    },
+    "amora_event_rsvps": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_events"
+      ]
+    },
+    "amora_events": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_global_settings": {
+      "source_migration": "supabase/migrations/20261214204721_global_platform_settings.sql",
+      "bundle": 3,
+      "production_present": true,
+      "foreign_key_dependencies": []
+    },
+    "amora_group_date_members": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_group_dates"
+      ]
+    },
+    "amora_group_dates": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_music_shares": {
+      "source_migration": "supabase/migrations/20261214204526_music_discovery.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_profile_boosts": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_push_subscriptions": {
+      "source_migration": "supabase/migrations/20261214204648_amora_push_subscriptions.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_risk_flags": {
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_speed_date_queue": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "amora_speed_date_sessions": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "matches"
+      ]
+    },
+    "amora_support_ticket_audit": {
+      "source_migration": "supabase/migrations/20261214204704_admin_support_centre.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "amora_support_tickets"
+      ]
+    },
+    "amora_support_tickets": {
+      "source_migration": "supabase/migrations/20261214204652_amora_support_tickets.sql",
+      "bundle": 3,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_date_plans": {
+      "source_migration": "supabase/migrations/20261214204439_safety_tools.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_discovery_locations": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_entitlement_usage": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_match_profiles": {
+      "source_migration": "supabase/migrations/20261214204333_compatibility_matching.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_message_preferences": {
+      "source_migration": "supabase/migrations/20261214204422_advanced_messaging.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_notification_preferences": {
+      "source_migration": "supabase/migrations/20261214204615_notification_preferences.sql",
+      "bundle": 2,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_profile_gallery": {
+      "source_migration": "supabase/migrations/20261214204434_better_profiles.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_profile_public_details": {
+      "source_migration": "supabase/migrations/20261214204434_better_profiles.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "member_safety_settings": {
+      "source_migration": "supabase/migrations/20261214204439_safety_tools.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "message_reactions": {
+      "source_migration": "supabase/migrations/20261214204422_advanced_messaging.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": [
+        "messages"
+      ]
+    },
+    "profile_super_likes": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    },
+    "verification_requests": {
+      "source_migration": "supabase/migrations/20261214204311_identity_verification.sql",
+      "bundle": 1,
+      "production_present": false,
+      "foreign_key_dependencies": []
+    }
+  },
+  "routines": {
+    "private.amora_notification_allowed": {
+      "source_migration": "supabase/migrations/20261214204615_notification_preferences.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "member_notification_preferences"
+      ],
+      "routine_dependencies": []
+    },
+    "private.amora_notification_quiet_hours": {
+      "source_migration": "supabase/migrations/20261214204642_notification_quiet_hours_and_grouping.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "member_notification_preferences"
+      ],
+      "routine_dependencies": []
+    },
+    "private.create_match_notifications": {
+      "source_migration": "supabase/migrations/20261214204615_notification_preferences.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "notifications"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.create_message_notification": {
+      "source_migration": "supabase/migrations/20261214204621_notification_event_triggers.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "conversations",
+        "matches",
+        "notifications"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.handle_new_amora_user": {
+      "source_migration": "supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql",
+      "bundle": 7,
+      "production_present": false,
+      "table_dependencies": [
+        "profiles",
+        "private_user_details"
+      ],
+      "routine_dependencies": [
+        "profiles",
+        "private_user_details"
+      ]
+    },
+    "private.notify_amora_community_post": {
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "notifications",
+        "amora_community_members",
+        "amora_communities"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.notify_amora_event_cancelled": {
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "notifications",
+        "amora_event_rsvps"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.notify_amora_event_rsvp": {
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_events",
+        "notifications"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.notify_amora_moment_comment": {
+      "source_migration": "supabase/migrations/20261214204625_moment_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "moments",
+        "notifications"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.notify_amora_moment_like": {
+      "source_migration": "supabase/migrations/20261214204625_moment_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "moments",
+        "notifications"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "private.notify_amora_music_share": {
+      "source_migration": "supabase/migrations/20261214204637_music_discovery_notification_events.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "profiles",
+        "notifications",
+        "matches",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "notifications"
+      ]
+    },
+    "public.activate_amora_profile_boost": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_profile_boosts"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "amora_current_membership_plan",
+        "amora_profile_boosts"
+      ]
+    },
+    "public.admin_get_global_settings": {
+      "source_migration": "supabase/migrations/20261214204721_global_platform_settings.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_global_settings"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_get_payment_overview": {
+      "source_migration": "supabase/migrations/20261214204659_admin_payment_reporting.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "membership_payments",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_activity_log": {
+      "source_migration": "supabase/migrations/20261214204709_admin_activity_log.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_activity_log"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_member_reports": {
+      "source_migration": "supabase/migrations/20261214204449_member_report_moderation.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_reports",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_risk_flags": {
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_risk_flags",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_staff_permission_audit": {
+      "source_migration": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permission_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_staff_permissions": {
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permissions"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_list_support_tickets": {
+      "source_migration": "supabase/migrations/20261214204704_admin_support_centre.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_support_tickets",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_staff_scope"
+      ]
+    },
+    "public.admin_list_verification_requests": {
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "verification_requests",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_reply_support_ticket": {
+      "source_migration": "supabase/migrations/20261214204704_admin_support_centre.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_support_tickets",
+        "amora_support_ticket_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_staff_scope",
+        "amora_support_ticket_audit"
+      ]
+    },
+    "public.admin_review_member_report": {
+      "source_migration": "supabase/migrations/20261214204449_member_report_moderation.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_reports"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_review_risk_flag": {
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_risk_flags"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_review_verification_request": {
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "verification_requests",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_revoke_staff_permissions": {
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permissions"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.admin_set_global_settings": {
+      "source_migration": "supabase/migrations/20261214204721_global_platform_settings.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_global_settings"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "amora_global_settings"
+      ]
+    },
+    "public.admin_set_staff_permissions": {
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permissions"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "amora_admin_staff_permissions"
+      ]
+    },
+    "public.amora_current_membership_plan": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "membership_subscriptions"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.amora_list_owned_storage_objects": {
+      "source_migration": "supabase/migrations/20261214204606_account_deletion_audit.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [],
+      "routine_dependencies": []
+    },
+    "public.cancel_amora_event": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_events"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    },
+    "public.cancel_amora_group_date": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_group_dates"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    },
+    "public.capture_amora_report_risk_signal": {
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_reports",
+        "amora_risk_flags"
+      ],
+      "routine_dependencies": [
+        "amora_risk_flags"
+      ]
+    },
+    "public.capture_amora_staff_permission_change": {
+      "source_migration": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permission_audit"
+      ],
+      "routine_dependencies": [
+        "amora_admin_staff_permission_audit"
+      ]
+    },
+    "public.capture_amora_support_admin_activity": {
+      "source_migration": "supabase/migrations/20261214204709_admin_activity_log.sql",
+      "bundle": 3,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_activity_log"
+      ],
+      "routine_dependencies": [
+        "amora_admin_activity_log"
+      ]
+    },
+    "public.create_amora_community": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_communities",
+        "amora_community_members"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "amora_communities",
+        "amora_community_members"
+      ]
+    },
+    "public.create_amora_community_post": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_communities",
+        "amora_community_members",
+        "amora_community_posts"
+      ],
+      "routine_dependencies": [
+        "amora_community_posts"
+      ]
+    },
+    "public.create_amora_event": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_events",
+        "amora_event_rsvps"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "amora_events",
+        "amora_event_rsvps"
+      ]
+    },
+    "public.create_amora_group_date": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "matches",
+        "user_blocks",
+        "amora_group_dates",
+        "amora_group_date_members"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "amora_group_dates",
+        "amora_group_date_members"
+      ]
+    },
+    "public.create_amora_music_share": {
+      "source_migration": "supabase/migrations/20261214204526_music_discovery.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_music_shares"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "amora_music_shares"
+      ]
+    },
+    "public.delete_amora_music_share": {
+      "source_migration": "supabase/migrations/20261214204526_music_discovery.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_music_shares"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    },
+    "public.enforce_profile_skin_membership": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": true,
+      "table_dependencies": [
+        "profile_skin_purchases",
+        "membership_subscriptions"
+      ],
+      "routine_dependencies": []
+    },
+    "public.finish_amora_speed_date": {
+      "source_migration": "supabase/migrations/20261215214633_add_finish_speed_date_rpc.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_speed_date_sessions"
+      ],
+      "routine_dependencies": []
+    },
+    "public.get_amora_astrology_compatibility": {
+      "source_migration": "supabase/migrations/20261215214907_add_astrology_compatibility_lookup.sql",
+      "bundle": 7,
+      "production_present": false,
+      "table_dependencies": [
+        "member_match_profiles",
+        "private_user_details",
+        "profiles",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_boosted_profile_ids": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_profile_boosts",
+        "profiles",
+        "user_blocks",
+        "profile_likes",
+        "profile_passes"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_community_member_counts": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_community_members",
+        "amora_communities"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_entitlement_status": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "profile_super_likes",
+        "member_entitlement_usage",
+        "amora_profile_boosts"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "amora_current_membership_plan"
+      ]
+    },
+    "public.get_amora_event_rsvp_counts": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_event_rsvps",
+        "amora_events"
+      ],
+      "routine_dependencies": []
+    },
+    "public.get_amora_group_date_roster": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_group_date_members",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_likes_received": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "profiles",
+        "profile_super_likes",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_likes_received_priority": {
+      "source_migration": "supabase/migrations/20261215214101_add_priority_likes.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "profiles",
+        "profile_super_likes",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_nearby": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_discovery_locations",
+        "profiles",
+        "user_blocks",
+        "profile_likes",
+        "profile_passes"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_public_settings": {
+      "source_migration": "supabase/migrations/20261215044517_public_feature_flags_and_maintenance.sql",
+      "bundle": 3,
+      "production_present": true,
+      "table_dependencies": [
+        "amora_public_feature_flags"
+      ],
+      "routine_dependencies": []
+    },
+    "public.get_amora_recommendations": {
+      "source_migration": "supabase/migrations/20261214204333_compatibility_matching.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_match_profiles",
+        "member_discovery_locations",
+        "profiles",
+        "profile_likes",
+        "profile_passes",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_speed_date_status": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_speed_date_sessions",
+        "user_blocks",
+        "profiles",
+        "amora_speed_date_queue"
+      ],
+      "routine_dependencies": []
+    },
+    "public.get_amora_staff_access": {
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "bundle": 4,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permissions"
+      ],
+      "routine_dependencies": []
+    },
+    "public.get_amora_visible_profile_memberships": {
+      "source_migration": "supabase/migrations/20261215081616_visible_profile_membership_labels.sql",
+      "bundle": 5,
+      "production_present": true,
+      "table_dependencies": [
+        "membership_subscriptions",
+        "profiles",
+        "profile_likes",
+        "matches",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.get_amora_visible_profile_skin_selections": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "membership_subscriptions",
+        "profile_skin_selections",
+        "profiles",
+        "profile_likes",
+        "matches",
+        "user_blocks",
+        "profile_skin_purchases"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.is_amora_admin": {
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admins"
+      ],
+      "routine_dependencies": []
+    },
+    "public.is_amora_app_available": {
+      "source_migration": "supabase/migrations/20261215044829_maintenance_row_level_gate.sql",
+      "bundle": 4,
+      "production_present": false,
+      "table_dependencies": [],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.is_amora_feature_enabled": {
+      "source_migration": "supabase/migrations/20261215044803_feature_flag_row_level_enforcement.sql",
+      "bundle": 4,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_global_settings"
+      ],
+      "routine_dependencies": []
+    },
+    "public.is_amora_staff_scope": {
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "bundle": 4,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_admin_staff_permissions"
+      ],
+      "routine_dependencies": []
+    },
+    "public.is_amora_username_available": {
+      "source_migration": "supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql",
+      "bundle": 7,
+      "production_present": false,
+      "table_dependencies": [
+        "profiles"
+      ],
+      "routine_dependencies": []
+    },
+    "public.join_amora_community": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_communities",
+        "amora_community_members"
+      ],
+      "routine_dependencies": [
+        "amora_community_members"
+      ]
+    },
+    "public.join_amora_speed_date_queue": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "profiles",
+        "private_user_details",
+        "member_match_profiles",
+        "amora_speed_date_sessions",
+        "amora_speed_date_queue",
+        "get_amora_recommendations",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_feature_enabled",
+        "get_amora_recommendations",
+        "amora_speed_date_sessions",
+        "amora_speed_date_queue"
+      ]
+    },
+    "public.leave_amora_community": {
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_community_members"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    },
+    "public.leave_amora_event": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_events",
+        "amora_event_rsvps"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    },
+    "public.leave_amora_speed_date": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_speed_date_queue",
+        "amora_speed_date_sessions"
+      ],
+      "routine_dependencies": []
+    },
+    "public.mark_amora_conversation_read": {
+      "source_migration": "supabase/migrations/20261214204422_advanced_messaging.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "conversations",
+        "matches",
+        "member_message_preferences",
+        "messages"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "are_users_blocked"
+      ]
+    },
+    "public.process_amora_membership_payment": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": true,
+      "table_dependencies": [
+        "membership_payments",
+        "membership_subscriptions"
+      ],
+      "routine_dependencies": [
+        "membership_subscriptions"
+      ]
+    },
+    "public.protect_profile_verified_flag": {
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    "public.remove_match_after_block": {
+      "source_migration": "supabase/migrations/20261214204445_blocked_members_unmatching.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "matches"
+      ],
+      "routine_dependencies": []
+    },
+    "public.respond_amora_group_date": {
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_group_date_members",
+        "amora_group_dates"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "is_amora_feature_enabled"
+      ]
+    },
+    "public.respond_amora_speed_date": {
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_speed_date_sessions",
+        "user_blocks",
+        "matches",
+        "conversations"
+      ],
+      "routine_dependencies": [
+        "matches",
+        "conversations"
+      ]
+    },
+    "public.rsvp_amora_event": {
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "amora_events",
+        "user_blocks",
+        "amora_event_rsvps"
+      ],
+      "routine_dependencies": [
+        "amora_event_rsvps"
+      ]
+    },
+    "public.save_amora_discovery_location": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_discovery_locations"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "member_discovery_locations"
+      ]
+    },
+    "public.select_amora_profile_skin": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_skin_purchases",
+        "profile_skin_selections"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available",
+        "is_amora_admin",
+        "amora_current_membership_plan",
+        "profile_skin_selections"
+      ]
+    },
+    "public.send_amora_like": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "profiles",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "amora_current_membership_plan",
+        "profile_likes"
+      ]
+    },
+    "public.send_amora_priority_like": {
+      "source_migration": "supabase/migrations/20261215214101_add_priority_likes.sql",
+      "bundle": 6,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "profiles",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "amora_current_membership_plan",
+        "profile_likes"
+      ]
+    },
+    "public.send_amora_super_like": {
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "bundle": 2,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_super_likes",
+        "profile_likes",
+        "profiles",
+        "user_blocks"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "amora_current_membership_plan",
+        "profile_super_likes",
+        "profile_likes"
+      ]
+    },
+    "public.set_amora_nearby_sharing": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_discovery_locations"
+      ],
+      "routine_dependencies": []
+    },
+    "public.undo_last_amora_pass": {
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "member_entitlement_usage",
+        "profile_passes"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "is_amora_feature_enabled",
+        "is_amora_app_available",
+        "amora_current_membership_plan",
+        "member_entitlement_usage"
+      ]
+    },
+    "public.unmatch_amora_member": {
+      "source_migration": "supabase/migrations/20261214204445_blocked_members_unmatching.sql",
+      "bundle": 1,
+      "production_present": false,
+      "table_dependencies": [
+        "profile_likes",
+        "matches"
+      ],
+      "routine_dependencies": [
+        "is_amora_app_available"
+      ]
+    }
+  },
+  "custom_candidate_functions": [
+    {
+      "name": "sync_member_match_profile_birth_date",
+      "bundle": 1,
+      "table_dependencies": [
+        "member_match_profiles"
+      ],
+      "routine_dependencies": [
+        "member_match_profiles"
+      ]
+    },
+    {
+      "name": "protect_member_match_profile_birth_date",
+      "bundle": 1,
+      "table_dependencies": [
+        "private_user_details"
+      ],
+      "routine_dependencies": []
+    },
+    {
+      "name": "amora_set_moment_expiry",
+      "bundle": 2,
+      "table_dependencies": [],
+      "routine_dependencies": []
+    },
+    {
+      "name": "admin_list_pending_moments",
+      "bundle": 7,
+      "table_dependencies": [
+        "moments",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    {
+      "name": "admin_review_moment",
+      "bundle": 7,
+      "table_dependencies": [
+        "moments",
+        "amora_admin_content_moderation_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "amora_admin_content_moderation_audit"
+      ]
+    },
+    {
+      "name": "admin_list_pending_moment_comments",
+      "bundle": 7,
+      "table_dependencies": [
+        "moment_comments",
+        "moments",
+        "profiles"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    {
+      "name": "admin_review_moment_comment",
+      "bundle": 7,
+      "table_dependencies": [
+        "moment_comments",
+        "amora_admin_content_moderation_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "amora_admin_content_moderation_audit"
+      ]
+    },
+    {
+      "name": "admin_list_content_moderation_audit",
+      "bundle": 7,
+      "table_dependencies": [
+        "amora_admin_content_moderation_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    {
+      "name": "admin_list_pending_social_content",
+      "bundle": 7,
+      "table_dependencies": [
+        "amora_communities",
+        "profiles",
+        "amora_community_posts",
+        "amora_events",
+        "amora_music_shares"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin"
+      ]
+    },
+    {
+      "name": "admin_review_social_content",
+      "bundle": 7,
+      "table_dependencies": [
+        "amora_communities",
+        "amora_community_posts",
+        "amora_events",
+        "amora_music_shares",
+        "amora_admin_content_moderation_audit"
+      ],
+      "routine_dependencies": [
+        "is_amora_admin",
+        "amora_admin_content_moderation_audit"
+      ]
+    }
+  ],
+  "limitations": [
+    "Foreign-key edges are extracted from candidate CREATE TABLE statements only; ALTER TABLE ADD CONSTRAINT dependencies may be missing.",
+    "Routine dependencies are static body references, not a complete PostgreSQL dependency graph.",
+    "Some source functions are redefinitions of existing production routines.",
+    "No production or development database was changed."
+  ]
+}
