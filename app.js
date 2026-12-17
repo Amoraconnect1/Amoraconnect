@@ -4496,10 +4496,12 @@ document.getElementById("enablePushNotifications")?.addEventListener("click", as
   const button = document.getElementById("enablePushNotifications");
   if (!button || !supabase) return;
   button.disabled = true;
+  let currentUser = null;
   try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Please sign in to enable push alerts.");
+    currentUser = user;
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       throw new Error("This browser does not support web push notifications.");
     }
@@ -4515,7 +4517,8 @@ document.getElementById("enablePushNotifications")?.addEventListener("click", as
     if (keyError) throw keyError;
     if (!keyData?.publicKey) throw new Error("Push notifications are not configured yet.");
 
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) throw new Error("Amora's service worker is not ready. Refresh the app and try again.");
     let subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
@@ -4536,7 +4539,7 @@ document.getElementById("enablePushNotifications")?.addEventListener("click", as
     await refreshPushControls(user);
   } catch (error) {
     showToast(error.message || "Could not enable push alerts.");
-    await refreshPushControls(null);
+    await refreshPushControls(currentUser);
   } finally {
     button.disabled = false;
   }
@@ -4546,11 +4549,14 @@ document.getElementById("disablePushNotifications")?.addEventListener("click", a
   const button = document.getElementById("disablePushNotifications");
   if (!button || !supabase) return;
   button.disabled = true;
+  let currentUser = null;
   try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Please sign in to manage push alerts.");
-    const registration = await navigator.serviceWorker.ready;
+    currentUser = user;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) throw new Error("Amora's service worker is not ready. Refresh the app and try again.");
     const subscription = await registration.pushManager.getSubscription();
     if (subscription) {
       const { error: removeError } = await supabase.functions.invoke("manage-push-subscription", {
@@ -4563,7 +4569,7 @@ document.getElementById("disablePushNotifications")?.addEventListener("click", a
     await refreshPushControls(user);
   } catch (error) {
     showToast(error.message || "Could not turn off push alerts.");
-    await refreshPushControls(null);
+    await refreshPushControls(currentUser);
   } finally {
     button.disabled = false;
   }
