@@ -35,7 +35,7 @@ The existing `member_match_profiles` contract supports:
 - [x] Verify location distance uses approximate coordinates only when both members opt in; exact coordinates are never returned.
 - [x] Add a member-facing compatibility explanation and a single positive-signal Daily Pick.
 - [x] Review gender/preference edge cases and empty-profile behavior, including undisclosed-gender handling.
-- Review likes, passes, priority likes, super-likes, undo-pass and match creation for idempotency and block handling; one stale client-side match loop was removed, but full source/actor-matrix review remains open.
+- [x] Harden like, pass, priority like, Super Like and match eligibility at the server boundary; full multi-account actor/concurrency tests remain open.
 - Final multi-account actor-matrix and matching journey tests remain deferred to the final testing phase.
 
 ## Discover recommendation refinements — 2026-12-17
@@ -47,6 +47,14 @@ The existing `member_match_profiles` contract supports:
 - Advanced filters now apply gender (including non-binary), maximum age, country text, online status and verified status together with search. The refresh control is labelled accurately and reloads the latest eligible recommendations.
 - The Discover page explains the 40/30/15/15 compatibility weights and clarifies that approximate distance is used only when both members opt in; exact coordinates are not shown.
 - These are source changes only; final DOB, gender-preference, scoring, filter, block/incognito and daily-pick tests remain deferred.
+
+## Like/pass eligibility hardening — 2026-12-17
+
+- The like, Super Like and Priority Like RPCs now require the target to be present in the server-side recommendation result. This reuses the same authoritative age, gender, intention, incognito, block, discoverability and pass-exclusion contract instead of trusting a client-supplied profile ID.
+- Incognito profiles remain eligible for reciprocal interaction only when they have already liked the current member, matching the recommendation visibility rule.
+- Duplicate ordinary likes, Super Likes and Priority Likes now return an idempotent false result; a normal like cannot be silently upgraded to a different action.
+- Undo Pass remains a quota-limited, serialized RPC; the Discover client no longer runs a stale undefined match-list loop after a like succeeds.
+- Full multi-account actor and concurrency tests remain deferred.
 
 ## Release boundary
 
