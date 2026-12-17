@@ -678,3 +678,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Confirmed production payment, skin-purchase and both report participant references are NOT NULL with ON DELETE CASCADE; this would delete financial/moderation history on Auth deletion.
 - [x] Added `AMORA_20261217_ACCOUNT_DELETION_RETENTION_RECONCILIATION.md` with the required nullable/SET NULL migration design and disposable test matrix.
 - [ ] Implement and test the retention migration, including NULL-aware admin/RLS/RPC behavior and deleted-account webhook tombstones, on isolated staging before any account-deletion deployment.
+
+
+### Production feature-flag helper foundation draft — 2026-12-17
+
+- [x] Compared exact development source definitions for `is_amora_admin()`, `is_amora_feature_enabled(text)`, `is_amora_app_available()` and the invoker-safe public settings view/RPC.
+- [x] Confirmed production lacks `amora_admins`, `amora_public_feature_flags` and all three helper functions; confirmed current public settings keys and base-table columns.
+- [x] Added `drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql`, isolated to the helper/view/grant dependency layer and preserving an empty admin roster until a verified owner bootstrap.
+- [ ] Review/replay this helper foundation on isolated production-shaped staging; verify all three API roles and the view's security-invoker behavior before installing restrictive feature/maintenance policies.
