@@ -49,3 +49,20 @@ No SQL was executed and no database was modified. This report does not authorize
 - The 59 explicit candidate index signatures are all distinct; there are no exact duplicate definitions across bundles. There is one exact production overlap: messages_conversation_created_idx.
 - A prefix overlap remains for review: profile_likes_priority_inbox_idx begins with profile_likes_to_user_id_idx. Both are retained pending query-plan evidence.
 - Expression/partial-index semantics, operator classes, collations and actual PostgreSQL plans remain final-rehearsal checks.
+
+
+## Partial and expression index semantic review — 2026-12-17
+
+The seven candidate bundles contain five partial indexes and no expression indexes:
+
+| Index | Predicate | Semantic purpose |
+|---|---|---|
+| amora_one_open_risk_signal_per_member | status = 'open' | Prevent duplicate active risk signals for the same member and signal code while retaining historical closed rows. |
+| notifications_user_moment_type_uidx | moment_id IS NOT NULL | Deduplicate one recipient notification per Moment/type; nullable unrelated parent IDs are excluded. |
+| notifications_user_community_type_uidx | community_id IS NOT NULL | Deduplicate one recipient notification per community/type, coalescing repeated community activity. |
+| notifications_user_event_type_uidx | event_id IS NOT NULL | Deduplicate one recipient notification per event/type. |
+| notifications_user_music_share_type_uidx | music_share_id IS NOT NULL | Deduplicate one recipient notification per music-share/type. |
+
+The production snapshot has one expression index, profiles_username_lower_unique on lower(username), and no captured partial indexes. Candidate declarations do not replace or alter that production expression index. All five partial predicates align with their corresponding notification parent-FK/type checks or open-risk lifecycle. No candidate-to-candidate prefix overlap was found. The one candidate-to-production prefix overlap is profile_likes_priority_inbox_idx versus profile_likes_to_user_id_idx; retain both until query plans establish whether the older index serves created_at-only ordering.
+
+**Remaining:** validate partial predicates and effective index definitions with pg_catalog after replay; inspect actual query plans and write amplification in the final rehearsal.
