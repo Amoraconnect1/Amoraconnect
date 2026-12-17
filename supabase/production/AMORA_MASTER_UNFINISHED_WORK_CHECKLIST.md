@@ -711,3 +711,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Confirmed the seven non-match notification types emitted by source producers are incompatible with the current development constraint too; development cannot be treated as passing this integration contract.
 - [x] Revalidated the existing eight-type compatibility draft and documented the required target-table/FK/index/producer order in `AMORA_20261217_NOTIFICATION_CONTRACT_RECHECK.md`.
 - [ ] Apply and test the correction on isolated staging before any notification producer deployment or production rollout.
+
+
+### Account-deletion retention migration draft — 2026-12-17
+
+- [x] Added `drafts/20261217_account_deletion_retention_DRAFT.sql` to make payment, paid-skin and moderation participant links nullable and replace Auth cascade FKs with SET NULL.
+- [x] Draft preserves the underlying financial and moderation rows; it does not delete or rewrite existing records.
+- [ ] Coordinate NULL-aware webhook, account-deletion, admin reporting, RPC and RLS behavior; validate late callbacks cannot grant entitlements to deleted accounts.
+- [ ] Replay and test on isolated production-shaped staging before any production application.
