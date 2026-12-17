@@ -2209,6 +2209,49 @@ document.querySelectorAll('[data-page="admin"]').forEach(button => {
   });
 });
 
+let socialContentReportTarget = null;
+
+function openSocialContentReport(subjectType, subjectId) {
+  const dialog = document.getElementById("socialContentReportDialog");
+  if (!dialog || !authReady) {
+    showToast("Please sign in before reporting content.");
+    return;
+  }
+  socialContentReportTarget = { subjectType, subjectId };
+  document.getElementById("socialContentReportForm")?.reset();
+  if (!dialog.open) dialog.showModal();
+}
+
+document.getElementById("cancelSocialContentReport")?.addEventListener("click", () => {
+  document.getElementById("socialContentReportDialog")?.close();
+  socialContentReportTarget = null;
+});
+
+document.getElementById("socialContentReportForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!socialContentReportTarget || !supabase) return;
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  try {
+    const { error } = await supabase.rpc("report_amora_social_content", {
+      p_subject_type: socialContentReportTarget.subjectType,
+      p_subject_id: socialContentReportTarget.subjectId,
+      p_reason: document.getElementById("socialContentReportReason").value,
+      p_details: document.getElementById("socialContentReportDetails").value.trim() || null
+    });
+    if (error) throw error;
+    document.getElementById("socialContentReportDialog")?.close();
+    form.reset();
+    socialContentReportTarget = null;
+    showToast("Thank you. Your report was sent to the moderation team.");
+  } catch (error) {
+    showToast(error.message || "Could not submit your report.");
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+});
+
 async function loadSocialHub(user) {
   const communitiesList = document.getElementById("communitiesList");
   const eventsList = document.getElementById("eventsList");
@@ -2281,6 +2324,14 @@ async function loadSocialHub(user) {
         }
       });
       card.append(membershipButton);
+      if (community.created_by !== user.id) {
+        const reportButton = document.createElement("button");
+        reportButton.type = "button";
+        reportButton.className = "btn secondary social-report-button";
+        reportButton.textContent = "Report community";
+        reportButton.addEventListener("click", () => openSocialContentReport("community", community.id));
+        card.append(reportButton);
+      }
 
       if (joined) {
         const postsHeading = document.createElement("h4");
@@ -2305,10 +2356,21 @@ async function loadSocialHub(user) {
           card.append(emptyPosts);
         } else {
           posts.forEach(post => {
+            const postCard = document.createElement("article");
+            postCard.className = "social-hub-post-card";
             const postItem = document.createElement("p");
             postItem.className = "social-hub-post";
             postItem.textContent = post.body;
-            card.append(postItem);
+            postCard.append(postItem);
+            if (post.user_id !== user.id) {
+              const reportPostButton = document.createElement("button");
+              reportPostButton.type = "button";
+              reportPostButton.className = "btn secondary social-report-button";
+              reportPostButton.textContent = "Report post";
+              reportPostButton.addEventListener("click", () => openSocialContentReport("community_post", post.id));
+              postCard.append(reportPostButton);
+            }
+            card.append(postCard);
           });
         }
 
@@ -2422,6 +2484,14 @@ async function loadSocialHub(user) {
         });
       }
       card.append(rsvpButton);
+      if (!isHost) {
+        const reportEventButton = document.createElement("button");
+        reportEventButton.type = "button";
+        reportEventButton.className = "btn secondary social-report-button";
+        reportEventButton.textContent = "Report event";
+        reportEventButton.addEventListener("click", () => openSocialContentReport("event", eventItem.id));
+        card.append(reportEventButton);
+      }
       if (isHost) {
         const cancelButton = document.createElement("button");
         cancelButton.type = "button";
