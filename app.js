@@ -1622,132 +1622,177 @@ async function setupMessageUpdates(conversationId) {
     .subscribe();
 }
 
-async function loadConversationMessages(conversationId, user) {
+let messageHistoryCursor = null;
+let messageHistoryHasMore = false;
+let messageHistoryLoading = false;
+
+async function loadConversationMessages(conversationId, user, options = {}) {
   const messagesBox = document.getElementById("chatMessages");
-  if (!messagesBox || !user || !supabase) return;
-  messagesBox.replaceChildren();
+  const olderButton = document.getElementById("loadOlderMessagesButton");
+  const loadOlder = options.older === true;
+  if (!messagesBox || !user || !supabase || messageHistoryLoading) return;
+  if (loadOlder && !messageHistoryCursor) return;
 
-  const { data: messages, error } = await supabase
-    .from("messages")
-    .select("id,sender_id,body,created_at,message_type,media_path,media_mime_type,duration_seconds,read_at")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    showToast("Could not load messages.");
-    console.error("Messages error:", error);
-    return;
+  messageHistoryLoading = true;
+  const previousHeight = messagesBox.scrollHeight;
+  if (!loadOlder) {
+    messageHistoryCursor = null;
+    messageHistoryHasMore = false;
+    messagesBox.replaceChildren();
+  }
+  if (olderButton) {
+    olderButton.disabled = true;
+    olderButton.textContent = "Loading…";
   }
 
-  if (!messages || messages.length === 0) {
-    messagesBox.textContent = "No messages yet. Say hello!";
-    return;
-  }
+  try {
+    let messageQuery = supabase.from("messages")
+      .select("id,sender_id,body,created_at,message_type,media_path,media_mime_type,duration_seconds,read_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (loadOlder) messageQuery = messageQuery.lt("created_at", messageHistoryCursor);
 
-  const messageIds = messages.map(message => message.id);
-  const { data: reactions, error: reactionsError } = await supabase
-    .from("message_reactions")
-    .select("message_id,user_id,emoji")
-    .in("message_id", messageIds);
-  if (reactionsError) console.warn("Could not load message reactions:", reactionsError);
+    const { data: newestFirst, error } = await messageQuery;
+    if (error) throw error;
+    const messages = (newestFirst || []).reverse();
 
-  const reactionsByMessage = new Map();
-  (reactions || []).forEach(reaction => {
-    if (!reactionsByMessage.has(reaction.message_id)) reactionsByMessage.set(reaction.message_id, []);
-    reactionsByMessage.get(reaction.message_id).push(reaction);
-  });
+    messageHistoryHasMore = (newestFirst || []).length === 50;
+    if (messages.length) messageHistoryCursor = messages[0].created_at;
 
-  for (const message of messages) {
-    const isSent = message.sender_id === user.id;
-    const item = document.createElement("article");
-    item.className = isSent ? "chat-message sent" : "chat-message received";
-
-    if (message.body) {
-      const body = document.createElement("p");
-      body.textContent = message.body;
-      item.append(body);
+    if (!messages.length && !loadOlder) {
+      messagesBox.textContent = "No messages yet. Say hello!";
+      return;
     }
 
-    if (message.media_path && ["image", "video", "voice"].includes(message.message_type)) {
-      const { data: signed, error: signedError } = await supabase.storage
-        .from("chat-media")
-        .createSignedUrl(message.media_path, 60 * 60);
-      if (signedError || !signed?.signedUrl) {
-        const unavailable = document.createElement("p");
-        unavailable.className = "chat-media-unavailable";
-        unavailable.textContent = "Attachment unavailable.";
-        item.append(unavailable);
-      } else if (message.message_type === "image") {
-        const image = document.createElement("img");
-        image.className = "chat-message-image";
-        image.src = signed.signedUrl;
-        image.alt = "Image attachment";
-        image.loading = "lazy";
-        item.append(image);
-      } else if (message.message_type === "video") {
-        const video = document.createElement("video");
-        video.className = "chat-message-video";
-        video.src = signed.signedUrl;
-        video.controls = true;
-        video.playsInline = true;
-        item.append(video);
-      } else {
-        const audio = document.createElement("audio");
-        audio.className = "chat-message-audio";
-        audio.src = signed.signedUrl;
-        audio.controls = true;
-        item.append(audio);
-      }
-    }
+    const messageIds = messages.map(message => message.id);
+    const { data: reactions, error: reactionsError } = messageIds.length
+      ? await supabase.from("message_reactions")
+          .select("message_id,user_id,emoji")
+          .in("message_id", messageIds)
+      : { data: [], error: null };
+    if (reactionsError) console.warn("Could not load message reactions:", reactionsError);
 
-    const meta = document.createElement("small");
-    const messageDate = new Date(message.created_at);
-    meta.textContent = messageDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    if (isSent) meta.textContent += message.read_at ? " · Seen" : " · Sent";
-    item.append(meta);
-
-    const messageReactions = reactionsByMessage.get(message.id) || [];
-    const reactionBar = document.createElement("div");
-    reactionBar.className = "chat-message-reactions";
-    ["❤️", "😂", "👍", "😍"].forEach(emoji => {
-      const matching = messageReactions.filter(reaction => reaction.emoji === emoji);
-      const mine = matching.some(reaction => reaction.user_id === user.id);
-      const reactionButton = document.createElement("button");
-      reactionButton.type = "button";
-      reactionButton.className = mine ? "chat-reaction is-active" : "chat-reaction";
-      reactionButton.textContent = matching.length ? emoji + " " + matching.length : emoji;
-      reactionButton.setAttribute("aria-label", emoji + " reaction: " + matching.length);
-      reactionButton.addEventListener("click", async () => {
-        reactionButton.disabled = true;
-        try {
-          const result = mine
-            ? await supabase.from("message_reactions").delete()
-                .eq("message_id", message.id).eq("user_id", user.id).eq("emoji", emoji)
-            : await supabase.from("message_reactions").insert({
-                message_id: message.id,
-                user_id: user.id,
-                emoji
-              });
-          if (result.error) throw result.error;
-          await loadConversationMessages(conversationId, user);
-        } catch (error) {
-          showToast(error.message || "Could not update reaction.");
-          reactionButton.disabled = false;
-        }
-      });
-      reactionBar.append(reactionButton);
+    const reactionsByMessage = new Map();
+    (reactions || []).forEach(reaction => {
+      if (!reactionsByMessage.has(reaction.message_id)) reactionsByMessage.set(reaction.message_id, []);
+      reactionsByMessage.get(reaction.message_id).push(reaction);
     });
-    item.append(reactionBar);
-    messagesBox.append(item);
+
+    const fragment = document.createDocumentFragment();
+    for (const message of messages) {
+      const isSent = message.sender_id === user.id;
+      const item = document.createElement("article");
+      item.className = isSent ? "chat-message sent" : "chat-message received";
+
+      if (message.body) {
+        const body = document.createElement("p");
+        body.textContent = message.body;
+        item.append(body);
+      }
+
+      if (message.media_path && ["image", "video", "voice"].includes(message.message_type)) {
+        const { data: signed, error: signedError } = await supabase.storage
+          .from("chat-media")
+          .createSignedUrl(message.media_path, 60 * 60);
+        if (signedError || !signed?.signedUrl) {
+          const unavailable = document.createElement("p");
+          unavailable.className = "chat-media-unavailable";
+          unavailable.textContent = "Attachment unavailable.";
+          item.append(unavailable);
+        } else if (message.message_type === "image") {
+          const image = document.createElement("img");
+          image.className = "chat-message-image";
+          image.src = signed.signedUrl;
+          image.alt = "Image attachment";
+          image.loading = "lazy";
+          item.append(image);
+        } else if (message.message_type === "video") {
+          const video = document.createElement("video");
+          video.className = "chat-message-video";
+          video.src = signed.signedUrl;
+          video.controls = true;
+          video.playsInline = true;
+          item.append(video);
+        } else {
+          const audio = document.createElement("audio");
+          audio.className = "chat-message-audio";
+          audio.src = signed.signedUrl;
+          audio.controls = true;
+          item.append(audio);
+        }
+      }
+
+      const meta = document.createElement("small");
+      meta.textContent = new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      if (isSent) meta.textContent += message.read_at ? " · Seen" : " · Sent";
+      item.append(meta);
+
+      const messageReactions = reactionsByMessage.get(message.id) || [];
+      const reactionBar = document.createElement("div");
+      reactionBar.className = "chat-message-reactions";
+      ["❤️", "😂", "👍", "😍"].forEach(emoji => {
+        const matching = messageReactions.filter(reaction => reaction.emoji === emoji);
+        const mine = matching.some(reaction => reaction.user_id === user.id);
+        const reactionButton = document.createElement("button");
+        reactionButton.type = "button";
+        reactionButton.className = mine ? "chat-reaction is-active" : "chat-reaction";
+        reactionButton.textContent = matching.length ? emoji + " " + matching.length : emoji;
+        reactionButton.setAttribute("aria-label", emoji + " reaction: " + matching.length);
+        reactionButton.addEventListener("click", async () => {
+          reactionButton.disabled = true;
+          try {
+            const result = mine
+              ? await supabase.from("message_reactions").delete()
+                  .eq("message_id", message.id).eq("user_id", user.id).eq("emoji", emoji)
+              : await supabase.from("message_reactions").insert({ message_id: message.id, user_id: user.id, emoji });
+            if (result.error) throw result.error;
+            await loadConversationMessages(conversationId, user);
+          } catch (error) {
+            showToast(error.message || "Could not update reaction.");
+            reactionButton.disabled = false;
+          }
+        });
+        reactionBar.append(reactionButton);
+      });
+      item.append(reactionBar);
+      fragment.append(item);
+    }
+
+    if (loadOlder) {
+      messagesBox.prepend(fragment);
+      messagesBox.scrollTop = messagesBox.scrollHeight - previousHeight;
+    } else {
+      messagesBox.append(fragment);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    const { error: readError } = await supabase.rpc("mark_amora_conversation_read", {
+      p_conversation_id: conversationId
+    });
+    if (readError) console.warn("Could not update message read receipts:", readError);
+  } catch (error) {
+    console.error("Conversation messages error:", error);
+    showToast(error.message || "Could not load messages.");
+  } finally {
+    messageHistoryLoading = false;
+    if (olderButton) {
+      olderButton.hidden = !messageHistoryHasMore;
+      olderButton.disabled = false;
+      olderButton.textContent = "Load older messages";
+    }
   }
-
-  const { error: readError } = await supabase.rpc("mark_amora_conversation_read", {
-    p_conversation_id: conversationId
-  });
-  if (readError) console.warn("Could not update message read receipts:", readError);
-
-  messagesBox.scrollTop = messagesBox.scrollHeight;
 }
+
+document.getElementById("loadOlderMessagesButton")?.addEventListener("click", async () => {
+  if (!activeConversationId) return;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    showToast("Please log in again.");
+    return;
+  }
+  await loadConversationMessages(activeConversationId, user, { older: true });
+});
 
 async function openConversation(conversationId, memberName, user, avatarUrl = "") {
   activeConversationId = conversationId;
