@@ -97,4 +97,23 @@ assert.match(momentFeedSource, /from\("moment_comments"\)[\s\S]*?eq\("moment_id"
 
 
 
-console.log("Mobile layout, form sizing and keyboard accessibility checks passed.");
+
+const pageIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
+const pageLinks = [...html.matchAll(/\\bdata-page="([^"]+)"/g)].map(match => match[1]);
+for (const pageId of pageLinks) {
+  assert.ok(pageIds.has(pageId), `navigation/action target #${pageId} must exist in the document`);
+}
+assert.match(app, /event\.target\.closest\("\[data-page\]"\)[\s\S]*?navigate\(control\.dataset\.page\)/,
+  "all page navigation actions must use the shared delegated navigation handler");
+assert.match(app, /document\.querySelectorAll\("\[data-moment-filter\]"\)[\s\S]*?card\.hidden = !matches/,
+  "Moments All, Photos, Videos and My Moments filters must update visible cards");
+assert.match(app, /discoverApplyFilters\?\.addEventListener\("click"[\s\S]*?card\.hidden = !\(locationMatch && onlineMatch\)/,
+  "supported Discover location and online filters must update visible member cards");
+assert.match(app, /discoverAdvancedToggle\?\.addEventListener\("click"[\s\S]*?discoverFilters.*?scrollIntoView/,
+  "Advanced Filters control must take the visitor to the filter panel");
+assert.match(app, /getElementById\("discoverSeeMore"\)\?\.addEventListener\("click"[\s\S]*?profileGrid.*?scrollIntoView/,
+  "See More control must take the visitor to Discover results");
+assert.match(html, /id="discoverVerifiedOnly"[^>]*disabled/,
+  "verification filter must remain visibly unavailable until verified profile data is supported");
+
+console.log("Mobile layout, navigation actions and keyboard accessibility checks passed.");
