@@ -111,3 +111,13 @@ The function must not be deployed to production until:
 - the required TURN secret names are verified present without retrieving secret values.
 
 The current production release client does not yet contain the voice/video call UI, and production lacks the Speed Date schema. This remains a Group 3/Group 7 dependency, not a deploy-now task.
+
+
+## Client contract implemented in prelaunch — 2026-12-17
+
+The `amora-prelaunch` call client now records context when its private call channel is created and sends:
+- `contextType: "conversation"` with the conversation ID for matched chat calls;
+- `contextType: "speed_date"` with the active Speed Date session ID for Speed Date calls;
+- `partnerId` for the other authenticated participant.
+
+Caller and receiver both use the same stored context when refreshing ICE servers. The client retains STUN fallback if the secure TURN endpoint is unavailable. The new server source and JWT config are staged in the branch but not deployed; the reservation RPC migration and runtime tests must pass first.
