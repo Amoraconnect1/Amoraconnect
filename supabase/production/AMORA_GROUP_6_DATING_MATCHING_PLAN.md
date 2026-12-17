@@ -41,3 +41,11 @@ The existing `member_match_profiles` contract supports:
 ## Release boundary
 
 No production database or member preference rows were changed. The UI depends on the Group 2/3 schema and helper migrations. The DOB synchronization and protection triggers are candidate SQL only.
+
+
+## Personalized Discover integration
+
+- Discover now calls `get_amora_recommendations()` rather than selecting raw profile rows directly.
+- The client relies on the server-side recommendation contract for age/gender preferences, relationship-intention compatibility, interests, lifestyle/personality scoring, approximate-distance filtering, incognito visibility, blocks and seen-profile exclusions.
+- Cards now show compatibility percentage, shared interests, match reasons, verified status and daily-pick marker when returned by the RPC.
+- The client still uses the visibility-aware skin-selection RPC to apply the correct decorative overlay.
