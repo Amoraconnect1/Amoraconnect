@@ -1852,3 +1852,15 @@
 .moment-comment-delete{margin:.25rem 0 .35rem;padding:.2rem .55rem;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--text-muted,#a99ab9);font-size:.72rem;cursor:pointer;}
 .moment-comment-delete:hover{border-color:var(--pink,#e85a9c);color:var(--pink,#e85a9c);}
 .moment-comment-delete:disabled{opacity:.55;cursor:wait;}
+
+
+/* Member payment history */
+.payment-history-list{display:grid;gap:.65rem;margin:1rem 0;}
+.payment-history-item{display:grid;grid-template-columns:1fr auto;gap:.3rem .75rem;padding:.8rem;border:1px solid var(--line);border-radius:12px;background:var(--panel2);}
+.payment-history-item strong{min-width:0;overflow-wrap:anywhere;}
+.payment-history-item>span:nth-of-type(1){font-weight:700;}
+.payment-history-item small{grid-column:1/-1;color:var(--text-muted,#a99ab9);overflow-wrap:anywhere;}
+.payment-history-status{text-transform:capitalize;font-size:.78rem;}
+.payment-history-status.status-successful{color:#32b67a;}
+.payment-history-status.status-pending{color:#d99a35;}
+.payment-history-status.status-failed{color:#d56a7b;}
