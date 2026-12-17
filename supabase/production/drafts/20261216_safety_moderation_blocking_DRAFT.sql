@@ -186,6 +186,7 @@ commit;
 -- * Confirm block insert removes both directional profile_likes/profile_super_likes and cross-party moment_likes, plus the match atomically.
 -- * Confirm repeated block insert and self-block are rejected by existing constraints.
 -- * Confirm unmatch rejects a match ID not belonging to the caller and removes both directional like tables.
+-- * Confirm either-direction blocks hide profiles, Moments, comments, likes, chat messages/media and Realtime topics.
 -- * Review retention: member_reports currently cascades when reporter or reported auth user is deleted.
 --   Decide whether moderation evidence should be retained/anonymized before changing FK behavior.
 -- * Verify function ACLs, SECURITY DEFINER ownership and empty search_path after installation.
