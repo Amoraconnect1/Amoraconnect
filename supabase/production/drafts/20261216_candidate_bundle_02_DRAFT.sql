@@ -1227,23 +1227,9 @@ commit;
 
 -- SOURCE: supabase/migrations/20261214204606_account_deletion_audit.sql
 -- SHA: 726f351f573d448a3c3e9381382cdafde39b2c70
--- Preserve payment audit references when a member deletes their Amora account.
--- Personal account linkage is removed; transaction reference, amount, provider and status remain.
-
-alter table public.membership_payments
-  alter column user_id drop not null;
-
-alter table public.membership_payments
-  drop constraint if exists membership_payments_user_id_fkey;
-
-alter table public.membership_payments
-  add constraint membership_payments_user_id_fkey
-  foreign key (user_id)
-  references auth.users(id)
-  on delete set null;
-
-comment on column public.membership_payments.user_id is
-  'Nullable so payment audit rows can be retained without identifying a deleted member.';
+-- The production-specific account-retention draft is applied before this bundle.
+-- It owns the nullable user_id / ON DELETE SET NULL payment FK and report anonymization.
+-- Keep only the service-role Storage inventory RPC from this source migration here.
 
 -- This narrowly scoped RPC exposes only storage object paths owned by the requested user.
 -- It is executable only by the service_role key used inside trusted server-side functions.
