@@ -57,6 +57,12 @@ The production Security Advisor currently reports:
 
 The routine reconciliation draft also rejects null or identical block-check UUIDs, revokes direct EXECUTE from service_role on the block helper/wrapper, and leaves `service_role` with only column-level SELECT on `amora_global_settings`; admin writes remain inside the owner-checked SECURITY DEFINER RPC.
 
+## Trusted admin predicate hardening
+
+Candidate bundle 01 now stores the SECURITY DEFINER implementation as `private.is_amora_admin()` and exposes only a SECURITY INVOKER `public.is_amora_admin()` wrapper. The private helper and public wrapper are executable by authenticated members only; the `amora_admins` table has no API-role grants. This preserves the existing RPC/RLS call contract while keeping the elevated table lookup out of the public schema (commit `f076485`).
+
+The Group 3 identity-verification follow-up now preflights and reuses this shared admin foundation instead of recreating the table/helper. It is limited to verification request/storage owner-cleanup and admin-read hardening (commit `a23ce51`).
+
 ## Ordered security implementation
 
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
@@ -75,7 +81,7 @@ The routine reconciliation draft also rejects null or identical block-check UUID
 - `20261216_existing_routine_reconciliation_DRAFT.sql`: requires `user_blocks`, `amora_global_settings`, and current public RPC signatures.
 - `20261216_shared_rls_policy_reconciliation_DRAFT.sql`: requires `incognito_enabled`, `moments.expires_at`, admin/app/feature/block helpers and like RPC.
 - `20261216_safety_moderation_blocking_DRAFT.sql`: requires report review columns and `is_amora_admin()`.
-- `20261216_identity_verification_private_storage_admin_DRAFT.sql`: requires `profiles.is_verified`; first admin must be provisioned separately after owner identity verification.
+- `20261216_identity_verification_private_storage_admin_DRAFT.sql`: requires the Group 2 bundle 01 `amora_admins`/`is_amora_admin()` foundation plus `profiles.is_verified`; it adds follow-up owner cleanup and admin selfie-read policies. First admin must be provisioned separately after owner identity verification.
 
 ## Important implementation caveats
 
