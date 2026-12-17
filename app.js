@@ -1341,7 +1341,7 @@ async function loadAdminDashboard(user) {
       if (adminTitle) adminTitle.textContent = "Amora Admin";
       accessMessage.textContent = "Administrator access verified.";
       await Promise.all([
-        loadAdminOverview(),loadAdminReports(),loadAdminSocialContentReports(),loadAdminMoments(),loadAdminMomentComments(),
+        loadAdminOverview(),loadAdminMemberLookupAudit(),loadAdminReports(),loadAdminSocialContentReports(),loadAdminMoments(),loadAdminMomentComments(),
         loadAdminContentAudit(),loadAdminSocialContent(),loadAdminVerifications(),
         loadAdminRiskFlags(),loadAdminSupportTickets(),loadAdminActivity(),loadAdminStaffPermissions()
       ]);
@@ -1404,6 +1404,34 @@ async function loadAdminDashboard(user) {
   }
 }
 
+async function loadAdminMemberLookupAudit() {
+  const box = document.getElementById("adminMemberLookupAuditList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_member_lookup_audit", { p_limit: 100 });
+    if (error) throw error;
+    if (!data?.length) {
+      box.textContent = "No member lookup activity has been recorded.";
+      return;
+    }
+    data.forEach(entry => {
+      const card = makeAdminCard(
+        entry.member_display_name || entry.member_username || "Deleted or anonymized member",
+        "Accessed by: " + (entry.actor_username || "Deleted staff account") +
+        " · " + new Date(entry.created_at).toLocaleString()
+      );
+      const reason = document.createElement("p");
+      reason.textContent = "Reason: " + entry.reason;
+      card.append(reason);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Member lookup audit is temporarily unavailable.";
+    console.warn("Member lookup audit error:", error);
+  }
+}
+
 async function loadAdminMemberLookup(query) {
   const results = document.getElementById("adminMemberLookupResults");
   if (!results || !supabase) return;
@@ -1420,6 +1448,7 @@ async function loadAdminMemberLookup(query) {
   try {
     const { data, error } = await supabase.rpc("admin_search_members", {
       p_query: normalizedQuery,
+      p_reason: document.getElementById("adminMemberLookupReason")?.value.trim() || "",
       p_limit: 25
     });
     if (error) throw error;
