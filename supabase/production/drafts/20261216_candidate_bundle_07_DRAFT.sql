@@ -107,6 +107,8 @@ with me as (
   from public.member_match_profiles m
   join public.private_user_details d on d.user_id=m.user_id
   where m.user_id=(select auth.uid())
+    and public.is_amora_app_available()
+    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))
     and m.birth_date is not null
     and d.date_of_birth <= (current_date - interval '18 years')::date
 ), candidates as (
