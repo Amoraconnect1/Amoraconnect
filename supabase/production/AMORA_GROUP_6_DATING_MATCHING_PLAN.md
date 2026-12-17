@@ -1,7 +1,7 @@
 # AmoraConnect Group 6 — Dating and Matching
 
 **Prepared:** 2026-12-17  
-**Status:** Preferences UI and data contract implemented; recommendation tuning and final validation remain open.
+**Status:** Group 6 implementation complete; final multi-account and runtime validation is reserved for the final testing group.
 
 ## Match profile data model
 
