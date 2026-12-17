@@ -809,3 +809,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added TURN participant/block/session/rate-limit assertions for the service-role reservation RPC.
 - [x] Added the disposable release-foundation database job to `.github/workflows/amora-release-validation.yml`.
 - [ ] Run the expanded workflow and resolve any SQL/runtime failures before treating these drafts as validated; the workflow has not yet produced a run for this branch.
+
+
+### Supabase Edge Function deployment configuration — 2026-12-17
+
+- [x] Added `supabase/config.toml` with explicit JWT verification matching the live function inventory: manual-auth Paystack initializer/webhook and secret-auth push sender are gateway JWT-disabled; account deletion, push subscription management and TURN credentials require JWT verification.
+- [x] Omitted a project ref so deployment cannot silently link to production from this release repository.
+- [ ] Verify the config with the installed Supabase CLI and deploy only to isolated staging after prerequisites and secrets are validated.
