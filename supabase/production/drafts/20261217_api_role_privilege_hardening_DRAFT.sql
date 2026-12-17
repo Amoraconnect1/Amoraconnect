@@ -34,8 +34,9 @@ revoke references, trigger, truncate, maintain
   from anon, authenticated, service_role;
 
 -- Likes are quota-, block-, visibility- and entitlement-sensitive. The member
--- client must use send_amora_like(uuid), not direct table INSERT.
-revoke insert on table public.profile_likes from anon, authenticated;
+-- client must use send_amora_like(uuid), not direct table INSERT/DELETE.
+-- Removal is handled by the trusted block/unmatch workflows.
+revoke insert, delete on table public.profile_likes from anon, authenticated;
 
 -- Skin selection is membership/entitlement-sensitive. Keep existing read
 -- access but route all writes through select_amora_profile_skin(text).
@@ -52,8 +53,8 @@ commit;
 -- Expected final posture (verify on a disposable production-shaped catalog):
 -- * anon/authenticated/service_role have no REFERENCES/TRIGGER/TRUNCATE on
 --   public application tables.
--- * authenticated cannot INSERT profile_likes; authenticated can still call
---   send_amora_like(uuid) subject to server-side authorization.
+-- * authenticated cannot INSERT/DELETE profile_likes; authenticated can still
+--   call send_amora_like(uuid) subject to server-side authorization.
 -- * authenticated can SELECT but cannot directly INSERT/UPDATE/DELETE
 --   profile_skin_selections; select_amora_profile_skin(text) remains callable.
 -- * authenticated profile_passes INSERT remains intact for the current client.
