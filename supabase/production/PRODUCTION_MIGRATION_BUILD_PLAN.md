@@ -414,7 +414,7 @@ The following production-specific drafts and design reviews were added after a f
 
 2. **P10 — Shared columns and Moment expiry**
    - `drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql`
-   - Adds verification/incognito flags, message type/media/read-receipt fields, report review metadata, priority-like metadata and the Moment expiry backfill/check.
+   - Adds verification/incognito flags, message type/media/read-receipt fields, report review metadata and the Moment expiry backfill/check. Priority Like metadata is deferred to its own atomic migration with server-side entitlement/quota enforcement.
    - Replaces Moment, comment, like and media read policies with active-expiry-aware predicates.
    - Incognito, message media, read receipts and priority likes remain disabled until their full RPC, Storage, visibility and quota contracts are installed.
 
