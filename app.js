@@ -1330,6 +1330,8 @@ async function loadAdminDashboard(user) {
       setAdminOnlyVisible(true);
       nav.hidden = false;
       nav.textContent = "Admin";
+      const adminTitle = document.querySelector("#admin h1");
+      if (adminTitle) adminTitle.textContent = "Amora Admin";
       accessMessage.textContent = "Administrator access verified.";
       await Promise.all([
         loadAdminOverview(),loadAdminReports(),loadAdminMoments(),loadAdminMomentComments(),
@@ -1345,6 +1347,8 @@ async function loadAdminDashboard(user) {
       setAdminOnlyVisible(false);
       nav.hidden = false;
       nav.textContent = "Support";
+      const adminTitle = document.querySelector("#admin h1");
+      if (adminTitle) adminTitle.textContent = "Support workspace";
       accessMessage.textContent = "Support staff access verified. This workspace is limited to support tickets.";
       await loadAdminSupportTickets();
       return;
