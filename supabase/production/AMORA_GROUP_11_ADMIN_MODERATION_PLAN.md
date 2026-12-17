@@ -40,6 +40,13 @@
 - Candidate migration: `supabase/production/drafts/20261217_admin_payment_history_pagination_DRAFT.sql`. It must be sequenced after the admin authorization and membership payment schemas.
 - No payment records or admin identity were changed. Final authorization and pagination tests remain deferred.
 
+## Member report queue pagination — 2026-12-17
+
+- Added an owner-admin/moderation-scoped `admin_list_member_reports_page` RPC with server-side status and search filters, a 50-row maximum page-size guard and total-count metadata.
+- The report review panel now loads 25 reports per page with Previous/Next controls and server-side search across member labels, reporter labels, reason and details. Existing review actions remain RPC-only and audited.
+- Candidate migration: `supabase/production/drafts/20261217_admin_member_report_pagination_DRAFT.sql`; it depends on the staff-scope authorization foundation and member-report schema.
+- Other moderation/support/verification/activity queues still need their own pagination and filter coverage; final cross-role tests remain deferred.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
