@@ -1272,6 +1272,7 @@ async function loadMyProfile(user) {
     await loadProfileGallery(user);
     await loadMyPublicProfileDetails(user);
     await loadDatingPreferences(user);
+    await loadNotificationPreferences(user);
 
   } catch (error) {
     console.error("Profile loading error:", error);
@@ -2126,6 +2127,37 @@ refreshMessagesButton?.addEventListener("click", async () => {
   }
 });
 // AMORA NOTIFICATIONS
+async function loadNotificationPreferences(user) {
+  const form = document.getElementById("notificationPreferencesForm");
+  if (!form || !user || !supabase) return;
+  try {
+    const { data, error } = await supabase
+      .from("member_notification_preferences")
+      .select("likes_matches,messages,moments,community_activity,music_discovery,product_updates,group_notifications,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,quiet_hours_timezone")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      document.getElementById("notifyTimezone").value = timezone;
+      return;
+    }
+    document.getElementById("notifyLikesMatches").checked = data.likes_matches !== false;
+    document.getElementById("notifyMessages").checked = data.messages !== false;
+    document.getElementById("notifyMoments").checked = data.moments !== false;
+    document.getElementById("notifyCommunity").checked = data.community_activity !== false;
+    document.getElementById("notifyMusic").checked = data.music_discovery !== false;
+    document.getElementById("notifyProductUpdates").checked = data.product_updates === true;
+    document.getElementById("notifyGrouping").checked = data.group_notifications !== false;
+    document.getElementById("notifyQuietHours").checked = data.quiet_hours_enabled === true;
+    document.getElementById("notifyQuietStart").value = String(data.quiet_hours_start || "22:00").slice(0,5);
+    document.getElementById("notifyQuietEnd").value = String(data.quiet_hours_end || "08:00").slice(0,5);
+    document.getElementById("notifyTimezone").value = data.quiet_hours_timezone || "UTC";
+  } catch (error) {
+    console.warn("Could not load notification preferences:", error);
+  }
+}
+
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
 
@@ -2135,7 +2167,7 @@ async function loadNotifications(user) {
 
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, title, body, created_at, read_at")
+    .select("id, type, title, body, created_at, read_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(20);
@@ -2153,7 +2185,7 @@ async function loadNotifications(user) {
 
   data.forEach(notification => {
     const item = document.createElement("article");
-    item.className = "notification-item";
+    item.className = notification.read_at ? "notification-item is-read" : "notification-item is-unread";
 
     const title = document.createElement("h4");
     title.textContent = notification.title;
@@ -2196,6 +2228,80 @@ async function loadNotifications(user) {
     list.append(item);
   });
 }
+
+const notificationPreferencesForm = document.getElementById("notificationPreferencesForm");
+notificationPreferencesForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+  const button = notificationPreferencesForm.querySelector('button[type="submit"]');
+  if (button) { button.disabled = true; button.textContent = "Saving preferences..."; }
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in before saving notification preferences.");
+    const quietStart = document.getElementById("notifyQuietStart").value;
+    const quietEnd = document.getElementById("notifyQuietEnd").value;
+    const quietEnabled = document.getElementById("notifyQuietHours").checked;
+    const timezone = document.getElementById("notifyTimezone").value.trim() || "UTC";
+    if (quietEnabled && (!quietStart || !quietEnd || quietStart === quietEnd)) {
+      throw new Error("Choose different start and end times for quiet hours.");
+    }
+    if (timezone.length > 64) throw new Error("Timezone must be 64 characters or fewer.");
+    const updates = {
+      user_id: user.id,
+      likes_matches: document.getElementById("notifyLikesMatches").checked,
+      messages: document.getElementById("notifyMessages").checked,
+      moments: document.getElementById("notifyMoments").checked,
+      community_activity: document.getElementById("notifyCommunity").checked,
+      music_discovery: document.getElementById("notifyMusic").checked,
+      product_updates: document.getElementById("notifyProductUpdates").checked,
+      group_notifications: document.getElementById("notifyGrouping").checked,
+      quiet_hours_enabled: quietEnabled,
+      quiet_hours_start: quietStart || "22:00",
+      quiet_hours_end: quietEnd || "08:00",
+      quiet_hours_timezone: timezone,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from("member_notification_preferences").upsert(updates,{onConflict:"user_id"});
+    if (error) throw error;
+    await loadNotificationPreferences(user);
+    showToast("Your notification preferences have been saved.");
+  } catch (error) {
+    showToast(error.message || "Could not save notification preferences.");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Save notification preferences"; }
+  }
+});
+
+document.getElementById("markAllNotificationsRead")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in to update notifications.");
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .is("read_at", null);
+    if (error) throw error;
+    await loadNotifications(user);
+    await loadMemberDashboard(user);
+    showToast("All notifications marked as read.");
+  } catch (error) {
+    showToast(error.message || "Could not update notifications.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // VIEW NOTIFICATIONS BUTTON
 const viewNotificationsButton =
   document.getElementById("viewNotificationsButton");
