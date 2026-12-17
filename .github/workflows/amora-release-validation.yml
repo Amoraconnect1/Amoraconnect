@@ -19,6 +19,26 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check release browser client syntax and product scope
+        run: |
+          node --check app.js
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const app = readFileSync("app.js", "utf8");
+          const html = readFileSync("index.html", "utf8");
+          const sw = readFileSync("service-worker.js", "utf8");
+          const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
+          if (app.includes("beginSkinCheckout") || app.includes("ownsObsidian")) throw new Error("Standalone paid skin client flow remains");
+          if (!app.includes('"obsidian-diamond": "premium"')) throw new Error("Obsidian must be Premium-included");
+          if (!html.includes("<span>Premium included</span>")) throw new Error("Obsidian card label is not Premium-included");
+          if (!payment.includes("One-time paid skin purchases are paused.")) throw new Error("Payment initializer must reject new skin checkout");
+          if (!sw.includes("app.js?v=42") || !sw.includes("amora-auth-v56")) throw new Error("Release PWA cache is not aligned");
+          console.log("Release client product-scope and cache checks passed.");
+          NODE
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
