@@ -803,6 +803,17 @@ async function loadDiscover(user) {
   status.textContent = "Finding members...";
 
   try {
+    const { data: myMatchProfile, error: myMatchProfileError } = await supabase
+      .from("member_match_profiles")
+      .select("birth_date")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (myMatchProfileError) throw myMatchProfileError;
+    if (!myMatchProfile?.birth_date) {
+      status.textContent = "A date of birth is required for age-safe recommendations. Contact support if your profile is missing it.";
+      return;
+    }
+
     const { data, error } = await supabase
       .rpc("get_amora_recommendations")
       .limit(30);
@@ -835,6 +846,11 @@ async function loadDiscover(user) {
     profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
       card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
+      card.dataset.gender = profile.gender || "";
+      card.dataset.age = profile.age == null ? "" : String(profile.age);
+      card.dataset.country = String(profile.country || "").toLowerCase();
+      card.dataset.online = onlineUserIds.has(profile.id) ? "true" : "false";
+      card.dataset.verified = profile.is_verified ? "true" : "false";
 
       const skin = skinMap.get(profile.id) || "classic-crown";
       card.append(createMemberAvatar(profile, skin));
@@ -959,6 +975,7 @@ async function loadDiscover(user) {
           if (error) throw error;
 
           card.remove();
+          applyDiscoverFilters();
           showToast("Profile passed.");
 
           if (!grid.children.length) {
@@ -1002,6 +1019,7 @@ async function loadDiscover(user) {
           if (matchError) throw matchError;
 
           card.remove();
+          applyDiscoverFilters();
 
           if (match) {
             showToast("It's a match! You can now start chatting.");
@@ -1043,6 +1061,7 @@ blockButton.addEventListener("click", async () => {
     if (error) throw error;
 
     card.remove();
+    applyDiscoverFilters();
     showToast("Member blocked successfully.");
 
     if (!grid.children.length) {
@@ -1108,6 +1127,7 @@ actions.append(passButton, likeButton, blockButton, reportButton);
       card.append(actions);
       grid.append(card);
     });
+    applyDiscoverFilters();
 
   } catch (error) {
     console.error("Discover error:", error);
@@ -1116,58 +1136,97 @@ actions.append(passButton, likeButton, blockButton, reportButton);
   }
 }
 
-// DISCOVER MEMBER SEARCH
+// DISCOVER SEARCH AND FILTERS
 const discoverSearch = document.getElementById("discoverSearch");
-
-discoverSearch?.addEventListener("input", () => {
-  const query = discoverSearch.value.trim().toLowerCase();
-  const grid = document.getElementById("profileGrid");
-  const status = document.getElementById("discoverStatus");
-
-  if (!grid || !status) return;
-
-  let visible = 0;
-
-  [...grid.children].forEach(card => {
-    const matches = card.textContent.toLowerCase().includes(query);
-    card.hidden = !matches;
-    if (matches) visible++;
-  });
-
-  if (query) {
-    status.textContent = visible
-      ? `${visible} member${visible === 1 ? "" : "s"} found.`
-      : "No members match your search.";
-  } else {
-    status.textContent = "Discover members and find your connection.";
-  }
-});
-
-// DISCOVER FILTERS — supported filters use fields currently present in member cards.
 const discoverLocation = document.getElementById("discoverLocation");
 const discoverOnlineOnly = document.getElementById("discoverOnlineOnly");
+const discoverVerifiedOnly = document.getElementById("discoverVerifiedOnly");
 const discoverApplyFilters = document.getElementById("discoverApplyFilters");
 const discoverAdvancedToggle = document.getElementById("discoverAdvancedToggle");
-discoverApplyFilters?.addEventListener("click", () => {
-  const location = (discoverLocation?.value || "").toLowerCase();
+const discoverAgeRange = document.querySelector(".discover-range");
+const discoverMaxAgeValue = document.getElementById("discoverMaxAgeValue");
+
+function applyDiscoverFilters() {
+  const grid = document.getElementById("profileGrid");
+  const status = document.getElementById("discoverStatus");
+  if (!grid || !status) return;
+
+  const query = (discoverSearch?.value || "").trim().toLowerCase();
+  const selectedGender = document.querySelector('input[name="discoverGender"]:checked')?.value || "any";
+  const maxAge = Number(discoverAgeRange?.value || 40);
+  const country = (discoverLocation?.value || "").trim().toLowerCase();
   const onlineOnly = !!discoverOnlineOnly?.checked;
-  const cards = [...(document.getElementById("profileGrid")?.children || [])];
+  const verifiedOnly = !!discoverVerifiedOnly?.checked;
+  const cards = [...grid.children];
   let shown = 0;
+
   cards.forEach(card => {
-    const text = card.textContent.toLowerCase();
-    const locationMatch = !location || text.includes(location);
-    const onlineMatch = !onlineOnly || text.includes("online");
-    card.hidden = !(locationMatch && onlineMatch);
+    const gender = card.dataset.gender || "";
+    const age = Number(card.dataset.age);
+    const genderMatch = selectedGender === "any" ||
+      (selectedGender === "other" ? gender === "nonbinary" : gender === selectedGender);
+    const ageMatch = maxAge >= 40 || (Number.isFinite(age) && age <= maxAge);
+    const countryMatch = !country || (card.dataset.country || "").includes(country);
+    const onlineMatch = !onlineOnly || card.dataset.online === "true";
+    const verifiedMatch = !verifiedOnly || card.dataset.verified === "true";
+    const searchMatch = !query || card.textContent.toLowerCase().includes(query);
+    card.hidden = !(genderMatch && ageMatch && countryMatch && onlineMatch && verifiedMatch && searchMatch);
     if (!card.hidden) shown++;
   });
-  const status = document.getElementById("discoverStatus");
-  if (status) status.textContent = shown ? `${shown} member${shown === 1 ? "" : "s"} match your filters.` : "No members match these filters.";
+
+  if (!cards.length) {
+    status.textContent = "No suitable members yet. Check your preferences or come back later.";
+  } else if (!shown) {
+    status.textContent = "No loaded members match these filters. Try widening them or refresh suggestions.";
+  } else {
+    status.textContent = `Showing ${shown} of ${cards.length} loaded members.`;
+  }
+}
+
+discoverSearch?.addEventListener("input", applyDiscoverFilters);
+discoverApplyFilters?.addEventListener("click", applyDiscoverFilters);
+discoverLocation?.addEventListener("input", applyDiscoverFilters);
+discoverOnlineOnly?.addEventListener("change", applyDiscoverFilters);
+discoverVerifiedOnly?.addEventListener("change", applyDiscoverFilters);
+document.querySelectorAll('input[name="discoverGender"]').forEach(input => {
+  input.addEventListener("change", applyDiscoverFilters);
 });
+discoverAgeRange?.addEventListener("input", () => {
+  if (discoverMaxAgeValue) {
+    discoverMaxAgeValue.textContent = Number(discoverAgeRange.value) >= 40
+      ? "40+"
+      : "Up to " + discoverAgeRange.value;
+  }
+  applyDiscoverFilters();
+});
+
 discoverAdvancedToggle?.addEventListener("click", () => {
   document.getElementById("discoverFilters")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
-document.getElementById("discoverSeeMore")?.addEventListener("click", () => {
-  document.getElementById("profileGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
+
+document.getElementById("discoverSeeMore")?.addEventListener("click", async () => {
+  if (!supabase) return;
+  const button = document.getElementById("discoverSeeMore");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Refreshing…";
+  }
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (!user) {
+      navigate("login");
+      return;
+    }
+    await loadDiscover(user);
+  } catch (error) {
+    showToast(error.message || "Could not refresh recommendations.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Refresh suggestions ↻";
+    }
+  }
 });
 
 // AMORA PROFILE SKIN SELECTION
