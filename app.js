@@ -332,10 +332,14 @@ function isAtLeast18(dateString) {
 let supabase;
 let authReady = false;
 
+let activePaymentReference = null;
 const paymentCallbackParams = new URLSearchParams(window.location.search);
 if (paymentCallbackParams.get("payment") === "callback") {
   const paymentReference = paymentCallbackParams.get("reference") || paymentCallbackParams.get("trxref");
-  if (paymentReference) localStorage.setItem("amoraPaymentReference", paymentReference);
+  if (paymentReference) {
+    activePaymentReference = paymentReference;
+    localStorage.setItem("amoraPaymentReference", paymentReference);
+  }
   window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
 }
 
@@ -345,7 +349,7 @@ async function loadPaymentStatus(user) {
   if (!message || !details || !user || !supabase) return;
   message.textContent = "We're checking your Paystack payment.";
   details.textContent = "";
-  const reference = localStorage.getItem("amoraPaymentReference");
+  const reference = activePaymentReference || localStorage.getItem("amoraPaymentReference");
   try {
     if (reference) {
       const { data: skinPayment, error: skinError } = await supabase
