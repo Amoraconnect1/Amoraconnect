@@ -45,7 +45,7 @@ jobs:
             initializerRejectsSkinProduct: payment.includes("One-time paid skin purchases are paused."),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=125") && sw.includes("amora-auth-v142")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=126") && sw.includes("amora-auth-v143")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
