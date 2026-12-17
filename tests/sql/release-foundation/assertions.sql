@@ -136,11 +136,11 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'messages.read_at column is missing';
   END IF;
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='profile_likes' AND column_name='is_priority'
-  ) THEN
-    RAISE EXCEPTION 'Priority Like flag must remain deferred until its quota RPC ships';
+  ) OR to_regprocedure('public.send_amora_priority_like(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Priority Like flag and atomic quota RPC must be installed together';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
