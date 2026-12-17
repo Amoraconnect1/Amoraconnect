@@ -99,6 +99,16 @@ Use the following dependency layers when turning the reviewed source into produc
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
 
-## 8. Release boundary
+## 8. No-cost migration rehearsal path
+
+**Selected harness:** GitHub Actions hosted runner with an ephemeral PostgreSQL 17.12 service, reconstructing the schema-only production baseline from `PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json` via `tests/production-baseline/build_baseline.py`. Candidate bundles and auxiliary drafts are applied only to disposable CI databases; no Supabase upgrade or paid staging branch is required.
+
+**What this can validate:** PostgreSQL DDL, constraints, indexes, functions, grants, RLS policies, application triggers, migration idempotency and production-baseline drift, provided the reconstructed baseline and required extensions/helpers are complete.
+
+**Known fidelity limits:** The generator uses a minimal `auth.users` stand-in and `auth.uid()` helper. It intentionally omits Supabase-managed Storage lifecycle triggers and does not emulate the managed Auth API, JWT issuance, Realtime server behavior, Edge Function runtime, or Paystack. These require separate final-phase integration checks using disposable test identities and provider test mode; they must not be inferred from a successful PostgreSQL replay.
+
+**Status:** No-cost path selected and baseline reconstruction tooling exists. Full seven-bundle plus auxiliary-draft replay has not yet been run; fidelity and final assertions remain open for the final testing phase.
+
+## 9. Release boundary
 
 This blueprint does not create tables, alter constraints, grant API access, change RLS, provision admins, create Storage buckets, apply migrations or modify member/payment data. It documents the target architecture and the dependencies that later implementation must preserve. Final regression and end-to-end testing remain reserved for the final Amora testing phase, as requested by the owner.
