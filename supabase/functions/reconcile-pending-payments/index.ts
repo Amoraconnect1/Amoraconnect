@@ -22,8 +22,17 @@ function respond(body: Record<string, unknown>, status: number, origin: string |
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+type PaystackData = {
+  status?: string;
+  reference?: string;
+  amount?: number | string;
+  currency?: string;
+  paid_at?: string | null;
+  customer?: { email?: string | null };
+};
+
 type VerifyResult =
-  | { kind: "terminal"; data: Record<string, unknown> }
+  | { kind: "terminal"; data: PaystackData }
   | { kind: "transient" }
   | { kind: "invalid" };
 
@@ -37,7 +46,7 @@ async function verifyPaystack(reference: string, secret: string): Promise<Verify
       }
     );
     if (!response.ok) return { kind: "transient" };
-    const payload = await response.json();
+    const payload = await response.json() as { status?: boolean; data?: PaystackData };
     if (!payload?.status || !payload?.data) return { kind: "transient" };
     if (String(payload.data.reference || "") !== reference) return { kind: "invalid" };
     const status = String(payload.data.status || "").toLowerCase();
@@ -50,7 +59,7 @@ async function verifyPaystack(reference: string, secret: string): Promise<Verify
   }
 }
 
-function isTerminalFailure(data: Record<string, unknown>) {
+function isTerminalFailure(data: PaystackData) {
   const status = String(data.status || "").toLowerCase();
   return status === "failed" || status === "abandoned";
 }
@@ -232,7 +241,9 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const attemptReferences = new Set((skinAttempts || []).map((attempt) => attempt.reference));
   for (const purchase of legacySkins || []) {
+    if (attemptReferences.has(purchase.reference)) continue;
     try {
       const data = await verifyAndClassify(purchase.reference);
       if (!data) continue;
