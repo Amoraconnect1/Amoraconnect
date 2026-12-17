@@ -53,7 +53,7 @@ The existing `member_match_profiles` contract supports:
 - The like, Super Like and Priority Like RPCs now require the target to be present in the server-side recommendation result. This reuses the same authoritative age, gender, intention, incognito, block, discoverability and pass-exclusion contract instead of trusting a client-supplied profile ID.
 - Incognito profiles remain eligible for reciprocal interaction only when they have already liked the current member, matching the recommendation visibility rule.
 - Duplicate ordinary likes, Super Likes and Priority Likes now return an idempotent false result; a normal like cannot be silently upgraded to a different action.
-- Undo Pass remains a quota-limited, serialized RPC; the Discover client no longer runs a stale undefined match-list loop after a like succeeds.
+- Pass now uses `send_amora_pass(uuid)` and shares the recommendation eligibility/serialization contract; Group 3 API hardening revokes direct pass INSERT/DELETE. Undo Pass remains a quota-limited, serialized RPC. The Discover client no longer runs a stale undefined match-list loop after a like succeeds.
 - Full multi-account actor and concurrency tests remain deferred.
 
 ## Discover action controls and quotas — 2026-12-17
