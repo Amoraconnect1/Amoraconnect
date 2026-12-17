@@ -768,3 +768,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the membership payment initializer candidate to reject new standalone paid-skin checkout requests while preserving webhook reconciliation for legacy in-flight skin payment references.
 - [x] Updated the skin card label to `Premium included` and removed the client-side paid-ownership lookup for selecting this skin.
 - [ ] Validate the Premium entitlement RPC and any legacy paid skin payment reconciliation on isolated staging before release.
+
+
+### Server-side tier-based skin entitlement draft — 2026-12-17
+
+- [x] Rechecked live development trigger, selection RPC and visible-skin lookup; all three still treat Obsidian Diamond as a paid purchase.
+- [x] Added `drafts/20261217_tier_based_skin_entitlements_DRAFT.sql` to align the database trigger/RPC/profile lookup with Obsidian Diamond being Premium-included.
+- [ ] Replay after the membership-plan helper and feature-gate prerequisites on isolated staging; test Free/Plus/VIP/Premium and expired entitlements before release.
