@@ -368,6 +368,75 @@ create table if not exists public.member_match_profiles (
   constraint member_match_birthdate_adult check (birth_date is null or birth_date <= current_date - interval '18 years')
 );
 
+-- The authoritative DOB is private_user_details.date_of_birth. Keep the
+-- recommendation helper's duplicate birth_date synchronized and prevent members
+-- from spoofing their age through the editable match-preferences row.
+create or replace function private.sync_member_match_profile_birth_date()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $sync_birth_date$
+begin
+  insert into public.member_match_profiles(user_id, birth_date)
+  values (new.user_id, new.date_of_birth)
+  on conflict (user_id) do update
+    set birth_date = excluded.birth_date,
+        updated_at = now();
+  return new;
+end;
+$sync_birth_date$;
+
+drop trigger if exists sync_member_match_profile_birth_date on public.private_user_details;
+create trigger sync_member_match_profile_birth_date
+after insert or update of date_of_birth on public.private_user_details
+for each row execute function private.sync_member_match_profile_birth_date();
+
+revoke all on function private.sync_member_match_profile_birth_date() from public, anon, authenticated, service_role;
+
+create or replace function public.protect_member_match_profile_birth_date()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $protect_birth_date$
+declare
+  v_birth_date date;
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+  if new.user_id <> (select auth.uid()) then
+    raise exception 'You can only update your own dating preferences.' using errcode='42501';
+  end if;
+
+  select d.date_of_birth into v_birth_date
+  from public.private_user_details d
+  where d.user_id = (select auth.uid());
+
+  if v_birth_date is null then
+    raise exception 'Your verified date of birth is required before saving dating preferences.';
+  end if;
+  new.birth_date := v_birth_date;
+  return new;
+end;
+$protect_birth_date$;
+
+drop trigger if exists protect_member_match_profile_birth_date on public.member_match_profiles;
+create trigger protect_member_match_profile_birth_date
+before insert or update of user_id, birth_date on public.member_match_profiles
+for each row execute function public.protect_member_match_profile_birth_date();
+
+revoke all on function public.protect_member_match_profile_birth_date() from public, anon, authenticated, service_role;
+
+-- Backfill existing accounts without changing their private DOB.
+insert into public.member_match_profiles(user_id, birth_date)
+select d.user_id, d.date_of_birth
+from public.private_user_details d
+on conflict (user_id) do update
+  set birth_date = excluded.birth_date,
+      updated_at = now();
+
 alter table public.member_match_profiles enable row level security;
 revoke all on public.member_match_profiles from anon, authenticated;
 grant select, insert, update, delete on public.member_match_profiles to authenticated;
