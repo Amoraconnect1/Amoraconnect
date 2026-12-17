@@ -465,9 +465,19 @@
     <details class="profile-panel amora-settings-group" id="settings-security">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Security</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Change password</strong><small>Update the password used to sign in.</small></div><span class="amora-settings-status">Password tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Change email address</strong><small>Update your account email.</small></div><span class="amora-settings-status">Email tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on other devices too.</small></div><span class="amora-settings-status">Session controls to be added</span></div>
+        <form id="changePasswordForm" class="amora-settings-form">
+          <strong>Change password</strong>
+          <label>New password<input name="new_password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label>Confirm new password<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <button class="btn secondary" type="submit">Update password</button>
+        </form>
+        <form id="changeEmailForm" class="amora-settings-form">
+          <strong>Change email address</strong>
+          <label>New email address<input name="email" type="email" autocomplete="email" required></label>
+          <button class="btn secondary" type="submit">Update email</button>
+          <small>You'll need to confirm the new address using the email we send.</small>
+        </form>
+        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on this device and other devices.</small></div><button class="btn secondary" type="button" id="signOutAllSessionsButton">Log out everywhere</button></div>
       </div>
     </details>
 
@@ -592,8 +602,21 @@
       <label>Password<input name="password" type="password" placeholder="Your password" required></label>
       <button class="btn primary full" type="submit">Continue</button>
       <button class="btn secondary full" type="button" id="resendConfirmationButton">Resend confirmation email</button>
+      <button class="btn secondary full" type="button" id="forgotPasswordButton">Forgot password?</button>
     </form>
     <p class="muted center">New to Amora? <a href="#" data-page="signup">Create an account</a></p>
+  </div>
+</section>
+<section class="page auth-wrap" id="reset-password">
+  <div class="auth-card">
+    <span class="eyebrow">Secure your account</span>
+    <h1>Set a new password</h1>
+    <p>Choose a new password for your Amora account.</p>
+    <form id="passwordRecoveryForm">
+      <label>New password<input name="new_password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Confirm new password<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn primary full" type="submit">Update password</button>
+    </form>
   </div>
 </section>
 <section class="page section-wrap" id="terms">
