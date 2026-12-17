@@ -121,3 +121,11 @@ The `amora-prelaunch` call client now records context when its private call chan
 - `partnerId` for the other authenticated participant.
 
 Caller and receiver both use the same stored context when refreshing ICE servers. The client retains STUN fallback if the secure TURN endpoint is unavailable. The new server source and JWT config are staged in the branch but not deployed; the reservation RPC migration and runtime tests must pass first.
+
+## Implementation and disposable CI status — 2026-12-17
+
+The release branch now contains the candidate reservation migration and Edge Function described above. The prelaunch client sends the required context fields for both matched conversations and active Speed Date sessions. The SQL candidate checks exact participants, blocks in either direction, active Speed Date time/status, maintenance behavior and a six-per-ten-minute per-user issuance ceiling protected by a transaction advisory lock.
+
+GitHub Actions release validation run 54 passed the PostgreSQL 17.12 disposable TURN authorization and rate-limit assertions, including nonparticipant/mismatched partner denial, active/expired/inactive Speed Date states, reverse-direction blocking, service-role-only RPC access and the rate threshold. Deno type-check also passed for the TURN Edge Function.
+
+Remaining gate: no Supabase project was migrated and no TURN Edge Function was deployed or request-tested against live Supabase Auth, Realtime or Cloudflare. Isolated production-shaped Supabase staging, secret-presence verification by name only, and authenticated/unauthorized/upstream-failure integration tests remain mandatory.
