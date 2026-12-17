@@ -90,6 +90,10 @@ assert.match(momentFeed, /from\("moments"\)[\s\S]*?eq\("moderation_status", "app
 const likedHighlights = app.slice(app.indexOf("const likedIds ="), app.indexOf("function loadMatchedConversations"));
 assert.match(likedHighlights, /from\("moments"\)[\s\S]*?eq\("moderation_status", "approved"\)/,
   "Discover highlights must not expose Moments awaiting moderation");
+const momentFeedSource = app.slice(app.indexOf("async function loadMoments(user)"), app.indexOf("// AMORA MOMENTS - FILE NAME AND FEED FILTERS"));
+assert.match(momentFeedSource, /from\("moment_comments"\)[\s\S]*?eq\("moment_id", moment\.id\)[\s\S]*?eq\("moderation_status", "approved"\)/,
+  "member Moments feed must hide comments awaiting moderation");
+
 
 
 
