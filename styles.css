@@ -1698,3 +1698,17 @@
 .discover-compatibility-score{margin:4px 0;font-weight:800;color:var(--pink)}
 .discover-shared-interests,.discover-match-reasons{margin:4px 0;color:var(--muted);font-size:.82rem;line-height:1.45}
 .daily-pick-tag{display:inline-flex;align-self:center;background:var(--accent-soft,#f7e7f2);color:var(--pink);font-weight:800}
+
+
+.notification-preferences-form{display:grid;gap:12px;padding:14px 0}
+.notification-preferences-form .check{display:flex;align-items:center;gap:10px;color:var(--text);font-size:.9rem}
+.notification-preferences-form .check input{width:18px;height:18px;flex:0 0 auto}
+.notification-preferences-form fieldset{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--line);border-radius:12px}
+.notification-preferences-form legend{padding:0 6px;font-weight:700}
+.notification-preferences-form label:not(.check){display:grid;gap:6px;color:var(--muted);font-size:.85rem}
+.notification-preferences-form input[type="time"],.notification-preferences-form input[type="text"]{min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.notification-quiet-hours-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.notification-preferences-form .btn{justify-self:start}
+.notification-item.is-unread{border-left:4px solid var(--pink)}
+.notification-item.is-read{opacity:.82}
+@media(max-width:520px){.notification-quiet-hours-grid{grid-template-columns:1fr 1fr}}
