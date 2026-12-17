@@ -30,6 +30,16 @@
 | Storage | chat-media, profile-media and verification-selfies absent in production | Create only with reviewed privacy and object ownership policies |
 | Admin | No production owner identity provisioned | Resolve trusted owner UUID out-of-band before enabling admin operations |
 
+## Production default-privilege finding (read-only, 2026-12-17)
+
+A direct catalog query confirmed:
+- All 18 current `public` base tables are owned by `postgres`.
+- `pg_default_acl` for `postgres` in `public` grants `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` (`Dxtm`) to `anon`, `authenticated`, and `service_role` on future tables.
+- `supabase_admin` has a separate, broader default ACL for public tables/functions/sequences. Supabase reserves that role's defaults; `postgres` cannot alter them.
+- The connected read-only SQL session ran as `postgres`.
+
+**Decision:** Run the default-privilege hardening migration as `postgres`, matching current public table ownership and migration execution. Do not create Amora application tables as `supabase_admin`. If an object is ever created under another owner, revoke its API-role grants explicitly after creation and verify the effective ACL. This limitation is recorded in `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` (commit `987fd92`).
+
 ## Ordered security implementation
 
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
@@ -44,6 +54,7 @@
 ## Draft inventory and dependencies
 
 - `20261217_api_role_privilege_hardening_DRAFT.sql`: requires existing like and skin-selection RPCs; preserves pass INSERT.
+- `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql`: run as `postgres`; revokes residual anon table access, current special API-role privileges, and postgres-owned future-table defaults. It cannot change Supabase-reserved `supabase_admin` defaults.
 - `20261216_existing_routine_reconciliation_DRAFT.sql`: requires `user_blocks`, `amora_global_settings`, and current public RPC signatures.
 - `20261216_shared_rls_policy_reconciliation_DRAFT.sql`: requires `incognito_enabled`, `moments.expires_at`, admin/app/feature/block helpers and like RPC.
 - `20261216_safety_moderation_blocking_DRAFT.sql`: requires report review columns and `is_amora_admin()`.
