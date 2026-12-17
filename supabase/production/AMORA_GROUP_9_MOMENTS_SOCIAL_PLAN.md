@@ -1,0 +1,36 @@
+# AmoraConnect Group 9 — Moments and Social Features
+
+**Prepared:** 2026-12-17  
+**Status:** Moments feed refinements and core social hub UI implemented; final moderation/push/launch review remains open.
+
+## Moments work
+
+- Member feed and Discover highlights query only approved Moments/comments.
+- New Moments and comments enter moderation as pending.
+- The member feed now filters out expired Moments using `expires_at`.
+- Moment deletion removes the private media object first and checks Storage errors before deleting the database row.
+- Moment likes/comments and owner controls remain backed by RLS and server-side moderation status.
+
+## Social hub work added
+
+- Added a Communities & Events page and navigation item.
+- Community list, join, create and member post actions use the server RPCs.
+- Upcoming event list, RSVP counts and member RSVP state are loaded from the event tables/RPCs.
+- Event creation validates future start time, supported category and optional capacity bounds.
+- Added Group Dates: load matched members, invite selected matches, list invitations, show accepted roster and accept/decline via RPC.
+- Added Music Discovery: share title/artist/HTTPS link/note with matches and delete one's own share via RPC.
+- Social operations rely on database authorization and RLS; the client does not decide who is eligible to join, RSVP or receive invitations.
+
+## Remaining Group 9 work
+
+- Add group/community/event moderation queues and abuse-reporting actions.
+- Add community member counts, pagination, post editing/deletion and notification deep links.
+- Add event cancellation, waitlists/capacity handling and attendee privacy controls.
+- Add group-date cancellation and rescheduling UX.
+- Add music provider previews only through safe, approved embed providers; arbitrary music links remain ordinary HTTPS links.
+- Add Moment viewer pagination, author/profile shortcuts and comment deletion controls.
+- Final moderation, multi-account and expiry boundary tests remain deferred to the final testing phase.
+
+## Release boundary
+
+No production Moments, communities, events, group dates, music shares or member records were changed. The new UI requires the ordered candidate schema, RLS and RPC migrations before release.
