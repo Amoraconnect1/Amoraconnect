@@ -3143,7 +3143,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=28") 
+     .register("./service-worker.js?v=29") 
       .catch(() => {});
   });
 }
