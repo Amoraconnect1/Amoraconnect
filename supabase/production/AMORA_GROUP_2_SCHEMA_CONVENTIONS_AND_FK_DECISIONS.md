@@ -52,9 +52,11 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Reasoning:** The product owner has approved retention of payment audit records after account deletion. Deleting the Auth user must not erase financial transaction history or webhook evidence. Personal linkage is nulled as part of the deletion workflow, while the transaction/provider reference and financial audit fields remain.
 
-**Migration impact:** The production FK must be replaced with SET NULL only after confirming the column is nullable and all dependent queries handle a null user. The account-deletion transaction and reporting UI must be aligned.
+**Migration impact:** The production snapshot confirms `membership_payments.user_id` is currently `NOT NULL` and its FK is `ON DELETE CASCADE`. Candidate bundle 02 explicitly drops `NOT NULL`, replaces `membership_payments_user_id_fkey`, and applies `ON DELETE SET NULL`; this is the required production-specific delta, not an optional cleanup.
 
-**Status:** Product rule approved; migration remains draft and must be staged before production.
+**Dependent-function finding:** The same candidate bundle's `process_amora_membership_payment()` reads `p.user_id` and uses it to find/create a subscription. Once the FK is nullable, a delayed provider callback for a payment whose account was deleted can encounter `user_id IS NULL`; the function currently has no explicit null-owner branch in the inspected source. Before approval, define and implement the intended terminal behavior so the payment audit can be finalized without creating an entitlement or attempting a subscription with a null owner. Keep the payment reference, amount, provider and status audit intact.
+
+**Status:** Product rule approved; the DRAFT migration contains the nullability/FK change. The delayed-webhook/null-owner behavior is a confirmed dependent-function review item and remains unresolved before migration approval.
 
 ### ADR-DB-003 — Feature-owned member rows
 
