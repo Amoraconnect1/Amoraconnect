@@ -262,6 +262,29 @@ CREATE TABLE public.amora_speed_date_sessions (
   ends_at timestamptz NOT NULL
 );
 
+CREATE TABLE public.amora_community_members (
+  community_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(community_id,user_id)
+);
+CREATE TABLE public.amora_group_date_members (
+  group_date_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'invited' CHECK(status IN ('invited','accepted','declined')),
+  responded_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(group_date_id,user_id)
+);
+CREATE TABLE public.amora_event_rsvps (
+  event_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'going' CHECK(status IN ('going','interested')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(event_id,user_id)
+);
+
 INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000002'),
 ('00000000-0000-0000-0000-000000000003'),
@@ -276,6 +299,16 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000004','premium_member','Premium Member'),
 ('00000000-0000-0000-0000-000000000005','amora_admin','Amora Admin'),
 ('00000000-0000-0000-0000-000000000006','turn_peer','TURN Peer');
+
+INSERT INTO public.amora_community_members(community_id,user_id) VALUES
+('75000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001'),
+('75000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004');
+INSERT INTO public.amora_group_date_members(group_date_id,user_id,status) VALUES
+('76000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','accepted'),
+('76000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','accepted');
+INSERT INTO public.amora_event_rsvps(event_id,user_id,status) VALUES
+('77000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','going'),
+('77000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','going');
 
 INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end) VALUES
 ('00000000-0000-0000-0000-000000000002','plus','active',now()-interval '1 day',now()+interval '30 days'),
