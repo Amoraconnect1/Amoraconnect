@@ -49,3 +49,7 @@
 - Added candidate report and audit tables, self-report prevention, duplicate-open-report protection, controlled reason categories and moderation queue RPCs.
 - Admin/moderation staff can review, resolve or dismiss reports through the scoped dashboard.
 - Migration draft: `supabase/production/drafts/20261217_social_content_reporting_DRAFT.sql`.
+
+
+- Added a Report music share action alongside community, post and event reporting.
+- Current shell: `amora-shell-v86`, `app.js?v=70`, `styles.css?v=67`, service-worker registration `?v=58`.
