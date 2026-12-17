@@ -61,7 +61,7 @@ BEGIN
     '00000000-0000-0000-0000-000000000005',
     'conversation',
     '73000000-0000-0000-0000-000000000004',
-    '00000000-0000-0000-0000-000000000002'
+    '00000000-0000-0000-0000-000000000006'
   ) INTO v_ok;
   IF v_ok IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'Registered admin should retain TURN credentials during maintenance';
