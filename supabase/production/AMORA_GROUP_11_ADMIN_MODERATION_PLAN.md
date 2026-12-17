@@ -80,3 +80,19 @@ No admin identity, staff permission, moderation record, verification request, su
 - The Admin navigation now also recognizes support staff with the `support` scope from `get_amora_staff_access()`.
 - Support staff see only the support-ticket section and can reply/update ticket status through the existing support-scoped RPCs.
 - Admin-only payment, global settings, staff management, verification, moderation and activity sections remain hidden from support staff; the server RPCs remain the actual authorization boundary.
+
+
+## Payment reporting presentation and workflow update — 2026-12-17
+
+- Replaced the raw payment JSON dump in the admin overview with summary tiles for successful KES receipts, month-to-date receipts, successful/pending/failed/refunded counts and captured-but-unapplied payments.
+- Added a recent membership-payment table with local status filtering and search by member label, plan or payment reference.
+- The view remains reachable only after owner-admin access is verified. Support-only staff do not load the payment overview.
+- Payment rows remain read-only; no refund, edit or status mutation controls were added.
+- Candidate `admin_get_payment_overview()` now returns a captured-but-unapplied count.
+
+## Additional Group 11 gaps confirmed
+
+- Community and event moderation queue foundations exist in the candidate SQL/client; reporting by ordinary members for a specific community post or event still needs a clear report-subject model and review workflow.
+- The first trusted owner-admin identity is not provisioned in production and must not be guessed.
+- Candidate migrations and RPCs are not installed in production. The UI must not be treated as proof of authorization until cross-role RLS/RPC tests pass.
+- Member lookup, appeals and retention workflows remain open.
