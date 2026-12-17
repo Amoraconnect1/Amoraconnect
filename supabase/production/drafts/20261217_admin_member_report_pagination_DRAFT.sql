@@ -35,6 +35,16 @@ begin
            reported.display_name as reported_display_name,
            reporter.username as reporter_username,
            reporter.display_name as reporter_display_name,
+           exists (
+             select 1 from public.matches m
+             where (m.user_a=r.reporter_id and m.user_b=r.reported_user_id)
+                or (m.user_b=r.reporter_id and m.user_a=r.reported_user_id)
+           ) as has_match_context,
+           exists (
+             select 1 from public.user_blocks b
+             where (b.blocker_id=r.reporter_id and b.blocked_user_id=r.reported_user_id)
+                or (b.blocker_id=r.reported_user_id and b.blocked_user_id=r.reporter_id)
+           ) as has_block_context,
            r.reason,r.details,r.status,r.created_at
     from public.member_reports r
     left join public.profiles reported on reported.id=r.reported_user_id
