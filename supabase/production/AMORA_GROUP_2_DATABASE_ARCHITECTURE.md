@@ -102,7 +102,7 @@ The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED
 - [x] Map auxiliary production drafts and identify duplicate/superseded migrations (`AMORA_GROUP_2_AUXILIARY_DRAFT_DEPENDENCIES.md`).
 - [ ] Complete semantic expression/partial-index, prefix-overlap and query-plan review against the final production catalog.
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
-- [ ] Complete remaining Group 2 architecture gates before final migration packaging: resolve duplicate account-retention/payment-status DDL, finish semantic partial/expression-index review, and confirm Group 3 RLS/grant contracts against the documented table inventory. Delayed-payment/null-owner behavior is now handled in the Group 5 SQL and Edge Function drafts, but final rehearsal remains open.
+- [ ] Complete remaining Group 2 architecture gates before final migration packaging: confirm account-retention precedes bundle 02, finish semantic partial/expression-index review, and confirm Group 3 RLS/grant contracts against the documented table inventory. Delayed-payment/null-owner behavior is now handled in the Group 5 SQL and Edge Function drafts, but final rehearsal remains open.
 
 ## 8. No-cost migration rehearsal path
 
