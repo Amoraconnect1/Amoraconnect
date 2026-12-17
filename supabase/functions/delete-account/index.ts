@@ -68,7 +68,9 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    const parsedBody: unknown = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 4096) return response({ error: "Deletion confirmation is too large." }, 413, origin);
+    const parsedBody: unknown = JSON.parse(rawBody);
     if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
       return response({ error: "Invalid deletion confirmation." }, 400, origin);
     }
