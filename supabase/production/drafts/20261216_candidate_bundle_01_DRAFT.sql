@@ -806,6 +806,19 @@ alter table public.messages add constraint messages_media_path_type_check
       and (duration_seconds is null or duration_seconds between 1 and 120))
   );
 
+-- Production's legacy messages_body_check requires a non-empty body for every
+-- row. The current client deliberately sends body='' for attachment-only
+-- image/video/voice messages, so preserve the 5000-character ceiling while
+-- requiring non-empty text only for text messages.
+alter table public.messages
+  drop constraint if exists messages_body_check;
+alter table public.messages
+  add constraint messages_body_check
+  check (
+    char_length(btrim(body)) <= 5000
+    and (message_type <> 'text' or char_length(btrim(body)) >= 1)
+  );
+
 create table if not exists public.member_message_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   share_read_receipts boolean not null default true,
