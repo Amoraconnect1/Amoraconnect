@@ -53,7 +53,7 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
 -- SECURITY DEFINER like/boost RPCs must enforce incognito and Discover privacy.
-UPDATE public.profiles SET incognito_enabled=true WHERE id='00000000-0000-0000-0000-000000000004';
+UPDATE public.profiles SET incognito_enabled=true WHERE id IN ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -82,7 +82,7 @@ $incognito_guards$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
-UPDATE public.profiles SET incognito_enabled=false WHERE id='00000000-0000-0000-0000-000000000004';
+UPDATE public.profiles SET incognito_enabled=false WHERE id IN ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005');
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
