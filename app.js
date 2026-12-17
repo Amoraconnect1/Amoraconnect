@@ -5104,6 +5104,7 @@ async function startAuth() {
     updateAmoraAccess(session?.user || null);
     const recoveryLink = window.location.hash.includes("type=recovery")
       || new URLSearchParams(window.location.search).get("type") === "recovery";
+    if (recoveryLink) window.history.replaceState({}, "", window.location.pathname);
     if (recoveryLink) {
       const requestForm = document.getElementById("amoraPasswordResetRequestForm");
       const recoveryForm = document.getElementById("amoraPasswordRecoveryForm");
@@ -5225,6 +5226,7 @@ if (chatWindow) chatWindow.hidden = true;
         if (requestForm) requestForm.hidden = true;
         if (recoveryForm) recoveryForm.hidden = false;
         updateAmoraAccess(sessionNow.user);
+        window.history.replaceState({}, "", window.location.pathname);
         navigate("password-recovery");
         showToast("Choose a new password for your Amora account.");
       }
