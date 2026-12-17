@@ -53,4 +53,7 @@ assert.match(discoverCss, /@media \(max-width: 380px\)[\s\S]*?\.discover-grid[\s
 assert.match(discoverCss, /\.discover-featured-card[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
   "featured Discover cards must stack their content on narrow screens");
 
-console.log("Mobile navigation, motion and narrow-screen layout checks passed.");
+assert.match(css, /:where\([\s\S]*?button[\s\S]*?input[\s\S]*?textarea[\s\S]*?\):focus-visible[\s\S]*?outline: 2px solid/,
+  "interactive controls must have a consistent visible keyboard focus indicator");
+
+console.log("Mobile layout and keyboard accessibility checks passed.");
