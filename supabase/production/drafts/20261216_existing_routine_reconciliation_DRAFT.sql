@@ -48,6 +48,9 @@ security definer
 set search_path = ''
 as $function$
 begin
+  if user_one is null or user_two is null or user_one = user_two then
+    raise exception 'Two distinct member IDs are required.' using errcode = '22023';
+  end if;
   if (select auth.uid()) is null
      or ((select auth.uid()) <> user_one and (select auth.uid()) <> user_two) then
     raise exception 'You may only check block status involving your own account.' using errcode = '42501';
@@ -62,7 +65,7 @@ $function$;
 
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
-revoke all on function private.are_users_blocked(uuid,uuid) from public, anon;
+revoke all on function private.are_users_blocked(uuid,uuid) from public, anon, service_role;
 grant execute on function private.are_users_blocked(uuid,uuid) to authenticated;
 
 -- Preserve the public RPC signature but make it an invoker wrapper. The
@@ -76,7 +79,7 @@ set search_path = ''
 as $function$
   select private.are_users_blocked(user_one,user_two);
 $function$;
-revoke all on function public.are_users_blocked(uuid,uuid) from public, anon;
+revoke all on function public.are_users_blocked(uuid,uuid) from public, anon, service_role;
 grant execute on function public.are_users_blocked(uuid,uuid) to authenticated;
 
 -- Public settings must expose only the eight approved booleans through an
@@ -84,9 +87,7 @@ grant execute on function public.are_users_blocked(uuid,uuid) to authenticated;
 -- read of the entire settings table.
 -- Expose only the allowlisted settings columns to API roles. The settings
 -- write path remains server/admin controlled through the existing RPC.
-revoke all on table public.amora_global_settings from public, anon, authenticated;
-revoke references, trigger, truncate
-  on table public.amora_global_settings from service_role;
+revoke all on table public.amora_global_settings from public, anon, authenticated, service_role;
 grant select (setting_key,setting_value)
   on public.amora_global_settings to anon, authenticated, service_role;
 
