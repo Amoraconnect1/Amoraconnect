@@ -1,7 +1,7 @@
 # AmoraConnect Group 8 — Messaging
 
 **Prepared:** 2026-12-17  
-**Status:** Client messaging improvements implemented; voice/video calls and final delivery validation remain open.
+**Status:** Messaging client improvements implemented, including voice notes, search, pagination, attachment previews and unread counts; voice/video call signaling and final delivery validation remain open.
 
 ## Existing messaging foundation
 
@@ -39,6 +39,13 @@
 - Conversation list now displays per-conversation unread message counts from the current member's unread incoming messages; counts clear after the conversation has been opened and marked read.
 - Message history pagination now uses a composite `created_at` + `id` cursor with deterministic ordering, avoiding skipped messages that share the same timestamp.
 - These client changes remain dependent on the final private-message RLS and read-receipt RPC migration; multi-account and pagination boundary checks remain in the final testing phase.
+
+## Conversation and attachment refinements — 2026-12-17
+
+- Added unread message counts to each conversation row; opening a conversation removes its badge after the server read-receipt RPC completes.
+- Message history pagination now uses a deterministic composite cursor (`created_at`, `id`) so equal timestamps do not cause gaps between pages.
+- Added local image, video and audio previews before upload; object URLs are revoked when the attachment is cleared or replaced. Voice recordings use the same preview path.
+- The message-history and attachment changes are source-only. Verify private bucket MIME limits, object cleanup, cursor boundaries, unread count accuracy and read receipts in the final testing phase.
 
 ## Release boundary
 
