@@ -1,6 +1,6 @@
 # AmoraConnect — Group 5 Payment and Membership Test Plan
 
-**Status:** Candidate SQL migration and static Edge Function checks pass in disposable CI. Paystack provider runtime tests, account-deletion retention and production release gates remain open.  
+**Status:** Earlier candidate SQL/static Edge Function CI checks passed. Additional 2026-12-17 changes (late-success handling, future-period renewal, admin reconciliation worker and runtime hardening) have not yet been re-tested; all final tests remain deferred to the final testing phase. Paystack provider runtime tests, account-deletion retention and production release gates remain open.  
 **Date:** 2026-12-16  
 **Scope:** Paystack initialization, webhook verification, membership subscription RPC, paid skins, expiry, and account-deletion retention.
 
@@ -29,9 +29,10 @@
 | I-07 | Obsidian Diamond | KES 7000 minor units; one pending purchase per user/skin |
 | I-08 | Existing successful Obsidian purchase | HTTP 409; no second purchase |
 | I-09 | Existing pending Obsidian purchase | HTTP 409; no second checkout |
-| I-10 | Paystack initialize non-success / malformed response | HTTP 502 and pending row marked failed |
+| I-10 | Paystack initialize returns a valid non-success/missing authorization response | HTTP 502; attempt marked failed |
+| I-10a | Paystack initialize times out or returns malformed/untrusted JSON | Controlled server error; attempt remains pending for Paystack reconciliation (never assume failure) |
 | I-11 | Missing Paystack secret | HTTP 503; no provider call |
-| I-12 | Unexpected Origin | HTTP 403; pending attempt marked failed |
+| I-12 | Unexpected Origin | HTTP 403 before checkout creation; no payment attempt row |
 
 ## Test matrix — webhook and database processing
 
