@@ -42,6 +42,11 @@
 - Added a Delete control only beside the signed-in member's own comments. Other members' comments remain untouched.
 - These are source and candidate-migration changes only. Confirm the new RPC migration order/grants and multi-member deletion behavior during final testing.
 
+## Event capacity UX — 2026-12-17
+
+- Event cards now identify when a capacity-limited event is full and disable new RSVPs before the member attempts the action. Existing attendees can still leave, and the server-side event-row lock remains authoritative against concurrent signups.
+- A waitlist is not implemented; full events clearly display that they are full rather than implying a waitlist exists.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
