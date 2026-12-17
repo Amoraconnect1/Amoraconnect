@@ -17,7 +17,8 @@ begin
      or to_regclass('public.moment_likes') is null
      or to_regclass('public.membership_payments') is null
      or to_regclass('public.membership_subscriptions') is null
-     or to_regclass('public.profile_skin_purchases') is null then
+     or to_regclass('public.profile_skin_purchases') is null
+     or to_regclass('public.notifications') is null then
     raise exception 'One or more shared tables are missing';
   end if;
   if to_regclass('public.amora_speed_date_sessions') is null then
@@ -394,6 +395,16 @@ using (
 );
 
 commit;
+
+-- Members may only mark their own notifications read. Keep notification
+-- metadata immutable to clients; the app writes only read_at.
+revoke update on table public.notifications from anon, authenticated;
+grant update (read_at) on table public.notifications to authenticated;
+drop policy if exists "Users can mark their own notifications read" on public.notifications;
+create policy "Users can mark their own notifications read"
+on public.notifications for update to authenticated
+using (user_id=(select auth.uid()))
+with check (user_id=(select auth.uid()) and read_at is not null and read_at<=now());
 
 -- Required staging tests:
 -- owner/non-owner/admin profile reads and updates; incognito profile visibility;
