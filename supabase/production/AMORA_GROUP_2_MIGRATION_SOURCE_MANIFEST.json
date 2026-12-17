@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "prepared_on": "2026-12-17",
+  "status": "ordered_source_manifest_not_executable",
+  "production_migration_history": {
+    "production_applied": 18,
+    "development_applied": 81,
+    "rule": "Do not replay development migration ledger or core snapshot in production."
+  },
+  "post_baseline_source_migrations": 80,
+  "bundles": [
+    {
+      "order": 1,
+      "file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261214204311_identity_verification.sql",
+          "sha": "25e05c65377ee311e6a7a137a61774fea8eadd4c"
+        },
+        {
+          "source": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+          "sha": "40ea3142eacb4c2b1fc8e4f1ea38c2fb15b05c02"
+        },
+        {
+          "source": "supabase/migrations/20261214204321_lock_verification_member_updates.sql",
+          "sha": "46d7584d1dfe87cb23498c5d2574268ed454bf1f"
+        },
+        {
+          "source": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+          "sha": "da6f6353fccfc7a9dd13df9bd5c74ea3e900ee62"
+        },
+        {
+          "source": "supabase/migrations/20261214204333_compatibility_matching.sql",
+          "sha": "755953e12a922c00952248ada36e9ceff7b0c3d5"
+        },
+        {
+          "source": "supabase/migrations/20261214204415_advanced_discover.sql",
+          "sha": "b98783f0a8b31d4de4e1929fe50ad886f3a3948b"
+        },
+        {
+          "source": "supabase/migrations/20261214204422_advanced_messaging.sql",
+          "sha": "b001f062a5564a806e8ed2cf2778bf8c1bdb6b54"
+        },
+        {
+          "source": "supabase/migrations/20261214204427_voice_video_calls.sql",
+          "sha": "2443ad4d8371b331eeac24c460e2583fb448825a"
+        },
+        {
+          "source": "supabase/migrations/20261214204434_better_profiles.sql",
+          "sha": "60339b2e44fa24bd91a3cc22388da0c1bcb5e5d4"
+        },
+        {
+          "source": "supabase/migrations/20261214204439_safety_tools.sql",
+          "sha": "9dd7807a23fb0a7bc6b9fc54d8d47f8c01c0f3c1"
+        },
+        {
+          "source": "supabase/migrations/20261214204445_blocked_members_unmatching.sql",
+          "sha": "b2fb315ed2ac73530e64e3c11dbfb4656134426b"
+        },
+        {
+          "source": "supabase/migrations/20261214204449_member_report_moderation.sql",
+          "sha": "39e924f950db9664b246aa0783f2e1b9b37fce69"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 2,
+      "file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261214204455_moments_24_hour_stories.sql",
+          "sha": "5da3e93b4c6a301fbc5c921f779cf9658ca5a17a"
+        },
+        {
+          "source": "supabase/migrations/20261214204507_group_dating.sql",
+          "sha": "be296bdabd9a62ba52fd106dc330c1db49f2c2cf"
+        },
+        {
+          "source": "supabase/migrations/20261214204514_interest_communities.sql",
+          "sha": "93a1fae0870f7c95ef817a8180f142b8440f7ad4"
+        },
+        {
+          "source": "supabase/migrations/20261214204519_events_group_meetups.sql",
+          "sha": "5b1d27c5cc94bffc571c042441e33fcc6c96b4c1"
+        },
+        {
+          "source": "supabase/migrations/20261214204526_music_discovery.sql",
+          "sha": "2c48b837fd600298b15112c5ca1a788d05eaa61f"
+        },
+        {
+          "source": "supabase/migrations/20261214204600_membership_entitlements.sql",
+          "sha": "5bc090f20844d7ae3a10c1a2399ca34bbc85dd58"
+        },
+        {
+          "source": "supabase/migrations/20261214204606_account_deletion_audit.sql",
+          "sha": "726f351f573d448a3c3e9381382cdafde39b2c70"
+        },
+        {
+          "source": "supabase/migrations/20261214204615_notification_preferences.sql",
+          "sha": "bc26c5c09f1dc64b4d81e736fc2aab47b4520675"
+        },
+        {
+          "source": "supabase/migrations/20261214204621_notification_event_triggers.sql",
+          "sha": "4394152b16f5db5b473e3fcadcb72d970cb9d2f6"
+        },
+        {
+          "source": "supabase/migrations/20261214204625_moment_notification_events.sql",
+          "sha": "34b5b2753e1d0da41f46b6024b594b9eafe6ee1b"
+        },
+        {
+          "source": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+          "sha": "045c00f0ce0bf6f7182752671b27113a42fbdebe"
+        },
+        {
+          "source": "supabase/migrations/20261214204637_music_discovery_notification_events.sql",
+          "sha": "4ab58c36a28c7ede1ee046e77f5229ae8b5896cd"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 3,
+      "file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261214204642_notification_quiet_hours_and_grouping.sql",
+          "sha": "df4494472e36687586537a6a5d3e0c827f917d66"
+        },
+        {
+          "source": "supabase/migrations/20261214204648_amora_push_subscriptions.sql",
+          "sha": "6a50d6364399db48a258cfc2b9252a42aefe9e26"
+        },
+        {
+          "source": "supabase/migrations/20261214204652_amora_support_tickets.sql",
+          "sha": "7aed72533c105b780cc675bb93c6e66a331b8d89"
+        },
+        {
+          "source": "supabase/migrations/20261214204659_admin_payment_reporting.sql",
+          "sha": "d7da8a22e210fd0e4ce3d7cd8f8f1a2658b708bf"
+        },
+        {
+          "source": "supabase/migrations/20261214204704_admin_support_centre.sql",
+          "sha": "30ba889728ea7343d86fc15251be79b23462bf8a"
+        },
+        {
+          "source": "supabase/migrations/20261214204709_admin_activity_log.sql",
+          "sha": "0e0fc54fbe001706a876c3204276107dbeab5d52"
+        },
+        {
+          "source": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+          "sha": "7e93f7a0189cba1a48abe743a8ae8ec130e6d202"
+        },
+        {
+          "source": "supabase/migrations/20261214204721_global_platform_settings.sql",
+          "sha": "ed57be519f0c84681c470ac7585f21c631084147"
+        },
+        {
+          "source": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+          "sha": "8199502227b5a3b07154deea7c8b7bcb0c1d751e"
+        },
+        {
+          "source": "supabase/migrations/20261214204828_security_and_policy_hardening.sql",
+          "sha": "ff28e80f03bb2ad8fa76feeaf83f5127077f2233"
+        },
+        {
+          "source": "supabase/migrations/20261214204859_global_table_privilege_hardening.sql",
+          "sha": "27cba766fd699aff79a52f259181e4ddb2738f48"
+        },
+        {
+          "source": "supabase/migrations/20261215044517_public_feature_flags_and_maintenance.sql",
+          "sha": "5fe04c532320860e8a4fb60b8efd141a0de66bca"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 4,
+      "file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261215044703_service_role_public_settings_execute.sql",
+          "sha": "0e49ef9959f5dfa51581f4c0698fe53b71131efa"
+        },
+        {
+          "source": "supabase/migrations/20261215044803_feature_flag_row_level_enforcement.sql",
+          "sha": "17ba382876f772a915993702e58b4c9f54698444"
+        },
+        {
+          "source": "supabase/migrations/20261215044829_maintenance_row_level_gate.sql",
+          "sha": "c15287442a0a6c5d967e70359bcadbfa37bd4d36"
+        },
+        {
+          "source": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+          "sha": "5b598bc7cf35696f9b72b8b33a0b4eee27767cf0"
+        },
+        {
+          "source": "supabase/migrations/20261215045345_public_flags_invoker_view.sql",
+          "sha": "51d971e210443b5f2a347584a69f57b9c55d25ff"
+        },
+        {
+          "source": "supabase/migrations/20261215045422_public_flags_invoker_view_rls.sql",
+          "sha": "08e1b428822cd7551be764fd6e7bc7e0852bc869"
+        },
+        {
+          "source": "supabase/migrations/20261215045510_limit_visible_skin_lookup.sql",
+          "sha": "1cdeea5d39d51b6c007c695b47683a4cadd59773"
+        },
+        {
+          "source": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+          "sha": "89a09665c4c283a25a2961f4a1b678c5b77aa986"
+        },
+        {
+          "source": "supabase/migrations/20261215045838_guard_feature_read_rpcs.sql",
+          "sha": "32a1f2b581a983da14b5de857e3fa3b541fe605e"
+        },
+        {
+          "source": "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+          "sha": "a15fe48571bce4e9b06361073c66ba8f374da95c"
+        },
+        {
+          "source": "supabase/migrations/20261215045937_storage_feature_and_maintenance_gates.sql",
+          "sha": "436cc6cd2e13a2380aeacdfd7ac25c599f56235d"
+        },
+        {
+          "source": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+          "sha": "c013a41865b689cc7eae9b3a00f3fcf1a23ca599"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 5,
+      "file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261215050548_group_date_feature_response_guard.sql",
+          "sha": "02eef85486cfed7d827f0a755864c74630eb54a7"
+        },
+        {
+          "source": "supabase/migrations/20261215061648_discover_age_distance_preferences.sql",
+          "sha": "a35a3019323e3e442c98f6e5a74fb886fac32e10"
+        },
+        {
+          "source": "supabase/migrations/20261215081616_visible_profile_membership_labels.sql",
+          "sha": "d0f59f64a9ba54c68c2cb8465f5ecb023f810a6d"
+        },
+        {
+          "source": "supabase/migrations/20261215212822_add_incognito_profile_privacy.sql",
+          "sha": "0ba36b61eb41587c033da0284e4503d40316f71d"
+        },
+        {
+          "source": "supabase/migrations/20261215212858_enforce_incognito_on_profile_maintenance_policy.sql",
+          "sha": "d2330c2018dfb0acbbc6de7c43769a31443d926f"
+        },
+        {
+          "source": "supabase/migrations/20261215213029_tighten_media_storage_policies.sql",
+          "sha": "023f7e0c3dc5764a2706152466a7a6e4f02429ca"
+        },
+        {
+          "source": "supabase/migrations/20261215213202_secure_membership_payment_records.sql",
+          "sha": "f7f12c1b466b59bb1243f7c269c28d7203303bb9"
+        },
+        {
+          "source": "supabase/migrations/20261215213356_enforce_incognito_across_discovery_endpoints.sql",
+          "sha": "0fd27424448f4a75117f71c1f797dca7d95f50ae"
+        },
+        {
+          "source": "supabase/migrations/20261215213416_remove_broad_feature_and_maintenance_rls_policies.sql",
+          "sha": "443f986c7c380c0ef96613f2d945e7944ee1a06b"
+        },
+        {
+          "source": "supabase/migrations/20261215213452_complete_incognito_rls_visibility_rules.sql",
+          "sha": "2cfe4b1c6d3ff7c6cdd002fb80e0ac21227a0f0f"
+        },
+        {
+          "source": "supabase/migrations/20261215213501_allow_incognito_profiles_to_liked_members.sql",
+          "sha": "6d8f63e8d349455d9a5bd853d734d587dd42f544"
+        },
+        {
+          "source": "supabase/migrations/20261215213506_keep_initiated_incognito_likes_visible.sql",
+          "sha": "575f51cb5e319228ff1cd2cc475c3225e23ba550"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 6,
+      "file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration_count": 12,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261215213519_require_server_side_like_quota_enforcement.sql",
+          "sha": "6754fa02fb971cc806365dce7e65b2741a683d17"
+        },
+        {
+          "source": "supabase/migrations/20261215213602_hide_incognito_profiles_from_boost_ranking.sql",
+          "sha": "cb0db48171bb5a254a25c9f4542f177445ae8410"
+        },
+        {
+          "source": "supabase/migrations/20261215213630_restrict_member_discovery_helper_rpcs.sql",
+          "sha": "bafe1b1f630524b59d8f58f5b8fa42188dbb785a"
+        },
+        {
+          "source": "supabase/migrations/20261215214101_add_priority_likes.sql",
+          "sha": "e92d38a2dd5bbe3276c1d79da578c36771367fa0"
+        },
+        {
+          "source": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+          "sha": "598d35c02dac474153a888c483caefa07eaf965f"
+        },
+        {
+          "source": "supabase/migrations/20261215214410_harden_speed_date_session_decisions.sql",
+          "sha": "b8bfe8420666687644dc955487428e5d9cc2db15"
+        },
+        {
+          "source": "supabase/migrations/20261215214428_allow_early_speed_date_decisions.sql",
+          "sha": "da388d188bac08d2e2de50957870cb9bdf69c1ad"
+        },
+        {
+          "source": "supabase/migrations/20261215214559_require_speed_date_preference_profiles.sql",
+          "sha": "62552e958b1940111168096d56eb186d5265d282"
+        },
+        {
+          "source": "supabase/migrations/20261215214633_add_finish_speed_date_rpc.sql",
+          "sha": "fb0a9e7efc12c86a2946337454aaa546252f5793"
+        },
+        {
+          "source": "supabase/migrations/20261215214655_require_finished_speed_date_before_choice.sql",
+          "sha": "080693f1707e54ec93e75d72f51f8347665ebb9e"
+        },
+        {
+          "source": "supabase/migrations/20261215214727_bind_speed_date_signals_to_session_members.sql",
+          "sha": "7943a16b320528fc0913d7bae1f76617b8031ab8"
+        },
+        {
+          "source": "supabase/migrations/20261215214740_enforce_speed_date_decision_deadline.sql",
+          "sha": "860471a1a320493c821d504386a61dee2e5ba36d"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    },
+    {
+      "order": 7,
+      "file": "20261216_candidate_bundle_07_DRAFT.sql",
+      "source_migration_count": 8,
+      "source_migrations": [
+        {
+          "source": "supabase/migrations/20261215214907_add_astrology_compatibility_lookup.sql",
+          "sha": "de9b70ba16e6b04df2935bea2220fd83a5de0366"
+        },
+        {
+          "source": "supabase/migrations/20261215215104_limit_astrology_to_visible_adult_profiles.sql",
+          "sha": "a6119c23a8882c0f6cc7c21300f6a6b41b368a8e"
+        },
+        {
+          "source": "supabase/migrations/20261215215141_remove_duplicate_match_notifications_trigger.sql",
+          "sha": "1a4e341140b6f044c3fcf092add72fc0def0a0dc"
+        },
+        {
+          "source": "supabase/migrations/20261215215206_cancel_speed_dates_after_member_block.sql",
+          "sha": "806d2a376446318cbb4860158fc9e81b1030907a"
+        },
+        {
+          "source": "supabase/migrations/20261216063554_add_missing_foreign_key_indexes.sql",
+          "sha": "68a7460ee6c79fb4c2e0a7864b9e4ed281623ea4"
+        },
+        {
+          "source": "supabase/migrations/20261216063710_consolidate_member_profile_and_payment_policies.sql",
+          "sha": "f742c23c6922006ab448a6f42b09ae57198bcd54"
+        },
+        {
+          "source": "supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql",
+          "sha": "5cb8970d64589c9ff2a72e71493a9d94e09ec211"
+        },
+        {
+          "source": "supabase/migrations/20261216072912_correct_signup_date_validation_regex.sql",
+          "sha": "4cfe7ab39e70f498af88a81d14a2f5cec3e05ed0"
+        }
+      ],
+      "execution_status": "draft_only_not_approved"
+    }
+  ],
+  "release_gates": [
+    "Resolve all production-specific FK, constraint, index, policy, grant, trigger and storage differences.",
+    "Reconcile every function definition and exact EXECUTE grant.",
+    "Run production-specific migration sequence on isolated staging or a sufficiently faithful disposable PostgreSQL harness.",
+    "Do not deploy without explicit owner approval."
+  ]
+}
