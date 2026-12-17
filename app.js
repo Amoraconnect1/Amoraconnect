@@ -76,7 +76,7 @@ function navigate(pageId) {
     pageId = amoraAuthenticated ? "discover" : "home";
     showToast("Administrator access is required.");
   }
-  if (!amoraAuthenticated && !["home", "login", "signup", "terms", "help"].includes(pageId)) {
+  if (!amoraAuthenticated && !["home", "login", "signup", "password-recovery", "terms", "help"].includes(pageId)) {
     pageId = "home";
     showToast("Please log in to access Amora features.");
   }
@@ -5116,7 +5116,7 @@ async function startAuth() {
     } catch (error) {
       console.warn("Could not restore the last Amora page.", error);
     }
-    const memberPublicPages = ["home", "login", "signup"];
+    const memberPublicPages = ["home", "login", "signup", "password-recovery"];
     const pushPages = ["notifications", "discover", "messages", "moments", "communities", "events", "music-discovery"];
     const requestedPushPage = new URLSearchParams(window.location.search).get("amoraPushPage");
     const pageToRestore = recoveryLink && session?.user
