@@ -22,9 +22,6 @@ VALUES ('00000000-0000-0000-0000-000000000001','pending','00000000-0000-0000-000
 INSERT INTO public.moment_comments(moment_id,user_id,body,moderation_status)
 VALUES ('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','Gate-open comment','pending');
 
-INSERT INTO public.moment_likes(moment_id,user_id)
-VALUES ('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001');
-
 INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
 VALUES ('moments','00000000-0000-0000-0000-000000000001/gate-open.jpg','00000000-0000-0000-0000-000000000001',null);
 
