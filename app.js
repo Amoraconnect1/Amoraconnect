@@ -11,7 +11,9 @@ let discoverEntitlement = {
   dailySuperLikesLimit: 1,
   dailySuperLikesUsed: 0,
   dailyPriorityLikesLimit: 0,
-  dailyPriorityLikesUsed: 0
+  dailyPriorityLikesUsed: 0,
+  dailyUndoLimit: 1,
+  dailyUndoUsed: 0
 };
 
 function updateDiscoverEntitlementUi() {
@@ -21,13 +23,17 @@ function updateDiscoverEntitlementUi() {
     : Math.max(0, discoverEntitlement.dailyLikesLimit - discoverEntitlement.dailyLikesUsed);
   const superRemaining = Math.max(0, discoverEntitlement.dailySuperLikesLimit - discoverEntitlement.dailySuperLikesUsed);
   const priorityRemaining = Math.max(0, discoverEntitlement.dailyPriorityLikesLimit - discoverEntitlement.dailyPriorityLikesUsed);
+  const undoRemaining = discoverEntitlement.dailyUndoLimit === null
+    ? null
+    : Math.max(0, discoverEntitlement.dailyUndoLimit - discoverEntitlement.dailyUndoUsed);
 
   if (status) {
     const likesText = likesRemaining === null ? "Unlimited Likes" : `${likesRemaining} Likes left`;
     const priorityText = discoverEntitlement.dailyPriorityLikesLimit > 0
       ? `${priorityRemaining} Priority Likes left`
       : "Priority Likes with VIP/Premium";
-    status.textContent = `${discoverEntitlement.plan.toUpperCase()} · ${likesText} · ${superRemaining} Super Likes left · ${priorityText} · Resets at midnight UTC`;
+    const undoText = undoRemaining === null ? "Unlimited Undo Passes" : `${undoRemaining} Undo Passes left`;
+    status.textContent = `${discoverEntitlement.plan.toUpperCase()} · ${likesText} · ${superRemaining} Super Likes left · ${priorityText} · ${undoText} · Resets at midnight UTC`;
   }
 
   document.querySelectorAll(".discover-like-button").forEach(button => {
@@ -46,6 +52,13 @@ function updateDiscoverEntitlementUi() {
       ? "⚡ Priority Like (daily like limit reached)"
       : `⚡ Priority Like (${priorityRemaining} left)`;
   });
+  const undoButton = document.getElementById("discoverUndoPass");
+  if (undoButton) {
+    undoButton.disabled = undoRemaining === 0;
+    undoButton.textContent = undoRemaining === null
+      ? "↶ Undo last pass (unlimited)"
+      : `↶ Undo last pass (${undoRemaining} left)`;
+  }
 }
 
 function updateAmoraAccess(user) {
@@ -864,7 +877,9 @@ async function loadDiscover(user) {
       dailySuperLikesLimit: 1,
       dailySuperLikesUsed: 0,
       dailyPriorityLikesLimit: 0,
-      dailyPriorityLikesUsed: 0
+      dailyPriorityLikesUsed: 0,
+      dailyUndoLimit: 1,
+      dailyUndoUsed: 0
     };
     const { data: entitlementData, error: entitlementError } = await supabase.rpc("get_amora_entitlement_status");
     if (!entitlementError && entitlementData) {
@@ -877,7 +892,9 @@ async function loadDiscover(user) {
         dailySuperLikesLimit: Number(entitlementData.daily_super_likes_limit ?? 1),
         dailySuperLikesUsed: Number(entitlementData.daily_super_likes_used || 0),
         dailyPriorityLikesLimit: Number(entitlementData.daily_priority_likes_limit || 0),
-        dailyPriorityLikesUsed: Number(entitlementData.daily_priority_likes_used || 0)
+        dailyPriorityLikesUsed: Number(entitlementData.daily_priority_likes_used || 0),
+        dailyUndoLimit: entitlementData.daily_undo_limit === null ? null : Number(entitlementData.daily_undo_limit ?? 1),
+        dailyUndoUsed: Number(entitlementData.daily_undo_used || 0)
       };
       discoverPlan = discoverEntitlement.plan;
     }
@@ -1299,6 +1316,28 @@ discoverAgeRange?.addEventListener("input", () => {
 
 discoverAdvancedToggle?.addEventListener("click", () => {
   document.getElementById("discoverFilters")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+document.getElementById("discoverUndoPass")?.addEventListener("click", async () => {
+  const button = document.getElementById("discoverUndoPass");
+  if (!supabase || !button) return;
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("undo_last_amora_pass");
+    if (error) throw error;
+    if (data !== true) {
+      showToast("There is no recent pass available to undo.");
+      return;
+    }
+    showToast("Your last pass was undone.");
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (user) await loadDiscover(user);
+  } catch (error) {
+    showToast(error.message || "Could not undo your last pass.");
+  } finally {
+    updateDiscoverEntitlementUi();
+  }
 });
 
 document.getElementById("discoverSeeMore")?.addEventListener("click", async () => {
