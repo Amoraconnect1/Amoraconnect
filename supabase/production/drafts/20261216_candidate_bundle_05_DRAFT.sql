@@ -526,7 +526,6 @@ begin
   if not exists (
     select 1 from public.profiles p where p.id = p_to_user_id
       and p.is_discoverable = true
-      and coalesce(p.incognito_enabled, false) = false
       and p.visibility in ('public','members')
   ) then raise exception 'This profile is not available.'; end if;
   if exists (select 1 from public.user_blocks b where (b.blocker_id = v_user and b.blocked_user_id = p_to_user_id) or (b.blocker_id = p_to_user_id and b.blocked_user_id = v_user)) then
