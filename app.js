@@ -853,6 +853,15 @@ async function loadDiscover(user) {
       return;
     }
     let discoverPlan = "free";
+    discoverEntitlement = {
+      plan: "free",
+      dailyLikesLimit: 25,
+      dailyLikesUsed: 0,
+      dailySuperLikesLimit: 1,
+      dailySuperLikesUsed: 0,
+      dailyPriorityLikesLimit: 0,
+      dailyPriorityLikesUsed: 0
+    };
     const { data: entitlementData, error: entitlementError } = await supabase.rpc("get_amora_entitlement_status");
     if (!entitlementError && entitlementData) {
       discoverEntitlement = {
@@ -1046,7 +1055,6 @@ async function loadDiscover(user) {
             } else if (rpcName === "send_amora_priority_like") {
               discoverEntitlement.dailyPriorityLikesUsed++;
             }
-            updateDiscoverEntitlementUi();
           }
 
           const firstUser = user.id < profile.id ? user.id : profile.id;
@@ -1060,6 +1068,7 @@ async function loadDiscover(user) {
           if (matchError) throw matchError;
 
           card.remove();
+          updateDiscoverEntitlementUi();
           applyDiscoverFilters();
           if (match) {
             showToast("It's a match! You can now start chatting.");
