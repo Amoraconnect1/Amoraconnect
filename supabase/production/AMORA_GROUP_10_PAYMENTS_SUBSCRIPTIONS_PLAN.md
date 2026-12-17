@@ -43,6 +43,13 @@
 - Review tax/receipt requirements and international card/currency behavior before expanding beyond KES.
 - Final provider sandbox and real-payment checks require explicit owner approval and remain deferred to the final testing/release phase.
 
+## Member transaction history and pending-payment guidance — 2026-12-17
+
+- Added a member-facing payment history panel covering the latest 20 membership and paid-skin transactions, with product, KSh amount, currency, status, timestamp and provider reference.
+- Added a direct entry point from Membership plans and a refresh action that reloads both status and history. Queries are scoped to the authenticated member and rely on owner-read RLS.
+- Pending checkout guidance now tells members not to pay again while the reference is unresolved and to contact support for reconciliation.
+- This is display/history support only; downloadable receipts, tax-compliant receipts, admin support reconciliation UI, provider settings/secrets and live Paystack verification remain open.
+
 ## Release boundary
 
 No payment was initiated, no live provider transaction was made, and no production payment rows, webhook versions, secrets or subscriptions were changed. The client and Edge Function candidate code remain on the development branch.
