@@ -5456,7 +5456,8 @@ document.getElementById("amoraResendConfirmation")?.addEventListener("click", as
     if (status) status.textContent = "If that account still needs confirmation, a new email will arrive shortly. Check your inbox and spam folder.";
     showToast("Confirmation email requested.");
   } catch (error) {
-    if (status) status.textContent = error.message || "Could not request a confirmation email. Please try again later.";
+    console.warn("Amora confirmation resend request failed:", error);
+    if (status) status.textContent = "Could not request a confirmation email. If you have already confirmed, log in instead; otherwise wait a moment and try again.";
   } finally { button.disabled = false; }
 });
 
