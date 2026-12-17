@@ -52,3 +52,15 @@ The Incognito client field requires the corresponding database migration before 
 - Voice-intro paths in `member_profile_public_details` are covered by the same private Storage read policy.
 
 This closes a public-bucket privacy bypass: RLS on gallery rows alone cannot protect files in a public Storage bucket. The new bucket and policies must be migrated before the gallery UI is released.
+
+
+## Full profile preview and discovery contract
+
+- Added a Discover "View profile" action and a responsive profile dialog.
+- The dialog loads the member's approved public profile details, verified badge, membership tier label and gallery photos using the matching visibility-aware RPCs/RLS and private Storage signed URLs.
+- Corrected Discover's skin lookup to call the canonical `get_amora_visible_profile_skin_selections(uuid[])` RPC rather than the nonexistent `get_amora_visible_profile_skins` name.
+- Consolidated profile SELECT visibility into the feature/maintenance-aware policy, with incognito exceptions and mutual-block denial. The older permissive discover policy is dropped so it cannot bypass feature-off or block restrictions.
+- Added block and Discover/app-availability checks to gallery/public-detail and profile-media access policies.
+- Moved the profile-media Storage read policy into candidate bundle 04, after the feature/app-availability helper functions exist, so the migration dependency order is valid.
+
+The current Discover client still needs final end-to-end review against the exact production migration sequence. No tests were run in this implementation phase, per the agreed final-testing order.
