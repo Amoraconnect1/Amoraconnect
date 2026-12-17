@@ -9,7 +9,7 @@
 - Supabase production project is active and on the Free organization tier.
 - Production has active Edge Functions `initialize-paystack-payment` (version 5) and `paystack-webhook` (version 4), both with gateway JWT verification disabled; each handler performs its own relevant authentication/signature verification.
 - Membership prices are constrained to Plus KSh 299, VIP KSh 499 and Premium KSh 799; currency is KES and provider is Paystack.
-- Obsidian Diamond skin purchase is KSh 70, KES, Paystack-only.
+- Obsidian Diamond is Premium-included; standalone KSh 70 checkout is paused. Legacy purchase rows/references remain for reconciliation only.
 - Membership, payment and skin purchase tables currently contain zero rows.
 - `process_amora_membership_payment(text,timestamptz)` is SECURITY DEFINER, has an empty search_path and is executable by service_role/postgres/supabase_admin only.
 - The production skin-selection trigger is attached BEFORE INSERT and BEFORE UPDATE.
@@ -26,9 +26,10 @@
 | I-04 | Plus | KES 29900 Paystack minor units; pending payment row; authorization URL |
 | I-05 | VIP | KES 49900 Paystack minor units; pending payment row; authorization URL |
 | I-06 | Premium | KES 79900 Paystack minor units; pending payment row; authorization URL |
-| I-07 | Obsidian Diamond | KES 7000 minor units; one pending purchase per user/skin |
-| I-08 | Existing successful Obsidian purchase | HTTP 409; no second purchase |
-| I-09 | Existing pending Obsidian purchase | HTTP 409; no second checkout |
+| I-07 | Any standalone Obsidian product request | HTTP 410; no new skin payment attempt or purchase row |
+| I-08 | Obsidian selected by Premium member | No payment checkout; selection succeeds through the Premium entitlement RPC |
+| I-09 | Obsidian selected by Free/Plus/VIP member | Selection denied; no paid-skin checkout offered |
+| I-10 | Legacy Obsidian webhook reference already created before pause | Reconcile only that exact historical reference; no new initializer path
 | I-10 | Paystack initialize non-success / malformed response | HTTP 502 and pending row marked failed |
 | I-11 | Missing Paystack secret | HTTP 503; no provider call |
 | I-12 | Unexpected Origin | HTTP 403; pending attempt marked failed |
@@ -61,7 +62,7 @@
 - Plus users can select Plus and Free skins, but not VIP or Premium skins.
 - VIP users can select VIP, Plus and Free skins, but not Premium skins.
 - Premium users can select all membership-tier skins.
-- Obsidian Diamond requires its successful KSh 70 purchase, independent of membership tier.
+- Obsidian Diamond is included with Premium membership and is not sold as a standalone add-on.
 - A future-dated membership period must not grant paid access before its start.
 - At the exact `current_period_end` boundary, paid access must be denied.
 - After expiry, Discover must not display a paid skin and the account's own skin selector must fall back to a Free skin.
@@ -156,3 +157,8 @@ These findings came from source review only; no webhook was sent and no payment 
 - [x] Verify cancelling the failed deletion request releases only that request's lock and restores uploads.
 - [x] Storage inventory, upload-lock and payment/report retention SQL assertions all passed in [CI run 49812119570](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570).
 - [ ] Run the equivalent end-to-end upload race test against an isolated Supabase Auth + Storage project.
+
+
+## Product scope update — 2026-12-17
+
+Standalone paid skin checkout is paused in accordance with the original tier-based product plan. Obsidian Diamond is Premium-included. The initializer must reject new standalone skin product requests (HTTP 410), and the client must not display a KSh 70 purchase action. Keep webhook processing for legacy references already created before this scope correction so a real captured payment is not lost; those legacy records must not be used as a new entitlement path. Test Premium selection and lower-tier denial through the same membership entitlement checks as other Premium skins.
