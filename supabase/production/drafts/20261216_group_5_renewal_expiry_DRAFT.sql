@@ -29,8 +29,8 @@ begin
   for update;
 
   if not found then raise exception 'Payment reference not found'; end if;
-  if v_payment.status = 'successful' then return false; end if;
-  if v_payment.status <> 'pending' then raise exception 'Payment is not pending'; end if;
+  if v_payment.status in ('successful','captured_unapplied') then return false; end if;
+  if v_payment.status not in ('pending','failed') then raise exception 'Payment is not processable'; end if;
 
   v_expected_amount := case v_payment.plan
     when 'plus' then 299
@@ -40,6 +40,18 @@ begin
   end;
   if v_payment.currency <> 'KES' or v_payment.amount_kes <> v_expected_amount then
     raise exception 'Payment amount or currency does not match the membership plan';
+  end if;
+
+  -- Auth deletion anonymizes the owner link. Preserve the captured charge for
+  -- audit, but never create a subscription for an account that no longer exists.
+  if v_payment.user_id is null then
+    update public.membership_payments
+    set status = 'captured_unapplied',
+        paid_at = v_paid_at
+    where id = v_payment.id
+      and status in ('pending','failed')
+      and user_id is null;
+    return false;
   end if;
 
   -- Serialize separate payment references for the same member to avoid duplicate active subscriptions.
@@ -60,7 +72,6 @@ begin
   from public.membership_subscriptions s
   where s.user_id = v_payment.user_id
     and s.status = 'active'
-    and (s.current_period_start is null or s.current_period_start <= v_paid_at)
     and (s.current_period_end is null or s.current_period_end > v_paid_at)
   order by s.current_period_end desc nulls first, s.created_at desc
   limit 1
@@ -68,7 +79,11 @@ begin
 
   if v_subscription_id is not null then
     -- Early renewal adds 30 days after the later of the existing end or payment time.
-    v_period_anchor := greatest(coalesce(v_existing_period_end, v_paid_at), v_paid_at);
+    v_period_anchor := greatest(
+      coalesce(v_existing_period_end, v_paid_at),
+      coalesce(v_existing_period_start, v_paid_at),
+      v_paid_at
+    );
     update public.membership_subscriptions
     set plan = v_payment.plan,
         status = 'active',
@@ -89,7 +104,7 @@ begin
   set status = 'successful',
       paid_at = v_paid_at,
       subscription_id = v_subscription_id
-  where id = v_payment.id and status = 'pending';
+  where id = v_payment.id and status in ('pending','failed');
 
   if not found then raise exception 'Payment was already processed'; end if;
   return true;
