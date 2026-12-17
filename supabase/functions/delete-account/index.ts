@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const allowedOrigins = new Set([
   "https://amoraconnect1.github.io",
+  "https://amoraconnect.vercel.app",
   "https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app",
   "http://localhost:4173",
   "http://127.0.0.1:4173"
@@ -68,7 +69,13 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 4096) return response({ error: "Deletion confirmation is too large." }, 413, origin);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return response({ error: "Invalid deletion confirmation." }, 400, origin);
+    }
+    body = parsedBody as Record<string, unknown>;
   } catch {
     return response({ error: "Invalid deletion confirmation." }, 400, origin);
   }
@@ -81,47 +88,116 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  // Enumerate every owned Storage object first. Fail closed if the ownership
-  // lookup is unavailable; never delete the Auth user while owned media remains.
-  const ownedObjects: Array<{ bucket_id: string; name: string }> = [];
-  const pageSize = 500;
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await admin.rpc("amora_list_owned_storage_objects", {
-      p_user_id: user.id
-    }).range(offset, offset + pageSize - 1);
-    if (error) {
-      return response({ error: "Amora could not safely inspect your uploaded media. No account was deleted; please contact support." }, 503, origin);
+  // Lock member uploads before enumerating media. The database lock uses the same
+  // transaction advisory lock as upload policies, so in-flight uploads finish first
+  // and new uploads are denied until deletion succeeds or the lock is cancelled.
+  const deletionRequestId = crypto.randomUUID();
+  const cancelDeletionLock = async () => {
+    try {
+      const { error } = await admin.rpc("amora_cancel_account_deletion", {
+        p_user_id: user.id,
+        p_request_id: deletionRequestId
+      });
+      if (error) console.error("Could not release account deletion lock:", error);
+      return !error;
+    } catch (error) {
+      console.error("Could not release account deletion lock:", error);
+      return false;
     }
-    const page = (data || []) as Array<{ bucket_id: string; name: string }>;
-    ownedObjects.push(...page);
-    if (page.length < pageSize) break;
+  };
+
+  const renewDeletionLock = async () => {
+    const { data, error } = await admin.rpc("amora_renew_account_deletion", {
+      p_user_id: user.id,
+      p_request_id: deletionRequestId
+    });
+    if (error || data !== true) {
+      throw new Error("DELETION_LOCK_RENEWAL_FAILED");
+    }
+  };
+
+  let lockStarted = false;
+  try {
+    const { data, error } = await admin.rpc("amora_begin_account_deletion", {
+      p_user_id: user.id,
+      p_request_id: deletionRequestId
+    });
+    if (error) {
+      const unlocked = await cancelDeletionLock();
+      return response({
+        error: unlocked
+          ? "Amora could not safely prepare account deletion. No account data was deleted."
+          : "Amora could not prepare account deletion or release its temporary upload lock. Please contact support."
+      }, 503, origin);
+    }
+    lockStarted = data === true;
+  } catch (error) {
+    const unlocked = await cancelDeletionLock();
+    console.error("Could not begin account deletion:", error);
+    return response({
+      error: unlocked
+        ? "Amora could not safely prepare account deletion. No account data was deleted."
+        : "Amora could not prepare account deletion or release its temporary upload lock. Please contact support."
+    }, 503, origin);
   }
 
-  const grouped = new Map<string, string[]>();
-  for (const object of ownedObjects) {
-    if (!object.bucket_id || !object.name) continue;
-    const names = grouped.get(object.bucket_id) || [];
-    names.push(object.name);
-    grouped.set(object.bucket_id, names);
+  if (!lockStarted) {
+    return response({ error: "An account deletion is already being processed. If you did not start it, contact support." }, 409, origin);
   }
 
-  for (const [bucketId, names] of grouped) {
-    for (let index = 0; index < names.length; index += 100) {
-      const { error } = await admin.storage.from(bucketId).remove(names.slice(index, index + 100));
-      if (error) {
-        return response({ error: "Amora could not finish removing your uploaded media. Your account is still active; please retry or contact support." }, 503, origin);
+  try {
+    const ownedObjects: Array<{ bucket_id: string; name: string }> = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      await renewDeletionLock();
+      const { data, error } = await admin.rpc("amora_list_owned_storage_objects", {
+        p_user_id: user.id
+      }).range(offset, offset + pageSize - 1);
+      if (error) throw new Error("STORAGE_INVENTORY_FAILED");
+      const page = (data || []) as Array<{ bucket_id: string; name: string }>;
+      ownedObjects.push(...page);
+      if (page.length < pageSize) break;
+    }
+
+    const grouped = new Map<string, string[]>();
+    for (const object of ownedObjects) {
+      if (!object.bucket_id || !object.name) continue;
+      const names = grouped.get(object.bucket_id) || [];
+      names.push(object.name);
+      grouped.set(object.bucket_id, names);
+    }
+
+    for (const [bucketId, names] of grouped) {
+      for (let index = 0; index < names.length; index += 100) {
+        await renewDeletionLock();
+        const { error } = await admin.storage.from(bucketId).remove(names.slice(index, index + 100));
+        if (error) throw new Error("STORAGE_CLEANUP_FAILED");
       }
     }
-  }
 
-  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
-  if (deleteError) {
-    return response({ error: "Amora could not complete account deletion. Your account is still active; please contact support." }, 409, origin);
+    await renewDeletionLock();
+    const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
+    if (deleteError) {
+      const unlocked = await cancelDeletionLock();
+      return response({
+        error: unlocked
+          ? "Amora could not complete account deletion. Your account is still active; please retry or contact support."
+          : "Amora could not complete account deletion and could not release the upload lock. Your account is still active; please contact support."
+      }, 409, origin);
+    }
+  } catch (error) {
+    const unlocked = await cancelDeletionLock();
+    console.error("delete-account cleanup failed:", error);
+    return response({
+      error: unlocked
+        ? "Amora could not safely finish account deletion. Your account is still active; please retry or contact support."
+        : "Amora could not finish account deletion or release the upload lock. Your account is still active; please contact support."
+    }, 503, origin);
   }
 
   return response({
     ok: true,
-    message: "Your Amora account has been deleted. Eligible payment audit records were retained without your account link. Completed purchases are not refunded."
+    message: "Your Amora account has been deleted. Membership and skin payment audit records were retained without your account link. Completed purchases are not refunded."
   }, 200, origin);
 });
 
