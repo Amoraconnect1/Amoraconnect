@@ -40,6 +40,21 @@ A direct catalog query confirmed:
 
 **Decision:** Run the default-privilege hardening migration as `postgres`, matching current public table ownership and migration execution. Do not create Amora application tables as `supabase_admin`. If an object is ever created under another owner, revoke its API-role grants explicitly after creation and verify the effective ACL. This limitation is recorded in `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` (commit `987fd92`).
 
+## Live production Security Advisor baseline (read-only, 2026-12-17)
+
+The production Security Advisor currently reports:
+- `get_amora_public_settings()` callable by anon/authenticated as SECURITY DEFINER.
+- `are_users_blocked(uuid,uuid)` callable by authenticated as SECURITY DEFINER.
+- `get_amora_visible_profile_memberships(uuid[])` callable by authenticated as SECURITY DEFINER.
+- `public.amora_global_settings` has RLS enabled with no policy.
+- Leaked-password protection is disabled in Auth.
+
+**Draft remediation:** `existing_routine_reconciliation_DRAFT.sql` changes the public settings and block-check endpoints to SECURITY INVOKER wrappers. Candidate bundle 05 now moves the membership/skin metadata SECURITY DEFINER implementations into the non-exposed `private` schema and keeps authenticated SECURITY INVOKER public wrappers (commit `4ec463a`). The public settings allowlist policy/view is created by the routine reconciliation draft.
+
+**Intentional exception:** The private membership/skin helpers still need SECURITY DEFINER internally to read subscription rows while enforcing app/Discover state, public/member visibility, incognito liked/matched exceptions, and two-way blocks. They are not public-schema RPCs; their EXECUTE ACL is limited to authenticated callers and their public wrappers are invoker-secure.
+
+**Open owner setting:** Leaked-password protection is an Auth dashboard setting, not a SQL migration. It remains disabled in production and must be explicitly enabled/verified during the final security settings review.
+
 ## Ordered security implementation
 
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
@@ -91,13 +106,13 @@ Commits:
 
 ## Profile metadata RPC privacy hardening completed
 
-A focused review of the final SECURITY DEFINER profile metadata lookups found that the visible membership-tier and profile-skin RPCs bypass table RLS by design, so they must reproduce the visibility rules inside the function itself. The final candidate definitions now:
+A focused review of the final profile metadata lookups found that the membership-tier and profile-skin implementations need elevated reads to bypass subscription-table RLS, but should not expose SECURITY DEFINER RPCs in the public schema. Candidate bundle 05 now keeps the visibility checks in private SECURITY DEFINER helpers and exposes only SECURITY INVOKER public wrappers. The helpers reproduce the visibility rules inside the function itself:
 - require app availability and Discover enabled for other members;
 - require discoverable profiles with public/member visibility;
 - respect incognito mode while preserving the existing liked-by/matched-member exceptions;
 - deny results across either direction of a block;
 - preserve self/admin access and the existing skin entitlement filtering;
-- revoke public/anon EXECUTE and grant the lookup RPCs only to authenticated members.
+- revoke public/anon EXECUTE from public wrappers and grant them only to authenticated members; private helpers are also restricted to authenticated execution.
 
 Updated in `20261216_candidate_bundle_05_DRAFT.sql`. These are SQL-source changes only; no live RLS policy or function was changed.
 
