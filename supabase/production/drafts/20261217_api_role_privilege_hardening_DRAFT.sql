@@ -19,8 +19,9 @@ begin
     raise exception 'One or more expected production tables are missing';
   end if;
   if to_regprocedure('public.send_amora_like(uuid)') is null
-     or to_regprocedure('public.send_amora_super_like(uuid)') is null then
-    raise exception 'Like and Super Like RPCs must exist before direct writes are revoked';
+     or to_regprocedure('public.send_amora_super_like(uuid)') is null
+     or to_regprocedure('public.send_amora_pass(uuid)') is null then
+    raise exception 'Like, Super Like and Pass RPCs must exist before direct writes are revoked';
   end if;
   if to_regprocedure('public.select_amora_profile_skin(text)') is null then
     raise exception 'select_amora_profile_skin(text) must exist before direct skin writes are revoked';
@@ -50,8 +51,12 @@ revoke insert, update, delete
   on table public.profile_skin_selections
   from anon, authenticated;
 
--- Do not revoke authenticated INSERT on profile_passes: the current client
--- intentionally writes a pass directly. Undo remains RPC-controlled.
+-- Passes must use the same recommendation eligibility contract as likes.
+-- Undo is also RPC-only; members retain SELECT access to their own pass history.
+drop policy if exists "Members can pass discoverable profiles" on public.profile_passes;
+drop policy if exists "Members can undo their own passes" on public.profile_passes;
+revoke insert, delete on table public.profile_passes from anon, authenticated;
+
 -- Do not add direct write grants to profile_skin_purchases or payment tables.
 
 commit;
@@ -63,5 +68,5 @@ commit;
 --   call send_amora_like(uuid) subject to server-side authorization.
 -- * authenticated can SELECT but cannot directly INSERT/UPDATE/DELETE
 --   profile_skin_selections; select_amora_profile_skin(text) remains callable.
--- * authenticated profile_passes INSERT remains intact for the current client.
+-- * authenticated cannot directly INSERT/DELETE profile_passes; send_amora_pass(uuid) and undo_last_amora_pass() are the only write paths.
 -- * this draft does not alter RLS predicates or any member rows.
