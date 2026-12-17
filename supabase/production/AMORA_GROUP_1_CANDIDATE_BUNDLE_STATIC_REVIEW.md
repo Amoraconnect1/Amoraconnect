@@ -104,3 +104,16 @@ The direct-write gate draft and its new disposable CI assertions passed in relea
 ## Direct-write gate disposable CI result — 2026-12-17
 
 The release validation workflow run 76 applied the direct-write feature/maintenance gate draft to the disposable production-shaped fixture and passed the new direct-write assertions. The fixture now includes a source-like `profile_passes` policy and a message INSERT policy so the restrictive gates are tested against actual permissive paths rather than passing only because a table had no INSERT policy. The test also confirms that avatar uploads remain available during maintenance, while Moment uploads are blocked. This is disposable PostgreSQL evidence only; production migration replay remains open.
+
+## Expanded Discover and profile-privacy gate validation — 2026-12-17
+
+Release validation run 118 passed all three jobs after expanding the direct-write gate draft and disposable fixture:
+
+- Restrictive profile SELECT policy now applies Discover visibility, incognito exceptions, mutual-block denial, active Speed Date access, and shared community/group-date/event membership exceptions. Existing matches and inbound likes remain visible when Discover is disabled; blocked pairs remain hidden.
+- Membership-tier and profile-skin lookup RPCs now apply the same block/incognito/context rules. Shared-context access is conditional on the corresponding community, group-date or event feature flag.
+- Discover SECURITY DEFINER RPCs now check maintenance and Discover state at their entry points: normal Like, Super Like, Undo Pass, Profile Boost activation and boosted-profile lookup. Normal/Super Like targets must be discoverable, visible, non-incognito and unblocked.
+- Recommendation RPC excludes incognito profiles. Astrology compatibility RPC now respects Discover and maintenance gates.
+- Direct match creation is gated by Discover plus maintenance. New conversation creation is gated by maintenance only, so existing matches can still start conversations when Discover is off.
+- Tests cover ordinary writes, admin bypass, maintenance, Discover-off, incognito, mutual blocks, active Speed Date, shared community/group-date/event access, and disabling those shared features.
+
+Run 118 passed the direct-write assertions, tier-based skin/privacy assertions, TURN authorization assertions, browser static checks, Edge Function Deno checks, and the separate payment/retention/Storage job. This is isolated PostgreSQL CI evidence; production migration replay and deployment remain open.
