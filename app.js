@@ -1717,9 +1717,14 @@ async function loadProfileSkins(user) {
       "obsidian-diamond": "premium"
     };
     const minimumPlan = skinMinimumPlan[skinId] || "premium";
-    const allowed = (planRank[currentPlan] || 0) >= planRank[minimumPlan];
-    button.disabled = false;
-    button.textContent = !user ? "Log in to continue" :
+    // The development database still has the legacy paid-skin guard. Keep
+    // Obsidian visible as Premium-included but disabled until the tier-based
+    // entitlement migration is validated and applied to the backend.
+    const tierSkinBackendReady = skinId !== "obsidian-diamond";
+    const allowed = tierSkinBackendReady && (planRank[currentPlan] || 0) >= planRank[minimumPlan];
+    button.disabled = !tierSkinBackendReady;
+    button.textContent = !tierSkinBackendReady ? "Premium update pending" :
+      !user ? "Log in to continue" :
       selectedSkin === skinId && allowed ? "Applied" :
       allowed ? "Use this skin" : `Included with ${minimumPlan.charAt(0).toUpperCase() + minimumPlan.slice(1)}`;
 
