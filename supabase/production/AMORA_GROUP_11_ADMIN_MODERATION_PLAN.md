@@ -105,3 +105,17 @@ No admin identity, staff permission, moderation record, verification request, su
 - Review actions still use the server-side `admin_review_member_report` RPC; the client does not mutate report rows directly.
 - Added responsive table styling for payment reporting and report review controls.
 - Current shell: `amora-shell-v80`, `app.js?v=64`, `styles.css?v=66`, service-worker registration `?v=52`.
+
+
+## Least-privilege member lookup added — 2026-12-17
+
+- Added draft RPC `admin_search_members(text, integer)`, dependent on the approved admin/staff authorization foundation.
+- Access is limited to owner admins or staff explicitly granted the `member_lookup` scope.
+- Searches only username/display name, requires at least two characters and returns at most 50 results.
+- Returns only member UUID, username, display name, join date, discoverability and visibility.
+- Does not return email, date of birth, phone, private profile details or payment information.
+- Added a dedicated staff workspace view for the `member_lookup` scope. Support-only staff remain restricted to support tickets; combined support/member-lookup staff see only those two panels.
+- Added a candidate SQL draft at `supabase/production/drafts/20261217_admin_member_lookup_DRAFT.sql`.
+- Updated shell to `amora-shell-v82`, `app.js?v=66`, `styles.css?v=66`, service-worker registration `?v=54`.
+
+This is a draft permission path. It must be tested against the full staff permission schema and production-shaped database before use; no staff permission was granted and no production member data was queried.
