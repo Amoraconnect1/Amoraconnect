@@ -63,6 +63,8 @@ Candidate bundle 01 now stores the SECURITY DEFINER implementation as `private.i
 
 The Group 3 identity-verification follow-up now preflights and reuses this shared admin foundation instead of recreating the table/helper. It is limited to verification request/storage owner-cleanup and admin-read hardening (commit `a23ce51`).
 
+The shared RLS draft now also applies the app-availability and Discover gates to the direct `profile_passes` INSERT contract. Direct `profile_likes` INSERT and DELETE are both revoked; the only like creation path is the quota/block/visibility-aware RPC, and deletion is handled by block/unmatch workflows.
+
 ## Ordered security implementation
 
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route both like insertion and deletion through server-side workflows while preserving the current direct profile_passes INSERT contract.
