@@ -1839,3 +1839,10 @@
 .message-attachment-preview img,.message-attachment-preview video{display:block;max-width:min(100%,240px);max-height:180px;border-radius:12px;object-fit:contain;background:#120d1c;}
 .message-attachment-preview audio{display:block;width:min(100%,280px);max-width:100%;}
 .message-attachment-preview[hidden]{display:none!important;}
+
+
+/* Moment author shortcuts and feed pagination */
+.moment-author-link{display:flex;align-items:center;gap:.6rem;width:100%;padding:.25rem 0;margin-bottom:.55rem;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;}
+.moment-author-link:disabled{cursor:default;opacity:.75;}
+.moment-author-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;flex:0 0 2.25rem;border-radius:50%;object-fit:cover;background:var(--panel2,#30243a);}
+.moment-author-link strong{font-size:.9rem;}
