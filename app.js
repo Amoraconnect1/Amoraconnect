@@ -13,7 +13,8 @@ let discoverEntitlement = {
   dailyPriorityLikesLimit: 0,
   dailyPriorityLikesUsed: 0,
   dailyUndoLimit: 1,
-  dailyUndoUsed: 0
+  dailyUndoUsed: 0,
+  hasUndoablePass: false
 };
 
 function updateDiscoverEntitlementUi() {
@@ -54,10 +55,12 @@ function updateDiscoverEntitlementUi() {
   });
   const undoButton = document.getElementById("discoverUndoPass");
   if (undoButton) {
-    undoButton.disabled = undoRemaining === 0;
-    undoButton.textContent = undoRemaining === null
-      ? "↶ Undo last pass (unlimited)"
-      : `↶ Undo last pass (${undoRemaining} left)`;
+    undoButton.disabled = undoRemaining === 0 || !discoverEntitlement.hasUndoablePass;
+    undoButton.textContent = !discoverEntitlement.hasUndoablePass
+      ? "↶ Undo last pass (none to undo)"
+      : undoRemaining === null
+        ? "↶ Undo last pass (unlimited)"
+        : `↶ Undo last pass (${undoRemaining} left)`;
   }
 }
 
@@ -879,7 +882,8 @@ async function loadDiscover(user) {
       dailyPriorityLikesLimit: 0,
       dailyPriorityLikesUsed: 0,
       dailyUndoLimit: 1,
-      dailyUndoUsed: 0
+      dailyUndoUsed: 0,
+      hasUndoablePass: false
     };
     const { data: entitlementData, error: entitlementError } = await supabase.rpc("get_amora_entitlement_status");
     if (!entitlementError && entitlementData) {
@@ -894,7 +898,8 @@ async function loadDiscover(user) {
         dailyPriorityLikesLimit: Number(entitlementData.daily_priority_likes_limit || 0),
         dailyPriorityLikesUsed: Number(entitlementData.daily_priority_likes_used || 0),
         dailyUndoLimit: entitlementData.daily_undo_limit === null ? null : Number(entitlementData.daily_undo_limit ?? 1),
-        dailyUndoUsed: Number(entitlementData.daily_undo_used || 0)
+        dailyUndoUsed: Number(entitlementData.daily_undo_used || 0),
+        hasUndoablePass: entitlementData.has_undoable_pass === true
       };
       discoverPlan = discoverEntitlement.plan;
     }
@@ -1330,6 +1335,7 @@ document.getElementById("discoverUndoPass")?.addEventListener("click", async () 
       return;
     }
     discoverEntitlement.dailyUndoUsed++;
+    discoverEntitlement.hasUndoablePass = false;
     updateDiscoverEntitlementUi();
     showToast("Your last pass was undone.");
     const { data: { user }, error: userError } = await supabase.auth.getUser();
