@@ -864,3 +864,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Preserved legacy webhook reconciliation for historical skin-payment references without permitting new skin checkout attempts.
 - [x] Release validation run 60 passed the membership-only initializer assertion, Deno type-checks, payment lifecycle SQL tests, account-deletion retention/Storage tests, notification compatibility, and the release foundation SQL suite.
 - [ ] Paystack test-mode provider requests, live-mode/settlement readiness and isolated callback replay/concurrency tests remain open.
+
+### Candidate bundle transaction consistency — 2026-12-17
+
+- [x] Added explicit outer BEGIN/COMMIT wrappers to candidate bundles 06 and 07 so all seven ordered candidate bundles have consistent atomic execution boundaries.
+- [x] Rechecked bundles 06/07 for CREATE INDEX CONCURRENTLY, VACUUM, ALTER SYSTEM and CREATE DATABASE; none were found.
+- [x] Updated AMORA_GROUP_1_CANDIDATE_BUNDLE_STATIC_REVIEW.md with current byte counts, wrapper counts and the static scan result.
+- [ ] Replay all seven bundles against an isolated production-shaped database and reconcile any runtime/production catalog conflicts before creating final production-specific migrations. No Supabase database was changed.
