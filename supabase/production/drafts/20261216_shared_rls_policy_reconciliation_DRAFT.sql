@@ -153,6 +153,8 @@ on public.profile_passes for insert to authenticated
 with check (
   from_user_id=(select auth.uid())
   and from_user_id<>to_user_id
+  and public.is_amora_app_available()
+  and public.is_amora_feature_enabled('discover_enabled')
   and exists (
     select 1 from public.profiles p
     where p.id=profile_passes.to_user_id
