@@ -167,8 +167,10 @@ END
 $inactive_speed_dates$;
 
 -- A block in either direction denies both conversation and Speed Date credentials.
+RESET ROLE;
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
 VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
+SET ROLE service_role;
 DO $blocked_pair$
 DECLARE v_failed boolean := false;
 BEGIN
@@ -184,9 +186,11 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'Blocked pair must not receive TURN credentials'; END IF;
 END
 $blocked_pair$;
+RESET ROLE;
 DELETE FROM public.user_blocks;
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
 VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001');
+SET ROLE service_role;
 DO $reverse_blocked_pair$
 DECLARE v_failed boolean := false;
 BEGIN
@@ -202,8 +206,8 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'Reverse-direction block must also deny TURN credentials'; END IF;
 END
 $reverse_blocked_pair$;
-DELETE FROM public.user_blocks;
 RESET ROLE;
+DELETE FROM public.user_blocks;
 
 -- Six issuances per user per rolling ten-minute window are permitted; the seventh fails.
 SET ROLE service_role;
