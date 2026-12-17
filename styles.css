@@ -1570,3 +1570,31 @@
 }
 :root[data-amora-theme="light"] #messages.chat-view-active .amora-message-composer input::placeholder{color:#8b8093!important}
 :root[data-amora-theme="light"] #messages.chat-view-active .chat-back-button{color:#75406e!important}
+
+
+/* Accessible, touch-friendly navigation refinements */
+@media (hover: none) and (pointer: coarse) {
+  .nav button,
+  .global-feature-nav button,
+  .menu-toggle {
+    min-height: 44px;
+  }
+}
+.nav button:focus-visible,
+.menu-toggle:focus-visible,
+.global-feature-nav button:focus-visible {
+  outline: 2px solid #ff9acb;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
