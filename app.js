@@ -2083,8 +2083,10 @@ function filterAmoraConversations(value) {
 }
 conversationSearch?.addEventListener("input", () => filterAmoraConversations(conversationSearch.value));
 messageSearchHeader?.addEventListener("input", () => {
-  if (conversationSearch) conversationSearch.value = messageSearchHeader.value;
-  filterAmoraConversations(messageSearchHeader.value);
+  const query = messageSearchHeader.value.trim().toLowerCase();
+  document.querySelectorAll("#chatMessages .chat-message").forEach(message => {
+    message.hidden = !message.textContent.toLowerCase().includes(query);
+  });
 });
 
 document.getElementById("backToConversations")?.addEventListener("click", () => {
