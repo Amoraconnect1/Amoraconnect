@@ -57,8 +57,10 @@ VALUES ('moments','00000000-0000-0000-0000-000000000001/gate-open.jpg','00000000
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
-INSERT INTO public.moments(id,user_id,moderation_status,media_path,expires_at)
-VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','approved',null,now()+interval '24 hours');
+INSERT INTO public.moments(id,user_id,media_path,media_type,caption,moderation_status,expires_at)
+VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/approved-own.jpg','image','Own approved fixture','approved',now()+interval '24 hours');
+INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
+VALUES ('moments','00000000-0000-0000-0000-000000000001/approved-own.jpg','00000000-0000-0000-0000-000000000001',null);
 INSERT INTO public.moment_comments(moment_id,user_id,body,moderation_status)
 VALUES ('50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','Own approved Moment comment','pending');
 
@@ -339,7 +341,7 @@ BEGIN
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members Moment media'; END IF;
   SELECT count(*) INTO v_count FROM storage.objects
   WHERE bucket_id='moments' AND name like auth.uid()::text||'/%';
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own Moment media while Moments is off'; END IF;
+  IF v_count <> 2 THEN RAISE EXCEPTION 'Members should retain access to their own Moment media while Moments is off'; END IF;
 
   INSERT INTO public.messages(conversation_id,sender_id,body)
   VALUES ('71000000-0000-0000-0000-000000000001',auth.uid(),'Messaging remains available');
