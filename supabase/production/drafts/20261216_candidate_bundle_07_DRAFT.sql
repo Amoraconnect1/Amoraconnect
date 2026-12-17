@@ -485,6 +485,7 @@ revoke all on function private.handle_new_amora_user() from public, anon, authen
 
 
 -- Owner-only Moment and comment moderation queue.
+begin;
 alter table public.moments
   add column if not exists moderated_by uuid references auth.users(id) on delete set null,
   add column if not exists moderated_at timestamptz,
@@ -615,3 +616,4 @@ using (
   and public.is_amora_admin()
   and exists(select 1 from public.moments m where m.media_path=objects.name)
 );
+commit;
