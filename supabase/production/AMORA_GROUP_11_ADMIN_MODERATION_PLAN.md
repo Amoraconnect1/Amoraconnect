@@ -119,3 +119,18 @@ No admin identity, staff permission, moderation record, verification request, su
 - Updated shell to `amora-shell-v82`, `app.js?v=66`, `styles.css?v=66`, service-worker registration `?v=54`.
 
 This is a draft permission path. It must be tested against the full staff permission schema and production-shaped database before use; no staff permission was granted and no production member data was queried.
+
+
+## Scoped moderation and verification access added — 2026-12-17
+
+- Added a candidate migration that permits only explicitly scoped staff to use moderation and verification RPCs:
+  - `moderation`: member reports, risk flags, Moments/comments, community/event/music content queues and moderation audit.
+  - `verification`: pending verification queue and approve/reject actions.
+- Updated the private Moments Storage read policy to permit owner admins and moderation-scoped staff only.
+- Updated the staff workspace to show only panels allowed by the returned scopes. It does not expose payment reporting, global settings or staff-permission management to scoped staff.
+- Support, member lookup, moderation and verification scopes can be combined; only their permitted panels are shown.
+- Added `supabase/production/drafts/20261217_admin_staff_scope_enforcement_DRAFT.sql`.
+- Migration order: admin/staff foundation first, content moderation tables/RPCs next, then this scope-enforcement draft.
+- Current shell: `amora-shell-v83`, `app.js?v=67`, `styles.css?v=66`, service-worker registration `?v=55`.
+
+No staff permissions were assigned, no private media was accessed, and no production RPC grants or Storage policies were changed. Cross-role security validation remains a final testing requirement.
