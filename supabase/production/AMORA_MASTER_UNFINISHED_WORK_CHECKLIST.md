@@ -760,3 +760,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Confirmed production `storage.objects` contains both `owner_id text` and `owner uuid` columns required by the source inventory RPC.
 - [x] Added `drafts/20261217_owned_storage_inventory_DRAFT.sql` with service-role-only EXECUTE and an explicit test matrix for owner/owner_id legacy objects and pagination.
 - [ ] Validate on isolated staging before deploying `delete-account`; production account deletion remains blocked until the RPC and retention behavior pass.
+
+
+### Profile skin monetization scope restored — 2026-12-17
+
+- [x] Removed the standalone KSh 70 Obsidian Diamond checkout action from the release client; Obsidian Diamond now follows the Premium membership entitlement like the original tier-based skin plan.
+- [x] Updated the membership payment initializer candidate to reject new standalone paid-skin checkout requests while preserving webhook reconciliation for legacy in-flight skin payment references.
+- [x] Updated the skin card label to `Premium included` and removed the client-side paid-ownership lookup for selecting this skin.
+- [ ] Validate the Premium entitlement RPC and any legacy paid skin payment reconciliation on isolated staging before release.
