@@ -108,6 +108,24 @@ BEGIN
 END
 $blocked_pair$;
 DELETE FROM public.user_blocks;
+INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
+VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001');
+DO $reverse_blocked_pair$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.reserve_amora_turn_credentials(
+      '00000000-0000-0000-0000-000000000001',
+      'speed_date',
+      '72000000-0000-0000-0000-000000000001',
+      '00000000-0000-0000-0000-000000000002'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Reverse-direction block must also deny TURN credentials'; END IF;
+END
+$reverse_blocked_pair$;
+DELETE FROM public.user_blocks;
 RESET ROLE;
 
 -- Six issuances per user per rolling ten-minute window are permitted; the seventh fails.
