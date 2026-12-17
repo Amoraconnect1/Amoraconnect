@@ -173,6 +173,13 @@ BEGIN
     RAISE EXCEPTION 'Maintenance must hide boosted profiles from Discover';
   END IF;
 
+  IF (SELECT count(*) FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000002') <> 0 THEN
+    RAISE EXCEPTION 'Maintenance must hide other member profiles, including existing matches';
+  END IF;
+  IF (SELECT count(*) FROM public.profiles WHERE id=auth.uid()) <> 1 THEN
+    RAISE EXCEPTION 'Maintenance must preserve access to the member own profile';
+  END IF;
+
   v_failed := false;
   BEGIN
     INSERT INTO public.matches(id,user_a,user_b)
