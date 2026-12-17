@@ -2034,9 +2034,14 @@ async function loadAdminReports() {
     }
 
     reports.forEach(report => {
+      const relationshipContext = [
+        report.has_match_context ? "Existing match" : "No recorded match",
+        report.has_block_context ? "Block exists" : "No recorded block"
+      ].join(" · ");
       const card = makeAdminCard(report.reported_display_name || report.reported_username || "Anonymized report",
         "Reported by: " + (report.reporter_display_name || report.reporter_username || "Anonymized member") +
-        " · Reason: " + report.reason + " · Status: " + report.status);
+        " · Reason: " + report.reason + " · Status: " + report.status +
+        " · Context: " + relationshipContext);
       if (report.details) {
         const details = document.createElement("p");
         details.textContent = report.details;
