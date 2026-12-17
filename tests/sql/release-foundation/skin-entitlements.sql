@@ -1,0 +1,125 @@
+\set ON_ERROR_STOP on
+
+-- The source trigger must guard direct table writes as well as the selection RPC.
+CREATE TRIGGER profile_skin_membership_guard
+BEFORE INSERT OR UPDATE OF skin_id ON public.profile_skin_selections
+FOR EACH ROW EXECUTE FUNCTION public.enforce_profile_skin_membership();
+
+-- Free member: free skin succeeds.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+SELECT public.select_amora_profile_skin('classic-crown');
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Plus member: Plus skin succeeds, VIP skin is rejected.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT public.select_amora_profile_skin('pink-hearts');
+DO $plus$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.select_amora_profile_skin('royal-gold');
+  EXCEPTION WHEN others THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Plus member must not select a VIP skin'; END IF;
+END
+$plus$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- VIP member: VIP skin succeeds, Premium Obsidian is rejected without a purchase.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+SELECT public.select_amora_profile_skin('royal-gold');
+DO $vip$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.select_amora_profile_skin('obsidian-diamond');
+  EXCEPTION WHEN others THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'VIP member must not select a Premium skin'; END IF;
+END
+$vip$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Premium member can select Obsidian Diamond without any paid-skin purchase row.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+SELECT public.select_amora_profile_skin('obsidian-diamond');
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Other members can see Obsidian only while the owner has an active Premium plan.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $visible$
+DECLARE v_skin text;
+BEGIN
+  SELECT skin_id INTO v_skin
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_skin IS DISTINCT FROM 'obsidian-diamond' THEN
+    RAISE EXCEPTION 'Active Premium Obsidian skin should be visible';
+  END IF;
+END
+$visible$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Expired Premium entitlement removes selection access and public skin visibility.
+UPDATE public.membership_subscriptions
+SET current_period_end=now()-interval '1 minute'
+WHERE user_id='00000000-0000-0000-0000-000000000004';
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $expired$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.select_amora_profile_skin('obsidian-diamond');
+  EXCEPTION WHEN others THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Expired Premium member must lose Obsidian access'; END IF;
+END
+$expired$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $hidden$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Expired Premium skin must not be visible';
+  END IF;
+END
+$hidden$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SELECT 'tier-based skin entitlement assertions passed' AS result;
