@@ -1416,7 +1416,265 @@ async function loadSocialHub(user) {
     unavailable.textContent = error.message || "Events are temporarily unavailable.";
     eventsList.append(unavailable);
   }
+
+  await Promise.all([loadGroupDates(user), loadMusicShares(user)]);
 }
+
+async function loadGroupDates(user) {
+  const invitees = document.getElementById("groupDateInvitees");
+  const list = document.getElementById("groupDatesList");
+  if (!user || !supabase || !invitees || !list) return;
+  invitees.replaceChildren();
+  list.replaceChildren();
+
+  try {
+    const { data: matches, error: matchesError } = await supabase.from("matches")
+      .select("user_a,user_b")
+      .or("user_a.eq." + user.id + ",user_b.eq." + user.id);
+    if (matchesError) throw matchesError;
+    const matchedIds = [...new Set((matches || []).map(row => row.user_a === user.id ? row.user_b : row.user_a).filter(Boolean))];
+
+    if (!matchedIds.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "You need a match before you can invite someone to a group date.";
+      invitees.append(empty);
+    } else {
+      const { data: profiles, error: profilesError } = await supabase.from("profiles")
+        .select("id,display_name,username")
+        .in("id", matchedIds);
+      if (profilesError) throw profilesError;
+      (profiles || []).forEach(profile => {
+        const label = document.createElement("label");
+        label.className = "check";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "group_date_invitee";
+        checkbox.value = profile.id;
+        const textNode = document.createElement("span");
+        textNode.textContent = profile.display_name || profile.username || "Amora member";
+        label.append(checkbox, textNode);
+        invitees.append(label);
+      });
+    }
+  } catch (error) {
+    console.warn("Group date invitees unavailable:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = "Your matched members could not be loaded.";
+    invitees.append(unavailable);
+  }
+
+  try {
+    const { data: memberships, error: membershipsError } = await supabase.from("amora_group_date_members")
+      .select("group_date_id,status")
+      .eq("user_id", user.id);
+    if (membershipsError) throw membershipsError;
+    const ids = (memberships || []).map(row => row.group_date_id);
+    if (!ids.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No group date invitations yet.";
+      list.append(empty);
+      return;
+    }
+    const { data: dates, error: datesError } = await supabase.from("amora_group_dates")
+      .select("id,host_user_id,title,venue,starts_at,description,status")
+      .in("id", ids)
+      .order("starts_at", { ascending: true });
+    if (datesError) throw datesError;
+
+    for (const date of dates || []) {
+      const membership = memberships.find(row => row.group_date_id === date.id);
+      const card = document.createElement("article");
+      card.className = "social-hub-card";
+      const title = document.createElement("h3");
+      title.textContent = date.title;
+      const details = document.createElement("p");
+      details.textContent = date.venue + " · " + new Date(date.starts_at).toLocaleString();
+      const description = document.createElement("p");
+      description.textContent = date.description || "";
+      const status = document.createElement("small");
+      status.textContent = "Your response: " + (membership?.status || "invited");
+      card.append(title, details, description, status);
+
+      const { data: roster, error: rosterError } = await supabase.rpc("get_amora_group_date_roster", {
+        p_group_date_id: date.id
+      });
+      if (!rosterError && roster?.length) {
+        const names = document.createElement("p");
+        names.className = "muted";
+        names.textContent = "Attending: " + roster.filter(person => person.status === "accepted")
+          .map(person => person.display_name || person.username || "Member").join(", ");
+        card.append(names);
+      }
+
+      if (membership?.status === "invited" && date.host_user_id !== user.id) {
+        const actions = document.createElement("div");
+        actions.className = "social-inline-form";
+        ["accepted", "declined"].forEach(response => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn secondary";
+          button.textContent = response === "accepted" ? "Accept" : "Decline";
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              const { error } = await supabase.rpc("respond_amora_group_date", {
+                p_group_date_id: date.id,
+                p_response: response
+              });
+              if (error) throw error;
+              showToast(response === "accepted" ? "Group date accepted." : "Invitation declined.");
+              await loadGroupDates(user);
+            } catch (error) {
+              showToast(error.message || "Could not update your response.");
+              button.disabled = false;
+            }
+          });
+          actions.append(button);
+        });
+        card.append(actions);
+      }
+      list.append(card);
+    }
+  } catch (error) {
+    console.warn("Group dates unavailable:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = error.message || "Group dates are temporarily unavailable.";
+    list.append(unavailable);
+  }
+}
+
+async function loadMusicShares(user) {
+  const list = document.getElementById("musicSharesList");
+  if (!user || !supabase || !list) return;
+  list.replaceChildren();
+  try {
+    const { data: shares, error } = await supabase.from("amora_music_shares")
+      .select("id,user_id,title,artist,music_url,note,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    if (!shares?.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No music shares from your matches yet.";
+      list.append(empty);
+      return;
+    }
+    shares.forEach(share => {
+      const card = document.createElement("article");
+      card.className = "social-hub-card";
+      const title = document.createElement("h3");
+      title.textContent = share.title;
+      const artist = document.createElement("p");
+      artist.textContent = "By " + share.artist;
+      card.append(title, artist);
+      if (share.note) {
+        const note = document.createElement("p");
+        note.textContent = share.note;
+        card.append(note);
+      }
+      if (share.music_url) {
+        const link = document.createElement("a");
+        link.href = share.music_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open music link";
+        card.append(link);
+      }
+      if (share.user_id === user.id) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn secondary";
+        remove.textContent = "Delete share";
+        remove.addEventListener("click", async () => {
+          remove.disabled = true;
+          try {
+            const { error } = await supabase.rpc("delete_amora_music_share", { p_share_id: share.id });
+            if (error) throw error;
+            await loadMusicShares(user);
+            showToast("Music share deleted.");
+          } catch (error) {
+            showToast(error.message || "Could not delete music share.");
+            remove.disabled = false;
+          }
+        });
+        card.append(remove);
+      }
+      list.append(card);
+    });
+  } catch (error) {
+    console.warn("Music shares unavailable:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = error.message || "Music discovery is temporarily unavailable.";
+    list.append(unavailable);
+  }
+}
+
+const groupDateCreateForm = document.getElementById("groupDateCreateForm");
+groupDateCreateForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
+  const button = groupDateCreateForm.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in to plan a group date.");
+    const inviteeIds = [...groupDateCreateForm.querySelectorAll('input[name="group_date_invitee"]:checked')].map(input => input.value);
+    if (!inviteeIds.length) throw new Error("Choose at least one matched member to invite.");
+    const startsAt = new Date(document.getElementById("groupDateStartsAt").value);
+    if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error("Choose a future group date and time.");
+    const { error } = await supabase.rpc("create_amora_group_date", {
+      p_title: document.getElementById("groupDateTitle").value.trim(),
+      p_venue: document.getElementById("groupDateVenue").value.trim(),
+      p_starts_at: startsAt.toISOString(),
+      p_description: document.getElementById("groupDateDescription").value.trim(),
+      p_invitee_ids: inviteeIds
+    });
+    if (error) throw error;
+    groupDateCreateForm.reset();
+    showToast("Group date invitations sent.");
+    await loadGroupDates(user);
+  } catch (error) {
+    showToast(error.message || "Could not create group date.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+const musicShareCreateForm = document.getElementById("musicShareCreateForm");
+musicShareCreateForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
+  const button = musicShareCreateForm.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in to share music.");
+    const urlValue = document.getElementById("musicShareUrl").value.trim();
+    if (urlValue && !/^https:\/\//i.test(urlValue)) throw new Error("Music links must use HTTPS.");
+    const { error } = await supabase.rpc("create_amora_music_share", {
+      p_title: document.getElementById("musicShareTitle").value.trim(),
+      p_artist: document.getElementById("musicShareArtist").value.trim(),
+      p_music_url: urlValue || null,
+      p_note: document.getElementById("musicShareNote").value.trim() || null
+    });
+    if (error) throw error;
+    musicShareCreateForm.reset();
+    showToast("Music shared with your matches.");
+    await loadMusicShares(user);
+  } catch (error) {
+    showToast(error.message || "Could not share music.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
 
 const communityCreateForm = document.getElementById("communityCreateForm");
 communityCreateForm?.addEventListener("submit", async event => {
