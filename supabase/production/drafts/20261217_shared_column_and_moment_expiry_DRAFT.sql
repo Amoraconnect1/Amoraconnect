@@ -197,13 +197,9 @@ alter table public.member_reports
   add constraint member_reports_review_note_check
   check (review_note is null or char_length(review_note) <= 500);
 
--- Priority Like metadata only. The RPC, quota enforcement and inbox ordering
--- must be installed together before the client exposes the action.
-alter table public.profile_likes
-  add column if not exists is_priority boolean not null default false;
-
-create index if not exists profile_likes_priority_inbox_idx
-  on public.profile_likes (to_user_id, is_priority desc, created_at desc);
+-- Priority Like metadata is deliberately deferred to its own atomic
+-- migration with the server-side entitlement/quota RPC. Do not add an
+-- independently writable is_priority column in this shared-field wave.
 
 commit;
 
@@ -218,6 +214,6 @@ commit;
 -- 7. incognito_enabled defaults false; do not enable client controls until every
 --    Discover/nearby/boost/like/membership visibility endpoint is migrated.
 -- 8. review_note >500 chars is rejected; reviewed_by is server-derived by RPC.
--- 9. is_priority defaults false; no member can write it directly; only the final
---    server-side Priority Like RPC can set true after entitlement/quota checks.
+-- 9. Priority Like metadata/RPC/quota enforcement is deferred to its own atomic
+--    migration; this wave intentionally does not add an independently writable flag.
 -- 10. Verify policy names/predicates and grants after replay; do not rely on counts.
