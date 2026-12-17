@@ -1,6 +1,8 @@
 -- AmoraConnect production compatibility candidate 06/07 — DRAFT, STAGING ONLY.
 -- Source migrations 61–72 of the 80 post-baseline migrations, exact source order.
 -- Core schema snapshot intentionally excluded; this is not approved for production.
+
+BEGIN;
 -- SOURCE: supabase/migrations/20261215213519_require_server_side_like_quota_enforcement.sql
 -- SHA: 6754fa02fb971cc806365dce7e65b2741a683d17
 drop policy if exists "Members can like another profile once" on public.profile_likes;
@@ -1122,3 +1124,5 @@ begin
   return jsonb_build_object('status','awaiting_decision');
 end;
 $function$;
+
+COMMIT;
