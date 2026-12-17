@@ -1625,3 +1625,17 @@
   outline: 2px solid #ff9acb;
   outline-offset: 3px;
 }
+
+
+/* Mobile form controls: readable text and comfortable select targets */
+@media (max-width: 680px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  select {
+    min-height: 44px;
+  }
+}
