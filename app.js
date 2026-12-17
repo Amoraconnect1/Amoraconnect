@@ -5283,14 +5283,27 @@ if (profile.avatar_url) {
   document.body.append(overlay);
     }
 // LOAD AMORA MOMENTS WITH LIKES AND COMMENTS
-async function loadMoments(user) {
+let momentHistoryCursor = null;
+let momentHistoryLoading = false;
+const momentHistoryPageSize = 30;
+
+async function loadMoments(user, options = {}) {
+  const loadOlder = options.older === true;
+  const olderButton = document.getElementById("loadOlderMomentsButton");
+  if (loadOlder && (!momentHistoryCursor || momentHistoryLoading)) return;
+  momentHistoryLoading = loadOlder;
+
   window.amoraCurrentUserId = user?.id || null;
   const feed = document.getElementById("momentsFeed");
   const status = document.getElementById("momentsStatus");
 
   if (!feed || !status) return;
 
-  feed.replaceChildren();
+  if (!loadOlder) {
+    momentHistoryCursor = null;
+    feed.replaceChildren();
+  }
+  if (olderButton) olderButton.disabled = true;
 
   if (!user) {
     status.textContent = "Log in to view and share Moments.";
@@ -5300,20 +5313,42 @@ async function loadMoments(user) {
   status.textContent = "Loading Moments…";
 
   try {
-    const { data: moments, error } = await supabase
+    let momentsQuery = supabase
       .from("moments")
       .select("id, user_id, media_path, media_type, caption, created_at")
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .eq("moderation_status", "approved")
       .gt("expires_at", new Date().toISOString())
-      .limit(30);
-
+      .limit(momentHistoryPageSize);
+    if (loadOlder && momentHistoryCursor) {
+      momentsQuery = momentsQuery.or(
+        `created_at.lt.${momentHistoryCursor.created_at},and(created_at.eq.${momentHistoryCursor.created_at},id.lt.${momentHistoryCursor.id})`
+      );
+    }
+    const { data: moments, error } = await momentsQuery;
     if (error) throw error;
 
     if (!moments || moments.length === 0) {
-      status.textContent = "No Moments yet. Be the first to share one!";
+      if (!loadOlder) status.textContent = "No Moments yet. Be the first to share one!";
+      if (olderButton) olderButton.hidden = true;
       return;
     }
+
+    const oldestMoment = moments[moments.length - 1];
+    momentHistoryCursor = { created_at: oldestMoment.created_at, id: oldestMoment.id };
+    if (olderButton) {
+      olderButton.hidden = moments.length < momentHistoryPageSize;
+      olderButton.disabled = false;
+    }
+
+    const authorIds = [...new Set(moments.map(moment => moment.user_id))];
+    const { data: authorProfiles, error: authorProfilesError } = await supabase
+      .from("profiles")
+      .select("id, display_name, username, avatar_url, bio, country")
+      .in("id", authorIds);
+    if (authorProfilesError) throw authorProfilesError;
+    const authorProfileMap = new Map((authorProfiles || []).map(profile => [profile.id, profile]));
 
     for (const moment of moments) {
       const { data: signed, error: urlError } = await supabase.storage
@@ -5328,8 +5363,29 @@ async function loadMoments(user) {
       const card = document.createElement("article");
       card.className = "moment-card";
       card.dataset.momentId = moment.id;
-card.dataset.mediaType = moment.media_type;
-card.dataset.userId = moment.user_id;
+      card.dataset.mediaType = moment.media_type;
+      card.dataset.userId = moment.user_id;
+
+      const authorProfile = authorProfileMap.get(moment.user_id);
+      const authorButton = document.createElement("button");
+      authorButton.type = "button";
+      authorButton.className = "moment-author-link";
+      const authorAvatar = document.createElement(authorProfile?.avatar_url ? "img" : "span");
+      authorAvatar.className = "moment-author-avatar";
+      if (authorProfile?.avatar_url) {
+        authorAvatar.src = authorProfile.avatar_url;
+        authorAvatar.alt = "";
+        authorAvatar.loading = "lazy";
+      } else {
+        authorAvatar.textContent = (authorProfile?.display_name || authorProfile?.username || "A").charAt(0).toUpperCase();
+      }
+      const authorName = document.createElement("strong");
+      authorName.textContent = authorProfile?.display_name || authorProfile?.username || "Amora member";
+      authorButton.append(authorAvatar, authorName);
+      if (authorProfile) authorButton.addEventListener("click", () => openMomentMemberProfile(authorProfile));
+      else authorButton.disabled = true;
+      card.append(authorButton);
+
       const media = moment.media_type === "video"
         ? document.createElement("video")
         : document.createElement("img");
@@ -5604,8 +5660,21 @@ comments.forEach(comment => {
   } catch (error) {
     console.error("Moments feed error:", error);
     status.textContent = "Could not load Moments. Please try again.";
+  } finally {
+    momentHistoryLoading = false;
+    if (olderButton && !olderButton.hidden) olderButton.disabled = false;
   }
 }
+document.getElementById("loadOlderMomentsButton")?.addEventListener("click", async () => {
+  if (!supabase) return;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    showToast("Please log in again to load older Moments.");
+    return;
+  }
+  await loadMoments(user, { older: true });
+});
+
 // AMORA MOMENTS - FILE NAME AND FEED FILTERS
 const momentMediaInput = document.getElementById("momentMedia");
 const momentFileName = document.getElementById("momentFileName");
