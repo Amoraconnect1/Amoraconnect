@@ -147,3 +147,8 @@ Its SQL prerequisites are already present as reviewed drafts:
 ## Account-deletion lock recovery hardening — 2026-12-17
 
 The canonical Storage inventory draft now gives each deletion lock a 30-minute lease and adds a service-role-only renewal RPC. The upload gate ignores expired leases; a new request can replace an expired lock, and an old request ID cannot cancel a newer lock. The release-branch delete-account candidate renews the lease before each inventory page, each 100-object removal batch and the final Auth deletion. The Storage SQL assertion file now covers renewal, expiry recovery, reacquisition and request-ID isolation. These new lease/renewal additions have not yet been run in CI; the earlier successful CI runs validate the pre-lease version of the SQL and lock-aware function.
+
+
+## Prelaunch call client contract alignment — 2026-12-17
+
+The `amora-prelaunch` client now sends `contextType`, `contextId` and `partnerId` when requesting TURN credentials. Context is derived from the established private call channel: ordinary matched conversation channels use `conversation` plus the conversation ID; `amora-speed-date` channels use `speed_date` plus the active session ID. Both caller and receiver use the same context state. The client retains STUN fallback when the secure TURN function is unavailable. The prelaunch branch's function source and `supabase/config.toml` are aligned with the release candidate, but the function has not been deployed because the database reservation RPC is not yet applied. The prelaunch client cache was bumped to `amora-auth-v141` / `app.js?v=124`.
