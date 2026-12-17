@@ -87,3 +87,16 @@ This is a name/object reconciliation only. Predicate semantics, grants, RLS acto
 A fresh read-only privilege check found authenticated has SELECT/INSERT/UPDATE on production `profile_skin_selections`, while development grants SELECT only. Candidate bundle 02 contains `REVOKE INSERT, UPDATE ON public.profile_skin_selections FROM authenticated`; the tier-based selection RPC checks maintenance and membership, and the entitlement trigger independently checks tier access. The disposable skin entitlement test asserts authenticated has no direct INSERT/UPDATE and passed in release validation run 54.
 
 Therefore no extra maintenance RLS policy is needed for this table: the intended final boundary is RPC-only writes. The live production grants remain unchanged until the ordered migration sequence is approved and replayed on isolated staging.
+## Authenticated table-privilege reconciliation — 2026-12-17
+
+A read-only comparison of `has_table_privilege` across production and development confirms these material differences:
+
+- `profile_likes`: production currently permits authenticated INSERT; development denies it. Candidate bundle 02 revokes authenticated INSERT so likes must use the server-side quota RPC path.
+- `profile_skin_selections`: production currently permits authenticated INSERT/UPDATE; development denies both. Candidate bundle 02 revokes both, leaving the maintenance-checked selection RPC as the write path; the tier trigger remains a second guard.
+- `member_reports`: production currently denies authenticated SELECT/INSERT; development grants both. Candidate bundle 01 grants member SELECT/INSERT while preserving the no-UPDATE/no-DELETE boundary and admin review through the RPC.
+- `member_notification_preferences` and `amora_support_tickets` are absent in production but present in development with narrow authenticated access; candidate bundles 02/03 create their member-facing contracts.
+- `profile_passes`, `messages`, `moments`, `moment_comments` and `moment_likes` retain direct INSERT paths in both projects. The separate direct-write feature/maintenance gate draft applies restrictive policies to those paths and to Moment media uploads.
+- `user_blocks` retains authenticated insert/delete in both projects so blocking and unblocking remain available as safety actions during maintenance.
+- `membership_payments` and `membership_subscriptions` remain read-only to authenticated members; payment writes stay service-role/provider-controlled.
+
+The direct-write gate draft and its new disposable CI assertions are being validated in release workflow run 76. No live grants or policies were changed.
