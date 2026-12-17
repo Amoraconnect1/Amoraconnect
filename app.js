@@ -2466,11 +2466,75 @@ async function loadAdminSupportTickets() {
   const box = document.getElementById("adminSupportList");
   if (!box) return;
   box.replaceChildren();
-  try {
-    const { data, error } = await supabase.rpc("admin_list_support_tickets", { p_status: "all" });
-    if (error) throw error;
-    if (!data?.length) { box.textContent = "No support tickets."; return; }
-    data.forEach(ticket => {
+
+  const filters = document.createElement("div");
+  filters.className = "admin-payment-filters";
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search subject, member, category or message";
+  search.setAttribute("aria-label","Search support tickets");
+  const statusFilter = document.createElement("select");
+  statusFilter.setAttribute("aria-label","Filter support tickets by status");
+  [["all","All statuses"],["open","Open"],["in_progress","In progress"],["resolved","Resolved"],["closed","Closed"]].forEach(([value,label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    statusFilter.append(option);
+  });
+  filters.append(search,statusFilter);
+
+  const results = document.createElement("div");
+  results.className = "admin-support-results";
+  const pagination = document.createElement("div");
+  pagination.className = "admin-payment-pagination";
+  const previousButton = document.createElement("button");
+  previousButton.type = "button";
+  previousButton.className = "btn secondary";
+  previousButton.textContent = "Previous";
+  const pageStatus = document.createElement("small");
+  pageStatus.setAttribute("aria-live","polite");
+  const nextButton = document.createElement("button");
+  nextButton.type = "button";
+  nextButton.className = "btn secondary";
+  nextButton.textContent = "Next";
+  pagination.append(previousButton,pageStatus,nextButton);
+  box.append(filters,results,pagination);
+
+  let page = 0;
+  let total = 0;
+  let requestId = 0;
+  let searchTimer = null;
+  const pageSize = 25;
+
+  async function loadPage() {
+    const currentRequest = ++requestId;
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    pageStatus.textContent = "Loading support tickets…";
+    const { data, error } = await supabase.rpc("admin_list_support_tickets_page", {
+      p_status: statusFilter.value,
+      p_search: search.value.trim(),
+      p_limit: pageSize,
+      p_offset: page * pageSize
+    });
+    if (currentRequest !== requestId) return;
+    if (error) {
+      results.textContent = "Support tickets are temporarily unavailable.";
+      pageStatus.textContent = "Could not load support tickets.";
+      console.warn("Admin support error:",error);
+      return;
+    }
+    const tickets = Array.isArray(data?.tickets) ? data.tickets : [];
+    total = Number(data?.total_count || 0);
+    results.replaceChildren();
+    if (!tickets.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = total ? "No tickets on this page." : "No tickets match these filters.";
+      results.append(empty);
+    }
+
+    tickets.forEach(ticket => {
       const card = makeAdminCard(ticket.subject, ticket.category + " · " + ticket.ticket_status +
         " · " + (ticket.member_display_name || ticket.member_username || "Member"));
       const message = document.createElement("p");
@@ -2493,14 +2557,14 @@ async function loadAdminSupportTickets() {
       button.addEventListener("click", async () => {
         button.disabled = true;
         try {
-          const { error } = await supabase.rpc("admin_reply_support_ticket", {
+          const { error: replyError } = await supabase.rpc("admin_reply_support_ticket", {
             p_ticket_id: ticket.ticket_id,
             p_reply: reply.value.trim(),
             p_status: status.value
           });
-          if (error) throw error;
-          await loadAdminSupportTickets();
+          if (replyError) throw replyError;
           showToast("Support reply saved.");
+          await loadPage();
         } catch (error) {
           showToast(error.message || "Could not send support reply.");
           button.disabled = false;
@@ -2512,13 +2576,33 @@ async function loadAdminSupportTickets() {
         existingReply.textContent = "Previous reply: " + ticket.staff_reply;
         card.append(existingReply);
       }
-      card.append(reply, status, button);
-      box.append(card);
+      card.append(reply,status,button);
+      results.append(card);
     });
-  } catch (error) {
-    box.textContent = "Support tickets are temporarily unavailable.";
-    console.warn("Admin support error:", error);
+
+    const first = total ? page * pageSize + 1 : 0;
+    const last = Math.min((page + 1) * pageSize,total);
+    pageStatus.textContent = total ? `Showing ${first}–${last} of ${total}` : "No support tickets";
+    previousButton.disabled = page === 0;
+    nextButton.disabled = (page + 1) * pageSize >= total;
   }
+
+  previousButton.addEventListener("click", async () => {
+    if (page <= 0) return;
+    page--;
+    await loadPage();
+  });
+  nextButton.addEventListener("click", async () => {
+    if ((page + 1) * pageSize >= total) return;
+    page++;
+    await loadPage();
+  });
+  search.addEventListener("input", () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { page = 0; loadPage(); },300);
+  });
+  statusFilter.addEventListener("change", () => { page = 0; loadPage(); });
+  await loadPage();
 }
 
 async function loadAdminStaffPermissions() {
