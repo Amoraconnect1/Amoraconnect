@@ -1,7 +1,7 @@
 -- AmoraConnect direct-write feature/maintenance gates — DRAFT ONLY.
 -- The final source removed broad restrictive feature/maintenance policies.
 -- A client scan confirms these operations remain direct PostgREST writes.
--- This draft adds narrow direct-write and SECURITY DEFINER RPC gates without blocking safety actions or reads.
+-- This draft adds narrow direct-write, read-visibility and SECURITY DEFINER RPC gates without blocking safety actions or own-content management.
 -- Apply only after helper functions and all referenced tables are installed.
 
 begin;
@@ -521,6 +521,6 @@ grant execute on function public.get_amora_visible_profile_memberships(uuid[]) t
 
 commit;
 
--- Test feature-on/off and maintenance-on/off for each direct INSERT path.
+-- Test feature-on/off and maintenance-on/off for direct writes, reads and RPC entry points.
 -- Confirm owner deletes, blocking/reporting, notification reads, billing and
 -- account safety actions remain available according to the intended policy.
