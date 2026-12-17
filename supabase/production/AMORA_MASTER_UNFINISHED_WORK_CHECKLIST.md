@@ -739,3 +739,9 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Identified that the source's public `profile-media` bucket can serve media directly even when gallery metadata RLS hides a private/non-discoverable profile.
 - [x] Added `AMORA_20261217_PUBLIC_PROFILE_MEDIA_PRIVACY_REVIEW.md` with a private-bucket/signed-URL design and release gate.
 - [ ] Choose and implement the intended gallery media privacy model before creating `profile-media` or shipping gallery upload; separately review existing public avatar URL visibility.
+
+
+### TURN Edge Function candidate hardening — 2026-12-17
+
+- [x] Updated the release-branch TURN Edge Function candidate to require call context/partner IDs, verify the bearer user, reserve issuance through the service-role-only authorization/rate-limit RPC, map authorization errors safely and shorten ICE credential TTL to one hour.
+- [ ] Update the matching client request contract, Deno-compile and run unauthorized/authorized/rate-limit/upstream-failure tests on isolated staging before deployment.
