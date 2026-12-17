@@ -6,6 +6,24 @@
 
 begin;
 
+do $preflight$
+begin
+  if current_user <> 'postgres' then
+    raise exception 'Run this default-privilege migration as postgres; it only hardens postgres-owned future objects';
+  end if;
+end
+$preflight$;
+
+-- Read-only production catalog review (2026-12-17) confirmed all 18
+-- existing public base tables are owned by postgres. The postgres/public
+-- default table ACL grants Dxtm to anon, authenticated and service_role;
+-- this migration removes those future special privileges.
+--
+-- Supabase reserves supabase_admin default privileges; postgres cannot alter
+-- them. Do not create Amora application tables as supabase_admin. If any
+-- future object is created by another owner, explicitly revoke its API-role
+-- grants after creation and verify the effective ACL in pg_class/pg_default_acl.
+
 -- Anonymous members use explicit safe views/RPCs, not direct public-table access.
 revoke all privileges on all tables in schema public from anon;
 
