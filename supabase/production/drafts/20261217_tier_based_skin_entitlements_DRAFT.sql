@@ -88,6 +88,30 @@ begin
 end;
 $function$;
 
+create or replace function public.amora_is_active_speed_date_peer(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p_user_id is not null
+    and p_user_id <> (select auth.uid())
+    and exists (
+      select 1
+      from public.amora_speed_date_sessions s
+      where s.status='active'
+        and s.starts_at<=now()
+        and s.ends_at>now()
+        and (
+          (s.participant_a=(select auth.uid()) and s.participant_b=p_user_id)
+          or (s.participant_b=(select auth.uid()) and s.participant_a=p_user_id)
+        )
+    );
+$function$;
+revoke all on function public.amora_is_active_speed_date_peer(uuid) from public, anon;
+grant execute on function public.amora_is_active_speed_date_peer(uuid) to authenticated;
+
 create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
 returns table(user_id uuid, skin_id text)
 language sql
@@ -113,16 +137,20 @@ as $function$
       sel.user_id=(select auth.uid())
       or public.is_amora_admin()
       or (
-        not exists (
-          select 1 from public.user_blocks b
-          where (b.blocker_id=sel.user_id and b.blocked_user_id=(select auth.uid()))
-             or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=sel.user_id)
-        )
-        and p.is_discoverable=true and p.visibility in ('public','members')
+        not public.are_users_blocked(sel.user_id,(select auth.uid()))
         and (
-          coalesce(p.incognito_enabled,false)=false
+          (
+            public.is_amora_feature_enabled('discover_enabled')
+            and p.is_discoverable=true and p.visibility in ('public','members')
+            and (
+              coalesce(p.incognito_enabled,false)=false
+              or exists(select 1 from public.profile_likes l where l.from_user_id=sel.user_id and l.to_user_id=(select auth.uid()))
+              or exists(select 1 from public.matches m where (m.user_a=sel.user_id and m.user_b=(select auth.uid())) or (m.user_b=sel.user_id and m.user_a=(select auth.uid())))
+            )
+          )
           or exists(select 1 from public.profile_likes l where l.from_user_id=sel.user_id and l.to_user_id=(select auth.uid()))
           or exists(select 1 from public.matches m where (m.user_a=sel.user_id and m.user_b=(select auth.uid())) or (m.user_b=sel.user_id and m.user_a=(select auth.uid())))
+          or public.amora_is_active_speed_date_peer(sel.user_id)
         )
       )
     )
