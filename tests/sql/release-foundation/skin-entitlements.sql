@@ -100,9 +100,48 @@ BEGIN
   END IF;
 END
 $visible$;
+DO $visible_membership$
+DECLARE v_plan text;
+BEGIN
+  SELECT plan INTO v_plan
+  FROM public.get_amora_visible_profile_memberships(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_plan IS DISTINCT FROM 'premium' THEN
+    RAISE EXCEPTION 'A visible Premium member should expose their Premium membership tier';
+  END IF;
+END
+$visible_membership$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+UPDATE public.profiles SET incognito_enabled=true WHERE id='00000000-0000-0000-0000-000000000004';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $incognito_membership$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_memberships(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Incognito member tier must remain hidden from unrelated viewers';
+  END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Incognito member skin must remain hidden from unrelated viewers';
+  END IF;
+END
+$incognito_membership$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.profiles SET incognito_enabled=false WHERE id='00000000-0000-0000-0000-000000000004';
 
 -- A mutual block must hide the profile skin even if the profile is otherwise public.
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
@@ -119,6 +158,13 @@ BEGIN
   );
   IF v_count <> 0 THEN
     RAISE EXCEPTION 'Blocked profile skin must not be visible';
+  END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_memberships(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Blocked profile membership tier must not be visible';
   END IF;
 END
 $blocked_skin$;
