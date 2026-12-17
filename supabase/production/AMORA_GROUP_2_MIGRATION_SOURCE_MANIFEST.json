@@ -390,6 +390,32 @@
     "Resolve all production-specific FK, constraint, index, policy, grant, trigger and storage differences.",
     "Reconcile every function definition and exact EXECUTE grant.",
     "Run production-specific migration sequence on isolated staging or a sufficiently faithful disposable PostgreSQL harness.",
-    "Do not deploy without explicit owner approval."
+    "Do not deploy without explicit owner approval.",
+    "Resolve and validate the cross-bundle ordering for the Group 5 payment safeguards and account-deletion retention auxiliary drafts; do not apply the account-deletion retention draft after bundle 02 has changed the membership_payments FK baseline.",
+    "Verify the production-specific shared-table deltas recorded in AMORA_GROUP_2_SCHEMA_CONVENTIONS_AND_FK_DECISIONS.md, especially messages_body_check and notifications.match_id/type constraints."
+  ],
+  "auxiliary_drafts": [
+    {
+      "file": "supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql",
+      "purpose": "Install the captured_unapplied payment states and immutable Obsidian payment-attempt ledger before the matching Edge Function behavior is deployed.",
+      "prerequisites": [
+        "Production payment tables and profile_skin_purchases baseline verified",
+        "No duplicate pending membership or skin attempts"
+      ],
+      "ordering": "Run before account-deletion payment retention and before any matching webhook/initializer deployment.",
+      "status": "draft_only_not_approved"
+    },
+    {
+      "file": "supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql",
+      "purpose": "Retain membership/skin payment audit records and anonymize member-report participant links during Auth deletion.",
+      "prerequisites": [
+        "Candidate bundle 01 member-report moderation columns and RPC",
+        "Trusted admin authorization and is_amora_admin() from the reviewed admin foundation",
+        "Group 5 payment-attempt safeguards",
+        "Preflight confirms the captured production CASCADE FKs expected by this draft"
+      ],
+      "ordering": "Must run after the report/admin foundations and payment safeguards, but before candidate bundle 02 changes membership_payments.user_id to SET NULL; otherwise its explicit production-baseline preflight will correctly stop.",
+      "status": "draft_only_not_approved"
+    }
   ]
 }
