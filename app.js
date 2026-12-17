@@ -2826,10 +2826,13 @@ profileGalleryForm?.addEventListener("submit", async event => {
     button.textContent = "Adding photos...";
   }
 
+  let galleryOwner = null;
+  let uploadedCount = 0;
   try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Please log in before adding gallery photos.");
+    galleryOwner = user;
 
     const { data: existing, error: existingError } = await supabase
       .from("member_profile_gallery")
@@ -2878,17 +2881,22 @@ profileGalleryForm?.addEventListener("submit", async event => {
         });
 
       if (insertError) {
-        await supabase.storage.from("profile-media").remove([storagePath]);
+        const { error: cleanupError } = await supabase.storage.from("profile-media").remove([storagePath]);
+        if (cleanupError) console.warn("Could not clean up an unlinked gallery upload:", cleanupError);
         throw insertError;
       }
+      uploadedCount += 1;
     }
 
     profileGalleryForm.reset();
     await loadProfileGallery(user);
     showToast(files.length === 1 ? "Photo added to your gallery." : "Photos added to your gallery.");
   } catch (error) {
+    if (galleryOwner && uploadedCount > 0) await loadProfileGallery(galleryOwner);
     console.error("Profile gallery upload error:", error);
-    showToast(error.message || "Could not add your gallery photos.");
+    showToast(uploadedCount
+      ? uploadedCount + " photo(s) added. The remaining upload could not be completed."
+      : (error.message || "Could not add your gallery photos."));
   } finally {
     if (button) {
       button.disabled = false;
