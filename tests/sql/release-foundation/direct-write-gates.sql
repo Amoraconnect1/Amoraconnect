@@ -5,10 +5,30 @@ INSERT INTO public.amora_admins(user_id)
 VALUES ('00000000-0000-0000-0000-000000000005')
 ON CONFLICT (user_id) DO NOTHING;
 
+-- Mutual likes let the fixture exercise the real match INSERT policy.
+INSERT INTO public.profile_likes(from_user_id,to_user_id) VALUES
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'),
+('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001'),
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003'),
+('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001'),
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006'),
+('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001'),
+('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006'),
+('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000005');
+
+-- An existing match without a conversation is used to test conversation creation.
+INSERT INTO public.matches(id,user_a,user_b)
+VALUES ('72000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006');
+
 -- Ordinary direct writes work while the platform and feature switches are on.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+
+INSERT INTO public.matches(id,user_a,user_b)
+VALUES ('72000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002');
+INSERT INTO public.conversations(id,match_id)
+VALUES ('73000000-0000-0000-0000-000000000001','72000000-0000-0000-0000-000000000001');
 
 INSERT INTO public.messages(conversation_id,sender_id,body)
 VALUES ('71000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','Gate-open message');
@@ -45,6 +65,22 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block new messages'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.matches(id,user_a,user_b)
+    VALUES ('72000000-0000-0000-0000-000000000002',auth.uid(),'00000000-0000-0000-0000-000000000003');
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block direct match creation'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.conversations(id,match_id)
+    VALUES ('73000000-0000-0000-0000-000000000002','72000000-0000-0000-0000-000000000003');
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block new conversation creation'; END IF;
 
   v_failed := false;
   BEGIN
@@ -100,6 +136,8 @@ RESET request.jwt.claim.sub;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+INSERT INTO public.matches(id,user_a,user_b)
+VALUES ('72000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006');
 INSERT INTO public.messages(conversation_id,sender_id,body)
 VALUES ('71000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000005','Admin maintenance message');
 INSERT INTO public.moments(user_id,moderation_status,media_path)
@@ -175,6 +213,18 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block new passes'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.matches(id,user_a,user_b)
+    VALUES ('72000000-0000-0000-0000-000000000005',auth.uid(),'00000000-0000-0000-0000-000000000003');
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block direct match creation'; END IF;
+
+  -- Discover-off must not strand existing matches from starting a conversation.
+  INSERT INTO public.conversations(id,match_id)
+  VALUES ('73000000-0000-0000-0000-000000000003','72000000-0000-0000-0000-000000000003');
 END
 $discover_off$;
 RESET ROLE;
