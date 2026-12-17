@@ -96,3 +96,12 @@ No admin identity, staff permission, moderation record, verification request, su
 - The first trusted owner-admin identity is not provisioned in production and must not be guessed.
 - Candidate migrations and RPCs are not installed in production. The UI must not be treated as proof of authorization until cross-role RLS/RPC tests pass.
 - Member lookup, appeals and retention workflows remain open.
+
+
+## Moderation queue usability update — 2026-12-17
+
+- Added local search and status filters to the member-report queue (pending, reviewing, resolved, dismissed).
+- Search covers reported member, reporter, reason, details and status.
+- Review actions still use the server-side `admin_review_member_report` RPC; the client does not mutate report rows directly.
+- Added responsive table styling for payment reporting and report review controls.
+- Current shell: `amora-shell-v80`, `app.js?v=64`, `styles.css?v=66`, service-worker registration `?v=52`.
