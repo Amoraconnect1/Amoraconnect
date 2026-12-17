@@ -31,6 +31,13 @@
 - Add Moment viewer pagination, author/profile shortcuts and comment deletion controls.
 - Final moderation, multi-account and expiry boundary tests remain deferred to the final testing phase.
 
+## Moments feed refinements — 2026-12-17
+
+- Added cursor-based 30-item history pagination using a stable `created_at` + `id` cursor; older Moments append without replacing the current feed.
+- Added author profile shortcuts to each Moment card, using a batched public-profile lookup and the existing member profile preview.
+- The active All/Photos/Videos/My Moments filter is applied to newly loaded pages as well as the first page.
+- Signed media, approved moderation status and expiry filters remain in force. Final pagination, author-visibility and media-expiry tests remain deferred to the final phase.
+
 ## Release boundary
 
 No production Moments, communities, events, group dates, music shares or member records were changed. The new UI requires the ordered candidate schema, RLS and RPC migrations before release.
