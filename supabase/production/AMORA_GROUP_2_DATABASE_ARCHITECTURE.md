@@ -90,7 +90,7 @@ Use the following dependency layers when turning the reviewed source into produc
 - [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
-- [ ] Add a production-safe schema drift report that compares catalog objects without exposing member data.
+- [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.\n- [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts.
 
 ## 8. Release boundary
