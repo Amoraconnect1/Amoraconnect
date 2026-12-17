@@ -2248,6 +2248,11 @@ notificationPreferencesForm?.addEventListener("submit", async event => {
       throw new Error("Choose different start and end times for quiet hours.");
     }
     if (timezone.length > 64) throw new Error("Timezone must be 64 characters or fewer.");
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    } catch {
+      throw new Error("Enter a valid timezone, such as Africa/Nairobi.");
+    }
     const updates = {
       user_id: user.id,
       likes_matches: document.getElementById("notifyLikesMatches").checked,
