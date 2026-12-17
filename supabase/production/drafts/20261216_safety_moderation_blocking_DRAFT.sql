@@ -37,7 +37,7 @@ begin
   order by r.created_at asc;
 end;
 $$;
-revoke all on function public.admin_list_member_reports() from public,anon;
+revoke all on function public.admin_list_member_reports() from public,anon,service_role;
 grant execute on function public.admin_list_member_reports() to authenticated;
 
 create or replace function public.admin_review_member_report(
@@ -64,7 +64,7 @@ begin
   if not found then raise exception 'Pending report not found'; end if;
 end;
 $$;
-revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon;
+revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon,service_role;
 grant execute on function public.admin_review_member_report(uuid,text,text) to authenticated;
 
 -- Restrict report-table grants to the intended member workflow.
@@ -83,6 +83,9 @@ begin
   delete from public.profile_likes l
   where (l.from_user_id=new.blocker_id and l.to_user_id=new.blocked_user_id)
      or (l.from_user_id=new.blocked_user_id and l.to_user_id=new.blocker_id);
+  delete from public.profile_super_likes s
+  where (s.from_user_id=new.blocker_id and s.to_user_id=new.blocked_user_id)
+     or (s.from_user_id=new.blocked_user_id and s.to_user_id=new.blocker_id);
   delete from public.matches m
   where (m.user_a=new.blocker_id and m.user_b=new.blocked_user_id)
      or (m.user_a=new.blocked_user_id and m.user_b=new.blocker_id);
@@ -93,7 +96,7 @@ drop trigger if exists user_blocks_remove_existing_match on public.user_blocks;
 create trigger user_blocks_remove_existing_match
 after insert on public.user_blocks
 for each row execute function public.remove_match_after_block();
-revoke all on function public.remove_match_after_block() from public, anon, authenticated;
+revoke all on function public.remove_match_after_block() from public, anon, authenticated, service_role;
 
 create or replace function public.unmatch_amora_member(p_match_id uuid)
 returns boolean
@@ -120,6 +123,15 @@ begin
     from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
   ));
 
+  delete from public.profile_super_likes s
+  where (s.from_user_id = current_user_id and s.to_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  )) or (s.to_user_id = current_user_id and s.from_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  ));
+
   delete from public.matches m
   where m.id = p_match_id
     and (m.user_a = current_user_id or m.user_b = current_user_id)
@@ -128,7 +140,7 @@ begin
   return removed_match_id is not null;
 end;
 $$;
-revoke all on function public.unmatch_amora_member(uuid) from public, anon;
+revoke all on function public.unmatch_amora_member(uuid) from public, anon, service_role;
 grant execute on function public.unmatch_amora_member(uuid) to authenticated;
 
 commit;
