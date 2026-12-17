@@ -1,0 +1,198 @@
+\set ON_ERROR_STOP on
+\i tests/sql/payment-migration/bootstrap.sql
+
+-- Add the production columns that exist before the release migrations.
+ALTER TABLE public.profiles
+  ADD COLUMN visibility text NOT NULL DEFAULT 'public',
+  ADD COLUMN is_discoverable boolean NOT NULL DEFAULT true;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+CREATE POLICY "Members can read public profiles"
+ON public.profiles FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Members can update their own profile"
+ON public.profiles FOR UPDATE TO authenticated
+USING (id = (SELECT auth.uid()))
+WITH CHECK (id = (SELECT auth.uid()));
+
+ALTER TABLE public.moments
+  ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN media_path text;
+GRANT SELECT ON public.moments TO authenticated;
+CREATE POLICY "Members can view approved moments or their own"
+ON public.moments FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR moderation_status = 'approved');
+
+CREATE TABLE public.moment_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  moment_id uuid NOT NULL REFERENCES public.moments(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(moment_id,user_id)
+);
+ALTER TABLE public.moment_likes ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, DELETE ON public.moment_likes TO authenticated;
+CREATE POLICY "Members can view likes on visible moments"
+ON public.moment_likes FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.moments m WHERE m.id=moment_likes.moment_id));
+CREATE POLICY "Members can like approved moments once"
+ON public.moment_likes FOR INSERT TO authenticated
+WITH CHECK (
+  user_id=(SELECT auth.uid())
+  AND EXISTS (SELECT 1 FROM public.moments m WHERE m.id=moment_likes.moment_id AND m.moderation_status='approved')
+);
+CREATE POLICY "Members can remove their own likes"
+ON public.moment_likes FOR DELETE TO authenticated
+USING (user_id=(SELECT auth.uid()));
+
+CREATE TABLE public.moment_comments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  moment_id uuid NOT NULL REFERENCES public.moments(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  body text NOT NULL,
+  moderation_status text NOT NULL DEFAULT 'pending',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.moment_comments ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, DELETE ON public.moment_comments TO authenticated;
+CREATE POLICY "Members can view approved comments or their own"
+ON public.moment_comments FOR SELECT TO authenticated
+USING (moderation_status='approved' OR user_id=(SELECT auth.uid()));
+CREATE POLICY "Members can submit pending comments on approved moments"
+ON public.moment_comments FOR INSERT TO authenticated
+WITH CHECK (
+  user_id=(SELECT auth.uid())
+  AND moderation_status='pending'
+  AND EXISTS (SELECT 1 FROM public.moments m WHERE m.id=moment_comments.moment_id AND m.moderation_status='approved')
+);
+CREATE POLICY "Members can delete their own comments"
+ON public.moment_comments FOR DELETE TO authenticated
+USING (user_id=(SELECT auth.uid()));
+
+CREATE TABLE public.messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id uuid NOT NULL,
+  sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  body text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE ON public.messages TO authenticated;
+
+CREATE TABLE public.profile_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  from_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  to_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(from_user_id,to_user_id)
+);
+ALTER TABLE public.profile_likes ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.profile_likes TO authenticated;
+
+CREATE TABLE public.amora_global_settings (
+  setting_key text PRIMARY KEY,
+  setting_value boolean NOT NULL,
+  updated_by uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.amora_global_settings ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.amora_global_settings TO service_role;
+INSERT INTO public.amora_global_settings(setting_key,setting_value) VALUES
+('discover_enabled',true),
+('moments_enabled',true),
+('communities_enabled',true),
+('group_dates_enabled',true),
+('events_enabled',true),
+('music_enabled',true),
+('premium_memberships_enabled',true),
+('maintenance_mode',false);
+
+CREATE TABLE public.membership_subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  plan text NOT NULL CHECK(plan IN ('plus','vip','premium')),
+  status text NOT NULL DEFAULT 'active',
+  current_period_start timestamptz NULL,
+  current_period_end timestamptz NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.membership_subscriptions ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.membership_subscriptions TO authenticated;
+CREATE POLICY "Members can read their own subscription"
+ON public.membership_subscriptions FOR SELECT TO authenticated
+USING (user_id=(SELECT auth.uid()));
+
+CREATE TABLE public.profile_skin_selections (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  skin_id text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.profile_skin_selections ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.profile_skin_selections TO authenticated;
+CREATE POLICY "Members can read their own skin selection"
+ON public.profile_skin_selections FOR SELECT TO authenticated
+USING (user_id=(SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.amora_current_membership_plan()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $plan$
+  SELECT coalesce((
+    SELECT s.plan
+    FROM public.membership_subscriptions s
+    WHERE s.user_id=(SELECT auth.uid())
+      AND s.status='active'
+      AND (s.current_period_start IS NULL OR s.current_period_start<=now())
+      AND (s.current_period_end IS NULL OR s.current_period_end>now())
+    ORDER BY s.current_period_end DESC NULLS FIRST,s.created_at DESC
+    LIMIT 1
+  ),'free')
+$plan$;
+GRANT EXECUTE ON FUNCTION public.amora_current_membership_plan() TO authenticated;
+
+CREATE TABLE public.matches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_a uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_b uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
+);
+CREATE TABLE public.conversations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  match_id uuid NOT NULL REFERENCES public.matches(id) ON DELETE CASCADE
+);
+CREATE TABLE public.user_blocks (
+  blocker_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  blocked_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  PRIMARY KEY(blocker_id,blocked_user_id)
+);
+CREATE TABLE public.amora_speed_date_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_a uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  participant_b uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz NOT NULL
+);
+
+INSERT INTO auth.users(id) VALUES
+('00000000-0000-0000-0000-000000000002'),
+('00000000-0000-0000-0000-000000000003'),
+('00000000-0000-0000-0000-000000000004'),
+('00000000-0000-0000-0000-000000000005'),
+('00000000-0000-0000-0000-000000000006');
+
+INSERT INTO public.profiles(id,username,display_name) VALUES
+('00000000-0000-0000-0000-000000000001','free_member','Free Member'),
+('00000000-0000-0000-0000-000000000002','plus_member','Plus Member'),
+('00000000-0000-0000-0000-000000000003','vip_member','VIP Member'),
+('00000000-0000-0000-0000-000000000004','premium_member','Premium Member'),
+('00000000-0000-0000-0000-000000000005','amora_admin','Amora Admin'),
+('00000000-0000-0000-0000-000000000006','turn_peer','TURN Peer');
+
+INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end) VALUES
+('00000000-0000-0000-0000-000000000002','plus','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000003','vip','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000004','premium','active',now()-interval '1 day',now()+interval '30 days');
+
+-- The admin row is seeded only in this disposable test fixture.
