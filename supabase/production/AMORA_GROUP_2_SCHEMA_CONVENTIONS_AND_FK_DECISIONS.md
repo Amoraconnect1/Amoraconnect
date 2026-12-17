@@ -54,9 +54,11 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Migration impact:** The production snapshot confirms `membership_payments.user_id` is currently `NOT NULL` and its FK is `ON DELETE CASCADE`. Candidate bundle 02 explicitly drops `NOT NULL`, replaces `membership_payments_user_id_fkey`, and applies `ON DELETE SET NULL`; this is the required production-specific delta, not an optional cleanup.
 
-**Dependent-function finding:** The same candidate bundle's `process_amora_membership_payment()` reads `p.user_id` and uses it to find/create a subscription. Once the FK is nullable, a delayed provider callback for a payment whose account was deleted can encounter `user_id IS NULL`; the function currently has no explicit null-owner branch in the inspected source. Before approval, define and implement the intended terminal behavior so the payment audit can be finalized without creating an entitlement or attempting a subscription with a null owner. Keep the payment reference, amount, provider and status audit intact.
+**Dependent-function finding and resolution:** The Paystack webhook already has an explicit `user_id IS NULL` branch: it records a provider-verified late charge as `captured_unapplied` and does not call the subscription RPC. The SQL RPC was separately hardened in candidate bundle 02 (commit `92de466`): it now locks the payment, validates amount/currency, and when the owner is null changes only a pending row to `captured_unapplied`, records `paid_at`, and returns without creating or updating a subscription. This protects trusted server-side retries/direct RPC invocation as well as the Edge Function path.
 
-**Status:** Product rule approved; the DRAFT migration contains the nullability/FK change. The delayed-webhook/null-owner behavior is a confirmed dependent-function review item and remains unresolved before migration approval.
+**Ordering dependency:** Group 5 payment safeguards must install the `captured_unapplied` status allowlist before bundle 02's null-owner branch can be exercised. The migration manifest must enforce this dependency, and rehearsal must cover a delayed successful callback after account deletion plus duplicate callback replay.
+
+**Status:** Null-owner behavior is implemented in the draft SQL and already present in the webhook. Runtime behavior remains unverified until the ordered staging rehearsal; no database was changed.
 
 ### ADR-DB-003 — Feature-owned member rows
 
