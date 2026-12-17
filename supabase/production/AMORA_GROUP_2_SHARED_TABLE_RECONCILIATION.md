@@ -1,0 +1,27 @@
+# AmoraConnect Group 2 — Shared Production Table Reconciliation
+
+**Prepared:** 2026-12-17  
+**Evidence:** Read-only production catalog snapshot dated 2026-12-16, candidate bundles 01–07, and current application/Edge Function source.  
+**Status:** Initial shared-table delta review. Static findings only; full migration rehearsal remains outstanding.
+
+| Production table | Captured production baseline | Candidate change / reconciliation | Review status |
+|---|---|---|---|
+| `profiles` | No `is_verified` or `incognito_enabled` columns | Bundle 01 adds `is_verified`; bundle 05 adds `incognito_enabled` and updates profile visibility policy/RPC predicates | No column-name collision found; verify policy composition in rehearsal |
+| `messages` | Existing body CHECK requires 1–5,000 characters; existing conversation/created index already exists | Bundle 01 adds media/read fields and media constraints; current client sends empty body for attachment-only media. Bundle 01 now replaces body CHECK to retain 5,000 max and require non-empty body only for text. Existing conversation/created index declaration is a no-op via `IF NOT EXISTS` | Static mismatch fixed; media-only insert and text validation still need rehearsal |
+| `member_reports` | Reporter and reported-user FKs cascade on Auth deletion; details max 1,000; no review actor/note columns | Bundle 01 adds `reviewed_by` (SET NULL) and `review_note` (max 500). Separate account-deletion retention draft later makes both participant links nullable/SET NULL and anonymizes free text | Dependency/order must be respected; report anonymization needs disposable Auth deletion test |
+| `moments` | No `expires_at`; existing user ownership and media/moderation checks | Bundle 02 backfills expiry from original `created_at`, enforces NOT NULL and max 24-hour window; bundle 07 adds moderator metadata | Deterministic backfill observed; verify old rows and trigger behavior in rehearsal |
+| `membership_payments` | `user_id NOT NULL`, FK ON DELETE CASCADE, status allows pending/successful/failed/refunded | Bundle 02 changes owner link to nullable SET NULL, expands status with `captured_unapplied`, and prevents subscription creation for null owners | Draft corrected; account-retention auxiliary draft must run before bundle 02 due its baseline preflight |
+| `notifications` | `match_id NOT NULL`; CHECK allows only `new_match`; existing match FK and unique match notice | Bundle 02 makes `match_id` nullable, adds Moment/community/event/music references and partial unique indexes, and allows the eight notification types emitted by the candidate producers | Static source/production mismatch fixed; verify all producers and RLS behavior |
+| `amora_global_settings` | Already exists with eight allowed keys including `maintenance_mode`; `updated_by` nullable with ON DELETE SET NULL | Bundle 03 uses `CREATE TABLE IF NOT EXISTS` with a narrower seven-key/NOT NULL/RESTRICT definition. On the captured production baseline this statement is a no-op: retain the existing eight-key CHECK and SET NULL FK. Its new admin RPC allowlist intentionally manages the seven feature flags, not maintenance mode | Production behavior documented; verify functions do not assume the development table definition |
+| `profile_likes` | Unique pair constraint/index and target-user index; no `is_priority` column | Bundle 06 adds `is_priority` with false default and a priority inbox index | No existing-column conflict found; verify quotas and index usefulness in rehearsal |
+| `moment_comments` | Existing moderation status and content constraints; no moderator metadata | Bundle 07 adds `moderated_by`, `moderated_at`, and `moderation_note` | No existing-column conflict found; verify admin moderation/audit RPCs |
+
+## Cross-cutting observations
+
+- The candidate source files are not retained as standalone files on this branch; the migration manifest was checked against the embedded source path/SHA headers (80/80 match).
+- The candidate index scan found 57 distinct signatures, no duplicate definitions across bundles, and one exact overlap with the production catalog: `messages_conversation_created_idx` in bundle 01, safely declared with `IF NOT EXISTS`.
+- This review does not yet prove all FK actions, unique/check constraints, partial/expression indexes, SQL grants, RLS policies, or trigger order are correct. Those require complete catalog reconciliation and the final isolated rehearsal.
+
+## Safety
+
+No database was modified. This report is not executable SQL and does not authorize applying any candidate bundle.
