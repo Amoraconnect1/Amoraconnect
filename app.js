@@ -813,6 +813,9 @@ async function loadDiscover(user) {
       status.textContent = "A date of birth is required for age-safe recommendations. Contact support if your profile is missing it.";
       return;
     }
+    let discoverPlan = "free";
+    const { data: planData, error: planError } = await supabase.rpc("amora_current_membership_plan");
+    if (!planError && typeof planData === "string") discoverPlan = planData;
 
     const { data, error } = await supabase
       .rpc("get_amora_recommendations")
@@ -961,9 +964,58 @@ async function loadDiscover(user) {
       likeButton.className = "btn primary";
       likeButton.textContent = "♡ Like";
 
+      const superLikeButton = document.createElement("button");
+      superLikeButton.type = "button";
+      superLikeButton.className = "btn secondary";
+      superLikeButton.textContent = "⭐ Super Like";
+
+      let priorityLikeButton = null;
+      if (discoverPlan === "vip" || discoverPlan === "premium") {
+        priorityLikeButton = document.createElement("button");
+        priorityLikeButton.type = "button";
+        priorityLikeButton.className = "btn secondary";
+        priorityLikeButton.textContent = "⚡ Priority Like";
+      }
+
+      const actionButtons = [passButton, likeButton, superLikeButton, priorityLikeButton].filter(Boolean);
+      async function runDiscoverLikeAction(button, rpcName, label) {
+        actionButtons.forEach(item => item.disabled = true);
+        try {
+          const { data: sent, error } = await supabase.rpc(rpcName, {
+            p_to_user_id: profile.id
+          });
+          if (error) throw error;
+
+          const firstUser = user.id < profile.id ? user.id : profile.id;
+          const secondUser = user.id < profile.id ? profile.id : user.id;
+          const { data: match, error: matchError } = await supabase
+            .from("matches")
+            .select("id")
+            .eq("user_a", firstUser)
+            .eq("user_b", secondUser)
+            .maybeSingle();
+          if (matchError) throw matchError;
+
+          card.remove();
+          applyDiscoverFilters();
+          if (match) {
+            showToast("It's a match! You can now start chatting.");
+            await loadMatchedConversations(user);
+          } else if (sent === false) {
+            showToast(`You've already sent this ${label.toLowerCase()}.`);
+          } else {
+            showToast(`${label} sent successfully!`);
+          }
+          if (!grid.children.length) status.textContent = "You're all caught up!";
+        } catch (error) {
+          console.error(label + " error:", error);
+          showToast(error.message || `Could not send your ${label.toLowerCase()}.`);
+          actionButtons.forEach(item => item.disabled = false);
+        }
+      }
+
       passButton.addEventListener("click", async () => {
-        passButton.disabled = true;
-        likeButton.disabled = true;
+        actionButtons.forEach(item => item.disabled = true);
 
         try {
           const { error } = await supabase
@@ -991,60 +1043,19 @@ async function loadDiscover(user) {
         } catch (error) {
           console.error("Pass error:", error);
           showToast(error.message || "Could not pass this profile.");
-          passButton.disabled = false;
-          likeButton.disabled = false;
+          actionButtons.forEach(item => item.disabled = false);
         }
       });
 
-      likeButton.addEventListener("click", async () => {
-        passButton.disabled = true;
-        likeButton.disabled = true;
-
-        try {
-          const { error } = await supabase
-            .rpc("send_amora_like", {
-              p_to_user_id: profile.id
-            });
-
-          if (error) throw error;
-
-          const firstUser = user.id < profile.id
-            ? user.id
-            : profile.id;
-
-          const secondUser = user.id < profile.id
-            ? profile.id
-            : user.id;
-
-          const { data: match, error: matchError } = await supabase
-            .from("matches")
-            .select("id")
-            .eq("user_a", firstUser)
-            .eq("user_b", secondUser)
-            .maybeSingle();
-
-          if (matchError) throw matchError;
-
-          card.remove();
-          applyDiscoverFilters();
-
-          if (match) {
-            showToast("It's a match! You can now start chatting.");
-            await loadMatchedConversations(user);
-          } else {
-            showToast("Like sent successfully!");
-          }
-
-          if (!grid.children.length) {
-            status.textContent = "You're all caught up!";
-          }
-        } catch (error) {
-          console.error("Like error:", error);
-          showToast(error.message || "Could not send your like.");
-          passButton.disabled = false;
-          likeButton.disabled = false;
-        }
-      });
+      likeButton.addEventListener("click", () =>
+        runDiscoverLikeAction(likeButton, "send_amora_like", "Like")
+      );
+      superLikeButton.addEventListener("click", () =>
+        runDiscoverLikeAction(superLikeButton, "send_amora_super_like", "Super Like")
+      );
+      priorityLikeButton?.addEventListener("click", () =>
+        runDiscoverLikeAction(priorityLikeButton, "send_amora_priority_like", "Priority Like")
+      );
 
       
 const blockButton = document.createElement("button");
@@ -1129,7 +1140,8 @@ reportButton.addEventListener("click", async () => {
   }
 });
 
-actions.append(passButton, likeButton, blockButton, reportButton);
+actions.append(passButton, likeButton, superLikeButton, blockButton, reportButton);
+      if (priorityLikeButton) actions.append(priorityLikeButton);
 
       card.append(actions);
       grid.append(card);
