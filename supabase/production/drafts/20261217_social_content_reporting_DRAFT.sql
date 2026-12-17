@@ -98,11 +98,15 @@ begin
     raise exception 'You have already reported this content';
   end if;
 
-  insert into public.amora_social_content_reports(
-    reporter_id,reported_user_id,subject_type,subject_id,reason,details
-  ) values (
-    v_reporter,v_owner,p_subject_type,p_subject_id,p_reason,nullif(trim(p_details),'')
-  ) returning id into v_report_id;
+  begin
+    insert into public.amora_social_content_reports(
+      reporter_id,reported_user_id,subject_type,subject_id,reason,details
+    ) values (
+      v_reporter,v_owner,p_subject_type,p_subject_id,p_reason,nullif(trim(p_details),'')
+    ) returning id into v_report_id;
+  exception when unique_violation then
+    raise exception 'You have already reported this content';
+  end;
   return v_report_id;
 end;
 $function$;
