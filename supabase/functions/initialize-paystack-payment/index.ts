@@ -52,7 +52,6 @@ Deno.serve(async (req) => {
     if (product) {
       return json({ error: "One-time paid skin purchases are paused. Obsidian Diamond is included with Premium membership." }, 410);
     }
-    const isSkinPurchase = false;
     const plan = String(body.plan || "").toLowerCase();
     const selected = plans[plan as keyof typeof plans];
     if (!selected) return json({ error: "Choose a valid membership plan." }, 400);
@@ -68,108 +67,31 @@ Deno.serve(async (req) => {
     }
 
     const reference = `AMORA-${crypto.randomUUID()}`;
-    const paymentTable = isSkinPurchase ? "profile_skin_purchases" : "membership_payments";
+    const { data: pendingPayment, error: pendingPaymentError } = await admin
+      .from("membership_payments")
+      .select("id,reference,plan")
+      .eq("user_id", userData.user.id)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (pendingPaymentError) throw pendingPaymentError;
+    if (pendingPayment) {
+      return json({ error: "You already have a membership payment awaiting confirmation. Please finish or reconcile it before starting another checkout." }, 409);
+    }
 
-    if (isSkinPurchase) {
-      const { data: existingSkin, error: existingSkinError } = await admin
-        .from("profile_skin_purchases")
-        .select("id,status,reference")
-        .eq("user_id", userData.user.id)
-        .eq("skin_id", "obsidian-diamond")
-        .maybeSingle();
-      if (existingSkinError) throw existingSkinError;
-      if (existingSkin?.status === "successful") {
-        return json({ error: "Obsidian Diamond has already been purchased on this account." }, 409);
+    const { error: insertError } = await admin.from("membership_payments").insert({
+      user_id: userData.user.id,
+      plan,
+      amount_kes: selected.amountKes,
+      currency: "KES",
+      provider: "paystack",
+      reference,
+      status: "pending",
+    });
+    if (insertError) {
+      if (insertError.code === "23505") {
+        return json({ error: "A membership checkout is already pending. Please wait for confirmation." }, 409);
       }
-
-      const { data: pendingAttempt, error: pendingAttemptError } = await admin
-        .from("profile_skin_payment_attempts")
-        .select("id,reference")
-        .eq("user_id", userData.user.id)
-        .eq("skin_id", "obsidian-diamond")
-        .eq("status", "pending")
-        .maybeSingle();
-      if (pendingAttemptError) throw pendingAttemptError;
-      if (pendingAttempt) {
-        return json({ error: "An Obsidian Diamond payment is already awaiting confirmation. Please finish or reconcile it before retrying." }, 409);
-      }
-      // A pending summary row without an immutable attempt is a legacy checkout.
-      // Do not overwrite its reference; it must be reconciled before a new attempt.
-      if (existingSkin?.status === "pending") {
-        return json({ error: "A previous skin payment is still awaiting reconciliation. Please contact support before retrying." }, 409);
-      }
-
-      const { error: attemptInsertError } = await admin.from("profile_skin_payment_attempts").insert({
-        user_id: userData.user.id,
-        skin_id: "obsidian-diamond",
-        amount_kes: 70,
-        currency: "KES",
-        provider: "paystack",
-        reference,
-        status: "pending",
-      });
-      if (attemptInsertError) {
-        if (attemptInsertError.code === "23505") {
-          return json({ error: "A skin payment attempt is already pending. Please wait for confirmation." }, 409);
-        }
-        throw attemptInsertError;
-      }
-
-      if (existingSkin) {
-        const { data: updatedSkin, error: updateSkinError } = await admin.from("profile_skin_purchases")
-          .update({ reference, status: "pending", amount_kes: 70, currency: "KES", provider: "paystack", paid_at: null })
-          .eq("id", existingSkin.id).eq("status", "failed")
-          .select("id").maybeSingle();
-        if (updateSkinError) throw updateSkinError;
-        if (!updatedSkin) {
-          await admin.from("profile_skin_payment_attempts").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
-          return json({ error: "The skin purchase changed while checkout was starting. Please refresh and try again." }, 409);
-        }
-      } else {
-        const { error: purchaseInsertError } = await admin.from("profile_skin_purchases").insert({
-          user_id: userData.user.id,
-          skin_id: "obsidian-diamond",
-          amount_kes: 70,
-          currency: "KES",
-          provider: "paystack",
-          reference,
-          status: "pending",
-        });
-        if (purchaseInsertError) {
-          await admin.from("profile_skin_payment_attempts").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
-          if (purchaseInsertError.code === "23505") {
-            return json({ error: "The skin purchase already exists or another checkout started. Please refresh." }, 409);
-          }
-          throw purchaseInsertError;
-        }
-      }
-    } else {
-      const { data: pendingPayment, error: pendingPaymentError } = await admin
-        .from("membership_payments")
-        .select("id,reference,plan")
-        .eq("user_id", userData.user.id)
-        .eq("status", "pending")
-        .maybeSingle();
-      if (pendingPaymentError) throw pendingPaymentError;
-      if (pendingPayment) {
-        return json({ error: "You already have a membership payment awaiting confirmation. Please finish or reconcile it before starting another checkout." }, 409);
-      }
-
-      const { error: insertError } = await admin.from("membership_payments").insert({
-        user_id: userData.user.id,
-        plan,
-        amount_kes: selected.amountKes,
-        currency: "KES",
-        provider: "paystack",
-        reference,
-        status: "pending",
-      });
-      if (insertError) {
-        if (insertError.code === "23505") {
-          return json({ error: "A membership checkout is already pending. Please wait for confirmation." }, 409);
-        }
-        throw insertError;
-      }
+      throw insertError;
     }
 
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -183,15 +105,12 @@ Deno.serve(async (req) => {
         callback_url: origin === "https://amoraconnect1.github.io"
           ? "https://amoraconnect1.github.io/Amoraconnect/?payment=callback"
           : `${origin || "https://amoraconnect1.github.io/Amoraconnect"}/?payment=callback`,
-        metadata: { user_id: userData.user.id, ...(isSkinPurchase ? { product: "obsidian-diamond" } : { plan }), platform: "Amora" },
+        metadata: { user_id: userData.user.id, plan, platform: "Amora" },
       }),
     });
     const result = await response.json();
     if (!response.ok || !result.status || !result.data?.authorization_url) {
-      if (isSkinPurchase) {
-        await admin.from("profile_skin_payment_attempts").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
-      }
-      await admin.from(paymentTable).update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
+      await admin.from("membership_payments").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
       return json({ error: result.message || "Could not start payment. Please try again." }, 502);
     }
     return json({ authorization_url: result.data.authorization_url, reference });
