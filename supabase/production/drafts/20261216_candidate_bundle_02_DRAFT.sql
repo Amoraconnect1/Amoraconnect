@@ -1110,6 +1110,15 @@ revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) 
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
 
 
+-- The deleted-account payment path records provider-confirmed charges as
+-- captured_unapplied. Expand the production status allowlist in this bundle so
+-- the RPC and webhook can use that state without depending on a later group bundle.
+alter table public.membership_payments
+  drop constraint if exists membership_payments_status_check;
+alter table public.membership_payments
+  add constraint membership_payments_status_check
+  check (status in ('pending','successful','failed','refunded','captured_unapplied'));
+
 -- Process a verified Paystack membership payment atomically. The row lock and
 -- conditional status transition make repeated or concurrent webhooks idempotent.
 create or replace function public.process_amora_membership_payment(
