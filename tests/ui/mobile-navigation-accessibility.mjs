@@ -61,6 +61,9 @@ assert.match(css, /:where\([\s\S]*?button[\s\S]*?input[\s\S]*?textarea[\s\S]*?\)
 
 assert.match(css, /@media \(max-width: 680px\)[\s\S]*?input:not\(\[type="checkbox"\]\)[\s\S]*?font-size: 16px/,
   "mobile text inputs must use readable 16px text without changing checkbox/radio sizing");
+assert.match(css, /@media\(max-width:680px\)[\s\S]*?\.feature-grid,\.profile-grid\{grid-template-columns:1fr\}/,
+  "dashboard feature cards must stack into a single column on narrow mobile screens");
+
 assert.match(css, /@media \(max-width: 680px\)[\s\S]*?select[\s\S]*?min-height: 44px/,
   "mobile select controls must have comfortable touch height");
 
