@@ -967,3 +967,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Run the expanded disposable release workflow and resolve any fixture/source mismatches. These are database harness checks only; full two-account Discover/like/match UI tests remain in Group 10 final QA.
 
 - [x] The first expanded run passed the new Free/Plus/VIP/Premium Super Like and VIP/Premium Priority Like quota/privacy/ACL assertions. It then exposed an obsolete assertion that still expected the Priority Like column to be absent; that assertion now requires the column and atomic RPC together, and the fixture's Premium subscription is restored after expiry testing for downstream skin assertions. Full rerun #212 is pending.
+
+- [x] The expanded quota suites passed in run 210; the following baseline Discover assertion then detected that the new Super Like tests had inserted a like pair used by an earlier incognito test. The quota suites have been moved to the end of the disposable PostgreSQL sequence so their test data cannot contaminate baseline match/Discover fixtures. The new full-order rerun is pending.
