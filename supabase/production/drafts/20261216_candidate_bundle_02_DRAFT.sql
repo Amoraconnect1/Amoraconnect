@@ -1143,7 +1143,7 @@ begin
   for update;
 
   if not found then raise exception 'Payment reference not found'; end if;
-  if v_payment.status = 'successful' then return false; end if;
+  if v_payment.status in ('successful','captured_unapplied') then return false; end if;
   if v_payment.status <> 'pending' then raise exception 'Payment is not pending'; end if;
   v_expected_amount := case v_payment.plan
     when 'plus' then 299
