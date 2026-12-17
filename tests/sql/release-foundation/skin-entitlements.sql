@@ -104,6 +104,31 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- A mutual block must hide the profile skin even if the profile is otherwise public.
+INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
+VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $blocked_skin$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Blocked profile skin must not be visible';
+  END IF;
+END
+$blocked_skin$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+DELETE FROM public.user_blocks
+WHERE blocker_id='00000000-0000-0000-0000-000000000001'
+  AND blocked_user_id='00000000-0000-0000-0000-000000000004';
+
 -- Expired Premium entitlement removes selection access and public skin visibility.
 UPDATE public.membership_subscriptions
 SET current_period_end=now()-interval '1 minute'
