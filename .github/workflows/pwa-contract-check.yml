@@ -1,0 +1,38 @@
+name: PWA Contract Check
+
+on:
+  push:
+    branches:
+      - amora/remaining-work-2026-12-16
+    paths:
+      - "index.html"
+      - "app.js"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "tests/pwa/**"
+      - ".github/workflows/pwa-contract-check.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "tests/pwa/**"
+      - ".github/workflows/pwa-contract-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pwa-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify PWA shell and offline contracts
+        run: node tests/pwa/pwa-contract-check.mjs
