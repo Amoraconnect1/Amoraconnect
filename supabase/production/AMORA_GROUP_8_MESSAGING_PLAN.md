@@ -37,3 +37,13 @@
 ## Release boundary
 
 No production conversations, messages, reactions, Storage objects, read receipts or message preferences were changed. Client work depends on the candidate messaging schema, private Storage bucket and RLS/realtime policies.
+
+
+## Additional messaging UX added
+
+- Added in-browser voice-note recording using MediaRecorder, with a two-minute cap and microphone track cleanup.
+- Added in-conversation message search.
+- Added message-history pagination in batches of 50, loading older messages without replacing the current visible history.
+- Updated shell to `amora-shell-v67`, `app.js?v=51`, `styles.css?v=60`, service-worker registration `?v=39`.
+
+The client can send text, image, video and voice-note messages; all media remains in the private chat-media bucket and is rendered through signed URLs.
