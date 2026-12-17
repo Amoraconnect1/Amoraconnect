@@ -62,3 +62,17 @@
 ## Release boundary
 
 All SQL remains draft-only. No production grants, RLS policies, functions, buckets, Auth settings or member data were changed. Apply nothing until production-specific catalog reconciliation, isolated rehearsal, security actor-matrix tests in the final testing phase, and explicit owner approval.
+
+
+## Additional trigger-function ACL hardening completed
+
+Static source review of the seven ordered SQL candidate bundles found two trigger-only functions without an explicit function ACL statement:
+- `private.handle_new_amora_user()` — Auth signup trigger function.
+- `public.enforce_profile_skin_membership()` — profile-skin entitlement trigger function.
+
+The candidate bundles now explicitly revoke EXECUTE from PUBLIC, anon, authenticated and service_role for these trigger-only functions. The standalone auth signup production draft already had the corresponding revoke and empty search_path. A follow-up static scan of the candidate bundle function names found an explicit REVOKE or GRANT ACL statement for each discovered function name. This is a source review only, not proof of effective ACLs after execution.
+
+Commits:
+- Signup trigger ACL: `f89df8dca03747573d75ddf10b6fadbe06410430`
+- Skin trigger ACL: `7c1830d0ed602f98db0e7d6eea441934f19efdb6`
+
