@@ -20,6 +20,9 @@ INSERT INTO public.profile_likes(from_user_id,to_user_id) VALUES
 INSERT INTO public.matches(id,user_a,user_b)
 VALUES ('72000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006');
 
+INSERT INTO public.amora_profile_boosts(user_id,starts_at,ends_at,created_at)
+VALUES ('00000000-0000-0000-0000-000000000004',now()-interval '5 minutes',now()+interval '25 minutes',now()-interval '5 minutes');
+
 -- Ordinary direct writes work while the platform and feature switches are on.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -49,7 +52,61 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- Maintenance blocks ordinary messages, passes, Moments activity and media uploads.
+-- SECURITY DEFINER like/boost RPCs must enforce incognito and Discover privacy.
+UPDATE public.profiles SET incognito_enabled=true WHERE id='00000000-0000-0000-0000-000000000004';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $incognito_guards$
+DECLARE
+  v_failed boolean := false;
+  v_count integer;
+BEGIN
+  BEGIN
+    PERFORM public.send_amora_like('00000000-0000-0000-0000-000000000004');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Normal Like RPC must not expose or like an incognito profile'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.get_amora_boosted_profile_ids();
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Boosted profile RPC must hide incognito profiles'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Super Like RPC must not expose or like an incognito profile'; END IF;
+END
+$incognito_guards$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.profiles SET incognito_enabled=false WHERE id='00000000-0000-0000-0000-000000000004';
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $normal_like_rpc$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.get_amora_boosted_profile_ids();
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Visible boosted Premium profile should appear in Discover'; END IF;
+  IF public.send_amora_like('00000000-0000-0000-0000-000000000004') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Normal Like RPC should work when Discover is enabled';
+  END IF;
+  IF public.send_amora_super_like('00000000-0000-0000-0000-000000000005') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Super Like RPC should work when Discover is enabled';
+  END IF;
+  SELECT count(*) INTO v_count FROM public.get_amora_boosted_profile_ids();
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Already-liked boosted profile must not remain in Discover boost results'; END IF;
+END
+$normal_like_rpc$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Maintenance blocks ordinary direct writes and privileged Discover RPCs.
 UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='maintenance_mode';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -65,6 +122,31 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block new messages'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.send_amora_like('00000000-0000-0000-0000-000000000002');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block SECURITY DEFINER Like RPC'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000003');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block SECURITY DEFINER Super Like RPC'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.undo_last_amora_pass();
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block SECURITY DEFINER Undo Pass RPC'; END IF;
+
+  IF (SELECT count(*) FROM public.get_amora_boosted_profile_ids()) <> 0 THEN
+    RAISE EXCEPTION 'Maintenance must hide boosted profiles from Discover';
+  END IF;
 
   v_failed := false;
   BEGIN
@@ -128,6 +210,20 @@ BEGIN
 END
 $maintenance_gates$;
 
+-- Premium boost activation is also blocked while maintenance is active.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $boost_maintenance$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.activate_amora_profile_boost();
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block Profile Boost activation'; END IF;
+END
+$boost_maintenance$;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
@@ -142,6 +238,13 @@ INSERT INTO public.conversations(id,match_id)
 VALUES ('73000000-0000-0000-0000-000000000004','72000000-0000-0000-0000-000000000004');
 INSERT INTO public.messages(conversation_id,sender_id,body)
 VALUES ('71000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000005','Admin maintenance message');
+DO $admin_like_bypass$
+BEGIN
+  IF public.send_amora_like('00000000-0000-0000-0000-000000000003') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Admin should retain the Discover Like RPC during maintenance';
+  END IF;
+END
+$admin_like_bypass$;
 INSERT INTO public.moments(user_id,moderation_status,media_path)
 VALUES ('00000000-0000-0000-0000-000000000005','pending','00000000-0000-0000-0000-000000000005/admin-maintenance.jpg');
 INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
@@ -218,6 +321,31 @@ BEGIN
 
   v_failed := false;
   BEGIN
+    PERFORM public.send_amora_like('00000000-0000-0000-0000-000000000004');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block SECURITY DEFINER Like RPC'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block SECURITY DEFINER Super Like RPC'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.undo_last_amora_pass();
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block SECURITY DEFINER Undo Pass RPC'; END IF;
+
+  IF (SELECT count(*) FROM public.get_amora_boosted_profile_ids()) <> 0 THEN
+    RAISE EXCEPTION 'Discover feature-off must hide boosted profiles';
+  END IF;
+
+  v_failed := false;
+  BEGIN
     INSERT INTO public.matches(id,user_a,user_b)
     VALUES ('72000000-0000-0000-0000-000000000005',auth.uid(),'00000000-0000-0000-0000-000000000003');
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
@@ -229,6 +357,17 @@ BEGIN
   VALUES ('73000000-0000-0000-0000-000000000003','72000000-0000-0000-0000-000000000003');
 END
 $discover_off$;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $boost_discover_off$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.activate_amora_profile_boost();
+  EXCEPTION WHEN raise_exception THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Discover feature-off must block Profile Boost activation'; END IF;
+END
+$boost_discover_off$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
