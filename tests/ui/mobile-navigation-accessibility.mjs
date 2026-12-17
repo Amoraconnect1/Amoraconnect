@@ -56,4 +56,9 @@ assert.match(discoverCss, /\.discover-featured-card[\s\S]*?grid-template-columns
 assert.match(css, /:where\([\s\S]*?button[\s\S]*?input[\s\S]*?textarea[\s\S]*?\):focus-visible[\s\S]*?outline: 2px solid/,
   "interactive controls must have a consistent visible keyboard focus indicator");
 
-console.log("Mobile layout and keyboard accessibility checks passed.");
+assert.match(css, /@media \(max-width: 680px\)[\s\S]*?input:not\(\[type="checkbox"\]\)[\s\S]*?font-size: 16px/,
+  "mobile text inputs must use readable 16px text without changing checkbox/radio sizing");
+assert.match(css, /@media \(max-width: 680px\)[\s\S]*?select[\s\S]*?min-height: 44px/,
+  "mobile select controls must have comfortable touch height");
+
+console.log("Mobile layout, form sizing and keyboard accessibility checks passed.");
