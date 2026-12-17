@@ -49,7 +49,10 @@ Deno.serve(async (req) => {
 
     const rawBody = await req.text();
     if (rawBody.length > 4096) return json({ error: "Payment request is too large." }, 413);
-    const parsedBody: unknown = JSON.parse(rawBody);
+    let parsedBody: unknown;
+    try { parsedBody = JSON.parse(rawBody); } catch {
+      return json({ error: "Invalid payment request." }, 400);
+    }
     if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
       return json({ error: "Invalid payment request." }, 400);
     }
