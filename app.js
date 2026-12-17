@@ -700,56 +700,14 @@ async function loadDiscover(user) {
 
   try {
     const { data, error } = await supabase
-      .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, country, is_verified")
-      .eq("is_discoverable", true)
-      .in("visibility", ["public", "members"])
-      .neq("id", user.id)
-      .order("created_at", { ascending: false })
+      .rpc("get_amora_recommendations")
       .limit(30);
 
     if (error) throw error;
 
-    if (!data || data.length === 0) {
-      status.textContent = "No other members yet. Invite someone to join Amora!";
-      return;
-    }
-
-
-const [likesResult, passesResult, blocksResult] = await Promise.all([
-  supabase
-    .from("profile_likes")
-    .select("to_user_id")
-    .eq("from_user_id", user.id),
-
-  supabase
-    .from("profile_passes")
-    .select("to_user_id")
-    .eq("from_user_id", user.id),
-
-  supabase
-    .from("user_blocks")
-    .select("blocked_user_id")
-    .eq("blocker_id", user.id)
-]);
-
-if (likesResult.error) throw likesResult.error;
-if (passesResult.error) throw passesResult.error;
-if (blocksResult.error) throw blocksResult.error;
-
-const alreadySeen = new Set([
-  ...(likesResult.data || []).map(item => item.to_user_id),
-  ...(passesResult.data || []).map(item => item.to_user_id),
-  ...(blocksResult.data || []).map(item => item.blocked_user_id)
-]);
-
-
-    const profiles = data.filter(
-      profile => !alreadySeen.has(profile.id)
-    );
-
+    const profiles = data || [];
     if (profiles.length === 0) {
-      status.textContent = "You're all caught up! Check back for new members.";
+      status.textContent = "No suitable members yet. Check your preferences or come back later.";
       return;
     }
 
@@ -788,6 +746,41 @@ const alreadySeen = new Set([
         : "⚫ Offline";
       card.append(online);
 
+      if (profile.is_verified) {
+        const verified = document.createElement("span");
+        verified.className = "profile-verified-label";
+        verified.textContent = "✓ Verified";
+        card.append(verified);
+      }
+
+      if (profile.age || profile.gender) {
+        const ageGender = document.createElement("p");
+        ageGender.className = "muted";
+        ageGender.textContent = [profile.age ? profile.age + " years" : "", profile.gender || ""].filter(Boolean).join(" · ");
+        card.append(ageGender);
+      }
+
+      if (profile.is_daily_pick) {
+        const dailyPick = document.createElement("span");
+        dailyPick.className = "tag daily-pick-tag";
+        dailyPick.textContent = "Daily pick";
+        card.append(dailyPick);
+      }
+
+      if (Number.isFinite(Number(profile.compatibility_score))) {
+        const compatibility = document.createElement("p");
+        compatibility.className = "discover-compatibility-score";
+        compatibility.textContent = "Compatibility: " + Number(profile.compatibility_score) + "%";
+        card.append(compatibility);
+      }
+
+      if (Array.isArray(profile.shared_interests) && profile.shared_interests.length) {
+        const shared = document.createElement("p");
+        shared.className = "discover-shared-interests";
+        shared.textContent = "Shared interests: " + profile.shared_interests.join(", ");
+        card.append(shared);
+      }
+
       if (profile.country) {
         const country = document.createElement("p");
         country.textContent = profile.country;
@@ -802,6 +795,12 @@ const alreadySeen = new Set([
       tag.className = "tag";
       tag.textContent = "Amora member";
       card.append(tag);
+      if (Array.isArray(profile.match_reasons) && profile.match_reasons.length) {
+        const reasons = document.createElement("p");
+        reasons.className = "discover-match-reasons";
+        reasons.textContent = profile.match_reasons.join(" · ");
+        card.append(reasons);
+      }
 
       const viewProfileButton = document.createElement("button");
       viewProfileButton.type = "button";
