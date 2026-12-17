@@ -36,7 +36,7 @@
 ## Remaining account work
 
 - Integrate the account-deletion UI only after the backend release gate passes.
-- Add a clear account/session status display and verify global sign-out behavior across active sessions.
+- Verify global sign-out behavior across active sessions in the final testing phase; the signed-in email/confirmation/current-device status display is now implemented.
 - Review password recovery and email-change redirect allowlists against all intended production origins.
 - Confirm Auth provider settings, email templates, rate limits, SMTP and redirect URL allowlists in the Supabase dashboard before launch; no Auth settings were changed.
 - Confirm the client handles email change requiring both old/new email confirmation when Supabase secure email change is enabled.
