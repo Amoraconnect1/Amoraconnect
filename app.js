@@ -1623,14 +1623,12 @@ async function setupMessageUpdates(conversationId) {
 
 async function loadConversationMessages(conversationId, user) {
   const messagesBox = document.getElementById("chatMessages");
-
-  if (!messagesBox) return;
-
+  if (!messagesBox || !user || !supabase) return;
   messagesBox.replaceChildren();
 
   const { data: messages, error } = await supabase
     .from("messages")
-    .select("id, sender_id, body, created_at")
+    .select("id,sender_id,body,created_at,message_type,media_path,media_mime_type,duration_seconds,read_at")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
 
@@ -1645,25 +1643,107 @@ async function loadConversationMessages(conversationId, user) {
     return;
   }
 
-  messages.forEach(message => {
-    const item = document.createElement("div");
-    item.className = message.sender_id === user.id
-      ? "chat-message sent"
-      : "chat-message received";
+  const messageIds = messages.map(message => message.id);
+  const { data: reactions, error: reactionsError } = await supabase
+    .from("message_reactions")
+    .select("message_id,user_id,emoji")
+    .in("message_id", messageIds);
+  if (reactionsError) console.warn("Could not load message reactions:", reactionsError);
 
-    const body = document.createElement("p");
-    body.textContent = message.body;
-const date = document.createElement("small");
- const messageDate = new Date(message.created_at);
-
-date.textContent = messageDate.toLocaleTimeString([], {
-  hour: "2-digit",
-  minute: "2-digit"
-});
-
-    item.append(body, date);
-    messagesBox.append(item);
+  const reactionsByMessage = new Map();
+  (reactions || []).forEach(reaction => {
+    if (!reactionsByMessage.has(reaction.message_id)) reactionsByMessage.set(reaction.message_id, []);
+    reactionsByMessage.get(reaction.message_id).push(reaction);
   });
+
+  for (const message of messages) {
+    const isSent = message.sender_id === user.id;
+    const item = document.createElement("article");
+    item.className = isSent ? "chat-message sent" : "chat-message received";
+
+    if (message.body) {
+      const body = document.createElement("p");
+      body.textContent = message.body;
+      item.append(body);
+    }
+
+    if (message.media_path && ["image", "video", "voice"].includes(message.message_type)) {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("chat-media")
+        .createSignedUrl(message.media_path, 60 * 60);
+      if (signedError || !signed?.signedUrl) {
+        const unavailable = document.createElement("p");
+        unavailable.className = "chat-media-unavailable";
+        unavailable.textContent = "Attachment unavailable.";
+        item.append(unavailable);
+      } else if (message.message_type === "image") {
+        const image = document.createElement("img");
+        image.className = "chat-message-image";
+        image.src = signed.signedUrl;
+        image.alt = "Image attachment";
+        image.loading = "lazy";
+        item.append(image);
+      } else if (message.message_type === "video") {
+        const video = document.createElement("video");
+        video.className = "chat-message-video";
+        video.src = signed.signedUrl;
+        video.controls = true;
+        video.playsInline = true;
+        item.append(video);
+      } else {
+        const audio = document.createElement("audio");
+        audio.className = "chat-message-audio";
+        audio.src = signed.signedUrl;
+        audio.controls = true;
+        item.append(audio);
+      }
+    }
+
+    const meta = document.createElement("small");
+    const messageDate = new Date(message.created_at);
+    meta.textContent = messageDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (isSent) meta.textContent += message.read_at ? " · Seen" : " · Sent";
+    item.append(meta);
+
+    const messageReactions = reactionsByMessage.get(message.id) || [];
+    const reactionBar = document.createElement("div");
+    reactionBar.className = "chat-message-reactions";
+    ["❤️", "😂", "👍", "😍"].forEach(emoji => {
+      const matching = messageReactions.filter(reaction => reaction.emoji === emoji);
+      const mine = matching.some(reaction => reaction.user_id === user.id);
+      const reactionButton = document.createElement("button");
+      reactionButton.type = "button";
+      reactionButton.className = mine ? "chat-reaction is-active" : "chat-reaction";
+      reactionButton.textContent = matching.length ? emoji + " " + matching.length : emoji;
+      reactionButton.setAttribute("aria-label", emoji + " reaction: " + matching.length);
+      reactionButton.addEventListener("click", async () => {
+        reactionButton.disabled = true;
+        try {
+          const result = mine
+            ? await supabase.from("message_reactions").delete()
+                .eq("message_id", message.id).eq("user_id", user.id).eq("emoji", emoji)
+            : await supabase.from("message_reactions").insert({
+                message_id: message.id,
+                user_id: user.id,
+                emoji
+              });
+          if (result.error) throw result.error;
+          await loadConversationMessages(conversationId, user);
+        } catch (error) {
+          showToast(error.message || "Could not update reaction.");
+          reactionButton.disabled = false;
+        }
+      });
+      reactionBar.append(reactionButton);
+    });
+    item.append(reactionBar);
+    messagesBox.append(item);
+  }
+
+  const { error: readError } = await supabase.rpc("mark_amora_conversation_read", {
+    p_conversation_id: conversationId
+  });
+  if (readError) console.warn("Could not update message read receipts:", readError);
 
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
