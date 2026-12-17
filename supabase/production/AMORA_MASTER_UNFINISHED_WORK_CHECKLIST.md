@@ -731,7 +731,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Copied exact active development source snapshots for `send-push-notification`, `manage-push-subscription` and `amora-turn-credentials` into `supabase/functions/` on the release branch and recorded their source SHA-256 values in the Group 3 audit.
 - [x] Confirmed `delete-account` source was already tracked on the release branch.
-- [ ] Compile/type-check and test each function against isolated fixtures; do not deploy until database prerequisites, secret presence, CORS and per-function authorization gates pass.
+- [x] Deno type-check all four release Edge Function candidates and static contract checks passed in release validation run 154;
 
 ### Public profile-media privacy review — 2026-12-17
 
@@ -907,3 +907,13 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Verify shared-context profile visibility is controlled by its corresponding feature flag, with mutual blocks overriding relationship exceptions.
 - [x] Release validation run 140 passed all three jobs: feature/privacy/skin/TURN SQL, payment/retention/Storage SQL, and Edge Function/browser static checks.
 - [ ] Full candidate migration replay and deployment remain pending isolated production-shaped staging access. No live schema, data, or Edge Function deployment changes were made.
+### Group 3 Edge Function hardening and prelaunch sync — 2026-12-17
+
+- [x] Bound JSON payloads for account deletion (4 KiB), push webhook (8 KiB), push subscription management (8 KiB), TURN credentials (2 KiB), membership payment initialization (4 KiB) and Paystack webhook (32 KiB).
+- [x] Push subscription management validates provider host, HTTPS, credentials/port, base64url keys, a 20-device account cap and ownership-safe insert/update behavior that avoids cross-account endpoint transfer races.
+- [x] TURN checks provider configuration before consuming a reservation slot; account deletion still requires recent reauthentication and explicit phrase/email confirmation.
+- [x] Paystack initializer explicitly rejects standalone paid-skin products; webhook verifies signed success/failure events and processes membership payment callbacks through the idempotent database RPC.
+- [x] Synchronized the hardened delete-account, push sender, push subscription, TURN, Paystack initializer and Paystack webhook sources into `amora-prelaunch`.
+- [x] Prelaunch validation runs 27 and 440 passed after the four non-payment function sync; payment source sync validation runs are pending.
+- [ ] Test authorized/unauthorized/malformed/replay/upstream-failure Edge Function behavior against isolated Supabase Auth, Storage, Paystack test mode and Cloudflare TURN; confirm required secret names/status only.
+- [ ] Deploy and verify production functions only after the ordered SQL prerequisites pass on isolated production-shaped staging.
