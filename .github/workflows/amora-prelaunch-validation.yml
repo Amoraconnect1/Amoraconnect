@@ -47,7 +47,7 @@ jobs:
             noLegacySkinPaymentPath: !payment.includes("profile_skin_purchases") && !payment.includes("isSkinPurchase"),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=127") && sw.includes("amora-auth-v144")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=127") && sw.includes("amora-auth-v145")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
