@@ -3247,8 +3247,32 @@ async function loadGroupDates(user) {
       const description = document.createElement("p");
       description.textContent = date.description || "";
       const status = document.createElement("small");
-      status.textContent = "Your response: " + (membership?.status || "invited");
+      status.textContent = "Your response: " + (membership?.status || "invited") +
+        (date.status === "cancelled" ? " · Group date cancelled" : "");
       card.append(title, details, description, status);
+
+      if (date.host_user_id === user.id && date.status === "planned" && Date.parse(date.starts_at) > Date.now()) {
+        const cancelDateButton = document.createElement("button");
+        cancelDateButton.type = "button";
+        cancelDateButton.className = "btn secondary";
+        cancelDateButton.textContent = "Cancel group date";
+        cancelDateButton.addEventListener("click", async () => {
+          if (!window.confirm("Cancel this group date and notify invited members?")) return;
+          cancelDateButton.disabled = true;
+          try {
+            const { error: cancelError } = await supabase.rpc("cancel_amora_group_date", {
+              p_group_date_id: date.id
+            });
+            if (cancelError) throw cancelError;
+            showToast("Group date cancelled.");
+            await loadGroupDates(user);
+          } catch (error) {
+            showToast(error.message || "Could not cancel this group date.");
+            cancelDateButton.disabled = false;
+          }
+        });
+        card.append(cancelDateButton);
+      }
 
       const { data: roster, error: rosterError } = await supabase.rpc("get_amora_group_date_roster", {
         p_group_date_id: date.id
