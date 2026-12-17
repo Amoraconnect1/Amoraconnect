@@ -134,4 +134,55 @@ $function$;
 revoke all on function public.admin_list_support_tickets_page(text,text,integer,integer) from public,anon;
 grant execute on function public.admin_list_support_tickets_page(text,text,integer,integer) to authenticated;
 
+
+-- Owner-only, searchable activity history with bounded pagination.
+create or replace function public.admin_list_activity_log_page(
+  p_search text default '',
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_limit integer := greatest(1,least(coalesce(p_limit,25),50));
+  v_offset integer := greatest(0,coalesce(p_offset,0));
+  v_search text := left(trim(coalesce(p_search,'')),120);
+  v_result jsonb;
+begin
+  if not public.is_amora_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  with filtered as (
+    select l.id as activity_id,l.actor_id,l.action,l.ticket_id,
+           l.previous_status,l.new_status,l.created_at
+    from public.amora_admin_activity_log l
+    where v_search=''
+      or l.action ilike '%'||v_search||'%'
+      or l.actor_id::text ilike '%'||v_search||'%'
+      or coalesce(l.ticket_id::text,'') ilike '%'||v_search||'%'
+      or coalesce(l.previous_status,'') ilike '%'||v_search||'%'
+      or coalesce(l.new_status,'') ilike '%'||v_search||'%'
+  )
+  select jsonb_build_object(
+    'total_count',(select count(*) from filtered),
+    'entries',coalesce((
+      select jsonb_agg(to_jsonb(page) order by page.created_at desc,page.activity_id desc)
+      from (
+        select * from filtered
+        order by created_at desc,activity_id desc
+        limit v_limit offset v_offset
+      ) page
+    ),'[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.admin_list_activity_log_page(text,integer,integer) from public,anon;
+grant execute on function public.admin_list_activity_log_page(text,integer,integer) to authenticated;
+
 commit;
