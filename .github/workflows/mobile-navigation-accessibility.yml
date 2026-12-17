@@ -1,0 +1,38 @@
+name: Mobile Navigation Accessibility Check
+
+on:
+  push:
+    branches:
+      - amora/remaining-work-2026-12-16
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "tests/ui/**"
+      - ".github/workflows/mobile-navigation-accessibility.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "tests/ui/**"
+      - ".github/workflows/mobile-navigation-accessibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  navigation-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Verify mobile navigation accessibility
+        run: node tests/ui/mobile-navigation-accessibility.mjs
