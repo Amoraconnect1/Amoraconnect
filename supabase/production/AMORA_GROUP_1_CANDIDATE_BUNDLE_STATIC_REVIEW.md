@@ -127,3 +127,11 @@ Release validation run 140 passed all three jobs. The disposable SQL fixture now
 - The profile privacy gate and membership/skin lookup RPCs preserve access only through enabled Discover or legitimate existing social contexts (matches, inbound likes, active Speed Date, shared community, accepted group date or event RSVP), and mutual blocks override all such exceptions.
 
 Run 140 passed the complete feature/privacy/skin/TURN PostgreSQL job, payment/retention/Storage job, and Edge Function/browser static checks. This validates the draft against the disposable release-foundation fixture, not a full production migration replay.
+## Follow-up review — 2026-12-17
+
+- [x] Added explicit transaction boundaries to candidate bundle 04 (BEGIN/COMMIT) and candidate bundle 05 (BEGIN/COMMIT); bundles 01–03 and 06–07 already have explicit wrappers.
+- [x] Tightened the direct profile-read restrictive policy so non-owner/non-admin profile reads also require app availability; this closes unrelated profile reads during maintenance even when a match or shared social context exists.
+- [x] Added a disposable SQL assertion that maintenance hides other members' profiles, including existing matches, while preserving access to the member's own profile.
+- [x] Preserved the participant-scoped are_users_blocked helper in the disposable fixture; a duplicate unscoped helper was removed to avoid weakening the production-like authorization contract.
+- [ ] Re-run the release validation workflow against the latest commit. The prior run 112 failed during the skin draft because its older fixture revision did not yet include the block helper; the helper is now present in the fixture. The latest edits have not yet been validated by a new CI run.
+- [ ] Full ordered replay on isolated production-shaped Supabase staging and deployment remain blocked by the current Free-plan staging limitation. No live Supabase database was changed.
