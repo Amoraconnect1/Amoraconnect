@@ -27,6 +27,13 @@
 - Attendance counts are returned by the restricted `get_amora_event_rsvp_counts` RPC.
 - Event write actions use checked RPCs; client code does not directly insert/update event tables.
 
+## Moments feed refinements — 2026-12-17
+
+- Added cursor-based 30-item history pagination using a stable `created_at` + `id` cursor; older Moments append without replacing the current feed.
+- Added author profile shortcuts to each Moment card, using a batched public-profile lookup and the existing member profile preview.
+- The active All/Photos/Videos/My Moments filter is applied to newly loaded pages as well as the first page.
+- Signed media, approved moderation status and expiry filters remain in force. Final pagination, author-visibility and media-expiry tests remain deferred to the final phase.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
