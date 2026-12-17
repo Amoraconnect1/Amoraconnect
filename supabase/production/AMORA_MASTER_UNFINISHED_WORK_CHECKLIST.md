@@ -686,3 +686,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Confirmed production lacks `amora_admins`, `amora_public_feature_flags` and all three helper functions; confirmed current public settings keys and base-table columns.
 - [x] Added `drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql`, isolated to the helper/view/grant dependency layer and preserving an empty admin roster until a verified owner bootstrap.
 - [ ] Review/replay this helper foundation on isolated production-shaped staging; verify all three API roles and the view's security-invoker behavior before installing restrictive feature/maintenance policies.
+
+
+### Group 3 TURN authorization design — 2026-12-17
+
+- [x] Re-read live development TURN Edge Function v2 and current prelaunch call-client request behavior.
+- [x] Mapped the exact conversation and Speed Date context identifiers and participant columns from the client/database contracts.
+- [x] Added `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md` covering server-side participant/block checks, durable rate limiting, shorter credential TTL, client request changes and test matrix.
+- [ ] Implement server authorization and rate limiting with the matching client contract; validate on isolated staging before production deployment.
