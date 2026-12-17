@@ -136,7 +136,7 @@ jobs:
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/assertions.sql
 
   release-foundation-postgres:
-    name: Disposable PostgreSQL feature flags, Moments, skins and TURN checks
+    name: Disposable PostgreSQL feature, privacy, skin and TURN checks
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -179,9 +179,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql
       - name: Assert feature flags, profile verification, messages and Moment expiry
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/assertions.sql
-      - name: Apply direct-write feature and maintenance gates
+      - name: Apply direct-write and feature read/maintenance gates
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql
-      - name: Assert direct-write feature and maintenance gates
+      - name: Assert direct-write, feature-read and maintenance gates
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/direct-write-gates.sql
       - name: Assert tier-based skin entitlements
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/skin-entitlements.sql
