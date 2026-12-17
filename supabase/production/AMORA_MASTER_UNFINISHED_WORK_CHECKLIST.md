@@ -791,3 +791,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added service-role-only renewal RPC and updated delete-account to renew before each inventory page, each media removal batch and final Auth deletion.
 - [x] Expanded Storage SQL assertions for lease renewal, expiry recovery, reacquisition and request-ID isolation.
 - [ ] Run the updated lease/renewal assertions and Deno check in GitHub Actions; earlier successful CI runs validate the pre-lease version only.
+
+
+### Notification compatibility disposable test suite — 2026-12-17
+
+- [x] Strengthened the notification compatibility draft so `new_match` and `new_message` must retain a non-NULL `match_id`, while event-linked types can use NULL match IDs.
+- [x] Added a minimal PostgreSQL fixture and assertions for all eight emitted types, invalid types, match-link requirements and NULL uniqueness behavior under `tests/sql/notifications/`.
+- [x] Added the notification fixture/apply/assert steps to `.github/workflows/amora-release-validation.yml`.
+- [ ] Run the updated workflow and confirm all notification assertions pass; event-specific foreign keys/partial unique indexes still follow target-table creation.
