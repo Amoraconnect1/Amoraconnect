@@ -43,6 +43,7 @@ jobs:
             obsidianPremiumIncluded: html.includes("<span>Premium included</span>"),
             obsidianWaitsForBackend: app.includes("Premium update pending"),
             initializerRejectsSkinProduct: payment.includes("One-time paid skin purchases are paused."),
+            noLegacySkinPaymentPath: !payment.includes("profile_skin_purchases") && !payment.includes("isSkinPurchase"),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
             serviceWorkerHasCurrentAsset: sw.includes("app.js?v=126") && sw.includes("amora-auth-v143")
