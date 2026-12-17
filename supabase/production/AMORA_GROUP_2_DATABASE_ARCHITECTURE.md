@@ -90,7 +90,7 @@ Use the following dependency layers when turning the reviewed source into produc
 The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED_TABLE_CONSTRAINT_DIFF.md`.
 
 - [x] Establish domain boundaries and core relationship/dependency blueprint.
-- [x] Convert the source inventory into machine-readable table and function reference maps (`AMORA_GROUP_2_DATABASE_DEPENDENCY_MAP.json`, `AMORA_GROUP_2_FUNCTION_DEPENDENCY_MAP.json`).
+- [x] Convert the source inventory into machine-readable table and function reference maps (`AMORA_GROUP_2_DATABASE_DEPENDENCY_MAP.json`, `AMORA_GROUP_2_FUNCTION_DEPENDENCY_MAP.json`), including 31 source-migration table nodes plus the additional admin content moderation audit table.
 - [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
