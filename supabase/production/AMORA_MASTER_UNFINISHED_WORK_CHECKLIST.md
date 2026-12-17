@@ -839,3 +839,9 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch skin membership lookup to require both `current_period_start <= now()` (or NULL) and `current_period_end > now()` (or NULL), matching the server-side entitlement functions.
 - [x] Refreshed the prelaunch asset version to `app.js?v=125` and service-worker cache to `amora-auth-v142`; updated the prelaunch validation workflow assertions.
 - [ ] Run the prelaunch browser/client workflow and validate tier display after the database entitlement migration is applied.
+
+
+### Release browser-client validation — 2026-12-17
+
+- [x] Extended `.github/workflows/amora-release-validation.yml` to run `node --check app.js` and assert the Premium-included Obsidian scope, absence of standalone skin checkout, initializer rejection and matching release PWA cache (`app.js?v=42`, `amora-auth-v56`).
+- [ ] Run the updated release validation workflow; connector-created commits did not trigger GitHub Actions during this session.
