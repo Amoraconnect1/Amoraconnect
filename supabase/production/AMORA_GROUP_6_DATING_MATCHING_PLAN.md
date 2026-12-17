@@ -30,12 +30,12 @@ The existing `member_match_profiles` contract supports:
 
 ## Remaining Group 6 work
 
-- Review recommendation score weights and ensure they explain useful match reasons.
-- Ensure age calculations and age preferences use only the authoritative private DOB.
-- Verify location distance only uses approximate coordinates and respects both members' sharing settings.
-- Add a member-facing compatibility explanation and safe daily-pick display.
-- Review gender/preference edge cases and empty-profile behavior.
-- Review likes, passes, priority likes, super-likes, undo-pass and match creation for idempotency and block handling.
+- [x] Review recommendation score weights and explain useful match reasons (40% interests, 30% personality, 15% lifestyle, 15% intentions).
+- [x] Ensure age calculations and age preferences use only the authoritative private DOB; recommendations exclude profiles without a synced DOB.
+- [x] Verify location distance uses approximate coordinates only when both members opt in; exact coordinates are never returned.
+- [x] Add a member-facing compatibility explanation and a single positive-signal Daily Pick.
+- [x] Review gender/preference edge cases and empty-profile behavior, including undisclosed-gender handling.
+- Review likes, passes, priority likes, super-likes, undo-pass and match creation for idempotency and block handling; one stale client-side match loop was removed, but full source/actor-matrix review remains open.
 - Final multi-account actor-matrix and matching journey tests remain deferred to the final testing phase.
 
 ## Discover recommendation refinements — 2026-12-17
