@@ -23,6 +23,9 @@ VALUES ('72000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-00000000
 INSERT INTO public.amora_profile_boosts(user_id,starts_at,ends_at,created_at)
 VALUES ('00000000-0000-0000-0000-000000000004',now()-interval '5 minutes',now()+interval '25 minutes',now()-interval '5 minutes');
 
+UPDATE public.moments
+SET media_path='00000000-0000-0000-0000-000000000002/approved-moment.jpg'
+WHERE id='50000000-0000-0000-0000-000000000002';
 INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
 VALUES ('moments','00000000-0000-0000-0000-000000000002/approved-moment.jpg','00000000-0000-0000-0000-000000000002',null);
 
