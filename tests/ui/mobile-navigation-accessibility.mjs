@@ -10,7 +10,10 @@ const [html, app, css, discoverCss] = await Promise.all([
 
 assert.match(html, /id="menuToggle"[^>]*aria-controls="mainNav"[^>]*aria-expanded="false"/,
   "mobile menu trigger must identify its controlled navigation and initial state");
-assert.doesNotMatch(html, /<\/article>\s*<\/article>\s*<article class="feature-card" id="notificationsCard">/,\n  "dashboard message card must not leave an unmatched closing article before notifications");\n\nassert.match(html, /id="menuToggle"[^>]*type="button"/,
+assert.doesNotMatch(html, /<\/article>\s*<\/article>\s*<article class="feature-card" id="notificationsCard">/,
+  "dashboard message card must not leave an unmatched closing article before notifications");
+
+assert.match(html, /id="menuToggle"[^>]*type="button"/,
   "mobile menu trigger must not submit a surrounding form");
 
 assert.match(app, /function setMainMenuOpen\(open, restoreFocus = false\)/,
