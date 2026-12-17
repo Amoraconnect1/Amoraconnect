@@ -2123,63 +2123,108 @@ messageInput?.addEventListener("input", async () => {
   }, 1200);
 });
 // SEND PRIVATE MESSAGE
-const sendMessageForm = document.getElementById("sendMessageForm");
+const messageAttachmentInput = document.getElementById("messageAttachment");
+const messageAttachmentName = document.getElementById("messageAttachmentName");
+messageAttachmentInput?.addEventListener("change", () => {
+  const file = messageAttachmentInput.files?.[0];
+  if (!messageAttachmentName) return;
+  messageAttachmentName.hidden = !file;
+  messageAttachmentName.textContent = file ? file.name : "";
+});
 
+const sendMessageForm = document.getElementById("sendMessageForm");
 sendMessageForm?.addEventListener("submit", async event => {
   event.preventDefault();
-
   if (!authReady || !activeConversationId) {
     showToast("Open a conversation before sending a message.");
     return;
   }
 
   const messageInput = document.getElementById("messageInput");
-  const message = messageInput?.value.trim();
+  const message = messageInput?.value.trim() || "";
+  const file = messageAttachmentInput?.files?.[0] || null;
+  if (!message && !file) return;
 
-  if (!message) return;
+  const allowedTypes = [
+    "image/jpeg","image/png","image/webp","image/gif",
+    "video/mp4","video/webm","video/quicktime",
+    "audio/webm","audio/mp4","audio/m4a","audio/ogg"
+  ];
+  if (file && !allowedTypes.includes(file.type)) {
+    showToast("Choose a supported image, video or audio file.");
+    return;
+  }
+  if (file && file.size > 20 * 1024 * 1024) {
+    showToast("Chat attachments must be 20 MB or smaller.");
+    return;
+  }
 
-  const sendButton = sendMessageForm.querySelector(
-    'button[type="submit"]'
-  );
+  const sendButton = sendMessageForm.querySelector('button[type="submit"]');
+  if (sendButton) {
+    sendButton.disabled = true;
+    sendButton.textContent = "Sending…";
+  }
 
-  if (sendButton) sendButton.disabled = true;
-
+  let uploadedMediaPath = null;
   try {
-    const { data: { user }, error: userError } =
-      await supabase.auth.getUser();
-
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Please log in again.");
 
-    const { error } = await supabase
-      .from("messages")
-      .insert({
-        conversation_id: activeConversationId,
-        sender_id: user.id,
-        body: message
-      });
+    let messageType = "text";
+    let mediaMimeType = null;
+    if (file) {
+      messageType = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "voice";
+      mediaMimeType = file.type;
+      const extensions = {
+        "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif",
+        "video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov",
+        "audio/webm":"webm","audio/mp4":"m4a","audio/m4a":"m4a","audio/ogg":"ogg"
+      };
+      const extension = extensions[file.type] || "bin";
+      uploadedMediaPath = activeConversationId + "/" + user.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await supabase.storage
+        .from("chat-media")
+        .upload(uploadedMediaPath, file, { upsert: false, contentType: file.type });
+      if (uploadError) throw uploadError;
+    }
 
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: activeConversationId,
+      sender_id: user.id,
+      body: message,
+      message_type: messageType,
+      media_path: uploadedMediaPath,
+      media_mime_type: mediaMimeType
+    });
     if (error) throw error;
 
     messageInput.value = "";
+    if (messageAttachmentInput) messageAttachmentInput.value = "";
+    if (messageAttachmentName) {
+      messageAttachmentName.hidden = true;
+      messageAttachmentName.textContent = "";
+    }
     if (typingSendTimeout) {
-  clearTimeout(typingSendTimeout);
-  typingSendTimeout = null;
-}
-
-await sendTypingStatus(false);
-stopTypingIndicator();
-    if (messageCharacterCount) {
-  messageCharacterCount.textContent = "0 / 5000";
-}
-
+      clearTimeout(typingSendTimeout);
+      typingSendTimeout = null;
+    }
+    await sendTypingStatus(false);
+    stopTypingIndicator();
+    if (messageCharacterCount) messageCharacterCount.textContent = "0 / 5000";
     await loadConversationMessages(activeConversationId, user);
-
   } catch (error) {
+    if (uploadedMediaPath) {
+      const { error: cleanupError } = await supabase.storage.from("chat-media").remove([uploadedMediaPath]);
+      if (cleanupError) console.warn("Could not clean up an unlinked chat upload:", cleanupError);
+    }
     console.error("Send message error:", error);
     showToast(error.message || "Could not send your message.");
   } finally {
-    if (sendButton) sendButton.disabled = false;
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = "➤";
+    }
   }
 });
 // REFRESH PRIVATE MESSAGES
