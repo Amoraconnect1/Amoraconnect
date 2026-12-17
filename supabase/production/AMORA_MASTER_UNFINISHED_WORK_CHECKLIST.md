@@ -799,3 +799,13 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added a minimal PostgreSQL fixture and assertions for all eight emitted types, invalid types, match-link requirements and NULL uniqueness behavior under `tests/sql/notifications/`.
 - [x] Added the notification fixture/apply/assert steps to `.github/workflows/amora-release-validation.yml`.
 - [ ] Run the updated workflow and confirm all notification assertions pass; event-specific foreign keys/partial unique indexes still follow target-table creation.
+
+
+### Release foundation disposable test harness — 2026-12-17
+
+- [x] Added `tests/sql/release-foundation/bootstrap.sql` with a production-shaped Auth/Storage/profile/Moments/messages/notification/membership/conversation/Speed Date fixture.
+- [x] Added P00/P10 assertions for invoker-safe public settings, maintenance/admin behavior, protected verification, incognito defaults, 24-hour Moment expiry across rows/comments/likes/media, message media constraints and deferred Priority Like metadata.
+- [x] Added Premium-tier skin entitlement assertions proving Obsidian is Premium-included without a paid purchase, plus expiry behavior.
+- [x] Added TURN participant/block/session/rate-limit assertions for the service-role reservation RPC.
+- [x] Added the disposable release-foundation database job to `.github/workflows/amora-release-validation.yml`.
+- [ ] Run the expanded workflow and resolve any SQL/runtime failures before treating these drafts as validated; the workflow has not yet produced a run for this branch.
