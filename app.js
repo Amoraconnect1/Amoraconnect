@@ -622,7 +622,7 @@ const alreadySeen = new Set([
     // The selection table is owner-readable only. Use the safe RPC so Discover
     // displays a skin only while its membership or one-time purchase is valid.
     const { data: skinSelections, error: skinError } = await supabase.rpc(
-      "get_amora_visible_profile_skins",
+      "get_amora_visible_profile_skin_selections",
       { p_user_ids: memberIds }
     );
 
