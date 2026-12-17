@@ -332,6 +332,61 @@ function isAtLeast18(dateString) {
 let supabase;
 let authReady = false;
 
+const paymentCallbackParams = new URLSearchParams(window.location.search);
+if (paymentCallbackParams.get("payment") === "callback") {
+  const paymentReference = paymentCallbackParams.get("reference") || paymentCallbackParams.get("trxref");
+  if (paymentReference) localStorage.setItem("amoraPaymentReference", paymentReference);
+  window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+}
+
+async function loadPaymentStatus(user) {
+  const message = document.getElementById("paymentStatusMessage");
+  const details = document.getElementById("paymentStatusDetails");
+  if (!message || !details || !user || !supabase) return;
+  message.textContent = "We're checking your Paystack payment.";
+  details.textContent = "";
+  const reference = localStorage.getItem("amoraPaymentReference");
+  try {
+    let query = supabase.from("membership_payments")
+      .select("reference,plan,amount_kes,currency,status,created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (reference) query = query.eq("reference", reference);
+    const { data, error } = await query.maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      message.textContent = "We couldn't find a payment record for this return.";
+      details.textContent = reference ? "Keep this reference for support: " + reference : "If you completed checkout, contact Amora support before trying again.";
+      return;
+    }
+    details.textContent = data.plan.toUpperCase() + " · KSh " + Number(data.amount_kes).toLocaleString() + " · Reference: " + data.reference;
+    if (data.status === "successful") {
+      message.textContent = "Payment confirmed. Your " + data.plan.toUpperCase() + " membership payment was received.";
+      await loadMemberDashboard(user);
+      await loadProfileSkins(user);
+    } else if (data.status === "pending") {
+      message.textContent = "Your payment is awaiting confirmation. Please don't start another checkout yet; refresh this page shortly.";
+    } else {
+      message.textContent = "This payment was not completed. You can return to Membership plans and try again after confirming the status.";
+    }
+  } catch (error) {
+    console.error("Payment status lookup error:", error);
+    message.textContent = "We couldn't check the payment status right now.";
+    details.textContent = error.message || "Please refresh later or contact support.";
+  }
+}
+
+document.getElementById("refreshPaymentStatus")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) { showToast("Log in to check your payment status."); navigate("login"); return; }
+  button.disabled = true;
+  await loadPaymentStatus(user);
+  button.disabled = false;
+});
+
 // MEMBERSHIP PAYMENT CHECKOUT
 async function beginMembershipCheckout(plan) {
   if (plan === "free") {
@@ -4235,12 +4290,20 @@ async function startAuth() {
       console.warn("Could not restore the last Amora page.", error);
     }
     const memberPublicPages = ["home", "login", "signup"];
+    const pendingPaymentReference = localStorage.getItem("amoraPaymentReference");
     const pageToRestore = recoveryLink && session?.user
       ? "reset-password"
-      : session?.user
-        ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
-        : (memberPublicPages.includes(savedPage) ? savedPage : "home");
+      : pendingPaymentReference && session?.user
+        ? "payment-status"
+        : pendingPaymentReference
+          ? "login"
+          : session?.user
+            ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
+            : (memberPublicPages.includes(savedPage) ? savedPage : "home");
     navigate(pageToRestore);
+    if (session?.user && pendingPaymentReference && !recoveryLink) {
+      await loadPaymentStatus(session.user);
+    }
     if (session?.user) {
       showToast("You're signed in to Amora.");
     }
@@ -4512,9 +4575,10 @@ loginForm.addEventListener("submit", async event => {
 
     if (pendingPlan) {
       localStorage.removeItem("amoraCheckoutAfterLogin");
-
       await beginMembershipCheckout(pendingPlan);
-
+    } else if (localStorage.getItem("amoraPaymentReference")) {
+      navigate("payment-status");
+      await loadPaymentStatus(data.user);
     } else {
       showToast("You're logged in to Amora.");
       navigate("discover");
