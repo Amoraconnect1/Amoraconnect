@@ -443,6 +443,10 @@ BEGIN
   SELECT plan INTO v_plan
   FROM public.get_amora_visible_profile_memberships(ARRAY['00000000-0000-0000-0000-000000000004'::uuid]);
   IF v_plan IS DISTINCT FROM 'premium' THEN RAISE EXCEPTION 'Shared social context should preserve visible membership labels'; END IF;
+  IF (SELECT count(*) FROM public.amora_communities WHERE id='75000000-0000-0000-0000-000000000001') <> 1 THEN RAISE EXCEPTION 'Enabled community should remain readable'; END IF;
+  IF (SELECT count(*) FROM public.amora_community_posts WHERE community_id='75000000-0000-0000-0000-000000000001') <> 1 THEN RAISE EXCEPTION 'Enabled community posts should remain readable to members'; END IF;
+  IF (SELECT count(*) FROM public.amora_group_dates WHERE id='76000000-0000-0000-0000-000000000001') <> 1 THEN RAISE EXCEPTION 'Enabled group dates should remain readable to members'; END IF;
+  IF (SELECT count(*) FROM public.amora_events WHERE id='77000000-0000-0000-0000-000000000001') <> 1 THEN RAISE EXCEPTION 'Enabled events should remain readable'; END IF;
 END
 $shared_contexts$;
 RESET ROLE;
@@ -462,6 +466,13 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM public.get_amora_visible_profile_memberships(ARRAY['00000000-0000-0000-0000-000000000004'::uuid]);
   IF v_count <> 0 THEN RAISE EXCEPTION 'Disabled shared features must not expose membership labels'; END IF;
+  IF (SELECT count(*) FROM public.amora_communities WHERE id='75000000-0000-0000-0000-000000000001') <> 0 THEN RAISE EXCEPTION 'Communities-off must hide community listings'; END IF;
+  IF (SELECT count(*) FROM public.amora_community_posts WHERE community_id='75000000-0000-0000-0000-000000000001') <> 0 THEN RAISE EXCEPTION 'Communities-off must hide community posts'; END IF;
+  IF (SELECT count(*) FROM public.amora_group_dates WHERE id='76000000-0000-0000-0000-000000000001') <> 0 THEN RAISE EXCEPTION 'Group-dates-off must hide group dates'; END IF;
+  IF (SELECT count(*) FROM public.amora_events WHERE id='77000000-0000-0000-0000-000000000001') <> 0 THEN RAISE EXCEPTION 'Events-off must hide event listings'; END IF;
+  IF (SELECT count(*) FROM public.amora_community_members WHERE user_id=auth.uid()) <> 1 THEN RAISE EXCEPTION 'Members retain access to their own community membership row'; END IF;
+  IF (SELECT count(*) FROM public.amora_group_date_members WHERE user_id=auth.uid()) <> 1 THEN RAISE EXCEPTION 'Members retain access to their own group-date membership row'; END IF;
+  IF (SELECT count(*) FROM public.amora_event_rsvps WHERE user_id=auth.uid()) <> 1 THEN RAISE EXCEPTION 'Members retain access to their own event RSVP row'; END IF;
 END
 $shared_contexts_off$;
 RESET ROLE;
