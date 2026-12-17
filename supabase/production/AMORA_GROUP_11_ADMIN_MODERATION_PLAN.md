@@ -134,3 +134,17 @@ This is a draft permission path. It must be tested against the full staff permis
 - Current shell: `amora-shell-v83`, `app.js?v=67`, `styles.css?v=66`, service-worker registration `?v=55`.
 
 No staff permissions were assigned, no private media was accessed, and no production RPC grants or Storage policies were changed. Cross-role security validation remains a final testing requirement.
+
+
+## Member reports for social content added — 2026-12-17
+
+- Added a private report dialog for communities, community posts and events.
+- Reports capture a controlled reason category and optional bounded details; members cannot report their own content or create duplicate open reports for the same subject.
+- Added a candidate `amora_social_content_reports` table with reporter/owner anonymization on account deletion and a separate review audit table.
+- Added moderation-scoped queue and review RPCs. Queue entries include a safe subject label, report reason, reporter/owner labels and status.
+- Added the admin Social Content Reports panel with review, resolve and dismiss actions.
+- Moderation staff can see this panel only through the explicit `moderation` scope; ordinary members cannot read the report queue.
+- Added `supabase/production/drafts/20261217_social_content_reporting_DRAFT.sql`.
+- Current shell: `amora-shell-v84`, `app.js?v=68`, `styles.css?v=67`, service-worker registration `?v=56`.
+
+The report table, RPCs and client are candidate-only. They have not been applied to a database or used to process real reports.
