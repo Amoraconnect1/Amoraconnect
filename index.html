@@ -23,6 +23,7 @@
     <nav id="mainNav" class="nav">
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
+      <button data-page="connect" class="nav-link">Communities & Events</button>
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="dashboard" class="nav-link">Dashboard</button>
       <button data-page="messages" class="nav-link">Messages</button>
@@ -211,7 +212,46 @@
     </section>
   </div>
 </section>
-    <section class="page section-wrap" id="skins">
+    <section class="page section-wrap" id="connect">
+  <div class="section-heading">
+    <span class="eyebrow">MEET BEYOND THE MATCH</span>
+    <h1>Communities & Events</h1>
+    <p>Find people who share your interests and meet safely in real life.</p>
+  </div>
+  <div class="social-hub-grid">
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">FIND YOUR PEOPLE</span><h2>Communities</h2><p>Join conversations around shared interests.</p></div></div>
+      <form id="communityCreateForm" class="social-create-form">
+        <h3>Create a community</h3>
+        <label>Community name<input id="communityName" type="text" minlength="3" maxlength="60" required></label>
+        <label>Topic<select id="communityTopic" required>
+          <option value="">Choose a topic</option><option>Music</option><option>Movies & Anime</option><option>Food & Cooking</option><option>Travel</option><option>Fitness & Wellness</option><option>Books & Learning</option><option>Gaming</option><option>Photography & Art</option><option>Faith & Values</option><option>Other</option>
+        </select></label>
+        <label>Description<textarea id="communityDescription" minlength="10" maxlength="300" rows="3" required></textarea></label>
+        <button class="btn primary" type="submit">Create community</button>
+      </form>
+      <div id="communitiesList" class="social-hub-list"><p class="muted">Loading communities…</p></div>
+    </section>
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">MEET IN PERSON</span><h2>Events</h2><p>Discover public meetups hosted by Amora members.</p></div></div>
+      <form id="eventCreateForm" class="social-create-form">
+        <h3>Host an event</h3>
+        <label>Event title<input id="eventTitle" type="text" minlength="3" maxlength="80" required></label>
+        <label>Category<select id="eventCategory" required>
+          <option value="">Choose a category</option><option>Social & Coffee</option><option>Food & Dining</option><option>Outdoor & Adventure</option><option>Sports & Fitness</option><option>Music & Entertainment</option><option>Arts & Culture</option><option>Learning & Networking</option><option>Other</option>
+        </select></label>
+        <label>Public venue or meeting point<input id="eventVenue" type="text" minlength="3" maxlength="180" required></label>
+        <label>Date and time<input id="eventStartsAt" type="datetime-local" required></label>
+        <label>Description<textarea id="eventDescription" minlength="5" maxlength="600" rows="3" required></textarea></label>
+        <label>Capacity (optional)<input id="eventCapacity" type="number" min="2" max="200" placeholder="No limit"></label>
+        <button class="btn primary" type="submit">Create event</button>
+      </form>
+      <div id="eventsList" class="social-hub-list"><p class="muted">Loading events…</p></div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="skins">
   <div class="section-heading">
     <span class="eyebrow">Personalise your look</span>
     <h1>Amora Profile Skins</h1>
