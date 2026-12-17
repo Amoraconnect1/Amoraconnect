@@ -2581,6 +2581,7 @@ async function loadSocialHub(user) {
     for (const community of communities) {
       const card = document.createElement("article");
       card.className = "social-hub-card";
+      card.dataset.communityId = community.id;
       const heading = document.createElement("h3");
       heading.textContent = community.name;
       const topic = document.createElement("span");
@@ -2734,6 +2735,7 @@ async function loadSocialHub(user) {
     events?.forEach(eventItem => {
       const card = document.createElement("article");
       card.className = "social-hub-card";
+      card.dataset.eventId = eventItem.id;
       const title = document.createElement("h3");
       title.textContent = eventItem.title;
       const category = document.createElement("span");
@@ -2961,6 +2963,7 @@ async function loadMusicShares(user) {
     shares.forEach(share => {
       const card = document.createElement("article");
       card.className = "social-hub-card";
+      card.dataset.musicShareId = share.id;
       const title = document.createElement("h3");
       title.textContent = share.title;
       const artist = document.createElement("p");
@@ -4899,6 +4902,7 @@ async function loadMoments(user) {
 
       const card = document.createElement("article");
       card.className = "moment-card";
+      card.dataset.momentId = moment.id;
 card.dataset.mediaType = moment.media_type;
 card.dataset.userId = moment.user_id;
       const media = moment.media_type === "video"
