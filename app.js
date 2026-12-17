@@ -2753,11 +2753,14 @@ async function loadSocialHub(user) {
 
       const myStatus = myRsvps.get(eventItem.id);
       const isHost = eventItem.host_user_id === user.id;
+      const isFull = eventItem.capacity != null && going >= Number(eventItem.capacity);
       const rsvpButton = document.createElement("button");
       rsvpButton.type = "button";
       rsvpButton.className = "btn secondary";
-      rsvpButton.textContent = isHost ? "You're hosting" : myStatus === "going" ? "Leave event" : "I'm going";
-      rsvpButton.disabled = isHost;
+      rsvpButton.textContent = isHost ? "You're hosting"
+        : myStatus === "going" ? "Leave event"
+        : isFull ? "Event full" : "I'm going";
+      rsvpButton.disabled = isHost || (isFull && myStatus !== "going");
       if (!isHost) {
         rsvpButton.addEventListener("click", async () => {
           rsvpButton.disabled = true;
