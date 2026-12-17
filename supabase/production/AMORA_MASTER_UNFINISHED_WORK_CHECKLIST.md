@@ -659,3 +659,14 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Confirmed no isolated staging branch exists and production remains unchanged. Supabase branching is unavailable on the current Free plan; the previous $0.01344/hour branch quote does not itself enable branching on Free.
 - [ ] Group 1 production-specific migrations remain unexecuted and unvalidated. Do not advance dependent deployment groups until an isolated production-baseline test environment exists.
 - [ ] Resolve advisor findings through reviewed migration/configuration changes; do not blanket-revoke SECURITY DEFINER RPCs or add broad policies to server-only tables.
+
+
+### Live feature-gate reconciliation — 2026-12-17
+
+- [x] Rechecked all eight production feature-setting keys and confirmed draft key names match live settings.
+- [x] Rechecked current production Moments, interaction and Storage policies, RLS status and bucket privacy/limits.
+- [x] Confirmed production lacks the three helper functions required by the feature-gate repair draft; that draft is therefore not executable against the current production baseline.
+- [x] Confirmed nine supporting feature tables remain absent from production, including communities, events, group dates, music shares and super likes.
+- [x] Added `AMORA_20261217_LIVE_FEATURE_GATE_RECONCILIATION.md` with the live catalog evidence and corrected dependency order.
+- [ ] Build and validate helper/view/grant migrations and missing feature schemas on isolated production-shaped staging before applying any restrictive feature-gate policy.
+- [ ] Add and validate Moment expiry enforcement; production currently has no `expires_at` column/active-only read policy.
