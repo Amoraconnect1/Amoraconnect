@@ -1,0 +1,64 @@
+# AmoraConnect Group 3 — Security and Permissions Work Map
+
+**Prepared:** 2026-12-17  
+**Status:** Implementation map and draft SQL; not a production approval.
+
+## Security objectives
+
+- No API role receives unnecessary TRUNCATE, TRIGGER or REFERENCES privileges.
+- Member-visible rows are protected by RLS with explicit owner/participant checks.
+- SECURITY DEFINER functions use a fixed search_path, validate the caller and have narrow EXECUTE grants.
+- Sensitive actions (likes, skin selection, payments, verification review, admin actions) cannot be performed by bypassing their trusted RPC/Edge Function.
+- Private identity, chat and verification media remain private and owner/participant-scoped.
+- Admin access comes from the trusted database allowlist and scoped staff permissions, never user-editable metadata.
+- Blocking and unmatching immediately prevent further participant access.
+
+## Confirmed production security gaps
+
+| Area | Production finding | Planned implementation |
+|---|---|---|
+| API table ACLs | Residual REFERENCES/TRIGGER/TRUNCATE for anon/authenticated on reports, passes, skin purchases and blocks; broad service_role grants also present | `20261217_api_role_privilege_hardening_DRAFT.sql` |
+| Likes | Direct authenticated INSERT on profile_likes | Revoke direct INSERT; use `send_amora_like(uuid)` |
+| Skin selections | Direct member write grants remain | Revoke INSERT/UPDATE/DELETE; use `select_amora_profile_skin(text)` |
+| Profiles | Older discoverable-profile policy; missing incognito field in production | Apply canonical self/admin/discover/incognito policy after schema and helper prerequisites |
+| Messages | Participant/block policies need final exact expression reconciliation | Preserve match participant, sender ownership and mutual-block checks |
+| Reports | Member SELECT/INSERT table grants missing despite RLS policies; moderation review columns absent | Add reviewed columns, narrow grants, admin-only RPCs |
+| Blocks | Existing member policies but no trigger to remove mutual likes/match | Add transactional cleanup trigger and secure unmatch RPC |
+| Public settings | Existing public SECURITY DEFINER wrappers are too broad | Replace with invoker wrapper and allowlisted view |
+| Block helper | Public SECURITY DEFINER helper lacks participant boundary | Private SECURITY DEFINER helper plus public SECURITY INVOKER wrapper |
+| Identity verification | Admin allowlist, verification requests and private selfie bucket absent in production | Install after profile foundation; provision owner separately |
+| Storage | chat-media, profile-media and verification-selfies absent in production | Create only with reviewed privacy and object ownership policies |
+| Admin | No production owner identity provisioned | Resolve trusted owner UUID out-of-band before enabling admin operations |
+
+## Ordered security implementation
+
+1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
+2. **Routine hardening:** private participant-scoped block helper; SECURITY INVOKER public wrapper; invoker-secure public settings view/RPC.
+3. **Schema prerequisites:** shared profile/message/Moment/report fields and trusted admin allowlist foundation.
+4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment visibility; owner/admin payment visibility; direct write revocations.
+5. **Safety workflow:** report grants and admin review RPCs; block cleanup; unmatch ownership checks.
+6. **Verification workflow:** private selfie storage, owner cleanup, admin-only review, protected verification flag.
+7. **Storage/Realtime:** private chat media, profile media ownership, verification selfie restrictions, and call-topic authorization.
+8. **Client compatibility:** ensure UI uses the intended RPCs and no stale direct writes remain.
+
+## Draft inventory and dependencies
+
+- `20261217_api_role_privilege_hardening_DRAFT.sql`: requires existing like and skin-selection RPCs; preserves pass INSERT.
+- `20261216_existing_routine_reconciliation_DRAFT.sql`: requires `user_blocks`, `amora_global_settings`, and current public RPC signatures.
+- `20261216_shared_rls_policy_reconciliation_DRAFT.sql`: requires `incognito_enabled`, `moments.expires_at`, admin/app/feature/block helpers and like RPC.
+- `20261216_safety_moderation_blocking_DRAFT.sql`: requires report review columns and `is_amora_admin()`.
+- `20261216_identity_verification_private_storage_admin_DRAFT.sql`: requires `profiles.is_verified`; first admin must be provisioned separately after owner identity verification.
+
+## Important implementation caveats
+
+- PostgreSQL permissive policies combine with OR. Old permissive policies must be removed or replaced deliberately; simply adding a stricter policy may not narrow access.
+- RLS does not grant SQL privileges. The table grant and policy must both permit the intended operation.
+- SECURITY DEFINER functions need a safe owner, fixed search_path, schema-qualified objects, explicit authorization and narrow EXECUTE grants.
+- Trigger functions can be executable only by trusted owners; do not grant members direct EXECUTE on trigger-only helpers.
+- A public Storage bucket allows public reads. Never make chat media or verification selfies public to simplify uploads.
+- The profile media bucket may be public-read by design, but writes and deletes must remain owner-controlled.
+- Account deletion must remove private media safely while preserving the approved anonymized report and payment audit records.
+
+## Release boundary
+
+All SQL remains draft-only. No production grants, RLS policies, functions, buckets, Auth settings or member data were changed. Apply nothing until production-specific catalog reconciliation, isolated rehearsal, security actor-matrix tests in the final testing phase, and explicit owner approval.
