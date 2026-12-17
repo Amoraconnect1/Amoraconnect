@@ -248,6 +248,7 @@ WITH CHECK (EXISTS (
   SELECT 1 FROM public.matches m WHERE m.id=conversations.match_id
     AND ((SELECT auth.uid())=m.user_a OR (SELECT auth.uid())=m.user_b)
 ));
+-- Mirrors the production block helper: only a participant can query their pair.
 CREATE TABLE public.user_blocks (
   blocker_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   blocked_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
