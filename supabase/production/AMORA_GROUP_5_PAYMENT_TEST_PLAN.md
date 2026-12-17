@@ -57,6 +57,13 @@
 | W-18 | Verified membership charge arrives after account deletion (`user_id IS NULL`) | Payment becomes `captured_unapplied`; no subscription or entitlement is created |
 | W-19 | Duplicate callback or direct RPC replay for `captured_unapplied` | Idempotent no-op; status remains `captured_unapplied`; no subscription is created |
 
+| W-20 | Verified success arrives after an earlier verified failed event for the same reference | Failed row is promoted to successful exactly once; no duplicate subscription |
+| W-21 | Direct membership RPC replay for `captured_unapplied` | Returns idempotent false/no-op; never creates a subscription |
+| W-22 | Admin reconciliation scans old pending membership/skin attempts | Verifies exact Paystack references; only terminal provider states change local status |
+| W-23 | Reconciliation sees provider pending/timeout/malformed reference | Leaves attempt pending and records transient/manual-review count |
+| W-24 | Reconciliation sees deleted owner with verified success | Marks captured_unapplied; no membership or skin entitlement |
+| W-25 | Non-admin invokes reconciler | HTTP 403; no Paystack verification calls or database changes |
+
 ## Test matrix — membership periods and skins
 
 - Free users can select only the six Free skins.
