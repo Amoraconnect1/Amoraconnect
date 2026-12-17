@@ -86,10 +86,10 @@ Use the following dependency layers when turning the reviewed source into produc
 ## 7. Work sequence for Group 2
 
 - [x] Establish domain boundaries and core relationship/dependency blueprint.
-- [ ] Convert the source inventory into a machine-readable table/function dependency graph.
-- [ ] Reconcile all foreign-key delete behaviors and data-retention rules.
-- [ ] Define canonical naming, timestamp, status and identifier conventions from the existing schema.
-- [ ] Define a migration packaging convention that respects production's independent history.
+- [x] Convert the source inventory into a machine-readable table dependency graph; function signatures/security inventory remains a follow-up.
+- [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
+- [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
+- [x] Define a production-specific migration packaging convention that preserves production's independent history.
 - [ ] Add a production-safe schema drift report that compares catalog objects without exposing member data.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts.
 
