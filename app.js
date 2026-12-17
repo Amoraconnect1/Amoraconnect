@@ -6717,6 +6717,7 @@ document.getElementById("amoraPasswordResetRequestForm")?.addEventListener("subm
   const email = document.getElementById("amoraPasswordResetEmail").value.trim();
   const status = document.getElementById("amoraPasswordResetRequestStatus");
   if (!email) { status.textContent = "Enter the email address linked to your account."; return; }
+  if (!authReady || !supabase) { status.textContent = "Amora is still connecting. Please try again in a moment."; return; }
   button.disabled = true;
   status.textContent = "";
   try {
@@ -6738,6 +6739,7 @@ document.getElementById("amoraPasswordRecoveryForm")?.addEventListener("submit",
   const password = document.getElementById("amoraRecoveryNewPassword").value;
   const confirmation = document.getElementById("amoraRecoveryConfirmPassword").value;
   const status = document.getElementById("amoraPasswordRecoveryStatus");
+  if (!authReady || !supabase) { status.textContent = "Amora is still connecting. Please try again in a moment."; return; }
   if (!isAmoraPasswordStrong(password)) { status.textContent = AMORA_PASSWORD_REQUIREMENT; return; }
   if (password !== confirmation) { status.textContent = "The passwords do not match."; return; }
   button.disabled = true;
