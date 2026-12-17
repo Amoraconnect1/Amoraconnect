@@ -1653,12 +1653,17 @@ async function loadProfileSkins(user) {
   let selectedSkin = "classic-crown";
 
   if (user) {
-    const membershipNow = new Date().toISOString();
-    const { data: subscription } = await supabase.from("membership_subscriptions")
-      .select("plan, current_period_start, current_period_end").eq("user_id", user.id).eq("status", "active")
-      .or("current_period_start.is.null,current_period_start.lte." + membershipNow)
-      .or("current_period_end.is.null,current_period_end.gt." + membershipNow)
-      .order("current_period_end", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: subscriptions, error: subscriptionError } = await supabase.from("membership_subscriptions")
+      .select("plan, status, current_period_start, current_period_end, created_at")
+      .eq("user_id", user.id).eq("status", "active")
+      .order("current_period_end", { ascending: false, nullsFirst: true })
+      .order("created_at", { ascending: false }).limit(20);
+    if (subscriptionError) throw subscriptionError;
+    const membershipNow = Date.now();
+    const subscription = (subscriptions || []).find(item =>
+      (!item.current_period_start || new Date(item.current_period_start).getTime() <= membershipNow) &&
+      (!item.current_period_end || new Date(item.current_period_end).getTime() > membershipNow)
+    );
     currentPlan = subscription?.plan || "free";
 
     const { data: selection } = await supabase.from("profile_skin_selections")
