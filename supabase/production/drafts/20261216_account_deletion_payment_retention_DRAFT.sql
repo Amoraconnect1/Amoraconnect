@@ -39,9 +39,8 @@ begin
   end if;
 
   if to_regprocedure('public.is_amora_admin()') is null
-     or to_regprocedure('public.is_amora_staff_scope(text)') is null
      or to_regprocedure('public.admin_list_member_reports()') is null then
-    raise exception 'Apply trusted admin/staff authorization and report moderation foundation before report anonymization';
+    raise exception 'Apply the trusted admin authorization and report moderation foundation before report anonymization';
   end if;
 
   if not exists (
@@ -204,8 +203,8 @@ security definer
 set search_path = ''
 as $admin_list$
 begin
-  if not public.is_amora_admin() and not public.is_amora_staff_scope('moderation') then
-    raise exception 'Moderation permission required' using errcode = '42501';
+  if not public.is_amora_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
   return query
