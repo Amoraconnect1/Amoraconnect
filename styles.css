@@ -1846,3 +1846,9 @@
 .moment-author-link:disabled{cursor:default;opacity:.75;}
 .moment-author-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;flex:0 0 2.25rem;border-radius:50%;object-fit:cover;background:var(--panel2,#30243a);}
 .moment-author-link strong{font-size:.9rem;}
+
+
+/* Own Moment comment controls */
+.moment-comment-delete{margin:.25rem 0 .35rem;padding:.2rem .55rem;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--text-muted,#a99ab9);font-size:.72rem;cursor:pointer;}
+.moment-comment-delete:hover{border-color:var(--pink,#e85a9c);color:var(--pink,#e85a9c);}
+.moment-comment-delete:disabled{opacity:.55;cursor:wait;}
