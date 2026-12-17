@@ -713,12 +713,12 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Apply and test the correction on isolated staging before any notification producer deployment or production rollout.
 
 
-### Account-deletion retention migration draft — 2026-12-17
+### Account-deletion retention validation — 2026-12-17
 
-- [x] Added `drafts/20261217_account_deletion_retention_DRAFT.sql` to make payment, paid-skin and moderation participant links nullable and replace Auth cascade FKs with SET NULL.
-- [x] Draft preserves the underlying financial and moderation rows; it does not delete or rewrite existing records.
-- [ ] Coordinate NULL-aware webhook, account-deletion, admin reporting, RPC and RLS behavior; validate late callbacks cannot grant entitlements to deleted accounts.
-- [ ] Replay and test on isolated production-shaped staging before any production application.
+- [x] Reconciled live production FK/nullability and owner-approved anonymized report retention.
+- [x] Reused the existing `drafts/20261216_account_deletion_payment_retention_DRAFT.sql`, which makes payment links nullable, changes Auth FKs to SET NULL, and anonymizes reports through a BEFORE DELETE trigger.
+- [x] Verified GitHub Actions run `49810993362` applied the retention draft to a disposable PostgreSQL 17.12 production-shaped fixture; assertions passed for payment retention, late captured_unapplied handling, participant anonymization, reviewer-only deletion and Deleted member queue labels.
+- [ ] Replay the same migration against an isolated full production baseline and verify the prerequisite moderation/admin foundation before production application.
 
 
 ### TURN authorization migration draft — 2026-12-17
@@ -749,17 +749,18 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 ### Account deletion function source alignment — 2026-12-17
 
-- [x] Removed unimplemented deletion-lock RPC references from the release candidate; neither RPC nor its table existed in either live database.
-- [x] Replaced the release candidate with the exact active development v9 `delete-account` source and verified byte-for-byte equality.
-- [ ] Add and test the missing production owned-Storage inventory RPC, payment/report retention migration and NULL-safe webhook behavior before deploying account deletion.
-- [ ] Decide whether to add a coordinated upload-lock protocol; current v9 function does not lock concurrent uploads during deletion.
+- [x] Reconciled the release candidate with the coordinated deletion-lock SQL draft. The current release candidate uses `amora_begin_account_deletion`, `amora_cancel_account_deletion` and `amora_list_owned_storage_objects`; all are defined in the existing storage inventory draft.
+- [x] Restored the lock-aware release candidate rather than the older active development v9 snapshot. It serializes uploads against deletion, inventories Storage objects and cancels the lock on failure.
+- [x] Confirmed the existing storage inventory SQL and account-retention SQL passed disposable PostgreSQL CI assertions in run `49810993362`.
+- [ ] Deno-compile and exercise the lock-aware Edge Function itself, including all cleanup/error branches, against isolated Supabase Auth/Storage fixtures before deployment.
 
 
-### Owned Storage inventory RPC draft — 2026-12-17
+### Owned Storage inventory and upload lock — 2026-12-17
 
-- [x] Confirmed production `storage.objects` contains both `owner_id text` and `owner uuid` columns required by the source inventory RPC.
-- [x] Added `drafts/20261217_owned_storage_inventory_DRAFT.sql` with service-role-only EXECUTE and an explicit test matrix for owner/owner_id legacy objects and pagination.
-- [ ] Validate on isolated staging before deploying `delete-account`; production account deletion remains blocked until the RPC and retention behavior pass.
+- [x] Confirmed production `storage.objects` contains both `owner_id text` and `owner uuid` columns.
+- [x] Reused `drafts/20261216_storage_account_deletion_inventory_DRAFT.sql`, which adds service-role-only inventory, a single-flight deletion lock and an upload gate that serializes against in-flight avatar/Moment uploads.
+- [x] Confirmed CI run `49810993362` passed Storage ownership/path-fallback, lock acquisition, concurrent-delete rejection, upload blocking and lock-cancellation assertions.
+- [ ] Replay against isolated production-shaped Supabase Storage and validate every actual production policy before deployment.
 
 
 ### Profile skin monetization scope restored — 2026-12-17
