@@ -2525,6 +2525,20 @@ const profilePhotoInput = document.getElementById("profilePhoto");
 const profilePhotoPreview = document.getElementById("profilePhotoPreview");
 let profilePhotoPreviewUrl = null;
 
+function getOwnedAvatarObjectPath(avatarUrl, userId) {
+  if (!avatarUrl || !userId) return null;
+  try {
+    const parsed = new URL(avatarUrl);
+    const marker = "/storage/v1/object/public/avatars/";
+    const markerIndex = parsed.pathname.indexOf(marker);
+    if (markerIndex < 0) return null;
+    const objectPath = decodeURIComponent(parsed.pathname.slice(markerIndex + marker.length));
+    return objectPath.startsWith(userId + "/") ? objectPath : null;
+  } catch {
+    return null;
+  }
+}
+
 profilePhotoInput?.addEventListener("change", () => {
   const file = profilePhotoInput.files?.[0];
   if (!file || !profilePhotoPreview) return;
@@ -2571,6 +2585,10 @@ profileForm?.addEventListener("submit", async event => {
     saveButton.textContent = "Saving...";
   }
 
+  let uploadedAvatarPath = null;
+  let previousAvatarPath = null;
+  let profileSaved = false;
+
   try {
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -2607,6 +2625,7 @@ profileForm?.addEventListener("submit", async event => {
     if (existingError) throw existingError;
 
     let avatarUrl = existing?.avatar_url || null;
+    previousAvatarPath = getOwnedAvatarObjectPath(avatarUrl, user.id);
     const photo = profilePhotoInput?.files?.[0];
 
     if (photo) {
@@ -2621,6 +2640,7 @@ profileForm?.addEventListener("submit", async event => {
         });
 
       if (uploadError) throw uploadError;
+      uploadedAvatarPath = filePath;
 
       const { data: publicUrl } = supabase.storage
         .from("avatars")
@@ -2658,6 +2678,20 @@ profileForm?.addEventListener("submit", async event => {
       throw new Error("Amora could not confirm the saved profile. Please try again.");
     }
 
+    profileSaved = true;
+    if (profilePhotoPreviewUrl) {
+      URL.revokeObjectURL(profilePhotoPreviewUrl);
+      profilePhotoPreviewUrl = null;
+    }
+    if (previousAvatarPath && previousAvatarPath !== uploadedAvatarPath) {
+      const { error: oldPhotoDeleteError } = await supabase.storage
+        .from("avatars")
+        .remove([previousAvatarPath]);
+      if (oldPhotoDeleteError) {
+        console.warn("Could not remove the previous profile photo:", oldPhotoDeleteError);
+      }
+    }
+
     await loadMyProfile(user);
     await loadMemberDashboard(user);
     await loadDiscover(user);
@@ -2666,6 +2700,12 @@ profileForm?.addEventListener("submit", async event => {
 
     showToast("Your Amora profile has been saved!");
   } catch (error) {
+    if (uploadedAvatarPath && !profileSaved) {
+      const { error: cleanupError } = await supabase.storage
+        .from("avatars")
+        .remove([uploadedAvatarPath]);
+      if (cleanupError) console.warn("Could not clean up the unused profile photo:", cleanupError);
+    }
     console.error("Profile saving error:", error);
     showToast(error.message || "Could not save your profile.");
   } finally {
