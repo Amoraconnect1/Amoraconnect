@@ -1,721 +1,112 @@
-# AmoraConnect — Master Unfinished Work Checklist
+# AmoraConnect Group 3 — Edge Functions and server services audit
 
-**Purpose:** Track the ten remaining work groups one at a time. Keep this as the master checklist and update it as tasks are verified.
-**Working release branch:** `production-release-2026-12-16`
-**Live site:** https://amoraconnect1.github.io/Amoraconnect/
-**Rule:** Mark an item complete only after it has been tested or verified. Development implementation alone does not mean production-ready.
+**Date:** 2026-12-16  
+**Scope:** Production/development function inventory, source review, read-only database dependency checks.  
+**Production project:** `jxhisqoyacqxpgcadsom`  
+**Development project:** `lirnvuitsjiwpumaugev`  
+**Release branch:** `production-release-2026-12-16`
 
-## Group 1 — Database and backend compatibility
-- [x] Complete read-only production/development inventory and record object counts and missing object names in `supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md`.
-- [x] Create a preliminary feature/migration dependency map in `supabase/production/drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md`.
-- [x] Read and review all 80 post-baseline source migrations in full across tranches 2–4 and the four foundational feature migrations; see the tranche 2, 3 and 4 review documents. Source review is complete; production-baseline reconciliation and fixes remain open.
-- [x] Capture exact shared-table column-name differences for every table shared by production and development.
-- [x] Complete shared-table constraint, index, trigger, grant and full RLS predicate diff (see `AMORA_GROUP_1_POLICY_AND_CATALOG_DIFF.md`).
-- [x] Confirm production notification constraint and missing event-specific foreign keys from the live catalog.
-- [x] Capture production/development table-level ACL summary and identify residual API-role TRUNCATE/TRIGGER/REFERENCES grants.
-- [x] Extract direct Supabase table, storage-bucket and RPC references from the release client for compatibility mapping.
-- [x] Complete the static client-to-database map across all JS/MJS files and record dynamic RPC dispatch sites (see `AMORA_GROUP_1_CLIENT_AND_SOURCE_MAP.md`).
-- [x] Map all missing tables and routines to their source definitions and dependencies (verified against `AMORA_GROUP_1_CLIENT_AND_SOURCE_MAP.md`, source migration map and dependency map).
-- [ ] Build production-specific migrations from the actual production schema. (Ordering checkpoint completed; executable waves still require isolated validation.)
-- [ ] Add missing profile fields (including verification and incognito).
-- [ ] Add missing message fields (message type, media metadata and read receipts).
-- [ ] Add Moment expiry support.
-- [ ] Add required supporting tables for development features.
-- [ ] Add missing client RPCs and supporting database functions.
-- [ ] Add notification relationships and required triggers.
-- [ ] Review grants, RLS policies and storage policies for every feature.
-- [ ] Verify schema and RPC signatures against the release client.
-- [x] Keep the development-only core schema snapshot out of production (all seven candidate bundles explicitly exclude it; static review confirms no core snapshot is included).
+## 1. Deployment inventory
 
-- [x] Record read-only production/development schema and migration-history test evidence in PRODUCTION_SHAPED_TEST_EVIDENCE.md.
-- [x] Finalize the ordered production migration dependency sequence in PRODUCTION_MIGRATION_BUILD_PLAN.md.
-- [x] Verify the existing GitHub Pages build and deploy workflow succeeded for main commit 9800b325219eeff4353e979ca9c84e0df504f08d.
-- [ ] Run production-shaped migration/RLS/storage/payment/account-deletion integration tests on an isolated production-baseline test database.
-- [ ] Deploy the compatible production release branch and complete live browser/database smoke tests.
+Production currently has only these active functions:
+- `initialize-paystack-payment`
+- `paystack-webhook`
 
+Development currently has all four Group 3 functions active:
+- `delete-account` — version 9; JWT verification enabled.
+- `send-push-notification` — version 8; gateway JWT verification disabled; function enforces a separate `AMORA_PUSH_WEBHOOK_SECRET`.
+- `manage-push-subscription` — version 8; JWT verification enabled.
+- `amora-turn-credentials` — version 2; JWT verification enabled.
 
-## Group 2 — Supabase staging and production safety
-- [x] Obtain and re-verify the correct Supabase organization ID: `xnhzfjpcydayuqvcfcna` (organization `Amoraconnect`; distinct from production project ID).
-- [x] Check and re-verify the exact staging-branch cost: **$0.01344/hour** (hourly; no branch created).
-- [x] Obtain explicit user approval before accepting the quoted $0.01344/hour branch compute cost; user approved on 2026-12-16. Supabase cost confirmation was obtained, but branch creation was rejected because the organization is on Free plan and branching requires Pro. No branch was created and no branch compute charge started.
-- [ ] Create an isolated staging environment after approval.
-- [ ] Test the production-specific migration sequence in staging.
-- [ ] Verify existing production member and payment data is preserved.
-- [x] Prepare and review the ordered production migration dependency sequence (see PRODUCTION_MIGRATION_BUILD_PLAN.md and drafts/AMORA_GROUP_1_MIGRATION_DEPENDENCY_MAP_DRAFT.md).
+The two existing Paystack functions are present in both projects. Do not replace or redeploy them as part of Group 3.
 
-## Group 3 — Edge Functions and server services
-- [x] Compare production and development Edge Function inventories; confirm production has only the two Paystack functions and all four Group 3 functions are active in development.
-- [x] Retrieve and review the source for `delete-account`, `send-push-notification`, `manage-push-subscription` and `amora-turn-credentials`.
-- [x] Check database prerequisites read-only and record missing production objects in `AMORA_GROUP_3_EDGE_FUNCTIONS_AUDIT.md`.
-- [x] Review source-level JWT settings, authentication/authorization, CORS, error handling and required secret names.
-- [ ] Deploy and verify `delete-account` in production.
-- [ ] Deploy and verify `send-push-notification` in production.
-- [ ] Deploy and verify `manage-push-subscription` in production.
-- [ ] Deploy and verify `amora-turn-credentials` in production.
-- [ ] Install and validate required database prerequisites on an isolated production-shaped test database.
-- [ ] Verify required production secrets are present (names/status only; never expose values).
+## 2. Read-only production database dependency check
+
+Queried production and development catalogs for:
+- `amora_push_subscriptions`
+- `member_notification_preferences`
+- `amora_list_owned_storage_objects(uuid)`
+- `get_amora_public_settings()`
+
+| Dependency | Production | Development |
+|---|---|---|
+| `amora_push_subscriptions` | MISSING | Present |
+| `member_notification_preferences` | MISSING | Present |
+| `amora_list_owned_storage_objects(uuid)` | MISSING | Present |
+| `get_amora_public_settings()` | Present | Present |
+
+No schema or data was changed by these queries.
+
+## 3. Function-by-function source and safety review
+
+### `delete-account`
+- Requires a verified bearer user, recent `auth_time` (10 minutes), exact phrase `DELETE MY AMORA ACCOUNT`, and matching account email.
+- Uses service-role operations only after authenticating the caller.
+- Enumerates owned Storage objects first and fails closed if the ownership RPC is unavailable; removes objects before deleting the Auth user.
+- Retains payment audit records without the account link and communicates the no-refund policy.
+- CORS allowlist includes the production GitHub Pages origin and the current preview/local origins.
+- **Production blocker:** `amora_list_owned_storage_objects(uuid)` is absent. The production report anonymization and payment-retention FK migration prerequisites are also not yet installed/validated. Production report participant FKs currently cascade, so account deletion must not be enabled until the approved anonymization behavior is in place and tested.
+- Required disposable-account tests: recent vs stale authentication, phrase/email mismatch, missing RPC, Storage enumeration failure, partial Storage removal, Auth deletion failure, retained payment rows and anonymized reports.
+
+### `send-push-notification`
+- Uses a custom webhook secret with constant-time comparison; gateway JWT verification is intentionally disabled for the server-to-server webhook path.
+- Requires `AMORA_PUSH_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, Supabase URL and service-role configuration.
+- Checks platform settings, maintenance mode, feature switches, per-member notification categories and quiet hours.
+- Cleans up expired subscriptions (404/410) and reports other delivery failures.
+- **Production blockers:** `amora_push_subscriptions` and `member_notification_preferences` are absent. The webhook trigger/secret contract and all required production secrets must be verified before deployment.
+- Replay/idempotency testing is required. A repeated webhook can attempt delivery again; test duplicate notification handling and ensure stable notification tags do not create confusing duplicate visible alerts.
+
+### `manage-push-subscription`
+- Requires a verified signed-in user and binds all writes/deletes to the authenticated user's ID.
+- Validates supported HTTPS push endpoint hosts and subscription key sizes.
+- Prevents a device endpoint already assigned to another account from being silently reassigned.
+- **Production blocker:** `amora_push_subscriptions` is absent. Its production schema, unique endpoint constraint, owner RLS policies and grants must be installed and tested before deployment.
+- Required tests: anonymous request, invalid JWT, unsupported endpoint, malformed keys, endpoint owned by another account, own save, own remove and cross-user deletion denial.
+
+### `amora-turn-credentials`
+- Requires a verified signed-in user; keeps TURN API key material server-side and returns short-lived ICE server credentials.
+- Requires `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`; uses Cloudflare's TURN credential endpoint.
+- Handles missing configuration and upstream failure without returning provider secrets.
+- No direct application database dependency was identified in the reviewed source.
+- **Production blockers:** confirm the two TURN secrets exist without reading or exposing their values; verify Cloudflare account/key configuration and run authorized/unauthorized/upstream-failure tests.
+- Additional hardening review: endpoint currently issues credentials to any authenticated member and does not itself validate an active call, match/participant relationship, feature switch or per-user rate limit. Decide and enforce the intended call authorization/rate-limiting boundary before public production exposure. Review CORS behavior for disallowed origins as part of that hardening.
+
+## 4. Secret inventory to verify (names only)
+
+Never retrieve, print, commit or expose secret values.
+
+- Shared Supabase runtime: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- Push sender: `AMORA_PUSH_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- TURN: `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`.
+
+The available connected Supabase tools do not expose a safe secret-presence inventory. Therefore secret presence is **not verified** in this audit.
+
+## 5. Status and deployment gate
+
+- [x] Confirm production and development Edge Function inventories.
+- [x] Retrieve and review all four development function sources.
+- [x] Confirm production/development database prerequisites using read-only catalog queries.
+- [x] Record JWT gateway settings and source-level authentication/authorization behavior.
+- [x] Record required secret names without reading secret values.
+- [ ] Install and validate required production database migrations on an isolated production-shaped test database.
+- [ ] Verify production secrets are present (names/status only; never expose values).
 - [ ] Resolve TURN call authorization and rate-limiting requirements.
-- [ ] Test successful, unauthorized, malformed, replayed and upstream-failure requests using disposable fixtures.
-- [ ] Verify production CORS, auth behavior, logs and error responses after deployment.
+- [ ] Run successful and unauthorized function requests against disposable test fixtures.
+- [ ] Test push webhook replay and delivery failure behavior.
+- [ ] Deploy each function to production only after its own prerequisites pass.
+- [ ] Verify production function status, CORS, auth behavior and error responses.
 
-## Group 4 — Authentication and member accounts
-- [ ] Test fresh signup on the production domain.
-- [ ] Test email confirmation and redirect.
-- [ ] Test login, logout and session persistence.
-- [ ] Test profile creation and completion.
-- [ ] Verify username availability and duplicate handling.
-- [ ] Test account deletion.
-- [ ] Verify blocking and account recovery behaviour.
+**Safety decision:** No Edge Function was deployed or invoked against production during this audit. Production database and existing Paystack functions remain unchanged. Group 3 source/dependency review is complete for this checkpoint; production deployment and request testing remain blocked by missing database prerequisites, unverified secrets and pending security tests.
 
-## Group 5 — Payments and memberships
-- [ ] Verify production Paystack live-mode configuration and settlement readiness.
-- [ ] Verify payment initialization and webhook signature validation.
-- [ ] Test successful, failed and duplicate payment callbacks.
-- [ ] Verify Free, Plus, VIP and Premium entitlements.
-- [ ] Verify prices: Free KSh 0; Plus KSh 299; VIP KSh 499; Premium KSh 799.
-- [ ] Verify subscription expiry and renewal behaviour.
-- [ ] Verify the non-refundable membership policy is correctly disclosed and enforced.
-- [ ] Test payment history and admin payment reporting.
 
-## Group 6 — Admin dashboard and moderation
-- [ ] Verify owner/admin account access.
-- [ ] Verify staff permission separation and least privilege.
-- [ ] Test member management.
-- [ ] Test verification request reviews.
-- [ ] Test member reports and moderation actions.
-- [ ] Test risk flags.
-- [ ] Test support tickets and replies.
-- [ ] Test payment and subscription reporting.
-- [ ] Test admin activity logs.
-- [ ] Test global settings, feature switches and maintenance mode.
+## Source snapshots versioned on the release branch — 2026-12-17
 
-## Group 7 — Dating, matching and communication
-- [ ] Test Discover and recommendations.
-- [ ] Test likes, matches and unmatching.
-- [ ] Test Super Likes and priority likes.
-- [ ] Test rewind/undo pass.
-- [ ] Test Likes You and membership restrictions.
-- [ ] Test messaging between separate test accounts.
-- [ ] Test read receipts and conversation status.
-- [ ] Test photo and video messaging.
-- [ ] Test blocking, reporting and incognito visibility rules.
+The three Group 3 functions that previously existed only in the development Supabase project have now been copied into the release repository from their exact active development versions:
 
-## Group 8 — Social and premium features
-- [ ] Test Moments posting, viewing, liking, commenting and deletion.
-- [ ] Test profile skins and membership-tier access.
-- [ ] Verify skin prices and displayed categories.
-- [ ] Test profile verification.
-- [ ] Test communities and community posts.
-- [ ] Test events and event RSVPs.
-- [ ] Test group dates.
-- [ ] Test music sharing.
-- [ ] Test boosts and nearby discovery.
-- [ ] Test video speed dating.
-- [ ] Test astrology and compatibility features.
-- [ ] Test photo enhancement and profile gallery.
+| Function | Development version | Source SHA-256 | Release-branch path |
+|---|---:|---|---|
+| `send-push-notification` | 8 | `4f6128196c64265b9e461c82e271e2b3e074f00e1aa10b7e4791049d691c6bde` | `supabase/functions/send-push-notification/index.ts` |
+| `manage-push-subscription` | 8 | `ce85fce39f93455eeb27b3728e6fc9dd8289a410870b938468933a7119ceff04` | `supabase/functions/manage-push-subscription/index.ts` |
+| `amora-turn-credentials` | 2 | `494e215de3a55c4b06f33c5cf9840124bc25e42f9b3de702487fbca7a329cc52` | `supabase/functions/amora-turn-credentials/index.ts` |
 
-## Group 9 — Notifications, media and PWA
-- [ ] Verify push notification provider credentials and VAPID configuration.
-- [ ] Test push subscription lifecycle and delivery on a real Android device.
-- [ ] Verify image, video and voice upload permissions.
-- [ ] Verify storage limits, file access and storage policies.
-- [ ] Test offline loading and service-worker caching.
-- [ ] Test PWA installation on Chrome Android.
-- [ ] Verify app icons, splash screen and navigation.
-- [ ] Recheck mobile layouts and interactive controls on target screen sizes.
-
-## Group 10 — Final quality assurance and publishing
-- [x] Development JavaScript and prelaunch checks passed (recorded in the project audit).
-- [x] Local mobile layout checks passed (recorded in the project audit).
-- [x] Existing GitHub Pages deployment pipeline verified (this verifies the existing production deployment, not the unreleased development client).
-- [ ] Run complete browser tests against the production-compatible release.
-- [ ] Test member journeys with multiple test accounts.
-- [ ] Test admin journeys and permissions.
-- [ ] Resolve release-blocking bugs.
-- [ ] Merge the approved release into `main`.
-- [ ] Publish the new version to GitHub Pages.
-- [ ] Verify the actual live version and its critical features.
-
----
-
-## Working rule
-We will tackle **one group at a time**, in numerical order unless the user changes the order. Before moving to the next group, record what was changed, what was tested, what remains blocked, and the relevant commit or evidence. Do not claim 100% completion until all required release checks are verified.
-
-
-### Group 1 build progress — 2026-12-16
-
-- [x] Added `supabase/production/PREFLIGHT_READ_ONLY.sql` — read-only catalog checks for shared columns, required feature tables, storage buckets/privacy, notification constraints/FKs, selected client RPCs and role grants.
-- [x] Executed the equivalent read-only production preflight summary successfully: 18 public tables, 0 public tables without RLS, 36 public policies, 5 public trigger actions, 2 storage buckets; notification type constraint remains `type = 'new_match'`.
-- [x] Added `supabase/production/PRODUCTION_MIGRATION_BUILD_PLAN.md` with dependency-ordered phases P00–P90, test matrix, security gates and release requirements.
-- [ ] Build executable production-specific migrations from exact source definitions after the full source/policy diff and staging validation. Do not execute production SQL yet.
-
-
-### Group 1 live policy/catalog diff — 2026-12-16
-
-- [x] Compared live production and development RLS/storage policy names and predicates: 43 vs 86 total; 52 additional development policies, 9 retired/replaced production policy names, 2 same-name message predicate changes.
-- [x] Compared live public constraints and indexes: 88 vs 253 constraints; 45 vs 133 indexes.
-- [x] Compared live triggers: 4 vs 16; documented notification/audit/security trigger deltas and duplicate-match-trigger risk.
-- [x] Recorded two differing FK delete behaviors requiring an explicit data-retention decision (global settings and membership payments).
-- [x] Added `supabase/production/AMORA_GROUP_1_POLICY_AND_CATALOG_DIFF.md`.
-- [x] Added seven staging-only candidate bundles containing all 80 post-baseline development migrations in source order; the core schema snapshot was excluded. These are copied source candidates, not approved production migrations.
-- [ ] Review every source migration and reconcile its DDL against the live production baseline.
-- [ ] Run all candidate bundles in order on isolated staging and verify schema, policies, storage, functions, triggers and app flows.
-- [ ] Finalize production-specific SQL only after staging passes and retention decisions are resolved.
-
-
-### Group 1 source/client mapping progress — 2026-12-16
-
-- [x] Captured all 80 post-baseline source migrations in seven ordered staging-only candidate bundles, with source file names and SHAs; excluded the existing core-schema snapshot.
-- [x] Mapped 32 distinct CREATE TABLE definitions and 83 distinct CREATE FUNCTION definitions from the candidate source set to their originating migration files.
-- [x] Completed static literal reference scan across five client JS/MJS files: 26 table references, 56 RPC names, 4 storage buckets, 4 Edge Function names; two dynamic RPC dispatch sites recorded for runtime testing.
-- [x] Compared production/development role-table grants and documented residual production API-role privileges.
-- [ ] Candidate bundles remain source copies for isolated staging review; they are not production-specific final migrations and have not been executed.
-
-
-### Group 1 source review tranche 2 — 2026-12-16
-
-- [x] Read and documented 19 additional source migration files covering verification, messaging, profile extensions, reports, Moments, entitlements, notification events, incognito, payment policy cleanup, priority likes and signup validation.
-- [x] Confirmed the final DOB validation function comes from the correction migration; the earlier intermediate regex definition must not be used.
-- [x] Recorded feature prerequisites, private storage requirements, migration ordering and production-specific release gates in `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_2.md`.
-- [ ] Complete semantic review of the remaining source migrations and reconcile every operation with production definitions.
-- [ ] Package and test production-specific migrations; no staging or production execution has occurred.
-
-
-### Group 1 source review tranche 3 — 2026-12-16
-
-- [x] Read and documented 10 additional source migrations covering risk signals, compatibility recommendations, Discover/location, Realtime calls, safety tools, block/unmatch, account deletion audit, quiet hours, push subscriptions and support tickets.
-- [x] Recorded dependencies and security gates, including exact-location privacy, private push credentials and Realtime topic membership.
-- [x] Flagged the production/development payment-history FK conflict for an explicit retention decision before deployment.
-- [ ] Complete semantic review of the remaining migration files and reconcile final definitions with production.
-- [ ] Build production-specific migration package and test its preflight/runtime contracts; no staging or production migration execution has occurred.
-
-
-### Confirmed notification schema defect — 2026-12-16
-
-- [x] Read-only comparison confirms both projects constrain `notifications.type` to `new_match` only.
-- [x] Read-only comparison confirms `notifications.match_id` is NOT NULL in both projects.
-- [x] Confirmed later Moment/community/event/music notification producers emit additional types and omit `match_id`; these inserts are incompatible with the current schema.
-- [x] Added a clearly marked draft correction: `drafts/20261216_notifications_schema_compatibility_DRAFT.sql`.
-- [x] Exhaustively enumerate SQL notification producers and all six Edge Function entry points; confirm the eight currently emitted types. No Edge Function inserts notification rows. Future push-routing labels are not current producers.
-- [ ] Test each notification event against a disposable database before considering any production rollout.
-- [ ] Do not execute the draft against production until the full notification migration sequence is approved.
-
-
-### Group 1 source review tranche 4 — 2026-12-16
-
-- [x] Cross-checked the source migration directory: 81 SQL files total, comprising one development core snapshot plus 80 post-baseline migrations. All 80 post-baseline migration filenames are now accounted for across the source-review tranches.
-- [x] Reviewed the four foundational group-date, community, event and music migrations and the remaining admin, feature-flag, maintenance, incognito, speed-date, astrology, index and signup-hardening migrations.
-- [x] Added `AMORA_GROUP_1_SOURCE_REVIEW_TRANCHE_4.md` with the source findings and release dispositions.
-- [x] Confirmed the current SQL notification producers emit exactly eight types; reviewed all six Edge Function entry points and confirmed none inserts notification rows.
-- [x] Identified a critical source regression: later migrations remove maintenance/feature restrictive policies from public tables and remove both storage gates, while the client still performs direct Moments, Moment-like/comment and profile-pass writes/reads. These paths can bypass feature-off/maintenance expectations.
-- [x] Identified that final Speed Dating status, finish and respond RPCs plus Realtime signaling policies do not consistently enforce maintenance/Discover availability.
-- [ ] Draft and review corrected table/storage gate policies and Speed Dating guards without breaking safe settings, admin, service-role or session-drain behavior.
-- [ ] Reconcile all source operations against the live production catalog, resolve the two FK retention decisions, and prepare production-specific migrations.
-- [ ] Test the corrected sequence on isolated staging and run the complete client contract matrix. No database changes were made.
-
-- [x] Prepared `drafts/20261216_feature_maintenance_gate_repair_DRAFT.sql`: scoped feature-table and storage gate repair; DRAFT ONLY, not executed.
-- [x] Prepared `drafts/20261216_speed_dating_feature_gate_drain_DRAFT.sql`: explicit feature-off/maintenance behavior for queued users versus existing sessions; DRAFT ONLY, not executed.
-- [ ] Review both corrective drafts against production's exact table/policy catalog and the final client call-site inventory; revise before isolated replay.
-
-- [x] Ran fresh read-only policy/RLS catalog checks on production and development; confirmed restrictive feature/maintenance gates are absent from the relevant feature tables and Moments storage in both current catalogs. Recorded evidence in tranche 4.
-
-- [x] Cross-checked feature settings, helper functions, Speed Dating routines and storage buckets in both live catalogs; production has the settings but lacks the new feature helpers/feature tables/Speed Dating routines, so prerequisite migration order is mandatory.
-- [x] Refined the feature/maintenance repair to preserve existing matches, Likes You/Super Likes reads, premium history reads and existing media reads during maintenance; mutations and feature-owned data remain gated as appropriate.
-- [x] Fixed Speed Dating status ordering so a live queue entry is not hidden by an older terminal session, while feature-off removes queued rows and preserves terminal results.
-- [ ] Run both drafts through isolated SQL replay and authenticated role tests; no staging clone is available without paid branch compute.
-
-- [x] Verified notification unique-index behavior: nullable match_id supports multiple non-match notifications; event-specific partial unique indexes are installed by the later event migrations before trigger upserts. Draft and tranche 4 updated.
-
-- [x] Rechecked FK nullability and delete rules in both live catalogs. Recommended retaining payment audit rows with nullable `membership_payments.user_id ON DELETE SET NULL` as the source migration specifies; admin-settings `updated_by` delete behavior remains a deliberate policy decision.
-
-
-### Additional Speed Dating integration finding — 2026-12-16
-
-- [x] Compared the draft RPC signature, return states, SECURITY DEFINER configuration and grants with the live development catalog.
-- [x] Compared the new `unavailable` state with the development `app.js` consumer: it currently falls through to idle and exposes Join. The client needs an explicit unavailable-state branch before this RPC draft can be integrated.
-- [x] Confirmed the current production-release `app.js` does not yet contain the Speed Dating UI; it must be brought in with the state handler when the feature client is integrated.
-- [ ] Implement and test the client unavailable-state handling alongside the matching release client integration.
-- [ ] Replay the RPC in an isolated database and test queue/session concurrency and feature-off transitions. No paid staging branch or live SQL change has been made.
-
-
-### Production global-settings reconciliation — 2026-12-16
-
-- [x] Rechecked `amora_global_settings` columns and exact constraints in both live catalogs. Production already permits `maintenance_mode`; no key-constraint patch is needed.
-- [x] Confirmed the production settings table currently has no persisted rows; feature helpers therefore use their documented defaults (features enabled, maintenance disabled).
-- [x] Confirmed `updated_by` remains nullable / `ON DELETE SET NULL` in production, versus non-null / `ON DELETE RESTRICT` in development. Preserve production behavior pending an explicit owner decision; do not change silently.
-- [ ] Complete function/policy migration ordering and validate all settings helper grants before production assembly.
-
-
-### Applied migration-history reconciliation — 2026-12-16
-
-- [x] Re-read production and development `supabase_migrations.schema_migrations` tables. Production has 18 records; development has 81.
-- [x] Confirmed histories differ: production has its own baseline and payment/privacy migrations; development contains the dev-only core snapshot plus 80 post-baseline migrations. Production's latest recorded version is `20261215205605`; development's is `20261216072912`.
-- [x] Recorded that candidate bundles must not be replayed wholesale and development migration-history rows must not be fabricated in production.
-- [ ] Build new CLI-timestamped production-specific migrations from the live production baseline; validate catalog state and dependencies before any rollout.
-
-
-### Shared-table policy reconciliation — 2026-12-16
-
-- [x] Compared exact production/development policy expressions for profiles, messages, member_reports, user_blocks, membership payments/subscriptions, skin purchases and skin selections.
-- [x] Identified production profiles policies as older than development incognito/maintenance/Discover rules; `incognito_enabled` prerequisite is missing in production.
-- [x] Identified missing production admin-read access for membership payments, subscriptions and skin purchases compared with development's consolidated policies.
-- [x] Confirmed production member_reports lacks `reviewed_by` and `review_note` moderation columns.
-- [x] Confirmed matching policy counts do not guarantee matching policy semantics; migration must replace exact policies, not append duplicates.
-- [ ] Build production-specific policy migration and test member A/member B/admin/anon behavior before deployment.
-
-
-### Shared profile / messaging / safety foundation — 2026-12-16
-
-- [x] Re-read exact production columns, constraints and indexes for profiles, messages, Moments, profile_likes, member_reports, blocks, matches and conversations.
-- [x] Confirmed production lacks verification/incognito flags, message media/type/read fields, Moment expiry, priority-like flag and report moderation fields.
-- [x] Created production-specific additive foundation draft with conservative backfills.
-- [ ] Validate draft against a production-shaped database and representative existing rows.
-- [ ] Review identity-verification admin bootstrap, RLS and private storage policies before building its production migration.
-- [ ] Build and test moderation RPCs and incognito policy replacement after prerequisites.
-
-No production SQL was executed.
-
-
-### Identity verification production review — 2026-12-16
-
-- [x] Confirmed production has no verification table, admin registry or private selfie bucket.
-- [x] Audited development request constraints, role grants, admin RPC ownership/security, bucket privacy and storage policies.
-- [x] Confirmed development member UPDATE is revoked; preserve this final state.
-- [x] Confirmed one dev admin exists; no verification requests exist. Do not copy dev admin identity to production.
-- [x] Created production-specific identity verification/private storage/admin draft, dependent on shared-profile `is_verified` column.
-- [x] Found rejected-resubmission orphan selfie and missing owner DELETE storage policy for failed-upload cleanup.
-- [ ] Fix client old-selfie cleanup and test owner-only object deletion.
-- [ ] Define account deletion/orphan selfie retention cleanup.
-- [ ] Test admin/non-admin/member/anon behavior and provision production admin only through verified owner-controlled process.
-
-No production SQL or storage changes were made.
-
-
-### Safety moderation and blocking — 2026-12-16
-
-- [x] Compared live production/dev report, block, match and like schemas, constraints, RLS policies, grants, triggers and RPCs.
-- [x] Found production report RLS exists but authenticated SELECT/INSERT grants are missing.
-- [x] Found production missing admin report list/review RPCs.
-- [x] Found production missing block-after-insert cleanup trigger and secure unmatch RPC.
-- [x] Found residual anon/authenticated REFERENCES/TRIGGER/TRUNCATE grants on reports and blocks.
-- [x] Created production-specific safety moderation/blocking draft, dependent on shared report columns and identity admin helper.
-- [ ] Decide report evidence retention/anonymization when either account is deleted.
-- [ ] Test report submission/review, block cleanup, unmatch ownership and all grants before deployment.
-
-No production SQL was executed.
-
-
-### Account deletion and safety moderation completion gates — 2026-12-16
-
-- [x] Created payment audit retention draft to align production FK with source account-deletion intent (ON DELETE SET NULL).
-- [x] Reviewed delete-account Edge Function source: recent reauthentication, typed email/phrase, fail-closed storage enumeration and deletion, then Auth deletion.
-- [x] Confirmed production release client has report/block actions but no unmatch RPC UI yet; development client has unmatch flow.
-- [ ] Deploy/test delete-account Edge Function only after confirming required production secrets and storage RPC are installed.
-- [ ] Port/test unmatch UI in a separate client change; don't assume it exists in current production release.
-- [ ] Owner decision: report evidence retention/deletion/anonymization period.
-- [ ] Test payment audit row survives test-user deletion with user_id NULL.
-
-No production database or Edge Function changes were made.
-
-
-### Production-release safety UI port — 2026-12-16
-
-- [x] Scanned exact release `index.html` and `app.js` for safety/admin/account-deletion entry points.
-- [x] Confirmed basic Discover report and block inserts exist in release app.
-- [x] Confirmed release app lacks blocked-members management, admin report queue, identity admin UI, account deletion UI and unmatch RPC UI.
-- [ ] Port the tested development safety/admin/account-deletion UI and required markup/styles into release branch, preserving existing release design and checking for duplicate IDs/listeners.
-- [ ] Verify report/block/unmatch/delete flows end-to-end against a disposable test account before production rollout.
-
-
-### Report retention decision — resolved 2026-12-16
-
-- [x] Owner chose anonymized retention rather than cascade deletion or identified retention.
-- [x] Production-specific account-deletion draft updated: both reporter/reported references become nullable and SET NULL; before Auth deletion, report rows involving that account lose both participant links, free-text details, moderator notes and reviewer link; anonymized_at is set.
-- [x] Retained fields are limited to category, status and timestamps; no identity snapshots or reversible identifiers.
-- [ ] Validate the draft after the shared safety foundation is applied to a disposable test database/account.
-- [ ] Verify admin report queue gracefully labels rows with NULL reported_user_id as anonymized reports.
-- [ ] Apply only after explicit production migration approval.
-
-
-## Group 1 database migration implementation — source mapping checkpoint (2026-12-16)
-
-- [x] Extract and map all 31 development-only public tables to their originating source migrations.
-- [x] Map the six shared-table families with missing production columns to their source migration chains.
-- [x] Reconcile the 68 missing routine names to their feature/security migration families.
-- [x] Record production-specific conflicts: notification type + nullable match_id, admin identity isolation, settings FK retention, payment-history SET NULL, report anonymization.
-- [ ] Complete signature/body/search_path/EXECUTE-grant review for every routine.
-- [ ] Complete predicate-level table/Storage/Realtime policy and ACL reconciliation.
-- [ ] Replace source-snapshot candidate bundles with smaller production-specific migration files, generated with the Supabase CLI and guarded by preflight assertions.
-- [ ] Run the complete ordered migration sequence on an isolated production-shaped database, including RLS, Storage, deletion, webhook, rollback and forward-fix tests.
-- [ ] Obtain owner approval and execute a controlled production rollout only after all tests pass.
-
-**Checkpoint commit:** `c2370e98c240ad39e603a57836bff4ee5ec81c7b` on `production-release-2026-12-16`. The dependency-map draft was expanded with the exact table/source mapping and routine-family mapping. No SQL was executed against production or development; no staging branch was created; no production deployment occurred.
-
-
-### Group 1 routine security metadata review — 2026-12-16
-
-- [x] Read-only development routine metadata audit captured signatures, return types, SECURITY DEFINER status, owner, search_path, ACL and definition hashes.
-- [x] Identified 14 SECURITY DEFINER public routines retaining `search_path=public, auth`, plus `amora_list_owned_storage_objects(uuid)` retaining `search_path=pg_catalog, storage, public`.
-- [x] Flagged `private.handle_new_amora_user()` default ACL for explicit trigger-only hardening.
-- [ ] Individually review and schema-qualify those routine bodies before production packaging.
-- [ ] Verify exact client/Edge Function signatures and final grants.
-- [ ] Run security advisors and RLS actor-matrix tests on isolated production-shaped staging.
-
-
-### Group 1 SECURITY DEFINER search_path remediation draft — 2026-12-16
-
-- [x] Reviewed all 14 public SECURITY DEFINER routines whose development catalog retained `search_path=public, auth`; their bodies use schema-qualified application/auth references.
-- [x] Reviewed the service-role-only storage inventory function body; its storage reference is schema-qualified and it checks the service-role claim.
-- [x] Created `supabase/production/drafts/20261216_security_definer_search_path_hardening_DRAFT.sql` to set empty search_path and revoke direct API execution from the private auth trigger helper.
-- [ ] Confirm production/candidate presence of `private.handle_new_amora_user()` before including its ACL statement.
-- [ ] Execute and verify the hardening draft on isolated production-shaped staging.
-- [ ] Run full actor/permission tests after the routine changes.
-
-
-### Production existing-routine reconciliation — 2026-12-16
-
-- [x] Compared production and development function signatures, security mode, search_path, ACL and definition hashes.
-- [x] Confirmed production signup trigger is attached and identified the outdated DOB regex / missing duplicate-username error handler.
-- [x] Confirmed production public settings RPC is SECURITY DEFINER while source target is SECURITY INVOKER with an allowlisted view/RLS policy.
-- [x] Confirmed production block helper is SECURITY DEFINER while source target uses a caller-scoped private helper and invoker wrapper.
-- [x] Identified preference-blind match notifications and missing incognito visibility checks in existing production function bodies.
-- [x] Confirmed production payment processor logic matches source semantics and retained its service_role-only contract pending replay tests.
-- [x] Created production-specific signup and existing-routine reconciliation drafts.
-- [ ] Apply these drafts only on isolated production-shaped staging and run the full actor/behavior tests.
-
-
-### Signup trigger defect proof — 2026-12-16
-
-- [x] Ran a read-only PostgreSQL regex test: legacy DOB pattern fails on a valid ISO date; corrected `[0-9]` pattern passes and rejects malformed text.
-- [x] Added this evidence to the Group 1 migration dependency map.
-- [ ] Apply the correction only on isolated staging and verify full disposable signup behavior before production approval.
-
-
-### Static migration draft consistency review — 2026-12-16
-
-- [x] Added the Moment expiry default and integrity CHECK to the consolidated shared foundation.
-- [x] Marked the overlapping shared-column draft as superseded to prevent duplicate application.
-- [x] Tightened report/block ACL drafts to revoke all API-role table privileges before granting exact member operations.
-- [ ] Validate these consolidated drafts in a disposable production-shaped database.
-
-
-### PostgreSQL version and payment processor equivalence — 2026-12-16
-
-- [x] Confirmed production and development are both PostgreSQL 17.12.
-- [x] Confirmed normalized function-body hash for `process_amora_membership_payment(text,timestamptz)` is identical in both projects; preserve the production body and service-role-only ACL.
-
-
-### Exact missing-routine source map — 2026-12-16
-
-- [x] Expanded the routine mapping from feature families to exact source migration chains for all 68 development-only public routine names.
-- [ ] Verify each exact overload/signature/default argument and final definition body against client/Edge Function call sites and the production baseline.
-
-
-### Group 1 final RLS / grants / Storage / Realtime audit — 2026-12-16
-
-- [x] Compared public policy counts and exact shared-table policy definitions: production 36, development 70.
-- [x] Identified old permissive policies on profiles, messages, Moments, payment/subscription records and skin purchases.
-- [x] Identified direct profile_likes INSERT privilege/policy that bypasses the final server-side like RPC. Later live catalog check confirmed profile_passes has no DELETE grant in either environment; no pass-undo feature is currently exposed.
-- [x] Verified ten development internal tables have no anon/authenticated table grants and are intended to remain server-only.
-- [x] Identified production API-role special table grants and unsafe postgres-owner default privileges.
-- [x] Created production ACL hardening draft, including default privileges for future postgres-owned public tables.
-- [x] Compared Storage buckets/policies; created explicit profile-media, chat-media and verification-selfies production bucket/policy draft.
-- [x] Confirmed profile-media is referenced by current app.js for gallery and voice intros but is not created by a checked-in source migration.
-- [x] Confirmed notification client subscribes to public.notifications but production publication currently contains only public.messages; created publication draft.
-- [x] Confirmed no client Postgres Changes subscription was found for Moments/profiles/matches; those client channels use Broadcast/Presence or regular reads.
-- [ ] Validate all RLS changes with anon, owner, other member, matched, blocked, admin, scoped staff and service_role actors on isolated staging.
-- [ ] Validate all three Storage buckets with owner/non-owner/matched/admin actors, public profile-media read behavior, and account-deletion cleanup.
-- [ ] Validate notification INSERT/UPDATE delivery through Realtime after publication change.
-- [ ] Validate service_role Edge Function operations after table ACL hardening and test default privileges for future public tables.
-
-
-### Notification event CHECK defect — 2026-12-16
-
-- [x] Confirmed production and development both restrict `notifications.type` to `new_match`.
-- [x] Compared all notification trigger source files and identified eight emitted event types.
-- [x] Created a production-specific CHECK compatibility draft to accept exactly those eight event types.
-- [ ] Apply and verify on isolated staging before installing event triggers; note source/dev also needs this correction.
-
-
-### Direct client write feature/maintenance gap — 2026-12-16
-
-- [x] Scanned app.js direct write calls and matched them against final development table grants and policies.
-- [x] Confirmed profile_passes direct upsert is intentional; keep authenticated SELECT/INSERT only. Development implements pass undo through `undo_last_amora_pass()` SECURITY DEFINER RPC; do not grant direct table DELETE. Production lacks the RPC until migrations are applied, and the release UI does not currently expose undo.
-- [x] Confirmed profile_likes direct INSERT must be revoked; client uses send_amora_like RPC.
-- [x] Confirmed profile_skin_selections direct writes must be revoked; client uses select_amora_profile_skin RPC.
-- [x] Identified direct message/Moment/pass writes not independently guarded by final feature/maintenance policies.
-- [x] Added narrow direct-write feature/maintenance and storage upload gate draft.
-- [ ] Test feature-off, maintenance, admin bypass, safety/report/block exceptions and owner-delete behavior on isolated staging.
-
-
-### Additional direct-write RLS hardening — 2026-12-16
-
-- [x] Strengthened direct pass upsert policy to reject self-passes, incognito targets and either-direction blocks while preserving the client upsert contract.
-- [x] Strengthened Moment comment/like INSERT policies to reject expired Moments, not just unapproved Moments.
-- [ ] Validate these stricter predicates against real member actor scenarios in isolated staging.
-
-
-### Candidate bundle static coverage verification — 2026-12-16
-
-- [x] Confirmed all 31/31 missing public tables have CREATE TABLE statements across the seven candidate bundles.
-- [x] Confirmed all 68/68 missing public routine names have function definitions across the seven candidate bundles.
-- [x] Confirmed all 15/15 known shared-column gaps appear in the candidate SQL.
-- [ ] Validate SQL execution, overload/default-argument contracts, dependency ordering, data backfills, RLS/Storage behavior and rollback in isolated staging.
-
-
-### Candidate bundle destructive-statement scan — 2026-12-16
-
-- [x] Static scan found no DROP TABLE, DROP COLUMN, direct TRUNCATE, Auth-user UPDATE or migration-history INSERT statements in the seven candidate bundles.
-- [x] Confirmed DELETE statements are inside member/feature RPC bodies and Speed Dating queue cleanup routines, not standalone table-clearing migration steps.
-- [ ] Verify all function side effects and data backfills with pre/post row counts on isolated staging.
-
-
-### Account-deletion Storage inventory hardening — 2026-12-16
-
-- [x] Reviewed the live development storage inventory RPC and current delete-account Edge Function.
-- [x] Identified that owner metadata lookup alone may miss future service-role-created objects.
-- [x] Added a service-role-only path fallback for avatars, Moments, profile-media, verification-selfies and chat-media.
-- [ ] Test owner metadata present/absent, cross-user isolation, pagination over 500 objects and removal batches over 100 on isolated staging.
-
-
-### Exact routine signature/security contract — 2026-12-16
-
-- [x] Captured all 68 development routine full argument lists (including defaults), identity signatures, return types, SECURITY DEFINER flags, search_path settings and EXECUTE ACLs in `AMORA_GROUP_1_ROUTINE_CONTRACT.md`.
-- [ ] Compare final bundled definitions against the contract and verify all client argument/return shapes.
-- [ ] Complete per-function authorization and actor tests in isolated staging.
-
-
-### Production owner-admin bootstrap runbook — 2026-12-16
-
-- [x] Added a manual owner-admin bootstrap runbook with exact production Auth UUID verification, safe SQL template and verification/rollback checks.
-- [ ] After schema staging and release approval, verify the intended production owner Auth UUID and provision exactly that account. Do not copy the development admin UUID.
-
-
-### Client/database contract audit — 2026-12-16
-
-- [x] Compared app.js and payment Edge Function direct table references against both live catalogs: 33 distinct tables referenced; all 33 exist in development.
-- [x] Identified 18 client-referenced tables absent from production; all 18 appear in candidate bundle CREATE TABLE coverage.
-- [x] Compared effective anon/authenticated privileges for the client-referenced tables in both environments.
-- [x] Confirmed production still has direct profile_likes INSERT and profile_skin_selections INSERT/UPDATE; the shared RLS reconciliation draft removes these RPC-bypass paths.
-- [x] Confirmed production member_reports currently lacks authenticated SELECT/INSERT privilege while development has both; exact intended report client grant must be verified in candidate SQL and staging.
-- [x] Compared all six existing production public routine definitions with development and documented behavior differences in the client/database audit report.
-- [x] Checked 41 explicit client RPC argument-object call sites against development argument names; no name mismatch found.
-- [ ] Verify all 33 client table contracts, effective grants and returned column shapes after isolated migration execution.
-- [ ] Verify final changed existing routine definitions, RPC result shapes, authorization and feature gates with runtime actors.
-- [ ] Test Paystack webhook replay/idempotency and account deletion against disposable synthetic accounts.
-- [ ] Complete browser smoke tests against the migrated schema.
-
-
-### Routine body comparison — 2026-12-16
-
-- [x] Compared all 68 candidate routine bodies with the current development catalog definitions.
-- [x] Confirmed 66 direct body matches.
-- [x] Traced the two remaining body differences to the later guarded, idempotent incognito patch in bundle 5; it updates `get_amora_recommendations` and `send_amora_like` after their latest definitions and skips already-patched bodies.
-- [ ] Validate that patch and all routine definitions execute successfully on an isolated production-shaped database.
-- [ ] Verify post-migration routine ACLs, search_path settings, return contracts and actor-level behavior.
-
-
-### Private routine source coverage — 2026-12-16
-
-- [x] Compared all 10 development private routine bodies against the candidate source; all 10 match.
-- [x] Documented the additional development-only `private.are_users_blocked` helper; production's existing public routine retains caller-participant scoping and is not broadened.
-- [ ] Validate private routine creation, grants and trigger invocation on isolated staging.
-
-
-### Live Edge Function deployment comparison — 2026-12-16
-
-- [x] Compared deployed Edge Function inventories: development has six active functions; production has two.
-- [x] Verified production `initialize-paystack-payment` source is byte-for-byte identical to development and current GitHub source.
-- [x] Verified production `paystack-webhook` source is byte-for-byte identical to development and current GitHub source.
-- [x] Confirmed production `verify_jwt=false` for both payment functions; their handlers enforce bearer-token validation/signature validation internally.
-- [ ] Deploy and test `delete-account` only after its database RPC, Storage inventory fallback, secrets and disposable account tests are ready.
-- [ ] Deploy and test `manage-push-subscription`, `send-push-notification` and `amora-turn-credentials` only after push/TURN secrets and DB prerequisites are verified.
-- [ ] Confirm the KSh 70 `obsidian-diamond` one-off skin purchase remains in product scope before release.
-- [ ] Verify production Paystack payment settlement and webhook replay/idempotency with disposable test references.
-
-
-### Group 1 five-area follow-up — 2026-12-16
-
-- [x] Compared the 14 public SECURITY DEFINER routines with `search_path=public, auth` in the routine contract against the hardening draft: exact 14/14 coverage.
-- [x] Confirmed the extra storage-inventory routine is created by the separate P60 draft and must exist before the search_path hardening draft runs.
-- [x] Confirmed production's private signup trigger is attached to `auth.users`; candidate bundle 07 replaces its function body. Keep signup smoke tests as a required staging gate.
-- [x] Reviewed candidate bundle source ordering and retained the hard dependency: widen the existing notification type CHECK before candidate bundle 02 is applied as a whole or before any notification event trigger is installed.
-- [x] Read-only production catalog verified member_reports reporter-only SELECT and reporter-bound INSERT RLS; the missing authenticated SELECT/INSERT table grant is supplied narrowly by the safety draft.
-- [x] Corrected live grant audit: production profile_passes is SELECT/INSERT only, but development also has authenticated DELETE plus an unused own-pass DELETE policy. The release client exposes no pass-undo workflow, so the shared-RLS draft now drops that policy and explicitly revokes DELETE to align the release with production.
-- [x] Updated release app.js to use send_amora_like(p_to_user_id) instead of direct profile_likes upsert.
-- [x] Updated release app.js to use select_amora_profile_skin(p_skin_id) instead of direct profile_skin_selections upsert.
-- [x] Added owner-only verification-selfie Storage DELETE policy for failed upload cleanup.
-- [x] Audited current/development Storage object path conventions against the account-deletion inventory fallback.
-- [x] Rechecked live migration history: production 18 applied migrations through 20261215205605; development 81 through 20261216072912; candidate bundles cover 80 post-baseline migrations and exclude the core schema snapshot for explicit production-baseline reconciliation.
-- [x] Static execution-harness scan of all seven bundles found no concurrent-index/materialized-view refresh, VACUUM, CREATE DATABASE, ALTER SYSTEM, Auth-user writes, or migration-history writes.
-- [x] Corrected notification CHECK draft ordering: run after notification schema readiness but before event producer triggers and before bundle 02 as a whole.
-- [x] Recorded that bundles 06 and 07 have no explicit BEGIN/COMMIT blocks; migration-runner atomicity must be proven or source migrations split before execution.
-- [ ] Obtain a no-cost isolated PostgreSQL environment or explicitly approve a quoted Supabase branch cost; no branch was created ($0.01344/hour quote).
-- [ ] Test the changed release app RPC calls in browser against an isolated migrated schema.
-- [ ] Add/test cleanup of the previous selfie object when a rejected verification request is resubmitted.
-- [ ] Run the complete Storage actor matrix, migration dependency sequence, and post-hardening routine actor tests on isolated production-shaped staging.
-
-All checks above are source/catalog checks unless explicitly marked read-only live catalog verification. No SQL migration, Storage change, Edge Function deployment, or production release was executed.
-
-
-- [x] Ran read-only Supabase security advisors for production and development.
-- [x] Recorded production SECURITY DEFINER warnings for public settings, caller-scoped block helper and visible-membership RPC; preserve intended authenticated/public calls only with their internal checks and actor tests.
-- [x] Recorded leaked-password protection disabled in both projects as an Auth configuration follow-up.
-
-
-### Supabase staging branch attempt — 2026-12-16
-
-- [x] Owner explicitly approved the quoted staging branch compute price of USD 0.01344/hour.
-- [x] Supabase cost confirmation was obtained for a branch at the quoted hourly rate.
-- [x] Attempted to create `amora-staging-2026-12-16` from production project `jxhisqoyacqxpgcadsom`.
-- [x] Supabase rejected branch creation with `Branching is supported only on the Pro plan or above`; organization remains on Free plan.
-- [x] Rechecked production branch inventory: only the existing `main` branch is present; no staging branch was created and no branch compute charge started.
-- [ ] Create isolated staging only if a no-cost supported alternative is established or the owner later chooses a plan that supports branching.
-- [ ] Execute production-specific migration sequence and integrity/security tests in that isolated environment.
-- [ ] Verify preservation of production member/payment data using pre/post baselines and disposable synthetic fixtures; do not use production data as disposable test data.
-
-**Decision:** Do not upgrade or incur additional costs automatically. Production and development remain unchanged. A GitHub Actions/local Supabase test harness may be evaluated, but it must first demonstrate a faithful production baseline; static checks or a generic PostgreSQL container alone do not satisfy production-shaped validation.
-
-
-### Group 5 payments and memberships audit — 2026-12-16
-
-- [x] Review production Paystack initialization and webhook function status/source; both are active and retain source-level authentication/signature/transaction verification.
-- [x] Cross-check agreed Free/Plus/VIP/Premium prices against checkout source, database payment validation and release plan cards.
-- [x] Read-only review of payment/subscription schema, constraints, owner-scoped RLS and function execution ACL.
-- [x] Capture production payment/subscription/skin-purchase row counts; all three tables currently contain zero rows.
-- [x] Document findings and blockers in `AMORA_GROUP_5_PAYMENTS_MEMBERSHIPS_AUDIT.md`.
-- [x] Commit app membership lookup changes so dashboard and skin UI ignore not-yet-started/expired periods.
-- [x] Prepare (but do not apply) renewal/skin-trigger SQL draft: `drafts/20261216_group_5_renewal_expiry_DRAFT.sql`.
-- [x] Update plan-page and Terms copy to disclose non-refundable paid memberships, including after account deletion; retain preview no-payment notice.
-- [ ] Execute and validate renewal/expiry migration on an isolated production-shaped database, including grants, trigger attachment, concurrent callbacks and boundary cases.
-- [ ] Verify Paystack live-mode activation, settlement destination and KES settlement readiness in provider dashboard.
-- [ ] Verify production Paystack secret presence by name/status only; never expose or retrieve secret values.
-- [ ] Complete successful, failed, invalid-signature, amount/currency/email mismatch, replay and concurrent webhook tests with disposable accounts in Paystack test mode.
-- [ ] Verify Free/Plus/VIP/Premium entitlements, renewal, upgrade/downgrade and expiry using disposable test accounts.
-- [ ] Implement and test least-privilege admin payment/subscription reporting after a verified admin authorization model exists; production `public.amora_admins` was absent in the earlier audit.
-- [ ] Verify payment history owner isolation and approved account-deletion payment retention behavior.
-
-**Group 5 boundary:** Source changes and a SQL draft are committed, but the migration has not been executed. No production payment was initiated, no webhook was invoked, no production SQL was written, no Edge Function was deployed, and no secret value was accessed. Live settlement and runtime behavior remain unverified.
-
-
-### Group 5 follow-up source fixes — 2026-12-16
-
-- [x] Confirmed production's existing profile-skin enforcement trigger is attached to INSERT and UPDATE on `profile_skin_selections`.
-- [x] Confirmed the production release calls `select_amora_profile_skin(text)`, but that RPC is absent from production; added an authenticated-only, SECURITY DEFINER, timestamp-gated implementation to the un-applied Group 5 draft.
-- [x] Confirmed the selection table is owner-readable only; added a safe Discover RPC draft that returns only currently entitled skins for discoverable profiles, and updated release `app.js` to use it.
-- [x] Updated release skin entitlement labels for Free/Plus/VIP/Premium tiers and added a Free-skin fallback when a previously selected paid skin expires.
-- [x] Updated early-renewal draft to serialize separate payment references for the same user, preserve remaining paid time, link payment to subscription, and close expired active rows.
-- [x] Verified release `app.js` parses successfully; verified all 30 SVG skin symbols are present and the six luxury/one-time skin cards have matching SVG symbols.
-- [x] Recorded a new critical account-deletion retention mismatch: production `membership_payments.user_id` is NOT NULL with ON DELETE CASCADE, conflicting with the approved payment-history retention approach. One-time skin purchases also currently cascade on account deletion.
-- [ ] Validate the expanded SQL draft on an isolated production-shaped database, including function ACLs, trigger behavior, renewal concurrency, expiry boundaries and public skin visibility.
-- [ ] Resolve payment-history and pending-payment handling during account deletion with Group 3 before rollout.
-- [ ] Verify Paystack live mode, KES settlement destination and secret presence by name/status only.
-- [ ] Run the full Paystack initialization/webhook and entitlement test matrix.
-- [ ] Implement payment reporting only after the admin authorization model is verified.
-- [ ] Group 5 remains incomplete and is not approved for paid production launch. No production SQL, deployment, secret access or live payment was performed in this follow-up.
-
-
-### Group 5 Paystack test preparation — 2026-12-16
-
-- [x] Rechecked active production Paystack Edge Function versions and read their current source through Supabase.
-- [x] Confirmed membership and Obsidian KSh amounts are server-defined and KES-only; confirmed webhook verifies Paystack transaction state and customer email before granting membership.
-- [x] Added `AMORA_GROUP_5_PAYMENT_TEST_PLAN.md` with initialization, webhook, replay/concurrency, entitlement, expiry, retention and provider-readiness test cases.
-- [x] Identified additional code blockers: failed/cancelled provider events are ignored, Obsidian retries overwrite prior references, membership initialization permits multiple pending attempts, pending-account deletion is unresolved, and there is no pending-payment reconciliation worker.
-- [ ] Fix the above payment-attempt lifecycle issues in version-controlled Edge Function source and review before deployment.
-- [ ] Resolve account-deletion retention and pending-charge handling with Group 3.
-- [ ] Verify Paystack live activation, KES settlement and webhook configuration in the provider dashboard.
-- [ ] Verify required Edge Function secrets by name/status only (no secret-value access).
-- [ ] Run test-mode scenarios in an isolated production-shaped environment; Supabase branching is blocked by the Free plan.
-- [ ] Implement payment reporting after admin authorization is verified.
-- [ ] Group 5 remains incomplete; no production SQL, function deployment, live payment, or secret access was performed.
-
-
-### Group 5 source-control and payment lifecycle — 2026-12-16
-
-- [x] Captured active production `initialize-paystack-payment` v5 source in the release branch as a review baseline (not deployed from GitHub).
-- [x] Captured active production `paystack-webhook` v4 source in the release branch as a review baseline (not deployed from GitHub).
-- [x] Added a lifecycle remediation design covering immutable attempts, duplicate checkout protection, webhook state transitions, reconciliation, and deleted-account callbacks.
-- [ ] Implement immutable payment-attempt records and idempotent state transitions after schema and Group 3 account-deletion review.
-- [ ] Add provider-verified pending-payment reconciliation; never fail attempts solely because they are old.
-- [ ] Compile/type-check and test revised Edge Functions in an isolated environment before deployment.
-- [ ] Group 5 remains incomplete. No production SQL, function deployment, live payment, or secret access was performed.
-
-
-### Group 5 — Deno validation result — 2026-12-16
-
-- [x] GitHub Actions run `49807752623` passed; Deno type-checks completed for both candidate payment Edge Functions.
-- [ ] SQL draft and runtime Paystack scenarios still require isolated integration testing.
-
-
-## Group 5 — Payment lifecycle validation update (2026-12-16)
-- [x] Implement release-branch candidate handling for failed Paystack events without downgrading successful payments.
-- [x] Preserve immutable Obsidian Diamond provider-attempt references and make entitlement processing idempotent.
-- [x] Prevent multiple pending membership checkouts with an application guard and partial unique index.
-
-### Live release gate recheck — 2026-12-17
-
-- [x] Rechecked production/development migration histories, Supabase branches, Edge Function inventories and current security/performance advisor snapshots; evidence: `AMORA_20261217_LIVE_RELEASE_GATE_RECHECK.md`.
-- [x] Confirmed production still has only the two Paystack Edge Functions; four supporting functions remain development-only and must not be deployed before prerequisites/tests.
-- [x] Confirmed no isolated staging branch exists and production remains unchanged. Supabase branching is unavailable on the current Free plan; the previous $0.01344/hour branch quote does not itself enable branching on Free.
-- [ ] Group 1 production-specific migrations remain unexecuted and unvalidated. Do not advance dependent deployment groups until an isolated production-baseline test environment exists.
-- [ ] Resolve advisor findings through reviewed migration/configuration changes; do not blanket-revoke SECURITY DEFINER RPCs or add broad policies to server-only tables.
-
-
-### Live feature-gate reconciliation — 2026-12-17
-
-- [x] Rechecked all eight production feature-setting keys and confirmed draft key names match live settings.
-- [x] Rechecked current production Moments, interaction and Storage policies, RLS status and bucket privacy/limits.
-- [x] Confirmed production lacks the three helper functions required by the feature-gate repair draft; that draft is therefore not executable against the current production baseline.
-- [x] Confirmed nine supporting feature tables remain absent from production, including communities, events, group dates, music shares and super likes.
-- [x] Added `AMORA_20261217_LIVE_FEATURE_GATE_RECONCILIATION.md` with the live catalog evidence and corrected dependency order.
-- [ ] Build and validate helper/view/grant migrations and missing feature schemas on isolated production-shaped staging before applying any restrictive feature-gate policy.
-- [ ] Add and validate Moment expiry enforcement; production currently has no `expires_at` column/active-only read policy.
-
-
-### Account-deletion retention reconciliation — 2026-12-17
-
-- [x] Rechecked live payment, skin-purchase and moderation-report foreign keys and nullability.
-- [x] Confirmed production payment, skin-purchase and both report participant references are NOT NULL with ON DELETE CASCADE; this would delete financial/moderation history on Auth deletion.
-- [x] Added `AMORA_20261217_ACCOUNT_DELETION_RETENTION_RECONCILIATION.md` with the required nullable/SET NULL migration design and disposable test matrix.
-- [ ] Implement and test the retention migration, including NULL-aware admin/RLS/RPC behavior and deleted-account webhook tombstones, on isolated staging before any account-deletion deployment.
-
-
-### Production feature-flag helper foundation draft — 2026-12-17
-
-- [x] Compared exact development source definitions for `is_amora_admin()`, `is_amora_feature_enabled(text)`, `is_amora_app_available()` and the invoker-safe public settings view/RPC.
-- [x] Confirmed production lacks `amora_admins`, `amora_public_feature_flags` and all three helper functions; confirmed current public settings keys and base-table columns.
-- [x] Added `drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql`, isolated to the helper/view/grant dependency layer and preserving an empty admin roster until a verified owner bootstrap.
-- [ ] Review/replay this helper foundation on isolated production-shaped staging; verify all three API roles and the view's security-invoker behavior before installing restrictive feature/maintenance policies.
-
-
-### Group 3 TURN authorization design — 2026-12-17
-
-- [x] Re-read live development TURN Edge Function v2 and current prelaunch call-client request behavior.
-- [x] Mapped the exact conversation and Speed Date context identifiers and participant columns from the client/database contracts.
-- [x] Added `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md` covering server-side participant/block checks, durable rate limiting, shorter credential TTL, client request changes and test matrix.
-- [ ] Implement server authorization and rate limiting with the matching client contract; validate on isolated staging before production deployment.
-
-
-### Production shared-column and Moment-expiry draft — 2026-12-17
-
-- [x] Rechecked live production constraints and columns for profiles, messages, Moments, reports, notifications and profile likes.
-- [x] Extracted final source contracts for verification protection, message media/sticker/read receipt metadata, 24-hour Moment expiry and priority-like metadata.
-- [x] Added `drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql` with the production-specific additive columns, Moment active-only table/storage policies and explicit staging test matrix.
-- [ ] Validate the helper prerequisite, policy replacement behavior, existing Moment backfill and message constraints on isolated production-shaped staging.
-- [ ] Deploy complete incognito visibility, read-receipt, media Storage and priority-like RPC/quota paths with the matching client; columns alone do not enable these features.
-
-
-### Notification contract recheck — 2026-12-17
-
-- [x] Rechecked live notification constraints in both production and development; both still allow only `new_match` and require `match_id`.
-- [x] Confirmed the seven non-match notification types emitted by source producers are incompatible with the current development constraint too; development cannot be treated as passing this integration contract.
-- [x] Revalidated the existing eight-type compatibility draft and documented the required target-table/FK/index/producer order in `AMORA_20261217_NOTIFICATION_CONTRACT_RECHECK.md`.
-- [ ] Apply and test the correction on isolated staging before any notification producer deployment or production rollout.
-
-
-### Account-deletion retention migration draft — 2026-12-17
-
-- [x] Added `drafts/20261217_account_deletion_retention_DRAFT.sql` to make payment, paid-skin and moderation participant links nullable and replace Auth cascade FKs with SET NULL.
-- [x] Draft preserves the underlying financial and moderation rows; it does not delete or rewrite existing records.
-- [ ] Coordinate NULL-aware webhook, account-deletion, admin reporting, RPC and RLS behavior; validate late callbacks cannot grant entitlements to deleted accounts.
-- [ ] Replay and test on isolated production-shaped staging before any production application.
+The existing `delete-account` source was already tracked at `supabase/functions/delete-account/index.ts`. These are source snapshots only, not production deployments. The TURN source remains blocked on participant authorization and rate limiting as specified in `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md`.
