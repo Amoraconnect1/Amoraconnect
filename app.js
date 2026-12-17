@@ -1289,6 +1289,328 @@ async function loadProfileSkins(user) {
     };
   });
 }
+function makeAdminCard(titleText, bodyText) {
+  const card = document.createElement("article");
+  card.className = "admin-card";
+  const title = document.createElement("h3");
+  title.textContent = titleText;
+  const body = document.createElement("p");
+  body.textContent = bodyText || "";
+  card.append(title, body);
+  return card;
+}
+
+async function loadAdminDashboard(user) {
+  const nav = document.getElementById("adminNavLink");
+  const accessMessage = document.getElementById("adminAccessMessage");
+  if (!nav || !accessMessage || !supabase) return;
+  nav.hidden = true;
+  if (!user) {
+    accessMessage.textContent = "Sign in with an authorized administrator account.";
+    return;
+  }
+
+  try {
+    const { data: isAdmin, error: accessError } = await supabase.rpc("is_amora_admin");
+    if (accessError) throw accessError;
+    if (isAdmin !== true) {
+      accessMessage.textContent = "Administrator access is not enabled for this account.";
+      return;
+    }
+    nav.hidden = false;
+    accessMessage.textContent = "Administrator access verified.";
+
+    await Promise.all([
+      loadAdminOverview(),
+      loadAdminReports(),
+      loadAdminVerifications(),
+      loadAdminRiskFlags(),
+      loadAdminSupportTickets(),
+      loadAdminActivity()
+    ]);
+  } catch (error) {
+    console.warn("Admin access check failed:", error);
+    accessMessage.textContent = "Admin tools are unavailable until the administrator access migration is installed and your account is authorized.";
+  }
+}
+
+async function loadAdminOverview() {
+  const box = document.getElementById("adminOverview");
+  if (!box) return;
+  try {
+    const [payments, settings] = await Promise.all([
+      supabase.rpc("admin_get_payment_overview"),
+      supabase.rpc("admin_get_global_settings")
+    ]);
+    if (payments.error) throw payments.error;
+    if (settings.error) throw settings.error;
+    box.replaceChildren();
+    const heading = document.createElement("h2");
+    heading.textContent = "Platform overview";
+    const pre = document.createElement("pre");
+    pre.className = "admin-json-summary";
+    pre.textContent = JSON.stringify({ payments: payments.data, settings: settings.data }, null, 2);
+    box.append(heading, pre);
+  } catch (error) {
+    box.textContent = "Platform overview is temporarily unavailable.";
+    console.warn("Admin overview error:", error);
+  }
+}
+
+async function loadAdminReports() {
+  const box = document.getElementById("adminReportsList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_member_reports");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No member reports are waiting for review."; return; }
+    data.forEach(report => {
+      const card = makeAdminCard(report.reported_display_name || report.reported_username || "Anonymized report",
+        "Reported by: " + (report.reporter_display_name || report.reporter_username || "Anonymized member") +
+        " · Reason: " + report.reason + " · Status: " + report.status);
+      if (report.details) {
+        const details = document.createElement("p");
+        details.textContent = report.details;
+        card.append(details);
+      }
+      if (["pending", "reviewing"].includes(report.status)) {
+        const note = document.createElement("textarea");
+        note.maxLength = 500;
+        note.placeholder = "Internal review note (optional)";
+        const actions = document.createElement("div");
+        actions.className = "admin-actions";
+        [["reviewing","Mark reviewing"],["resolved","Resolve"],["dismissed","Dismiss"]].forEach(([status,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn secondary";
+          button.textContent = label;
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              const { error } = await supabase.rpc("admin_review_member_report", {
+                p_report_id: report.report_id,
+                p_status: status,
+                p_review_note: note.value.trim() || null
+              });
+              if (error) throw error;
+              await loadAdminReports();
+            } catch (error) {
+              showToast(error.message || "Could not update the report.");
+              button.disabled = false;
+            }
+          });
+          actions.append(button);
+        });
+        card.append(note, actions);
+      }
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Member reports are temporarily unavailable.";
+    console.warn("Admin reports error:", error);
+  }
+}
+
+async function loadAdminVerifications() {
+  const box = document.getElementById("adminVerificationList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_verification_requests");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No identity requests are waiting for review."; return; }
+    for (const request of data) {
+      const card = makeAdminCard(request.member_display_name || request.member_username || "Member verification",
+        "Submitted: " + new Date(request.submitted_at).toLocaleString());
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("verification-selfies")
+        .createSignedUrl(request.selfie_path, 90);
+      if (!signedError && signed?.signedUrl) {
+        const image = document.createElement("img");
+        image.className = "admin-verification-image";
+        image.src = signed.signedUrl;
+        image.alt = "Private verification selfie";
+        image.loading = "lazy";
+        card.append(image);
+      } else {
+        const unavailable = document.createElement("p");
+        unavailable.textContent = "Private selfie could not be loaded.";
+        card.append(unavailable);
+      }
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Review note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["approved","Approve"],["rejected","Reject"]].forEach(([decision,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_verification_request", {
+              p_request_id: request.request_id,
+              p_decision: decision,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            await loadAdminVerifications();
+          } catch (error) {
+            showToast(error.message || "Could not update verification.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(note, actions);
+      box.append(card);
+    }
+  } catch (error) {
+    box.textContent = "Identity verification is temporarily unavailable.";
+    console.warn("Admin verification error:", error);
+  }
+}
+
+async function loadAdminRiskFlags() {
+  const box = document.getElementById("adminRiskList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_risk_flags");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No open risk signals."; return; }
+    data.forEach(flag => {
+      const card = makeAdminCard(flag.display_name || flag.username || "Member risk signal",
+        flag.severity + " · " + flag.signal_label + " · Reports: " + flag.report_count);
+      const summary = document.createElement("p");
+      summary.textContent = flag.signal_summary || "";
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Review note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["reviewed","Mark reviewed"],["action_required","Action required"]].forEach(([decision,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_risk_flag", {
+              p_flag_id: flag.flag_id,
+              p_decision: decision,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            await loadAdminRiskFlags();
+          } catch (error) {
+            showToast(error.message || "Could not update risk signal.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(summary, note, actions);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Risk signals are temporarily unavailable.";
+    console.warn("Admin risk flags error:", error);
+  }
+}
+
+async function loadAdminSupportTickets() {
+  const box = document.getElementById("adminSupportList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_support_tickets", { p_status: "all" });
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No support tickets."; return; }
+    data.forEach(ticket => {
+      const card = makeAdminCard(ticket.subject, ticket.category + " · " + ticket.ticket_status +
+        " · " + (ticket.member_display_name || ticket.member_username || "Member"));
+      const message = document.createElement("p");
+      message.textContent = ticket.message;
+      const reply = document.createElement("textarea");
+      reply.maxLength = 3000;
+      reply.placeholder = "Write a reply (2–3,000 characters)";
+      const status = document.createElement("select");
+      ["open","in_progress","resolved","closed"].forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value.replace("_"," ");
+        option.selected = value === ticket.ticket_status;
+        status.append(option);
+      });
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn secondary";
+      button.textContent = "Send reply";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const { error } = await supabase.rpc("admin_reply_support_ticket", {
+            p_ticket_id: ticket.ticket_id,
+            p_reply: reply.value.trim(),
+            p_status: status.value
+          });
+          if (error) throw error;
+          await loadAdminSupportTickets();
+          showToast("Support reply saved.");
+        } catch (error) {
+          showToast(error.message || "Could not send support reply.");
+          button.disabled = false;
+        }
+      });
+      card.append(message);
+      if (ticket.staff_reply) {
+        const existingReply = document.createElement("p");
+        existingReply.textContent = "Previous reply: " + ticket.staff_reply;
+        card.append(existingReply);
+      }
+      card.append(reply, status, button);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Support tickets are temporarily unavailable.";
+    console.warn("Admin support error:", error);
+  }
+}
+
+async function loadAdminActivity() {
+  const box = document.getElementById("adminActivityList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_activity_log", { p_limit: 50 });
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No recent admin activity."; return; }
+    data.forEach(entry => {
+      const item = document.createElement("p");
+      item.className = "admin-activity-item";
+      item.textContent = entry.action + " · " + new Date(entry.created_at).toLocaleString() +
+        (entry.previous_status ? " · " + entry.previous_status + " → " + entry.new_status : "");
+      box.append(item);
+    });
+  } catch (error) {
+    box.textContent = "Admin activity is temporarily unavailable.";
+    console.warn("Admin activity error:", error);
+  }
+}
+
+document.querySelectorAll('[data-page="admin"]').forEach(button => {
+  button.addEventListener("click", async () => {
+    if (!authReady || !supabase) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await loadAdminDashboard(user);
+  });
+});
+
 async function loadSocialHub(user) {
   const communitiesList = document.getElementById("communitiesList");
   const eventsList = document.getElementById("eventsList");
@@ -4354,6 +4676,8 @@ async function startAuth() {
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
+        const adminNav = document.getElementById("adminNavLink");
+        if (adminNav) adminNav.hidden = true;
         navigate("home");
         if (presenceChannel) {
   supabase.removeChannel(presenceChannel);
@@ -4407,6 +4731,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadMemberDashboard(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
         loadSocialHub(sessionNow.user);
+        loadAdminDashboard(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
       }
