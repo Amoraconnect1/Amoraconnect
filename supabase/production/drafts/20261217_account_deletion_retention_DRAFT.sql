@@ -50,6 +50,7 @@ alter table public.member_reports
   drop constraint if exists member_reports_reporter_id_fkey,
   drop constraint if exists member_reports_reported_user_id_fkey,
   drop constraint if exists member_reports_not_self,
+  drop constraint if exists member_reports_reviewed_by_fkey,
   drop constraint if exists member_reports_review_note_check;
 
 alter table public.member_reports
@@ -63,6 +64,8 @@ alter table public.member_reports
       or reported_user_id is null
       or reporter_id <> reported_user_id
     ),
+  add constraint member_reports_reviewed_by_fkey
+    foreign key (reviewed_by) references auth.users(id) on delete set null,
   add constraint member_reports_review_note_check
     check (review_note is null or char_length(review_note) <= 500);
 
