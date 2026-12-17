@@ -114,6 +114,37 @@ CREATE POLICY "Members can view likes involving themselves"
 ON public.profile_likes FOR SELECT TO authenticated
 USING (from_user_id=(SELECT auth.uid()) OR to_user_id=(SELECT auth.uid()));
 
+CREATE TABLE public.profile_super_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  from_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  to_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(from_user_id,to_user_id),
+  CHECK(from_user_id<>to_user_id)
+);
+ALTER TABLE public.profile_super_likes ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.profile_super_likes TO authenticated;
+CREATE POLICY "Members can view their own Super Likes"
+ON public.profile_super_likes FOR SELECT TO authenticated
+USING (from_user_id=(SELECT auth.uid()));
+
+CREATE TABLE public.member_entitlement_usage (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  action text NOT NULL,
+  period_start date NOT NULL,
+  used_count integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id,action,period_start)
+);
+
+CREATE TABLE public.amora_profile_boosts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE public.amora_global_settings (
   setting_key text PRIMARY KEY,
   setting_value boolean NOT NULL,
