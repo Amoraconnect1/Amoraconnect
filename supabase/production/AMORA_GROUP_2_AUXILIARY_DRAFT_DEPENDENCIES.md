@@ -87,6 +87,8 @@
 
 ## 8. Unresolved packaging tasks for Group 2
 
+Shared-table constraint deltas are summarized in `AMORA_GROUP_2_SHARED_TABLE_CONSTRAINT_DIFF.md`; the remaining work is exact catalog confirmation, duplicate DDL consolidation and final rehearsal.
+
 The baseline inventory of all 18 public tables is in `AMORA_GROUP_2_PRODUCTION_CONSTRAINT_INDEX_INVENTORY.md`; it is source evidence, not a completed candidate-vs-production semantic diff.
 
 
