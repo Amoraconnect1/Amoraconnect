@@ -5603,6 +5603,28 @@ comments.forEach(comment => {
   content.textContent = comment.content;
 
   item.append(memberButton, content);
+  if (comment.user_id === user.id) {
+    const deleteCommentButton = document.createElement("button");
+    deleteCommentButton.type = "button";
+    deleteCommentButton.className = "moment-comment-delete";
+    deleteCommentButton.textContent = "Delete";
+    deleteCommentButton.addEventListener("click", async () => {
+      deleteCommentButton.disabled = true;
+      try {
+        const { data: deleted, error: deleteError } = await supabase.rpc("delete_own_moment_comment", {
+          p_comment_id: comment.id
+        });
+        if (deleteError) throw deleteError;
+        if (deleted !== true) throw new Error("This comment is no longer available to delete.");
+        showToast("Your comment was deleted.");
+        await loadMoments(user);
+      } catch (error) {
+        showToast(error.message || "Could not delete this comment.");
+        deleteCommentButton.disabled = false;
+      }
+    });
+    item.append(deleteCommentButton);
+  }
   commentsBox.append(item);
 });
 
