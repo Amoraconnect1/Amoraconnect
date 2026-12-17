@@ -1,7 +1,7 @@
 # AmoraConnect Group 3 — Security and Permissions Work Map
 
 **Prepared:** 2026-12-17  
-**Status:** Implementation map and draft SQL; not a production approval.
+**Status:** Security implementation drafts and source hardening prepared; isolated rehearsal, actor/role tests and owner-only settings remain for the final testing/release phase. Nothing in this group has been applied to production.
 
 ## Security objectives
 
