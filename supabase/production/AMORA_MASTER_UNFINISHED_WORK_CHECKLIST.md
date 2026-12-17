@@ -925,3 +925,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Preserve the participant-scoped block helper in the disposable fixture; remove the duplicate unscoped helper.
 - [ ] Re-run the latest release SQL/static validation. The prior run 112 failed at skin-function creation because that run's fixture revision lacked the block helper; the fixture correction is now committed, but no new GitHub Actions run has been observed for the latest commits.
 - [ ] Isolated production-shaped Supabase staging and deployment remain blocked by the Free-plan branch restriction. No production or development database changes were made.
+
+### Group 4 — Password recovery implementation — 2026-12-17
+
+- [x] Added a forgot-password request form on the prelaunch login flow using Supabase Auth reset email delivery and a generic response that does not disclose whether an email is registered.
+- [x] Added PASSWORD_RECOVERY event handling and URL-session fallback so reset links open the dedicated password-recovery page.
+- [x] Added 12–128 character strong-password validation, confirmation matching and Supabase updateUser password update; successful recovery keeps the member signed in.
+- [x] Updated the prelaunch app asset and service-worker cache versions and added CI contract assertions for the recovery forms, event, redirect and cache.
+- [ ] Run the latest prelaunch validation and verify Supabase Auth redirect allowlist includes the exact deployed app URL. The connector-created commits have not yet produced a new Actions run; no live signup or password-reset email has been sent.
