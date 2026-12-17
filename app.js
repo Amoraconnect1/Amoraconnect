@@ -1624,16 +1624,18 @@ async function setupMessageUpdates(conversationId) {
 
 let messageHistoryCursor = null;
 let messageHistoryHasMore = false;
-let messageHistoryLoading = false;
+let messageHistoryRequestId = 0;
+let messageHistoryOlderLoading = false;
 
 async function loadConversationMessages(conversationId, user, options = {}) {
   const messagesBox = document.getElementById("chatMessages");
   const olderButton = document.getElementById("loadOlderMessagesButton");
   const loadOlder = options.older === true;
-  if (!messagesBox || !user || !supabase || messageHistoryLoading) return;
-  if (loadOlder && !messageHistoryCursor) return;
+  if (!messagesBox || !user || !supabase) return;
+  if (loadOlder && (!messageHistoryCursor || messageHistoryOlderLoading)) return;
 
-  messageHistoryLoading = true;
+  const requestId = loadOlder ? messageHistoryRequestId : ++messageHistoryRequestId;
+  if (loadOlder) messageHistoryOlderLoading = true;
   const previousHeight = messagesBox.scrollHeight;
   if (!loadOlder) {
     messageHistoryCursor = null;
@@ -1655,6 +1657,7 @@ async function loadConversationMessages(conversationId, user, options = {}) {
 
     const { data: newestFirst, error } = await messageQuery;
     if (error) throw error;
+    if (requestId !== messageHistoryRequestId || activeConversationId !== conversationId) return;
     const messages = (newestFirst || []).reverse();
 
     messageHistoryHasMore = (newestFirst || []).length === 50;
@@ -1672,6 +1675,7 @@ async function loadConversationMessages(conversationId, user, options = {}) {
           .in("message_id", messageIds)
       : { data: [], error: null };
     if (reactionsError) console.warn("Could not load message reactions:", reactionsError);
+    if (requestId !== messageHistoryRequestId || activeConversationId !== conversationId) return;
 
     const reactionsByMessage = new Map();
     (reactions || []).forEach(reaction => {
@@ -1772,11 +1776,13 @@ async function loadConversationMessages(conversationId, user, options = {}) {
     });
     if (readError) console.warn("Could not update message read receipts:", readError);
   } catch (error) {
-    console.error("Conversation messages error:", error);
-    showToast(error.message || "Could not load messages.");
+    if (requestId === messageHistoryRequestId) {
+      console.error("Conversation messages error:", error);
+      showToast(error.message || "Could not load messages.");
+    }
   } finally {
-    messageHistoryLoading = false;
-    if (olderButton) {
+    if (loadOlder) messageHistoryOlderLoading = false;
+    if (requestId === messageHistoryRequestId && olderButton) {
       olderButton.hidden = !messageHistoryHasMore;
       olderButton.disabled = false;
       olderButton.textContent = "Load older messages";
