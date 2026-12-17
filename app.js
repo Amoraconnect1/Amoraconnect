@@ -1350,23 +1350,48 @@ async function loadAdminDashboard(user) {
 
     const { data: scopes, error: staffError } = await supabase.rpc("get_amora_staff_access");
     if (staffError) throw staffError;
-    if (Array.isArray(scopes) && (scopes.includes("support") || scopes.includes("member_lookup"))) {
+    const staffScopes = Array.isArray(scopes) ? scopes : [];
+    const canSupport = staffScopes.includes("support");
+    const canLookupMembers = staffScopes.includes("member_lookup");
+    const canModerate = staffScopes.includes("moderation");
+    const canVerify = staffScopes.includes("verification");
+    if (canSupport || canLookupMembers || canModerate || canVerify) {
       setAdminOnlyVisible(false);
-      const memberLookupPanel = document.getElementById("adminMemberLookupPanel");
-      const canLookupMembers = scopes.includes("member_lookup");
-      const canSupport = scopes.includes("support");
-      if (memberLookupPanel) memberLookupPanel.hidden = !canLookupMembers;
+      const visiblePanelIds = [];
+      if (canSupport) visiblePanelIds.push("adminSupportList");
+      if (canLookupMembers) visiblePanelIds.push("adminMemberLookupResults");
+      if (canModerate) visiblePanelIds.push(
+        "adminReportsList","adminMomentsList","adminMomentCommentsList",
+        "adminContentAuditList","adminSocialContentList","adminRiskList"
+      );
+      if (canVerify) visiblePanelIds.push("adminVerificationList");
+      adminSections.forEach(section => {
+        section.hidden = !visiblePanelIds.some(id => section.querySelector("#" + id));
+      });
       nav.hidden = false;
-      nav.textContent = canSupport && canLookupMembers ? "Staff" : canLookupMembers ? "Member lookup" : "Support";
+      const scopeLabels = [
+        canSupport ? "Support" : null,
+        canLookupMembers ? "Member lookup" : null,
+        canModerate ? "Moderation" : null,
+        canVerify ? "Verification" : null
+      ].filter(Boolean);
+      nav.textContent = "Staff";
       const adminTitle = document.querySelector("#admin h1");
-      if (adminTitle) adminTitle.textContent = canSupport && canLookupMembers
-        ? "Staff workspace" : canLookupMembers ? "Member lookup workspace" : "Support workspace";
-      accessMessage.textContent = canSupport && canLookupMembers
-        ? "Scoped staff access verified. Only support and member lookup tools are available."
-        : canLookupMembers
-          ? "Member lookup staff access verified. Only minimal profile and visibility details are available."
-          : "Support staff access verified. This workspace is limited to support tickets.";
-      if (canSupport) await loadAdminSupportTickets();
+      if (adminTitle) adminTitle.textContent = "Staff workspace";
+      accessMessage.textContent = "Scoped staff access verified: " + scopeLabels.join(", ") +
+        ". Only the panels granted to your account are available.";
+      const tasks = [];
+      if (canSupport) tasks.push(loadAdminSupportTickets());
+      if (canLookupMembers) {
+        const memberLookupPanel = document.getElementById("adminMemberLookupPanel");
+        if (memberLookupPanel) memberLookupPanel.hidden = false;
+      }
+      if (canModerate) tasks.push(
+        loadAdminReports(),loadAdminMoments(),loadAdminMomentComments(),
+        loadAdminContentAudit(),loadAdminSocialContent(),loadAdminRiskFlags()
+      );
+      if (canVerify) tasks.push(loadAdminVerifications());
+      await Promise.all(tasks);
       return;
     }
 
