@@ -329,6 +329,16 @@ CREATE TABLE public.amora_event_rsvps (
   PRIMARY KEY(event_id,user_id)
 );
 
+CREATE TABLE public.amora_music_shares (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  artist text NOT NULL,
+  music_url text,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 ALTER TABLE public.amora_communities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amora_community_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amora_community_members ENABLE ROW LEVEL SECURITY;
@@ -336,8 +346,10 @@ ALTER TABLE public.amora_group_dates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amora_group_date_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amora_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amora_event_rsvps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amora_music_shares ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.amora_communities,public.amora_community_posts,public.amora_community_members,
-  public.amora_group_dates,public.amora_group_date_members,public.amora_events,public.amora_event_rsvps TO authenticated;
+  public.amora_group_dates,public.amora_group_date_members,public.amora_events,public.amora_event_rsvps,
+  public.amora_music_shares TO authenticated;
 CREATE POLICY "Members can view active communities" ON public.amora_communities
 FOR SELECT TO authenticated USING(is_active);
 CREATE POLICY "Community members can view posts" ON public.amora_community_posts
@@ -358,6 +370,12 @@ CREATE POLICY "Authenticated members can view upcoming events" ON public.amora_e
 FOR SELECT TO authenticated USING(status='planned' AND starts_at>now());
 CREATE POLICY "Members can view their own event RSVPs" ON public.amora_event_rsvps
 FOR SELECT TO authenticated USING(user_id=(SELECT auth.uid()));
+
+CREATE POLICY "Members view music shares" ON public.amora_music_shares
+FOR SELECT TO authenticated USING(EXISTS(
+  SELECT 1 FROM public.profiles p
+  WHERE p.id=amora_music_shares.user_id AND p.is_discoverable=true AND p.visibility IN ('public','members')
+));
 
 INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000002'),
@@ -391,6 +409,10 @@ INSERT INTO public.amora_group_date_members(group_date_id,user_id,status) VALUES
 INSERT INTO public.amora_event_rsvps(event_id,user_id,status) VALUES
 ('77000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','going'),
 ('77000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','going');
+
+INSERT INTO public.amora_music_shares(user_id,title,artist) VALUES
+('00000000-0000-0000-0000-000000000001','Own Fixture Track','Amora Test'),
+('00000000-0000-0000-0000-000000000002','Other Fixture Track','Amora Test');
 
 INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end) VALUES
 ('00000000-0000-0000-0000-000000000002','plus','active',now()-interval '1 day',now()+interval '30 days'),
