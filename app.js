@@ -347,6 +347,30 @@ async function loadPaymentStatus(user) {
   details.textContent = "";
   const reference = localStorage.getItem("amoraPaymentReference");
   try {
+    if (reference) {
+      const { data: skinPayment, error: skinError } = await supabase
+        .from("profile_skin_purchases")
+        .select("reference,skin_id,amount_kes,currency,status")
+        .eq("user_id", user.id)
+        .eq("reference", reference)
+        .maybeSingle();
+      if (skinError) throw skinError;
+      if (skinPayment) {
+        details.textContent = skinPayment.skin_id + " · KSh " + Number(skinPayment.amount_kes).toLocaleString() + " · Reference: " + skinPayment.reference;
+        if (skinPayment.status === "successful") {
+          message.textContent = "Skin purchase confirmed. Your new skin is ready.";
+          localStorage.removeItem("amoraPaymentReference");
+          await loadProfileSkins(user);
+        } else if (skinPayment.status === "pending") {
+          message.textContent = "Your skin payment is awaiting confirmation. Please don't start another checkout yet; refresh shortly.";
+        } else {
+          message.textContent = "This skin payment was not completed. You can retry after confirming the status.";
+          localStorage.removeItem("amoraPaymentReference");
+        }
+        return;
+      }
+    }
+
     let query = supabase.from("membership_payments")
       .select("reference,plan,amount_kes,currency,status,created_at")
       .eq("user_id", user.id)
@@ -363,12 +387,14 @@ async function loadPaymentStatus(user) {
     details.textContent = data.plan.toUpperCase() + " · KSh " + Number(data.amount_kes).toLocaleString() + " · Reference: " + data.reference;
     if (data.status === "successful") {
       message.textContent = "Payment confirmed. Your " + data.plan.toUpperCase() + " membership payment was received.";
+      localStorage.removeItem("amoraPaymentReference");
       await loadMemberDashboard(user);
       await loadProfileSkins(user);
     } else if (data.status === "pending") {
       message.textContent = "Your payment is awaiting confirmation. Please don't start another checkout yet; refresh this page shortly.";
     } else {
       message.textContent = "This payment was not completed. You can return to Membership plans and try again after confirming the status.";
+      localStorage.removeItem("amoraPaymentReference");
     }
   } catch (error) {
     console.error("Payment status lookup error:", error);
