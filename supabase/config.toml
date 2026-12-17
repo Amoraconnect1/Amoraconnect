@@ -1,3 +1,12 @@
+[functions.initialize-paystack-payment]
+verify_jwt = false
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false
+
 [functions.amora-turn-credentials]
 verify_jwt = true
 
