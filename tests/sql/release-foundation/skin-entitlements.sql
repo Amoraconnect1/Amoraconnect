@@ -161,6 +161,8 @@ UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='di
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=false
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
 UPDATE public.profiles SET incognito_enabled=true WHERE id='00000000-0000-0000-0000-000000000004';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -188,6 +190,8 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=false WHERE id='00000000-0000-0000-0000-000000000004';
+UPDATE public.amora_global_settings SET setting_value=true
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
 
 -- A mutual block must hide the profile skin even if the profile is otherwise public.
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
