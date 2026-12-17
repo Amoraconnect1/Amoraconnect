@@ -1271,6 +1271,7 @@ async function loadMyProfile(user) {
     }
 
     await loadProfileGallery(user);
+    await loadMyPublicProfileDetails(user);
 
   } catch (error) {
     console.error("Profile loading error:", error);
@@ -1362,6 +1363,31 @@ async function loadProfileGallery(user) {
     unavailable.className = "muted";
     unavailable.textContent = "Your photo gallery is temporarily unavailable.";
     grid.append(unavailable);
+  }
+}
+
+async function loadMyPublicProfileDetails(user) {
+  const form = document.getElementById("profileDetailsForm");
+  if (!form || !user || !supabase) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("member_profile_public_details")
+      .select("favorite_music,education,occupation,languages,prompt_one,prompt_one_answer,prompt_two,prompt_two_answer")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+
+    document.getElementById("profileFavoriteMusic").value = data?.favorite_music || "";
+    document.getElementById("profileEducation").value = data?.education || "";
+    document.getElementById("profileOccupation").value = data?.occupation || "";
+    document.getElementById("profileLanguages").value = Array.isArray(data?.languages) ? data.languages.join(", ") : "";
+    document.getElementById("profilePromptOne").value = data?.prompt_one || "";
+    document.getElementById("profilePromptOneAnswer").value = data?.prompt_one_answer || "";
+    document.getElementById("profilePromptTwo").value = data?.prompt_two || "";
+    document.getElementById("profilePromptTwoAnswer").value = data?.prompt_two_answer || "";
+  } catch (error) {
+    console.warn("Could not load public profile details:", error);
   }
 }
 
@@ -3044,6 +3070,70 @@ profileGalleryForm?.addEventListener("submit", async event => {
     if (button) {
       button.disabled = false;
       button.textContent = "Add to gallery";
+    }
+  }
+});
+
+const profileDetailsForm = document.getElementById("profileDetailsForm");
+profileDetailsForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+
+  const button = profileDetailsForm.querySelector('button[type="submit"]');
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Saving details...";
+  }
+
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in before saving profile details.");
+
+    const languages = [...new Set(
+      String(document.getElementById("profileLanguages").value || "")
+        .split(",")
+        .map(value => value.trim())
+        .filter(Boolean)
+        .map(value => value.slice(0, 40))
+    )];
+    if (languages.length > 10) throw new Error("You can list up to 10 languages.");
+
+    const updates = {
+      user_id: user.id,
+      favorite_music: document.getElementById("profileFavoriteMusic").value.trim(),
+      education: document.getElementById("profileEducation").value.trim(),
+      occupation: document.getElementById("profileOccupation").value.trim(),
+      languages,
+      prompt_one: document.getElementById("profilePromptOne").value.trim(),
+      prompt_one_answer: document.getElementById("profilePromptOneAnswer").value.trim(),
+      prompt_two: document.getElementById("profilePromptTwo").value.trim(),
+      prompt_two_answer: document.getElementById("profilePromptTwoAnswer").value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (updates.favorite_music.length > 80 || updates.education.length > 100 || updates.occupation.length > 100 ||
+        updates.prompt_one.length > 80 || updates.prompt_two.length > 80 ||
+        updates.prompt_one_answer.length > 180 || updates.prompt_two_answer.length > 180) {
+      throw new Error("One or more profile details are longer than allowed.");
+    }
+
+    const { error } = await supabase
+      .from("member_profile_public_details")
+      .upsert(updates, { onConflict: "user_id" });
+    if (error) throw error;
+
+    await loadMyPublicProfileDetails(user);
+    showToast("Your profile details have been saved.");
+  } catch (error) {
+    console.error("Profile details save error:", error);
+    showToast(error.message || "Could not save your profile details.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Save profile details";
     }
   }
 });
