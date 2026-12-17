@@ -410,7 +410,7 @@
       "purpose": "Retain membership/skin payment audit records and anonymize member-report participant links during Auth deletion.",
       "prerequisites": [
         "Candidate bundle 01 member-report moderation columns and RPC",
-        "Trusted admin authorization and is_amora_admin() from the reviewed admin foundation",
+        "Candidate bundle 01 trusted admin authorization foundation (amora_admins and is_amora_admin())",
         "Group 5 payment-attempt safeguards",
         "Preflight confirms the captured production CASCADE FKs expected by this draft"
       ],
