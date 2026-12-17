@@ -112,6 +112,69 @@ $function$;
 revoke all on function public.amora_is_active_speed_date_peer(uuid) from public, anon;
 grant execute on function public.amora_is_active_speed_date_peer(uuid) to authenticated;
 
+create or replace function public.amora_is_shared_community_member(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p_user_id is not null
+    and p_user_id <> (select auth.uid())
+    and public.is_amora_feature_enabled('communities_enabled')
+    and exists (
+      select 1
+      from public.amora_community_members mine
+      join public.amora_community_members theirs on theirs.community_id=mine.community_id
+      where mine.user_id=(select auth.uid())
+        and theirs.user_id=p_user_id
+    );
+$function$;
+revoke all on function public.amora_is_shared_community_member(uuid) from public, anon;
+grant execute on function public.amora_is_shared_community_member(uuid) to authenticated;
+
+create or replace function public.amora_is_shared_group_date_member(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p_user_id is not null
+    and p_user_id <> (select auth.uid())
+    and public.is_amora_feature_enabled('group_dates_enabled')
+    and exists (
+      select 1
+      from public.amora_group_date_members mine
+      join public.amora_group_date_members theirs on theirs.group_date_id=mine.group_date_id
+      where mine.user_id=(select auth.uid()) and mine.status='accepted'
+        and theirs.user_id=p_user_id and theirs.status='accepted'
+    );
+$function$;
+revoke all on function public.amora_is_shared_group_date_member(uuid) from public, anon;
+grant execute on function public.amora_is_shared_group_date_member(uuid) to authenticated;
+
+create or replace function public.amora_is_shared_event_attendee(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p_user_id is not null
+    and p_user_id <> (select auth.uid())
+    and public.is_amora_feature_enabled('events_enabled')
+    and exists (
+      select 1
+      from public.amora_event_rsvps mine
+      join public.amora_event_rsvps theirs on theirs.event_id=mine.event_id
+      where mine.user_id=(select auth.uid()) and mine.status in ('going','interested')
+        and theirs.user_id=p_user_id and theirs.status in ('going','interested')
+    );
+$function$;
+revoke all on function public.amora_is_shared_event_attendee(uuid) from public, anon;
+grant execute on function public.amora_is_shared_event_attendee(uuid) to authenticated;
+
 create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
 returns table(user_id uuid, skin_id text)
 language sql
@@ -151,6 +214,9 @@ as $function$
           or exists(select 1 from public.profile_likes l where l.from_user_id=sel.user_id and l.to_user_id=(select auth.uid()))
           or exists(select 1 from public.matches m where (m.user_a=sel.user_id and m.user_b=(select auth.uid())) or (m.user_b=sel.user_id and m.user_a=(select auth.uid())))
           or public.amora_is_active_speed_date_peer(sel.user_id)
+          or public.amora_is_shared_community_member(sel.user_id)
+          or public.amora_is_shared_group_date_member(sel.user_id)
+          or public.amora_is_shared_event_attendee(sel.user_id)
         )
       )
     )
