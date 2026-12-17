@@ -35,6 +35,53 @@ begin
   if not found then raise exception 'This invitation is no longer available.'; end if;
 end;
 $function$;
+create or replace function public.send_amora_like(p_to_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_plan text;
+  v_limit integer;
+  v_used integer;
+begin
+  if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Discover is temporarily unavailable.' using errcode='55000';
+  end if;
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
+  if v_user is null then raise exception 'Please log in first.'; end if;
+  if p_to_user_id is null or p_to_user_id = v_user then raise exception 'You cannot like this profile.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
+  if exists (select 1 from public.profile_likes where from_user_id = v_user and to_user_id = p_to_user_id) then
+    return false;
+  end if;
+  if not exists (select 1 from public.profiles p where p.id = p_to_user_id and p.is_discoverable = true and p.visibility in ('public','members')) then
+    raise exception 'This profile is not available.';
+  end if;
+  if exists (select 1 from public.user_blocks b where (b.blocker_id = v_user and b.blocked_user_id = p_to_user_id) or (b.blocker_id = p_to_user_id and b.blocked_user_id = v_user)) then
+    raise exception 'This profile is not available.';
+  end if;
+  if not exists (select 1 from public.get_amora_recommendations() r where r.id = p_to_user_id) then
+    raise exception 'This profile is not available for matching.';
+  end if;
+  v_plan := public.amora_current_membership_plan();
+  v_limit := case v_plan when 'plus' then 100 when 'vip' then 200 when 'premium' then null else 25 end;
+  select count(*)::integer into v_used from public.profile_likes
+  where from_user_id = v_user and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+  if v_limit is not null and v_used >= v_limit then
+    raise exception 'You have reached daily like limit for your plan. Upgrade for more daily likes.';
+  end if;
+  insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
+  return true;
+end;
+$function$;
+revoke all on function public.send_amora_like(uuid) from public, anon, service_role;
+grant execute on function public.send_amora_like(uuid) to authenticated;
+
 commit;
 
 
@@ -434,7 +481,6 @@ as $function$
     join public.member_discovery_locations l on l.share_approximate = true and l.user_id <> (select auth.uid())
     join public.profiles p on p.id = l.user_id
       and p.is_discoverable = true
-      and coalesce(p.incognito_enabled, false) = false
       and p.visibility in ('public','members')
     where not exists (
       select 1 from public.user_blocks b
@@ -472,7 +518,7 @@ begin
   if p_to_user_id is null or p_to_user_id = v_user then raise exception 'You cannot Super Like this profile.'; end if;
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
   if exists (select 1 from public.profile_super_likes where from_user_id = v_user and to_user_id = p_to_user_id) then
-    raise exception 'You have already Super Liked this member.';
+    return false;
   end if;
   if exists (select 1 from public.profile_likes where from_user_id = v_user and to_user_id = p_to_user_id) then
     raise exception 'You have already liked this member.';
@@ -485,6 +531,9 @@ begin
   ) then raise exception 'This profile is not available.'; end if;
   if exists (select 1 from public.user_blocks b where (b.blocker_id = v_user and b.blocked_user_id = p_to_user_id) or (b.blocker_id = p_to_user_id and b.blocked_user_id = v_user)) then
     raise exception 'This profile is not available.';
+  end if;
+  if not exists (select 1 from public.get_amora_recommendations() r where r.id = p_to_user_id) then
+    raise exception 'This profile is not available for matching.';
   end if;
   v_plan := public.amora_current_membership_plan();
   v_super_limit := case v_plan when 'plus' then 3 when 'vip' then 5 when 'premium' then 10 else 1 end;
