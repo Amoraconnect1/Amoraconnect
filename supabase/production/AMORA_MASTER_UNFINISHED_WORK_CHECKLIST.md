@@ -881,3 +881,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Read-only production/development grant comparison confirmed production currently grants authenticated INSERT/UPDATE on profile_skin_selections, while development does not.
 - [x] Confirmed candidate bundle 02 revokes those direct-write grants; skin changes then use the maintenance-checked selection RPC, with the membership trigger as an independent tier guard.
 - [x] Confirmed the disposable skin entitlement assertions already test the no-direct-write privilege boundary and passed in release validation run 54. No redundant RLS policy was added and no live grants were changed.
+### Direct-write feature/maintenance gate validation — 2026-12-17
+
+- [x] Extended the production-shaped release fixture with a source-like `profile_passes` table/policy and a message INSERT policy so the restrictive gates are tested against real permissive write paths.
+- [x] Added CI coverage for message, pass, Moment, comment, like and Moment-media inserts; maintenance blocks ordinary members, admin bypass remains, avatar uploads remain available, Moments-off blocks Moments writes/media, and Discover-off blocks passes.
+- [x] Release validation run 76 passed all three jobs, including the new direct-write gate SQL assertions. No live Supabase policy, grant or data changes were made.
