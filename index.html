@@ -320,6 +320,15 @@
     <div id="adminStaffAuditList" class="admin-list"></div>
   </section>
   <div class="admin-dashboard-grid">
+    <section class="profile-panel" id="adminMemberLookupPanel">
+      <h2>Member lookup</h2>
+      <p class="muted">Search by username or display name. Only minimal profile and visibility details are shown.</p>
+      <form id="adminMemberLookupForm" class="admin-payment-filters">
+        <input id="adminMemberLookupQuery" type="search" minlength="2" maxlength="50" placeholder="Enter at least 2 characters" aria-label="Search members" required>
+        <button type="submit" class="btn secondary">Search</button>
+      </form>
+      <div id="adminMemberLookupResults" class="admin-list" aria-live="polite"></div>
+    </section>
     <section class="profile-panel"><h2>Member reports</h2><div id="adminReportsList" class="admin-list"></div></section>
     <section class="profile-panel"><h2>Moment moderation</h2><div id="adminMomentsList" class="admin-list"></div></section>
     <section class="profile-panel"><h2>Moment comments</h2><div id="adminMomentCommentsList" class="admin-list"></div></section>
