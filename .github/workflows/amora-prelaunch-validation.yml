@@ -52,10 +52,11 @@ jobs:
             passwordRecoveryEvent: app.includes('event === "PASSWORD_RECOVERY"'),
             passwordRecoveryPublicNavigation: app.includes('"password-recovery", "terms"'),
             expiredRecoveryLinkHandling: app.includes("This reset link is invalid or expired."),
+            recoveryTokenUrlCleanup: app.includes('window.history.replaceState({}, "", window.location.pathname);'),
             passwordRecoveryRedirect: app.includes('redirectTo: window.location.origin + window.location.pathname'),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=131") && sw.includes("amora-auth-v149")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=132") && sw.includes("amora-auth-v150")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
