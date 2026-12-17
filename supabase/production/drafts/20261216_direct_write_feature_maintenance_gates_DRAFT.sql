@@ -25,8 +25,14 @@ begin
      or to_regclass('public.member_entitlement_usage') is null
      or to_regclass('public.amora_profile_boosts') is null
      or to_regclass('public.amora_speed_date_sessions') is null
+     or to_regclass('public.amora_community_members') is null
+     or to_regclass('public.amora_group_date_members') is null
+     or to_regclass('public.amora_event_rsvps') is null
      or to_regprocedure('public.are_users_blocked(uuid,uuid)') is null
-     or to_regprocedure('public.amora_is_active_speed_date_peer(uuid)') is null then
+     or to_regprocedure('public.amora_is_active_speed_date_peer(uuid)') is null
+     or to_regprocedure('public.amora_is_shared_community_member(uuid)') is null
+     or to_regprocedure('public.amora_is_shared_group_date_member(uuid)') is null
+     or to_regprocedure('public.amora_is_shared_event_attendee(uuid)') is null then
     raise exception 'One or more direct-write, privacy or Discover RPC dependencies are missing';
   end if;
 end;
@@ -414,6 +420,9 @@ using (
            or (m.user_b=profiles.id and m.user_a=(select auth.uid()))
       )
       or public.amora_is_active_speed_date_peer(id)
+      or public.amora_is_shared_community_member(id)
+      or public.amora_is_shared_group_date_member(id)
+      or public.amora_is_shared_event_attendee(id)
     )
   )
 );
@@ -457,6 +466,9 @@ as $function$
           or exists(select 1 from public.profile_likes l where l.from_user_id=ap.user_id and l.to_user_id=(select auth.uid()))
           or exists(select 1 from public.matches m where (m.user_a=ap.user_id and m.user_b=(select auth.uid())) or (m.user_b=ap.user_id and m.user_a=(select auth.uid())))
           or public.amora_is_active_speed_date_peer(ap.user_id)
+          or public.amora_is_shared_community_member(ap.user_id)
+          or public.amora_is_shared_group_date_member(ap.user_id)
+          or public.amora_is_shared_event_attendee(ap.user_id)
         )
       )
     );
