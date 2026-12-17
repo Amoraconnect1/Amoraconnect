@@ -65,6 +65,8 @@ The Group 3 identity-verification follow-up now preflights and reuses this share
 
 The shared RLS draft now also applies the app-availability and Discover gates to the direct `profile_passes` INSERT contract. Direct `profile_likes` INSERT and DELETE are both revoked; the only like creation path is the quota/block/visibility-aware RPC, and deletion is handled by block/unmatch workflows.
 
+The shared RLS draft now reapplies the five matched-call/typing/message-update Realtime policies with `public.is_amora_app_available()` in addition to participant and two-way-block checks. This closes the gap where an existing Realtime topic could continue during maintenance even though public-table access was gated.
+
 ## Edge-function security follow-ups
 
 - TURN credentials now require a verified member plus a current conversation/match participant relationship, no two-way block, app availability and a 10-per-five-minute per-user quota. Source and SQL draft are committed but not deployed; client call integration remains open.
@@ -79,7 +81,7 @@ The shared RLS draft now also applies the app-availability and Discover gates to
 4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment/comment/like visibility with two-way block checks; owner/admin payment visibility; direct write revocations.
 5. **Safety workflow:** report grants and admin review RPCs; block cleanup; unmatch ownership checks.
 6. **Verification workflow:** private selfie storage, owner cleanup, admin-only review, protected verification flag.
-7. **Storage/Realtime:** private chat media, profile media ownership, verification selfie restrictions, and call-topic authorization.
+7. **Storage/Realtime:** private chat media, profile media ownership, verification selfie restrictions, participant/block-scoped call topics, and maintenance-mode gating for call/typing/message-update topics.
 8. **Client compatibility:** ensure UI uses the intended RPCs and no stale direct writes remain.
 
 ## Draft inventory and dependencies
