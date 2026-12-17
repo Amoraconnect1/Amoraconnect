@@ -2736,6 +2736,9 @@ async function startAuth() {
     } = await supabase.auth.getSession();
 
     updateAmoraAccess(session?.user || null);
+    const recoveryLink = /(?:^|[&#])type=recovery(?:&|$)/i.test(window.location.hash) ||
+      new URLSearchParams(window.location.search).get("type") === "recovery";
+    if (recoveryLink && session?.user) navigate("reset-password");
     let savedPage = "home";
     try {
       savedPage = localStorage.getItem("amoraLastPage") || "home";
@@ -2821,6 +2824,12 @@ if (chatWindow) chatWindow.hidden = true;
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
+      }
+
+      if (event === "PASSWORD_RECOVERY" && sessionNow?.user) {
+        updateAmoraAccess(sessionNow.user);
+        navigate("reset-password");
+        showToast("Choose a new password for your Amora account.");
       }
     });
 
@@ -3070,6 +3079,131 @@ resendConfirmationButton?.addEventListener("click", async () => {
     showToast(error.message || "We couldn't resend the confirmation email.");
   } finally {
     resendConfirmationButton.disabled = false;
+  }
+});
+
+// PASSWORD RECOVERY
+const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+forgotPasswordButton?.addEventListener("click", async () => {
+  const email = String(loginForm?.elements?.email?.value || "").trim();
+  if (!email) {
+    showToast("Enter your account email first.");
+    loginForm?.elements?.email?.focus();
+    return;
+  }
+  if (!authReady || !supabase) {
+    showToast("Amora is still connecting securely. Try again in a moment.");
+    return;
+  }
+  forgotPasswordButton.disabled = true;
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    showToast("If the account exists, a password reset link will be sent to that email.");
+  } catch (error) {
+    showToast(error.message || "We couldn't send a password reset email.");
+  } finally {
+    forgotPasswordButton.disabled = false;
+  }
+});
+
+async function saveNewPassword(form, button) {
+  const values = new FormData(form);
+  const password = String(values.get("new_password") || "");
+  const confirmation = String(values.get("confirm_password") || "");
+  if (password.length < 8) {
+    showToast("Your new password must contain at least 8 characters.");
+    return false;
+  }
+  if (password !== confirmation) {
+    showToast("The new passwords do not match.");
+    return false;
+  }
+  if (!authReady || !supabase) {
+    showToast("Amora is still connecting securely. Try again in a moment.");
+    return false;
+  }
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    form.reset();
+    showToast("Your Amora password has been updated.");
+    return true;
+  } catch (error) {
+    showToast(error.message || "We couldn't update your password.");
+    return false;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+const passwordRecoveryForm = document.getElementById("passwordRecoveryForm");
+passwordRecoveryForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const saved = await saveNewPassword(
+    passwordRecoveryForm,
+    passwordRecoveryForm.querySelector('button[type="submit"]')
+  );
+  if (saved) navigate("discover");
+});
+
+const changePasswordForm = document.getElementById("changePasswordForm");
+changePasswordForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const saved = await saveNewPassword(
+    changePasswordForm,
+    changePasswordForm.querySelector('button[type="submit"]')
+  );
+  if (saved) showToast("Password changed successfully.");
+});
+
+const changeEmailForm = document.getElementById("changeEmailForm");
+changeEmailForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = changeEmailForm.querySelector('button[type="submit"]');
+  const email = String(new FormData(changeEmailForm).get("email") || "").trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast("Enter a valid email address.");
+    return;
+  }
+  if (!authReady || !supabase) {
+    showToast("Amora is still connecting securely. Try again in a moment.");
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser(
+      { email },
+      { emailRedirectTo: window.location.origin + window.location.pathname }
+    );
+    if (error) throw error;
+    changeEmailForm.reset();
+    showToast("Check your email inboxes to confirm the address change.");
+  } catch (error) {
+    showToast(error.message || "We couldn't update your email address.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+const signOutAllSessionsButton = document.getElementById("signOutAllSessionsButton");
+signOutAllSessionsButton?.addEventListener("click", async () => {
+  if (!authReady || !supabase) {
+    showToast("Amora is still connecting securely. Try again in a moment.");
+    return;
+  }
+  signOutAllSessionsButton.disabled = true;
+  try {
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) throw error;
+    showToast("You've been signed out of all Amora sessions.");
+  } catch (error) {
+    showToast(error.message || "We couldn't sign out your other sessions.");
+  } finally {
+    signOutAllSessionsButton.disabled = false;
   }
 });
 
