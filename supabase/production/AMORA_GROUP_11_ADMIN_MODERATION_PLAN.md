@@ -39,3 +39,12 @@
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
+
+
+## Platform controls and staff access added
+
+- Added owner-only platform setting toggles for Discover, Moments, Communities, Group Dates, Events, Music Discovery, paid memberships and maintenance mode.
+- Settings are saved through `admin_set_global_settings(p_settings)`, which accepts only the eight allowlisted boolean keys.
+- Added owner-only staff permission management with UUID validation, role selection, scope allowlist, revoke action and permission audit history.
+- Maintenance mode defaults to off when no explicit setting exists; enabling it requires a confirmation prompt.
+- Staff roles/scopes are assigned and revoked through server RPCs; no direct table writes from the client.
