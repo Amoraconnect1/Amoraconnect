@@ -82,3 +82,8 @@ Trigger reconciliation:
 - Other source trigger drops in the bundles target names absent from the current production trigger catalog; confirm their target tables exist at the point of each migration.
 
 This is a name/object reconciliation only. Predicate semantics, grants, RLS actor behavior and intermediate migration ordering still require the complete isolated production-shaped replay. No live policy or trigger was changed.
+## Profile skin direct-write privilege reconciliation — 2026-12-17
+
+A fresh read-only privilege check found authenticated has SELECT/INSERT/UPDATE on production `profile_skin_selections`, while development grants SELECT only. Candidate bundle 02 contains `REVOKE INSERT, UPDATE ON public.profile_skin_selections FROM authenticated`; the tier-based selection RPC checks maintenance and membership, and the entitlement trigger independently checks tier access. The disposable skin entitlement test asserts authenticated has no direct INSERT/UPDATE and passed in release validation run 54.
+
+Therefore no extra maintenance RLS policy is needed for this table: the intended final boundary is RPC-only writes. The live production grants remain unchanged until the ordered migration sequence is approved and replayed on isolated staging.
