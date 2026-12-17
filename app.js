@@ -1326,6 +1326,7 @@ async function loadAdminDashboard(user) {
       loadAdminMoments(),
       loadAdminMomentComments(),
       loadAdminContentAudit(),
+      loadAdminSocialContent(),
       loadAdminVerifications(),
       loadAdminRiskFlags(),
       loadAdminSupportTickets(),
@@ -1549,6 +1550,57 @@ async function loadAdminMomentComments() {
   } catch (error) {
     box.textContent = "Moment comment moderation is temporarily unavailable.";
     console.warn("Admin Moment comment queue error:",error);
+  }
+}
+
+async function loadAdminSocialContent() {
+  const box = document.getElementById("adminSocialContentList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_pending_social_content");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No community posts, events or music shares are waiting for review."; return; }
+    data.forEach(item => {
+      const card = makeAdminCard(item.title || item.content_type, 
+        item.content_type.replace("_"," ") + " · " + (item.display_name || item.username || "Member") +
+        " · " + new Date(item.created_at).toLocaleString());
+      const body = document.createElement("p");
+      body.textContent = item.body || "";
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Moderation note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["approved","Approve"],["rejected","Reject"]].forEach(([decision,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_social_content", {
+              p_content_type: item.content_type,
+              p_content_id: item.content_id,
+              p_decision: decision,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            await Promise.all([loadAdminSocialContent(),loadAdminContentAudit()]);
+          } catch (error) {
+            showToast(error.message || "Could not moderate social content.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(body,note,actions);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Social content moderation is temporarily unavailable.";
+    console.warn("Admin social moderation error:",error);
   }
 }
 
