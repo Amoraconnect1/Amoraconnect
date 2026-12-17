@@ -19,6 +19,8 @@
 - Change-password form in Settings with minimum length and confirmation matching.
 - Change-email form in Settings using Supabase email-change confirmation flow.
 - Global sign-out control using `signOut({ scope: "global" })`.
+- Settings now displays the signed-in email, email-confirmation state and current-device session status; it refreshes on session restore and auth-state changes.
+- Signup, confirmation resend, password recovery and email-change redirects use the current page path so the GitHub Pages `/Amoraconnect/` base path is preserved.
 - Accessible loading/disabled states and user-facing success/error messages.
 - Versioned app shell assets and service-worker registration so clients fetch the updated HTML/JS/CSS.
 
