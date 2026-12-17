@@ -87,6 +87,9 @@
 
 ## 8. Unresolved packaging tasks for Group 2
 
+The baseline inventory of all 18 public tables is in `AMORA_GROUP_2_PRODUCTION_CONSTRAINT_INDEX_INVENTORY.md`; it is source evidence, not a completed candidate-vs-production semantic diff.
+
+
 - [x] Structural FK-supporting index coverage scanned across 77 captured/source FK definitions; no missing non-partial leading-column index after two bundle 07 additions.
 - [x] Exact candidate index signature count updated to 59; no duplicate candidate signatures; one exact production overlap retained as idempotent.
 - [ ] Complete per-object production FK/unique/check comparison for all 18 public tables, including exact constraint names and nullability.
