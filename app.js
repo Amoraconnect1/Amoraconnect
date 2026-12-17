@@ -4511,7 +4511,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=40") 
+     .register("./service-worker.js?v=41") 
       .catch(() => {});
   });
 }
