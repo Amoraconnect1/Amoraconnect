@@ -156,3 +156,13 @@ The report table, RPCs and client are candidate-only. They have not been applied
 - Moderation staff can review these reports using dedicated RPCs; review actions write an audit row.
 - Report subjects are retained as typed IDs without a cascading foreign key, while reporter and reported-owner links are anonymized on account deletion.
 - The moderation workspace includes the new queue and remains unavailable to ordinary members and support-only staff.
+
+
+## Member lookup reason and audit controls — 2026-12-17
+
+- Member lookup now requires a 5–300 character reason for each search.
+- The candidate RPC writes one audit row per returned member, recording the staff actor, accessed member, reason and timestamp.
+- Audit records are private to the service role; an owner-admin-only RPC lists the most recent entries.
+- Added an owner-only Member Lookup Audit panel. Staff with only the `member_lookup` scope cannot view the audit panel.
+- Updated `20261217_admin_member_lookup_DRAFT.sql` with the audit table and restricted audit-list RPC.
+- Current shell: `amora-shell-v85`, `app.js?v=69`, `styles.css?v=67`, service-worker registration `?v=57`.
