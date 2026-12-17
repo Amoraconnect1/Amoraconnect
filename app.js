@@ -364,12 +364,14 @@ async function loadPaymentStatus(user) {
         if (skinPayment.status === "successful") {
           message.textContent = "Skin purchase confirmed. Your new skin is ready.";
           localStorage.removeItem("amoraPaymentReference");
+          activePaymentReference = null;
           await loadProfileSkins(user);
         } else if (skinPayment.status === "pending") {
           message.textContent = "Your skin payment is awaiting confirmation. Please don't start another checkout yet; refresh shortly.";
         } else {
           message.textContent = "This skin payment was not completed. You can retry after confirming the status.";
           localStorage.removeItem("amoraPaymentReference");
+          activePaymentReference = null;
         }
         return;
       }
@@ -392,6 +394,7 @@ async function loadPaymentStatus(user) {
     if (data.status === "successful") {
       message.textContent = "Payment confirmed. Your " + data.plan.toUpperCase() + " membership payment was received.";
       localStorage.removeItem("amoraPaymentReference");
+      activePaymentReference = null;
       await loadMemberDashboard(user);
       await loadProfileSkins(user);
     } else if (data.status === "pending") {
@@ -399,6 +402,7 @@ async function loadPaymentStatus(user) {
     } else {
       message.textContent = "This payment was not completed. You can return to Membership plans and try again after confirming the status.";
       localStorage.removeItem("amoraPaymentReference");
+      activePaymentReference = null;
     }
   } catch (error) {
     console.error("Payment status lookup error:", error);
@@ -504,6 +508,8 @@ async function verifyMembershipPayment() {
       const cleanUrl = new URL(window.location.href);
       ["payment", "reference", "trxref"].forEach(key => cleanUrl.searchParams.delete(key));
       window.history.replaceState({}, "", cleanUrl);
+      localStorage.removeItem("amoraPaymentReference");
+      activePaymentReference = null;
       await loadProfileSkins(session.user);
       return;
     }
@@ -532,7 +538,8 @@ async function verifyMembershipPayment() {
       cleanUrl.searchParams.delete("trxref");
 
       window.history.replaceState({}, "", cleanUrl);
-
+      localStorage.removeItem("amoraPaymentReference");
+      activePaymentReference = null;
       return;
     }
 
