@@ -651,3 +651,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Implement release-branch candidate handling for failed Paystack events without downgrading successful payments.
 - [x] Preserve immutable Obsidian Diamond provider-attempt references and make entitlement processing idempotent.
 - [x] Prevent multiple pending membership checkouts with an application guard and partial unique index.
+
+### Live release gate recheck — 2026-12-17
+
+- [x] Rechecked production/development migration histories, Supabase branches, Edge Function inventories and current security/performance advisor snapshots; evidence: `AMORA_20261217_LIVE_RELEASE_GATE_RECHECK.md`.
+- [x] Confirmed production still has only the two Paystack Edge Functions; four supporting functions remain development-only and must not be deployed before prerequisites/tests.
+- [x] Confirmed no isolated staging branch exists and production remains unchanged. Supabase branching is unavailable on the current Free plan; the previous $0.01344/hour branch quote does not itself enable branching on Free.
+- [ ] Group 1 production-specific migrations remain unexecuted and unvalidated. Do not advance dependent deployment groups until an isolated production-baseline test environment exists.
+- [ ] Resolve advisor findings through reviewed migration/configuration changes; do not blanket-revoke SECURITY DEFINER RPCs or add broad policies to server-only tables.
