@@ -37,8 +37,11 @@ $preflight$;
 create table if not exists public.account_deletion_locks (
   user_id uuid primary key references auth.users(id) on delete cascade,
   request_id uuid not null unique,
-  requested_at timestamptz not null default now()
+  requested_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '30 minutes')
 );
+alter table public.account_deletion_locks
+  add column if not exists expires_at timestamptz not null default (now() + interval '30 minutes');
 alter table public.account_deletion_locks enable row level security;
 revoke all on table public.account_deletion_locks from public, anon, authenticated;
 grant all on table public.account_deletion_locks to service_role;
@@ -59,7 +62,7 @@ begin
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user_id::text, 0));
   return not exists (
-    select 1 from public.account_deletion_locks l where l.user_id = v_user_id
+    select 1 from public.account_deletion_locks l where l.user_id = v_user_id and l.expires_at > now()
   );
 end;
 $upload_gate$;
@@ -84,9 +87,13 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
-  insert into public.account_deletion_locks(user_id, request_id)
-  values (p_user_id, p_request_id)
-  on conflict (user_id) do nothing;
+  insert into public.account_deletion_locks(user_id, request_id, requested_at, expires_at)
+  values (p_user_id, p_request_id, now(), now() + interval '30 minutes')
+  on conflict (user_id) do update
+    set request_id = excluded.request_id,
+        requested_at = now(),
+        expires_at = excluded.expires_at
+    where public.account_deletion_locks.expires_at <= now();
   get diagnostics v_inserted = row_count;
   return v_inserted = 1;
 end;
@@ -114,6 +121,36 @@ begin
   where user_id = p_user_id and request_id = p_request_id;
 end;
 $cancel_delete$;
+
+create or replace function public.amora_renew_account_deletion(p_user_id uuid, p_request_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $renew_delete$
+declare
+  v_updated integer;
+begin
+  if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_user_id is null or p_request_id is null then
+    raise exception 'user ID and request ID are required';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
+  update public.account_deletion_locks
+  set requested_at = now(),
+      expires_at = now() + interval '30 minutes'
+  where user_id = p_user_id and request_id = p_request_id
+    and expires_at > now();
+  get diagnostics v_updated = row_count;
+  return v_updated = 1;
+end;
+$renew_delete$;
+
+revoke all on function public.amora_renew_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.amora_renew_account_deletion(uuid, uuid) to service_role;
 
 revoke all on function public.amora_cancel_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.amora_cancel_account_deletion(uuid, uuid) to service_role;
@@ -204,5 +241,9 @@ commit;
 -- Staging tests must create synthetic objects in each known bucket with owner
 -- metadata present and absent, then prove the correct user's inventory includes
 -- them and a different user's inventory excludes them. Also test pagination
--- above 500 objects and removal batches above 100 objects. Do not use production
--- member media as test fixtures.
+-- above 500 objects and removal batches above 100 objects.
+-- Verify active locks block uploads, renewal extends the lease, expired locks
+-- stop blocking uploads, a new begin can replace an expired lock, and cancel
+-- releases the exact request. The 30-minute lease is renewed before each
+-- inventory page and each Storage removal batch by the Edge Function.
+-- Do not use production member media as test fixtures.
