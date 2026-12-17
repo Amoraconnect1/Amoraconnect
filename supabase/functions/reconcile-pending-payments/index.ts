@@ -241,9 +241,32 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const attemptReferences = new Set((skinAttempts || []).map((attempt) => attempt.reference));
+  const legacyReferences = (legacySkins || []).map((purchase) => purchase.reference);
+  const { data: linkedAttempts, error: linkedAttemptsError } = legacyReferences.length
+    ? await admin.from("profile_skin_payment_attempts")
+        .select("reference,status,paid_at")
+        .in("reference", legacyReferences)
+    : { data: [], error: null };
+  if (linkedAttemptsError) return respond({ error: "Could not reconcile legacy skin attempt links." }, 500, origin);
+  const linkedAttemptByReference = new Map((linkedAttempts || []).map((attempt) => [attempt.reference, attempt]));
+
   for (const purchase of legacySkins || []) {
-    if (attemptReferences.has(purchase.reference)) continue;
+    const linkedAttempt = linkedAttemptByReference.get(purchase.reference);
+    if (linkedAttempt) {
+      if (["failed","successful","captured_unapplied"].includes(linkedAttempt.status)) {
+        const { error } = await admin.from("profile_skin_purchases")
+          .update({
+            status: linkedAttempt.status,
+            paid_at: linkedAttempt.paid_at || purchase.created_at
+          })
+          .eq("id", purchase.id).eq("status", "pending");
+        if (error) {
+          console.error("Legacy skin summary sync failed:", purchase.reference, error);
+          summary.errors++;
+        }
+      }
+      continue;
+    }
     try {
       const data = await verifyAndClassify(purchase.reference);
       if (!data) continue;
