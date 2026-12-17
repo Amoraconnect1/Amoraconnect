@@ -27,9 +27,9 @@ begin
 end;
 $preflight$;
 
--- API roles must not be able to create triggers, truncate application data,
--- or create foreign-key dependencies against Amora tables.
-revoke references, trigger, truncate
+-- API roles must not be able to create triggers, truncate/maintain application
+-- data, or create foreign-key dependencies against Amora tables.
+revoke references, trigger, truncate, maintain
   on all tables in schema public
   from anon, authenticated, service_role;
 
