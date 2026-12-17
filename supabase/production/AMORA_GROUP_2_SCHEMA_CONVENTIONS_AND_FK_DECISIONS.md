@@ -120,7 +120,8 @@ The following require source/catalog comparison before any migration is authored
 - [ ] Complete per-object FK/unique/check/index catalog reconciliation, including semantic expression/partial-index review.
 - [x] Production-specific migration manifest path/SHA headers matched all seven candidate bundles (80/80 source headers; see `source_manifest_validation` in `AMORA_GROUP_2_MIGRATION_SOURCE_MANIFEST.json`).
 - [ ] Validate the full production-specific migration sequence, including auxiliary-draft ordering, against the isolated production-shaped rehearsal.
-- [ ] No-cost isolated schema rehearsal path selected and proven sufficiently faithful.
+- [x] Select no-cost GitHub Actions PostgreSQL 17.12 + schema-only production-baseline reconstruction harness; fidelity limits are documented in `AMORA_GROUP_2_DATABASE_ARCHITECTURE.md`.
+- [ ] Prove the full seven-bundle plus auxiliary-draft sequence against the reconstructed baseline during final testing; separately cover managed Auth, Storage lifecycle, Realtime and provider runtime limits.
 - [ ] Group 2 architecture handoff reviewed before Group 3 implementation.
 
 ## 7. Safety boundary
