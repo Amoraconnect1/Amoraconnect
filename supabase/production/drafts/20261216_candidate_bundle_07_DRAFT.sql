@@ -184,6 +184,10 @@ declare
   v_has_session boolean := false;
 begin
   if v_user is null then raise exception 'Please sign in first.'; end if;
+  if not public.is_amora_app_available()
+     or not public.is_amora_feature_enabled('discover_enabled') then
+    return jsonb_build_object('state','unavailable');
+  end if;
 
   update public.amora_speed_date_sessions s
   set status='cancelled',decision_expires_at=null
