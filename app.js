@@ -4429,6 +4429,146 @@ async function loadNotificationPreferences(user) {
   }
 }
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
+async function refreshPushControls(user) {
+  const status = document.getElementById("pushNotificationStatus");
+  const enableButton = document.getElementById("enablePushNotifications");
+  const disableButton = document.getElementById("disablePushNotifications");
+  if (!status || !enableButton || !disableButton) return;
+
+  if (!user) {
+    status.textContent = "Sign in to manage push alerts on this device.";
+    enableButton.disabled = true;
+    disableButton.hidden = true;
+    return;
+  }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    status.textContent = "This browser does not support web push notifications.";
+    enableButton.disabled = true;
+    disableButton.hidden = true;
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = registration ? await registration.pushManager.getSubscription() : null;
+    const enabled = !!subscription;
+    enableButton.hidden = enabled;
+    disableButton.hidden = !enabled;
+    enableButton.disabled = Notification.permission === "denied";
+    status.textContent = enabled
+      ? "Push alerts are enabled on this device."
+      : Notification.permission === "denied"
+        ? "Notifications are blocked in your browser settings."
+        : "Push alerts are off on this device.";
+  } catch (error) {
+    status.textContent = "Could not check this device's push settings.";
+    console.warn("Push status check failed:", error);
+  }
+}
+
+async function syncPushSubscription(user) {
+  if (!user || !supabase || !("serviceWorker" in navigator) ||
+      !("PushManager" in window) || !("Notification" in window) ||
+      Notification.permission !== "granted") return;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) return;
+    const { error } = await supabase.functions.invoke("manage-push-subscription", {
+      body: { action: "save", subscription: subscription.toJSON() }
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.warn("Could not refresh this device's push subscription:", error);
+  }
+}
+
+document.getElementById("enablePushNotifications")?.addEventListener("click", async () => {
+  const button = document.getElementById("enablePushNotifications");
+  if (!button || !supabase) return;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in to enable push alerts.");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      throw new Error("This browser does not support web push notifications.");
+    }
+
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("Notification permission was not granted.");
+
+    const { data: keyData, error: keyError } = await supabase.functions.invoke("get-push-public-key", {
+      body: {}
+    });
+    if (keyError) throw keyError;
+    if (!keyData?.publicKey) throw new Error("Push notifications are not configured yet.");
+
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+
+    const { error: saveError } = await supabase.functions.invoke("manage-push-subscription", {
+      body: { action: "save", subscription: subscription.toJSON() }
+    });
+    if (saveError) {
+      await subscription.unsubscribe();
+      throw saveError;
+    }
+
+    showToast("Push alerts are enabled on this device.");
+    await refreshPushControls(user);
+  } catch (error) {
+    showToast(error.message || "Could not enable push alerts.");
+    await refreshPushControls(null);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("disablePushNotifications")?.addEventListener("click", async () => {
+  const button = document.getElementById("disablePushNotifications");
+  if (!button || !supabase) return;
+  button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in to manage push alerts.");
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      const { error: removeError } = await supabase.functions.invoke("manage-push-subscription", {
+        body: { action: "remove", endpoint: subscription.endpoint }
+      });
+      await subscription.unsubscribe();
+      if (removeError) throw removeError;
+    }
+    showToast("Push alerts are turned off on this device.");
+    await refreshPushControls(user);
+  } catch (error) {
+    showToast(error.message || "Could not turn off push alerts.");
+    await refreshPushControls(null);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function openNotificationTarget(notification, user) {
   if (!notification || !user) return;
   const type = notification.type;
