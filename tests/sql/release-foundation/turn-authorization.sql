@@ -143,13 +143,11 @@ DECLARE
   v_session_id uuid;
   v_failed boolean;
 BEGIN
-  FOR v_session_id IN
-    SELECT id FROM public.amora_speed_date_sessions
-    WHERE id IN (
-      '72000000-0000-0000-0000-000000000003',
-      '72000000-0000-0000-0000-000000000004',
-      '72000000-0000-0000-0000-000000000005'
-    )
+  FOREACH v_session_id IN ARRAY ARRAY[
+    '72000000-0000-0000-0000-000000000003'::uuid,
+    '72000000-0000-0000-0000-000000000004'::uuid,
+    '72000000-0000-0000-0000-000000000005'::uuid
+  ]
   LOOP
     v_failed := false;
     BEGIN
