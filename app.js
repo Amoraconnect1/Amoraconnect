@@ -2431,6 +2431,7 @@ let amoraCallMode = null, amoraCallRole = null, amoraPendingOffer = null, amoraP
 let amoraCallTimer = null, amoraCallChannelReady = false, amoraCallUserId = null;
 let amoraCallRecoveryTimer = null;
 let amoraCallPartnerId = null, amoraCallChannelTopic = null;
+let amoraCallContextType = null, amoraCallContextId = null;
 let amoraCallChannelReconnectTimer = null, amoraCallChannelReconnectAttempts = 0;
 
 function ensureAmoraCallUi() {
@@ -2512,6 +2513,8 @@ async function setupAmoraCallChannel(conversationId,user,partnerId=activeChatPar
   }
   amoraCallUserId=user.id;
   amoraCallPartnerId=partnerId;
+  amoraCallContextType = topicPrefix === "amora-speed-date" ? "speed_date" : "conversation";
+  amoraCallContextId = conversationId;
   amoraCallChannelTopic=topic;
   const channel=supabase.channel(topic,{config:{private:true}});
   amoraCallChannel=channel;
@@ -2579,9 +2582,15 @@ const AMORA_STUN_FALLBACK = [
 let amoraIceServers = AMORA_STUN_FALLBACK;
 async function refreshAmoraIceServers() {
   amoraIceServers = AMORA_STUN_FALLBACK;
-  if (!supabase?.functions?.invoke) return false;
+  if (!supabase?.functions?.invoke || !amoraCallContextType || !amoraCallContextId || !amoraCallPartnerId) return false;
   try {
-    const {data,error} = await supabase.functions.invoke("amora-turn-credentials");
+    const {data,error} = await supabase.functions.invoke("amora-turn-credentials", {
+      body: {
+        contextType: amoraCallContextType,
+        contextId: amoraCallContextId,
+        partnerId: amoraCallPartnerId
+      }
+    });
     if (error) throw error;
     if (!Array.isArray(data?.iceServers) || !data.iceServers.length) {
       throw new Error("TURN service returned no ICE servers.");
