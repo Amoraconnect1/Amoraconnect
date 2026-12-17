@@ -47,6 +47,12 @@
 - Event cards now identify when a capacity-limited event is full and disable new RSVPs before the member attempts the action. Existing attendees can still leave, and the server-side event-row lock remains authoritative against concurrent signups.
 - A waitlist is not implemented; full events clearly display that they are full rather than implying a waitlist exists.
 
+## Community post owner controls — 2026-12-17
+
+- Added a SECURITY DEFINER `delete_own_amora_community_post(uuid)` RPC that deletes only the authenticated author's own post and grants no direct table delete permission.
+- The social hub now shows Delete my post only on the signed-in member's posts; other members see Report post instead. The action refreshes the feed after success.
+- Candidate migration: `supabase/production/drafts/20261217_community_post_owner_delete_DRAFT.sql`. It depends on community post schema and moderation policies.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
