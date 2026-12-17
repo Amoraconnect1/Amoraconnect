@@ -287,6 +287,38 @@
   </div>
   <div id="adminAccessMessage" class="profile-panel"><p class="muted">Checking administrator access…</p></div>
   <div id="adminOverview" class="profile-panel"></div>
+  <section class="profile-panel admin-settings-panel">
+    <h2>Platform settings</h2>
+    <form id="adminSettingsForm" class="admin-settings-form">
+      <label class="check"><input id="adminDiscoverEnabled" type="checkbox"> Discover enabled</label>
+      <label class="check"><input id="adminMomentsEnabled" type="checkbox"> Moments enabled</label>
+      <label class="check"><input id="adminCommunitiesEnabled" type="checkbox"> Communities enabled</label>
+      <label class="check"><input id="adminGroupDatesEnabled" type="checkbox"> Group Dates enabled</label>
+      <label class="check"><input id="adminEventsEnabled" type="checkbox"> Events enabled</label>
+      <label class="check"><input id="adminMusicEnabled" type="checkbox"> Music Discovery enabled</label>
+      <label class="check"><input id="adminPremiumEnabled" type="checkbox"> Paid memberships enabled</label>
+      <label class="check"><input id="adminMaintenanceMode" type="checkbox"> Maintenance mode</label>
+      <button type="submit" class="btn primary">Save platform settings</button>
+    </form>
+  </section>
+  <section class="profile-panel admin-staff-panel">
+    <h2>Staff permissions</h2>
+    <form id="adminStaffForm" class="admin-settings-form">
+      <label>Staff member Auth user UUID<input id="adminStaffUserId" type="text" maxlength="36" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required></label>
+      <label>Role<select id="adminStaffRole"><option value="moderator">Moderator</option><option value="support">Support</option><option value="trust_safety">Trust & Safety</option></select></label>
+      <fieldset><legend>Permission scopes</legend>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="support"> Support</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="moderation"> Moderation</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="verification"> Verification</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="member_lookup"> Member lookup</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="payments_view"> Payments view</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="health_view"> Health view</label>
+      </fieldset>
+      <button type="submit" class="btn secondary">Grant or update staff access</button>
+    </form>
+    <div id="adminStaffList" class="admin-list"></div>
+    <div id="adminStaffAuditList" class="admin-list"></div>
+  </section>
   <div class="admin-dashboard-grid">
     <section class="profile-panel"><h2>Member reports</h2><div id="adminReportsList" class="admin-list"></div></section>
     <section class="profile-panel"><h2>Identity verification</h2><div id="adminVerificationList" class="admin-list"></div></section>
