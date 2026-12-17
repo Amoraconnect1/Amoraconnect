@@ -1133,3 +1133,84 @@ begin
   return jsonb_build_object('status','awaiting_decision');
 end;
 $function$;
+
+
+-- Include Priority Like usage in the member entitlement summary. This override
+-- belongs after is_priority is added to profile_likes in this bundle.
+create or replace function public.get_amora_entitlement_status()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_plan text;
+  v_likes_limit integer;
+  v_super_limit integer;
+  v_priority_limit integer;
+  v_undo_limit integer;
+  v_boost_limit integer;
+  v_likes_used integer;
+  v_super_used integer;
+  v_priority_used integer;
+  v_undo_used integer;
+  v_boost_used integer;
+  v_boost_until timestamptz;
+  v_today date := (now() at time zone 'utc')::date;
+  v_month date := date_trunc('month', now() at time zone 'utc')::date;
+begin
+  if v_user is null then raise exception 'Please log in to view membership benefits.'; end if;
+  v_plan := public.amora_current_membership_plan();
+  v_likes_limit := case v_plan when 'plus' then 100 when 'vip' then 200 when 'premium' then null else 25 end;
+  v_super_limit := case v_plan when 'plus' then 3 when 'vip' then 5 when 'premium' then 10 else 1 end;
+  v_priority_limit := case v_plan when 'vip' then 3 when 'premium' then 5 else 0 end;
+  v_undo_limit := case v_plan when 'plus' then 5 when 'vip' then 10 when 'premium' then null else 1 end;
+  v_boost_limit := case v_plan when 'vip' then 1 when 'premium' then 4 else 0 end;
+
+  select count(*)::integer into v_likes_used
+  from public.profile_likes l
+  where l.from_user_id = v_user
+    and l.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+  select count(*)::integer into v_super_used
+  from public.profile_super_likes s
+  where s.from_user_id = v_user
+    and s.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+  select count(*)::integer into v_priority_used
+  from public.profile_likes l
+  where l.from_user_id = v_user and l.is_priority = true
+    and l.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+
+  select coalesce(u.used_count,0) into v_undo_used
+  from public.member_entitlement_usage u
+  where u.user_id = v_user and u.action = 'undo_pass' and u.period_start = v_today;
+  v_undo_used := coalesce(v_undo_used,0);
+
+  select count(*)::integer into v_boost_used
+  from public.amora_profile_boosts b
+  where b.user_id = v_user
+    and b.created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc';
+  select max(b.ends_at) into v_boost_until
+  from public.amora_profile_boosts b
+  where b.user_id = v_user and b.ends_at > now();
+
+  return jsonb_build_object(
+    'plan', v_plan,
+    'daily_likes_limit', v_likes_limit,
+    'daily_likes_used', coalesce(v_likes_used,0),
+    'daily_super_likes_limit', v_super_limit,
+    'daily_super_likes_used', coalesce(v_super_used,0),
+    'daily_priority_likes_limit', v_priority_limit,
+    'daily_priority_likes_used', coalesce(v_priority_used,0),
+    'daily_undo_limit', v_undo_limit,
+    'daily_undo_used', coalesce(v_undo_used,0),
+    'monthly_boost_limit', v_boost_limit,
+    'monthly_boost_used', coalesce(v_boost_used,0),
+    'boost_active_until', v_boost_until,
+    'resets_at_utc', (date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'
+  );
+end;
+$function$;
+revoke all on function public.get_amora_entitlement_status() from public, anon, service_role;
+grant execute on function public.get_amora_entitlement_status() to authenticated;
