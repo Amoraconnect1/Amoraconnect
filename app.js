@@ -22,6 +22,18 @@ function updateAmoraAccess(user) {
   });
 }
 
+function updateAccountSessionStatus(user) {
+  const statusText = document.getElementById("accountSessionStatusText");
+  if (!statusText) return;
+  if (!user) {
+    statusText.textContent = "Signed out on this device.";
+    return;
+  }
+  const email = String(user.email || "Amora member");
+  const emailConfirmed = Boolean(user.email_confirmed_at || user.confirmed_at);
+  statusText.textContent = `${email} · ${emailConfirmed ? "Email confirmed" : "Email confirmation pending"} · Signed in on this device.`;
+}
+
 function showToast(message) {
   if (!toast) return;
   toast.textContent = message;
@@ -5469,6 +5481,7 @@ async function startAuth() {
     await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
+      updateAccountSessionStatus(sessionNow?.user || null);
       if (event === "SIGNED_OUT") {
         updateAmoraAccess(null);
         const adminNav = document.getElementById("adminNavLink");
