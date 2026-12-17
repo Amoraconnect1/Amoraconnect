@@ -17,7 +17,10 @@ INSERT INTO public.conversations(id,match_id) VALUES
 
 INSERT INTO public.amora_speed_date_sessions(id,participant_a,participant_b,status,starts_at,ends_at) VALUES
 ('72000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','active',now()-interval '1 minute',now()+interval '2 minutes'),
-('72000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','active',now()-interval '3 minutes',now()-interval '1 second');
+('72000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','active',now()-interval '3 minutes',now()-interval '1 second'),
+('72000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','awaiting_decision',now()-interval '1 minute',now()+interval '2 minutes'),
+('72000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','matched',now()-interval '1 minute',now()+interval '2 minutes'),
+('72000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','cancelled',now()-interval '1 minute',now()+interval '2 minutes');
 
 DO $privileges$
 BEGIN
@@ -134,6 +137,36 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'Expired Speed Date must be denied'; END IF;
 END
 $expired_speed_date$;
+
+DO $inactive_speed_dates$
+DECLARE
+  v_session_id uuid;
+  v_failed boolean;
+BEGIN
+  FOR v_session_id IN
+    SELECT id FROM public.amora_speed_date_sessions
+    WHERE id IN (
+      '72000000-0000-0000-0000-000000000003',
+      '72000000-0000-0000-0000-000000000004',
+      '72000000-0000-0000-0000-000000000005'
+    )
+  LOOP
+    v_failed := false;
+    BEGIN
+      PERFORM public.reserve_amora_turn_credentials(
+        '00000000-0000-0000-0000-000000000001',
+        'speed_date',
+        v_session_id,
+        '00000000-0000-0000-0000-000000000002'
+      );
+    EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+    END;
+    IF NOT v_failed THEN
+      RAISE EXCEPTION 'Inactive Speed Date session % must be denied',v_session_id;
+    END IF;
+  END LOOP;
+END
+$inactive_speed_dates$;
 
 -- A block in either direction denies both conversation and Speed Date credentials.
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
