@@ -92,8 +92,10 @@ Deno.serve(async (req: Request) => {
 
   // Match the settings UI defaults: all social categories on, product updates off.
   const defaultEnabled = preferenceKey !== "product_updates";
-  const categoryEnabled = typeof preferences?.[preferenceKey] === "boolean"
-    ? preferences[preferenceKey] as boolean
+  const preferenceValues: Record<string, unknown> = preferences || {};
+  const categoryValue = preferenceValues[preferenceKey];
+  const categoryEnabled = typeof categoryValue === "boolean"
+    ? categoryValue
     : defaultEnabled;
   if (!categoryEnabled) {
     return json({ ok: true, sent: 0, skipped: "category_disabled" }, 200);
