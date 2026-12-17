@@ -917,3 +917,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Prelaunch validation runs 27 and 440 passed after the four non-payment function sync; payment source sync validation runs are pending.
 - [ ] Test authorized/unauthorized/malformed/replay/upstream-failure Edge Function behavior against isolated Supabase Auth, Storage, Paystack test mode and Cloudflare TURN; confirm required secret names/status only.
 - [ ] Deploy and verify production functions only after the ordered SQL prerequisites pass on isolated production-shaped staging.
+### Follow-up release hardening — 2026-12-17
+
+- [x] Complete explicit transaction wrappers for all seven candidate SQL bundles (bundle 04 gained BEGIN; bundle 05 gained COMMIT; bundles 01–03 and 06–07 already had wrappers).
+- [x] Require app availability for non-owner/non-admin direct profile reads, so maintenance closes profile visibility even for existing matches and shared social contexts.
+- [x] Add a disposable SQL assertion for maintenance profile visibility while preserving own-profile access.
+- [x] Preserve the participant-scoped block helper in the disposable fixture; remove the duplicate unscoped helper.
+- [ ] Re-run the latest release SQL/static validation. The prior run 112 failed at skin-function creation because that run's fixture revision lacked the block helper; the fixture correction is now committed, but no new GitHub Actions run has been observed for the latest commits.
+- [ ] Isolated production-shaped Supabase staging and deployment remain blocked by the Free-plan branch restriction. No production or development database changes were made.
