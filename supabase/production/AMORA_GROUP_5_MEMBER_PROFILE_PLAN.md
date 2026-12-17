@@ -29,12 +29,12 @@
 
 ## Remaining profile work
 
-- Add gallery management UI for multiple profile photos, with owner-scoped Storage operations.
-- Add matching profile fields (gender, relationship intention, interests, lifestyle tags) and map them to `member_match_profiles`.
-- Add profile completion guidance and a member-facing profile preview.
-- Confirm verified badge display is server-controlled and cannot be edited by members.
-- Align gallery and public-detail queries with incognito, block, Discover and visibility rules.
-- Ensure old avatars and gallery objects are removed on replacement/deletion without allowing cross-user deletes.
+- [x] Add gallery management UI for up to six profile photos, with owner-scoped private Storage operations.
+- Add matching profile fields (gender, relationship intention, interests, lifestyle tags) and map them to `member_match_profiles` (coordinate with Group 6 matching preferences).
+- [x] Add a member-facing profile preview dialog; profile completion guidance remains open.
+- [x] Verified badge is displayed from the server-controlled `profiles.is_verified` field and is not editable in the member form.
+- [x] Align gallery and public-detail row/Storage access with incognito, block, Discover and visibility rules.
+- [x] Remove previous owned avatars on replacement and gallery objects on owner deletion; cross-user Storage deletes remain denied by owner-folder policies.
 - Complete the database compatibility migration for `profiles.incognito_enabled` before releasing this client to production.
 
 ## Release boundary
