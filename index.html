@@ -157,6 +157,7 @@
     <span class="eyebrow">Your activity</span>
     <h1>Notifications</h1>
     <p>Updates and activity for your account.</p>
+    <button class="btn secondary" type="button" id="markAllNotificationsRead">Mark all as read</button>
   </div>
   <div id="notificationsList" class="notifications-list"></div>
 </section>
@@ -504,10 +505,25 @@
     <details class="profile-panel amora-settings-group" id="settings-notifications">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Notifications</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Messages</strong><small>When someone sends you a message.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Likes and matches</strong><small>When someone likes you or you get a match.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Moments activity</strong><small>Likes and comments on your Moments.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Membership and payments</strong><small>Important plan and payment updates.</small></div><span class="amora-settings-status">Always keep essential alerts</span></div>
+        <form id="notificationPreferencesForm" class="notification-preferences-form">
+          <label class="check"><input id="notifyLikesMatches" type="checkbox" checked> Likes and matches</label>
+          <label class="check"><input id="notifyMessages" type="checkbox" checked> New messages</label>
+          <label class="check"><input id="notifyMoments" type="checkbox" checked> Moments activity</label>
+          <label class="check"><input id="notifyCommunity" type="checkbox" checked> Communities, events and group dates</label>
+          <label class="check"><input id="notifyMusic" type="checkbox" checked> Music discovery</label>
+          <label class="check"><input id="notifyProductUpdates" type="checkbox"> Product updates</label>
+          <label class="check"><input id="notifyGrouping" type="checkbox" checked> Group similar notifications</label>
+          <fieldset>
+            <legend>Quiet hours</legend>
+            <label class="check"><input id="notifyQuietHours" type="checkbox"> Pause non-essential notifications during quiet hours</label>
+            <div class="notification-quiet-hours-grid">
+              <label>Start<input id="notifyQuietStart" type="time" value="22:00"></label>
+              <label>End<input id="notifyQuietEnd" type="time" value="08:00"></label>
+            </div>
+            <label>Timezone<input id="notifyTimezone" type="text" maxlength="64" placeholder="Africa/Nairobi"></label>
+          </fieldset>
+          <button class="btn primary" type="submit">Save notification preferences</button>
+        </form>
         <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="notifications">View</button></div>
       </div>
     </details>
