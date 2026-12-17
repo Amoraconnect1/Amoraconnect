@@ -918,6 +918,7 @@
 
       </div>
       <p class="fine center">All prices are in Kenyan shillings. Payments, when enabled for your account, are completed through Paystack secure checkout. Paid membership purchases are non-refundable, including if you later delete your account. Review the Terms and the exact amount shown before confirming payment.</p>
+      <p class="center"><button type="button" class="btn secondary" data-page="payment-status">View payment history</button></p>
     </section>
 
 <section class="page auth-wrap" id="payment-status">
@@ -926,7 +927,10 @@
     <h1>Payment status</h1>
     <p id="paymentStatusMessage" aria-live="polite">We're checking your Paystack payment.</p>
     <p id="paymentStatusDetails" class="muted"></p>
-    <button type="button" class="btn primary full" id="refreshPaymentStatus">Refresh payment status</button>
+    <p class="muted">If a payment remains pending, don't pay again. Keep its reference and contact Amora support for reconciliation.</p>
+    <button type="button" class="btn primary full" id="refreshPaymentStatus">Refresh payment status and history</button>
+    <h2>Payment history</h2>
+    <div id="paymentHistoryList" class="payment-history-list" aria-live="polite"></div>
     <button type="button" class="btn secondary full" data-page="dashboard">Go to dashboard</button>
   </div>
 </section>
