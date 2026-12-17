@@ -3661,8 +3661,13 @@ async function loadConversationMessages(conversationId, user, options = {}) {
       .select("id,sender_id,body,created_at,message_type,media_path,media_mime_type,duration_seconds,read_at")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(50);
-    if (loadOlder) messageQuery = messageQuery.lt("created_at", messageHistoryCursor);
+    if (loadOlder && messageHistoryCursor) {
+      messageQuery = messageQuery.or(
+        `created_at.lt.${messageHistoryCursor.created_at},and(created_at.eq.${messageHistoryCursor.created_at},id.lt.${messageHistoryCursor.id})`
+      );
+    }
 
     const { data: newestFirst, error } = await messageQuery;
     if (error) throw error;
@@ -3670,7 +3675,7 @@ async function loadConversationMessages(conversationId, user, options = {}) {
     const messages = (newestFirst || []).reverse();
 
     messageHistoryHasMore = (newestFirst || []).length === 50;
-    if (messages.length) messageHistoryCursor = messages[0].created_at;
+    if (messages.length) messageHistoryCursor = { created_at: messages[0].created_at, id: messages[0].id };
 
     if (!messages.length && !loadOlder) {
       messagesBox.textContent = "No messages yet. Say hello!";
