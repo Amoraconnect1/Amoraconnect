@@ -38,6 +38,16 @@ The existing `member_match_profiles` contract supports:
 - Review likes, passes, priority likes, super-likes, undo-pass and match creation for idempotency and block handling.
 - Final multi-account actor-matrix and matching journey tests remain deferred to the final testing phase.
 
+## Discover recommendation refinements — 2026-12-17
+
+- The recommendation RPC now requires an authoritative DOB for both the viewer and candidates; profiles without a synced DOB are excluded rather than returned with unknown age.
+- Gender preference filtering now treats undisclosed gender as eligible only when the other member accepts all three disclosed gender options; explicit narrowed preferences are respected symmetrically.
+- Daily Pick is now a single top-ranked profile per day and is shown only when there is at least one positive compatibility signal.
+- Discover cards explain the score and show specific shared-signal reasons; zero-signal cards no longer show a misleading 0% score.
+- Advanced filters now apply gender (including non-binary), maximum age, country text, online status and verified status together with search. The refresh control is labelled accurately and reloads the latest eligible recommendations.
+- The Discover page explains the 40/30/15/15 compatibility weights and clarifies that approximate distance is used only when both members opt in; exact coordinates are not shown.
+- These are source changes only; final DOB, gender-preference, scoring, filter, block/incognito and daily-pick tests remain deferred.
+
 ## Release boundary
 
 No production database or member preference rows were changed. The UI depends on the Group 2/3 schema and helper migrations. The DOB synchronization and protection triggers are candidate SQL only.
