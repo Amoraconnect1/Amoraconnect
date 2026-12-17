@@ -102,7 +102,7 @@ RESET request.jwt.claim.sub;
 
 -- Incognito profiles and blocked pairs are not valid Priority Like targets.
 UPDATE public.profiles SET incognito_enabled=true
-WHERE id='00000000-0000-0000-0000-000000000006';
+WHERE id='00000000-0000-0000-0000-000000000019';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 DO $incognito_target$
@@ -123,7 +123,7 @@ UPDATE public.profiles SET incognito_enabled=false
 WHERE id='00000000-0000-0000-0000-000000000019';
 
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
-VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000007');
+VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000020');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 DO $blocked_target$
