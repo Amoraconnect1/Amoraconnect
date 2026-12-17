@@ -694,3 +694,12 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Mapped the exact conversation and Speed Date context identifiers and participant columns from the client/database contracts.
 - [x] Added `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md` covering server-side participant/block checks, durable rate limiting, shorter credential TTL, client request changes and test matrix.
 - [ ] Implement server authorization and rate limiting with the matching client contract; validate on isolated staging before production deployment.
+
+
+### Production shared-column and Moment-expiry draft — 2026-12-17
+
+- [x] Rechecked live production constraints and columns for profiles, messages, Moments, reports, notifications and profile likes.
+- [x] Extracted final source contracts for verification protection, message media/sticker/read receipt metadata, 24-hour Moment expiry and priority-like metadata.
+- [x] Added `drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql` with the production-specific additive columns, Moment active-only table/storage policies and explicit staging test matrix.
+- [ ] Validate the helper prerequisite, policy replacement behavior, existing Moment backfill and message constraints on isolated production-shaped staging.
+- [ ] Deploy complete incognito visibility, read-receipt, media Storage and priority-like RPC/quota paths with the matching client; columns alone do not enable these features.
