@@ -790,7 +790,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added a 30-minute renewable lease to the account-deletion upload lock; expired locks no longer block uploads indefinitely and a new request can replace an expired lease.
 - [x] Added service-role-only renewal RPC and updated delete-account to renew before each inventory page, each media removal batch and final Auth deletion.
 - [x] Expanded Storage SQL assertions for lease renewal, expiry recovery, reacquisition and request-ID isolation.
-- [ ] Run the updated lease/renewal assertions and Deno check in GitHub Actions; earlier successful CI runs validate the pre-lease version only.
+- [x] Release validation run 54 passed the updated lease/renewal assertions and Deno checks for the account-deletion function.
 
 
 ### Notification compatibility disposable test suite — 2026-12-17
@@ -798,7 +798,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Strengthened the notification compatibility draft so `new_match` and `new_message` must retain a non-NULL `match_id`, while event-linked types can use NULL match IDs.
 - [x] Added a minimal PostgreSQL fixture and assertions for all eight emitted types, invalid types, match-link requirements and NULL uniqueness behavior under `tests/sql/notifications/`.
 - [x] Added the notification fixture/apply/assert steps to `.github/workflows/amora-release-validation.yml`.
-- [ ] Run the updated workflow and confirm all notification assertions pass; event-specific foreign keys/partial unique indexes still follow target-table creation.
+- [x] Release validation run 54 passed the notification compatibility fixture and all eight notification-type assertions; event-specific foreign keys/partial unique indexes still follow target-table creation.
 
 
 ### Release foundation disposable test harness — 2026-12-17
@@ -808,7 +808,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added Premium-tier skin entitlement assertions proving Obsidian is Premium-included without a paid purchase, plus expiry behavior.
 - [x] Added TURN participant/block/session/rate-limit assertions for the service-role reservation RPC.
 - [x] Added the disposable release-foundation database job to `.github/workflows/amora-release-validation.yml`.
-- [ ] Run the expanded workflow and resolve any SQL/runtime failures before treating these drafts as validated; the workflow has not yet produced a run for this branch.
+- [x] Release validation run 54 passed the disposable feature-flag, Moment, message, tier-based skin and TURN SQL assertions. This validates the drafts against the committed production-shaped fixture only; it is not a substitute for isolated Supabase staging.
 
 
 ### Supabase Edge Function deployment configuration — 2026-12-17
@@ -856,4 +856,4 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Aligned index.html, service-worker.js, and the prelaunch validation assertion at app.js?v=126 / amora-auth-v143.
 - [x] Dedicated prelaunch validation workflow run 11 passed; existing prelaunch static and database/payment wiring checks run 424 passed.
 - [x] Release validation run 53 passed Deno type-checking and the full payment/retention/Storage/notification job; feature-flag/Moments/message and tier-based skin SQL assertions passed.
-- [ ] Latest TURN SQL test correction is being revalidated in release validation run 54. No live Supabase schema/data changes or Edge Function deployments were made.
+- [x] Release validation run 54 completed successfully across all three jobs: Deno Edge Function checks, payment/retention/Storage/notification SQL checks, and feature-flag/Moments/messages/skin/TURN SQL checks. No live Supabase schema/data changes or Edge Function deployments were made.
