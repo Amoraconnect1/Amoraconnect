@@ -826,3 +826,9 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Kept Obsidian selection temporarily disabled in prelaunch until the development database's legacy paid-skin entitlement guard is replaced by the tier-based migration; this avoids a misleading button that would fail server-side.
 - [x] Refreshed prelaunch PWA cache to `amora-auth-v141` and `app.js?v=124`.
 - [ ] Apply and validate the tier-based skin migration and TURN reservation migration in isolated staging before enabling Obsidian selection or deploying the secure TURN function.
+
+
+### Prelaunch client validation workflow — 2026-12-17
+
+- [x] Added `.github/workflows/amora-prelaunch-validation.yml` on `amora-prelaunch` to run `node --check app.js`, verify TURN context and Premium skin product-scope invariants, check PWA asset/cache alignment and Deno-type-check the updated TURN/payment/account-deletion Edge Function sources.
+- [ ] Run this workflow after a normal user-triggered push or manual Actions dispatch; connector-created commits did not start Actions runs in this session.
