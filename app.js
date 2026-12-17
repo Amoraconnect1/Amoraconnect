@@ -35,12 +35,16 @@ function updateDiscoverEntitlementUi() {
     button.textContent = likesRemaining === null ? "♡ Like" : `♡ Like (${likesRemaining} left)`;
   });
   document.querySelectorAll(".discover-super-like-button").forEach(button => {
-    button.disabled = superRemaining === 0;
-    button.textContent = `⭐ Super Like (${superRemaining} left)`;
+    button.disabled = superRemaining === 0 || likesRemaining === 0;
+    button.textContent = likesRemaining === 0
+      ? "⭐ Super Like (daily like limit reached)"
+      : `⭐ Super Like (${superRemaining} left)`;
   });
   document.querySelectorAll(".discover-priority-like-button").forEach(button => {
-    button.disabled = priorityRemaining === 0;
-    button.textContent = `⚡ Priority Like (${priorityRemaining} left)`;
+    button.disabled = priorityRemaining === 0 || likesRemaining === 0;
+    button.textContent = likesRemaining === 0
+      ? "⚡ Priority Like (daily like limit reached)"
+      : `⚡ Priority Like (${priorityRemaining} left)`;
   });
 }
 
