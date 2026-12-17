@@ -58,3 +58,11 @@ No admin identity, staff permission, moderation record, verification request, su
 - Added admin-only signed-media read policy for private Moment media.
 - Added dashboard panels for pending Moment media, comments and moderation audit history.
 - Candidate SQL is wrapped in a transaction and uses fixed search_path SECURITY DEFINER functions with explicit EXECUTE grants.
+
+
+## Community, event and music moderation added
+
+- Added moderation status/reviewer metadata to community posts, events and music shares.
+- New social content defaults to pending; RLS exposes only approved content to other members while authors retain visibility of their own submissions.
+- Added an owner-only pending social-content queue and approve/reject RPC with audit logging.
+- Added moderation indexes for the three queues and a dashboard review panel.
