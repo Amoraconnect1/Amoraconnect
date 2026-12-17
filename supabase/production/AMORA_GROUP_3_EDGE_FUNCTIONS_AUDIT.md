@@ -110,3 +110,16 @@ The three Group 3 functions that previously existed only in the development Supa
 | `amora-turn-credentials` | 2 | `494e215de3a55c4b06f33c5cf9840124bc25e42f9b3de702487fbca7a329cc52` | `supabase/functions/amora-turn-credentials/index.ts` |
 
 The existing `delete-account` source was already tracked at `supabase/functions/delete-account/index.ts`. These are source snapshots only, not production deployments. The TURN source remains blocked on participant authorization and rate limiting as specified in `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md`.
+
+
+## TURN function authorization candidate — 2026-12-17
+
+The release-branch `supabase/functions/amora-turn-credentials/index.ts` has been updated beyond the development v2 snapshot:
+- requires `contextType`, `contextId` and `partnerId`;
+- derives caller identity only from a verified bearer token;
+- calls the service-role-only `reserve_amora_turn_credentials` RPC before contacting Cloudflare;
+- maps participant denial, invalid context and rate-limit outcomes to safe HTTP statuses;
+- reduces Cloudflare credential TTL from six hours to one hour;
+- avoids reflecting provider secrets or raw upstream error bodies.
+
+This candidate depends on `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` and the matching client request change. It has not been Deno-compiled, deployed or request-tested. Do not deploy until the RPC is staged and the client sends the new context contract.
