@@ -210,3 +210,6 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 ## Membership non-refund wording alignment — 2026-12-17
 
 The prelaunch Terms now state the non-refundable rule for completed membership purchases and limit the legacy skin-purchase clause to transactions made before standalone skin checkout was paused. The account-deletion acknowledgement continues to make clear that deleting an account does not refund completed purchases. Prelaunch validation run 19 and static checks run 432 passed the updated wording/cache checks.
+## Membership tier / skin privacy verification — 2026-12-17
+
+Release validation run 118 passed the expanded disposable tests for Premium Obsidian entitlement and profile-visibility boundaries. Membership-tier and skin lookup RPCs now respect mutual blocks, incognito mode, active Speed Date relationships, and shared community/group-date/event contexts. Those shared-context exceptions stop working when their corresponding feature flag is off. The Premium entitlement period is checked against both `current_period_start` and `current_period_end`; expired Premium access no longer exposes Premium-only skins or membership labels.
