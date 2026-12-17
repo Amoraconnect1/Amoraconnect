@@ -117,3 +117,11 @@ The existing `delete-account` source was already tracked at `supabase/functions/
 - [x] Added `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` with participant verification for matched conversations and active Speed Date sessions, bidirectional block checks, service-role-only execution and a serialized rolling issuance limit.
 - [ ] Review rate threshold and provider TTL against legitimate reconnect behavior; validate concurrent requests and authorization on isolated staging.
 - [ ] Update the TURN Edge Function and matching client to submit context type/ID/partner ID before enabling credentials in production.
+
+
+### Public profile-media privacy review — 2026-12-17
+
+- [x] Compared live production/development Storage buckets and exact profile gallery table/object policies.
+- [x] Identified that the source's public `profile-media` bucket can serve media directly even when gallery metadata RLS hides a private/non-discoverable profile.
+- [x] Added `AMORA_20261217_PUBLIC_PROFILE_MEDIA_PRIVACY_REVIEW.md` with a private-bucket/signed-URL design and release gate.
+- [ ] Choose and implement the intended gallery media privacy model before creating `profile-media` or shipping gallery upload; separately review existing public avatar URL visibility.
