@@ -64,6 +64,12 @@
 - The paginated member-report RPC now includes only two relationship-context booleans: whether the reporter and reported member have a recorded match, and whether a block exists in either direction.
 - The moderation UI shows these as review context without exposing message contents, private profile details or exact location data. Access remains owner-admin/moderation-scope only.
 
+## Unified membership and paid-skin revenue totals — 2026-12-17
+
+- The candidate owner-admin payment overview now aggregates successful/pending/failed/refunded/captured-unapplied counts and KES revenue across both membership payments and one-time skin purchases.
+- Added separate paid-skin purchase count and revenue tiles; the detailed paginated transaction table remains membership-only and read-only.
+- Updated the shared admin pagination migration draft to replace `admin_get_payment_overview()` while retaining its existing JSON fields for the dashboard.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
