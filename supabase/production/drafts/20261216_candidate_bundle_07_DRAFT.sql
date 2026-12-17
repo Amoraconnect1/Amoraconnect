@@ -482,3 +482,136 @@ $function$;
 -- This trigger-only SECURITY DEFINER function must never be callable as a client RPC.
 alter function private.handle_new_amora_user() set search_path = '';
 revoke all on function private.handle_new_amora_user() from public, anon, authenticated, service_role;
+
+
+-- Owner-only Moment and comment moderation queue.
+alter table public.moments
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+alter table public.moment_comments
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+
+create table if not exists public.amora_admin_content_moderation_audit (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  content_type text not null check (content_type in ('moment','moment_comment')),
+  content_id uuid not null,
+  previous_status text not null,
+  new_status text not null check (new_status in ('approved','rejected')),
+  review_note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists amora_admin_content_moderation_audit_created_idx
+  on public.amora_admin_content_moderation_audit(created_at desc);
+alter table public.amora_admin_content_moderation_audit enable row level security;
+revoke all on public.amora_admin_content_moderation_audit from public, anon, authenticated;
+grant all on public.amora_admin_content_moderation_audit to service_role;
+
+create or replace function public.admin_list_pending_moments()
+returns table(moment_id uuid,user_id uuid,username text,display_name text,media_path text,media_type text,caption text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_moments$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+  select m.id,m.user_id,p.username,p.display_name,m.media_path,m.media_type,m.caption,m.created_at
+  from public.moments m
+  left join public.profiles p on p.id=m.user_id
+  where m.moderation_status='pending'
+  order by m.created_at asc
+  limit 100;
+end;
+$admin_moments$;
+
+create or replace function public.admin_review_moment(p_moment_id uuid,p_decision text,p_review_note text default null)
+returns void
+language plpgsql security definer set search_path = ''
+as $review_moment$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+  update public.moments
+     set moderation_status=p_decision,moderated_by=(select auth.uid()),moderated_at=now(),
+         moderation_note=nullif(trim(p_review_note),'')
+   where id=p_moment_id and moderation_status='pending'
+   returning 'pending' into v_previous;
+  if not found then raise exception 'Pending Moment not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),'moment',p_moment_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_moment$;
+
+create or replace function public.admin_list_pending_moment_comments()
+returns table(comment_id uuid,moment_id uuid,user_id uuid,username text,display_name text,content text,moment_caption text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_moment_comments$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+  select c.id,c.moment_id,c.user_id,p.username,p.display_name,c.content,m.caption,c.created_at
+  from public.moment_comments c
+  join public.moments m on m.id=c.moment_id
+  left join public.profiles p on p.id=c.user_id
+  where c.moderation_status='pending' and m.moderation_status='approved'
+  order by c.created_at asc
+  limit 100;
+end;
+$admin_moment_comments$;
+
+create or replace function public.admin_review_moment_comment(p_comment_id uuid,p_decision text,p_review_note text default null)
+returns void
+language plpgsql security definer set search_path = ''
+as $review_moment_comment$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+  update public.moment_comments
+     set moderation_status=p_decision,moderated_by=(select auth.uid()),moderated_at=now(),
+         moderation_note=nullif(trim(p_review_note),'')
+   where id=p_comment_id and moderation_status='pending'
+   returning 'pending' into v_previous;
+  if not found then raise exception 'Pending Moment comment not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),'moment_comment',p_comment_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_moment_comment$;
+
+create or replace function public.admin_list_content_moderation_audit(p_limit integer default 50)
+returns table(id uuid,actor_id uuid,content_type text,content_id uuid,previous_status text,new_status text,review_note text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_content_audit$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_limit is null or p_limit<1 or p_limit>100 then raise exception 'Limit must be between 1 and 100'; end if;
+  return query select a.id,a.actor_id,a.content_type,a.content_id,a.previous_status,a.new_status,a.review_note,a.created_at
+  from public.amora_admin_content_moderation_audit a
+  order by a.created_at desc limit p_limit;
+end;
+$admin_content_audit$;
+
+revoke all on function public.admin_list_pending_moments() from public,anon,authenticated,service_role;
+revoke all on function public.admin_review_moment(uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.admin_list_pending_moment_comments() from public,anon,authenticated,service_role;
+revoke all on function public.admin_review_moment_comment(uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.admin_list_content_moderation_audit(integer) from public,anon,authenticated,service_role;
+grant execute on function public.admin_list_pending_moments() to authenticated;
+grant execute on function public.admin_review_moment(uuid,text,text) to authenticated;
+grant execute on function public.admin_list_pending_moment_comments() to authenticated;
+grant execute on function public.admin_review_moment_comment(uuid,text,text) to authenticated;
+grant execute on function public.admin_list_content_moderation_audit(integer) to authenticated;
+
+drop policy if exists "Amora admins can review private Moment media" on storage.objects;
+create policy "Amora admins can review private Moment media"
+on storage.objects for select to authenticated
+using (
+  bucket_id='moments'
+  and public.is_amora_admin()
+  and exists(select 1 from public.moments m where m.media_path=objects.name)
+);
