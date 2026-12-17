@@ -53,6 +53,12 @@
 - The support workspace now loads 25 tickets per page and searches subject, member label, category and message. Reply/status actions still use the audited server RPC.
 - The support pagination RPC is in the same candidate migration draft as member-report pagination; final scope, RLS and paging tests remain deferred.
 
+## Admin activity history pagination — 2026-12-17
+
+- Added owner-admin-only `admin_list_activity_log_page` with bounded page size, total count and server-side search across action, actor, ticket and status fields.
+- The activity panel now loads 25 entries per page and supports Previous/Next and search without exposing activity history to scoped staff.
+- The shared candidate migration `20261217_admin_member_report_pagination_DRAFT.sql` now contains member-report, support-ticket and admin-activity pagination RPCs; sequence after the admin/staff foundation and corresponding source tables.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
