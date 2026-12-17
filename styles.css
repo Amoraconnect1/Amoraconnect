@@ -1681,3 +1681,15 @@
 .profile-details-form input,.profile-details-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .profile-details-form textarea{resize:vertical;min-height:70px}
 .profile-details-form .btn{justify-self:start}
+
+
+.dating-preferences-form{display:grid;gap:14px;padding:14px 0}
+.dating-preferences-form label{display:grid;gap:6px;color:var(--muted);font-size:.86rem}
+.dating-preferences-form input:not([type="checkbox"]),.dating-preferences-form select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.dating-preferences-form fieldset{display:grid;gap:9px;margin:0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.dating-preferences-form legend{padding:0 6px;font-weight:700;color:var(--text)}
+.dating-preferences-form .check{display:flex;align-items:center;gap:9px}
+.dating-preferences-form .check input{width:18px;height:18px;flex:0 0 auto}
+.dating-preferences-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dating-preferences-form .btn{justify-self:start}
+@media(max-width:520px){.dating-preferences-grid{grid-template-columns:1fr 1fr}}
