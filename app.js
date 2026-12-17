@@ -5204,6 +5204,16 @@ if (chatMessages) chatMessages.replaceChildren();
 if (chatWindow) chatWindow.hidden = true;
       }
 
+      if (event === "PASSWORD_RECOVERY" && sessionNow?.user) {
+        const requestForm = document.getElementById("amoraPasswordResetRequestForm");
+        const recoveryForm = document.getElementById("amoraPasswordRecoveryForm");
+        if (requestForm) requestForm.hidden = true;
+        if (recoveryForm) recoveryForm.hidden = false;
+        updateAmoraAccess(sessionNow.user);
+        navigate("password-recovery");
+        showToast("Choose a new password for your Amora account.");
+      }
+
       if (event === "SIGNED_IN" && sessionNow?.user) {
         updateAmoraAccess(sessionNow.user);
         navigate("discover");
@@ -6683,6 +6693,55 @@ document.getElementById("amoraToggleProfileVisibility")?.addEventListener("click
     showToast(error.message || "Could not update profile visibility.");
   } finally { button.disabled = false; }
 });
+document.getElementById("amoraPasswordResetRequestForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const email = document.getElementById("amoraPasswordResetEmail").value.trim();
+  const status = document.getElementById("amoraPasswordResetRequestStatus");
+  if (!email) { status.textContent = "Enter the email address linked to your account."; return; }
+  button.disabled = true;
+  status.textContent = "";
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    status.textContent = "If an Amora account uses that address, a secure reset link will arrive shortly. Check your inbox and spam folder.";
+    showToast("Password reset instructions requested.");
+  } catch (error) {
+    status.textContent = error.message || "Could not request a password reset. Please try again later.";
+  } finally { button.disabled = false; }
+});
+
+document.getElementById("amoraPasswordRecoveryForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const password = document.getElementById("amoraRecoveryNewPassword").value;
+  const confirmation = document.getElementById("amoraRecoveryConfirmPassword").value;
+  const status = document.getElementById("amoraPasswordRecoveryStatus");
+  if (!isAmoraPasswordStrong(password)) { status.textContent = AMORA_PASSWORD_REQUIREMENT; return; }
+  if (password !== confirmation) { status.textContent = "The passwords do not match."; return; }
+  button.disabled = true;
+  status.textContent = "";
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) throw new Error("This reset link is no longer valid. Request a new one.");
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    form.reset();
+    status.textContent = "Your password has been updated. You can now log in with the new password.";
+    showToast("Your password has been reset.");
+    await supabase.auth.signOut({ scope: "local" });
+    navigate("login");
+  } catch (error) {
+    status.textContent = error.message || "Could not update your password. Request a new reset link.";
+    showToast(error.message || "Could not update your password.");
+  } finally { button.disabled = false; }
+});
+
 document.getElementById("amoraChangePasswordForm")?.addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget, button = form.querySelector('button[type="submit"]');
