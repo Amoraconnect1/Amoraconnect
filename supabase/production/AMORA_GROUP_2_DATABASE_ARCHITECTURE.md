@@ -95,7 +95,8 @@ Use the following dependency layers when turning the reviewed source into produc
 - [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.
 - [x] Perform an initial static index-overlap scan across seven candidate bundles; see `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
 - [x] Perform an initial shared-table delta review across the production tables touched by candidate bundles; see `AMORA_GROUP_2_SHARED_TABLE_RECONCILIATION.md`.
-- [ ] Complete semantic index and FK-supporting-index review against the final production catalog.
+- [x] Complete structural FK-supporting-index review across 77 captured/source FK definitions; no missing non-partial leading-column index remains after the two bundle 07 additions.
+- [ ] Complete semantic expression/partial-index, prefix-overlap and query-plan review against the final production catalog.
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
 - [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
 
