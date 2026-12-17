@@ -32,4 +32,16 @@ assert.match(css, /@media \(prefers-reduced-motion: reduce\)/,
 assert.match(css, /@media \(hover: none\) and \(pointer: coarse\)[\s\S]*?min-height: 44px/,
   "touch navigation targets must be at least 44px tall");
 
-console.log("Mobile navigation accessibility checks passed.");
+
+assert.match(app, /prefers-reduced-motion: reduce/,
+  "hero slideshow must detect reduced-motion preference");
+assert.match(app, /motionPreference\.matches/,
+  "hero slideshow must not auto-advance when reduced motion is requested");
+assert.match(app, /hero\?\.addEventListener\("mouseenter", stopTimer\)/,
+  "hero slideshow must pause while pointer is over the hero");
+assert.match(app, /hero\?\.addEventListener\("focusin", stopTimer\)/,
+  "hero slideshow must pause while a user interacts with slide controls");
+assert.match(app, /else dot\.removeAttribute\("aria-current"\)/,
+  "inactive slide controls must not claim to be current");
+
+console.log("Mobile navigation and motion-accessibility checks passed.");
