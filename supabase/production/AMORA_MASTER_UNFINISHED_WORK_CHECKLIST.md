@@ -900,3 +900,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Direct match INSERT is gated by Discover and maintenance; new conversation INSERT is gated by maintenance while existing matches can still start conversations with Discover off.
 - [x] Release validation run 118 passed all three jobs, including the expanded SQL assertions, tier-based skin privacy tests, TURN tests, Edge Function checks and payment/retention/Storage checks.
 - [ ] Full ordered candidate migration replay against an isolated production-shaped database and deployment remain blocked by the absence of an isolated Supabase staging branch on the current Free plan. No live database changes were made.
+### Feature-off read visibility verification — 2026-12-17
+
+- [x] Add restrictive Moments read gates for moments, comments, likes and media; own-content management access remains.
+- [x] Add restrictive read gates for Communities, Group Dates, Events and Music shares; own membership/RSVP/share records remain accessible for cleanup.
+- [x] Verify shared-context profile visibility is controlled by its corresponding feature flag, with mutual blocks overriding relationship exceptions.
+- [x] Release validation run 140 passed all three jobs: feature/privacy/skin/TURN SQL, payment/retention/Storage SQL, and Edge Function/browser static checks.
+- [ ] Full candidate migration replay and deployment remain pending isolated production-shaped staging access. No live schema, data, or Edge Function deployment changes were made.
