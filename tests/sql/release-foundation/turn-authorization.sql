@@ -2,11 +2,13 @@
 
 INSERT INTO public.matches(id,user_a,user_b) VALUES
 ('70000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'),
-('70000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000003');
+('70000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000003'),
+('70000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000002');
 
 INSERT INTO public.conversations(id,match_id) VALUES
 ('71000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001'),
-('71000000-0000-0000-0000-000000000002','70000000-0000-0000-0000-000000000002');
+('71000000-0000-0000-0000-000000000002','70000000-0000-0000-0000-000000000002'),
+('71000000-0000-0000-0000-000000000003','70000000-0000-0000-0000-000000000003');
 
 INSERT INTO public.amora_speed_date_sessions(id,participant_a,participant_b,status,starts_at,ends_at) VALUES
 ('72000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','active',now()-interval '1 minute',now()+interval '2 minutes'),
@@ -26,7 +28,46 @@ BEGIN
 END
 $privileges$;
 
+UPDATE public.amora_global_settings
+SET setting_value=true WHERE setting_key='maintenance_mode';
+
 SET ROLE service_role;
+DO $maintenance_member$
+DECLARE v_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.reserve_amora_turn_credentials(
+      '00000000-0000-0000-0000-000000000001',
+      'conversation',
+      '71000000-0000-0000-0000-000000000001',
+      '00000000-0000-0000-0000-000000000002'
+    );
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Maintenance must block ordinary TURN credential requests'; END IF;
+END
+$maintenance_member$;
+
+DO $maintenance_admin$
+DECLARE v_ok boolean;
+BEGIN
+  SELECT public.reserve_amora_turn_credentials(
+    '00000000-0000-0000-0000-000000000005',
+    'conversation',
+    '71000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000002'
+  ) INTO v_ok;
+  IF v_ok IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Registered admin should retain TURN credentials during maintenance';
+  END IF;
+END
+$maintenance_admin$;
+
+RESET ROLE;
+UPDATE public.amora_global_settings
+SET setting_value=false WHERE setting_key='maintenance_mode';
+SET ROLE service_role;
+
 DO $valid_conversation$
 DECLARE v_ok boolean;
 BEGIN
