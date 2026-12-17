@@ -2746,9 +2746,11 @@ async function startAuth() {
       console.warn("Could not restore the last Amora page.", error);
     }
     const memberPublicPages = ["home", "login", "signup"];
-    const pageToRestore = session?.user
-      ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
-      : (memberPublicPages.includes(savedPage) ? savedPage : "home");
+    const pageToRestore = recoveryLink && session?.user
+      ? "reset-password"
+      : session?.user
+        ? (memberPublicPages.includes(savedPage) ? "discover" : savedPage)
+        : (memberPublicPages.includes(savedPage) ? savedPage : "home");
     navigate(pageToRestore);
     if (session?.user) {
       showToast("You're signed in to Amora.");
