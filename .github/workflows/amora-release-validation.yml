@@ -46,7 +46,7 @@ jobs:
           for (const gate of ["amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee", "not public.are_users_blocked"]) {
             if (!tierSkin.includes(gate)) throw new Error(`Missing shared-context skin privacy gate: ${gate}`);
           }
-          for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
+          for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
           if (!sw.includes("app.js?v=42") || !sw.includes("amora-auth-v56")) throw new Error("Release PWA cache is not aligned");
