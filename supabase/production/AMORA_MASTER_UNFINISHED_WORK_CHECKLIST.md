@@ -944,4 +944,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 ### Group 5 — Membership payment return flow — 2026-12-17
 
 - [x] After a verified successful membership payment, the prelaunch client now refreshes membership entitlements, profile skins/badge and the member profile rather than relying on a later page reload.
+- [x] Prelaunch validation run 67 and static checks run 480 passed after the payment-return refresh change, including JavaScript syntax, payment wiring, PWA integrity and Edge Function Deno checks.
 - [ ] Verify the full checkout → provider return → webhook → idempotent subscription grant flow in Paystack test mode with a disposable account; this has not been exercised against the provider or deployed Edge Functions.
