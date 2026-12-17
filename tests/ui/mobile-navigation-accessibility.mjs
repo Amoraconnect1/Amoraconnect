@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, app, css] = await Promise.all([
+const [html, app, css, discoverCss] = await Promise.all([
   readFile("index.html", "utf8"),
   readFile("app.js", "utf8"),
-  readFile("styles.css", "utf8")
+  readFile("styles.css", "utf8"),
+  readFile("discover.css", "utf8")
 ]);
 
 assert.match(html, /id="menuToggle"[^>]*aria-controls="mainNav"[^>]*aria-expanded="false"/,
@@ -44,4 +45,12 @@ assert.match(app, /hero\?\.addEventListener\("focusin", stopTimer\)/,
 assert.match(app, /else dot\.removeAttribute\("aria-current"\)/,
   "inactive slide controls must not claim to be current");
 
-console.log("Mobile navigation and motion-accessibility checks passed.");
+
+assert.match(css, /\.moments-mobile-nav button[\s\S]*?min-width: 44px[\s\S]*?min-height: 44px/,
+  "Moments bottom navigation must provide comfortable touch targets");
+assert.match(discoverCss, /@media \(max-width: 380px\)[\s\S]*?\.discover-grid[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
+  "Discover cards must switch to a single column on very narrow screens");
+assert.match(discoverCss, /\.discover-featured-card[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
+  "featured Discover cards must stack their content on narrow screens");
+
+console.log("Mobile navigation, motion and narrow-screen layout checks passed.");
