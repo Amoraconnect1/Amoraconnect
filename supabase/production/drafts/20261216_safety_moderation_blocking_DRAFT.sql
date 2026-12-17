@@ -7,6 +7,30 @@
 
 begin;
 
+do $preflight$
+begin
+  if to_regclass('public.member_reports') is null
+     or to_regclass('public.user_blocks') is null
+     or to_regclass('public.matches') is null
+     or to_regclass('public.profile_likes') is null
+     or to_regclass('public.profile_super_likes') is null then
+    raise exception 'Safety/blocking migration preflight failed: a required table is missing';
+  end if;
+  if to_regprocedure('public.is_amora_admin()') is null then
+    raise exception 'Safety/blocking migration preflight failed: trusted admin helper is missing';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='reviewed_by'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='review_note'
+  ) then
+    raise exception 'Safety/blocking migration preflight failed: report review columns are missing';
+  end if;
+end
+$preflight$;
+
 -- Member report admin queue. Reporter-facing RLS stays private; admins read through RPC.
 create or replace function public.admin_list_member_reports()
 returns table(
