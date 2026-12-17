@@ -488,6 +488,16 @@ using (
   or user_id=(select auth.uid())
 );
 
+drop policy if exists amora_music_shares_read_feature_gate on public.amora_music_shares;
+create policy amora_music_shares_read_feature_gate
+on public.amora_music_shares as restrictive
+for select to authenticated
+using (
+  user_id=(select auth.uid())
+  or public.is_amora_admin()
+  or (public.is_amora_app_available() and public.is_amora_feature_enabled('music_enabled'))
+);
+
 -- Restrict direct profile reads to Discover-visible members, existing
 -- relationships and active Speed Date peers. The separate maintenance policy
 -- continues to close normal member reads while maintenance is active.
