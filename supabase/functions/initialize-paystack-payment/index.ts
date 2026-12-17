@@ -1,3 +1,7 @@
+// REMEDIATION CANDIDATE based on active production v5 (2026-12-16).
+// Requires migration 20261216_group_5_payment_attempt_safeguards.sql before deployment.
+// Not deployed. Do not deploy until migration and integration tests pass.
+
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = [
@@ -27,6 +31,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    if (origin && !allowedOrigins.includes(origin)) return json({ error: "Unexpected website origin." }, 403);
+
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please log in first." }, 401);
@@ -41,8 +47,17 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user?.email) return json({ error: "Your session is invalid. Please log in again." }, 401);
 
-    const body = await req.json();
-    const product = String(body.product || "").toLowerCase();
+    const rawBody = await req.text();
+    if (rawBody.length > 4096) return json({ error: "Payment request is too large." }, 413);
+    let parsedBody: unknown;
+    try { parsedBody = JSON.parse(rawBody); } catch {
+      return json({ error: "Invalid payment request." }, 400);
+    }
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return json({ error: "Invalid payment request." }, 400);
+    }
+    const body = parsedBody as Record<string, unknown>;
+    const product = String(body.product || "").trim().toLowerCase();
     if (product) {
       return json({ error: "One-time paid skin purchases are paused. Obsidian Diamond is included with Premium membership." }, 410);
     }
@@ -59,24 +74,33 @@ Deno.serve(async (req) => {
     if (platformSettings?.premium_memberships_enabled === false) {
       return json({ error: "Paid memberships and premium purchases are temporarily unavailable." }, 503);
     }
-    const reference = `AMORA-${crypto.randomUUID()}`;
 
-    const paymentRow = {
+    const reference = `AMORA-${crypto.randomUUID()}`;
+    const { data: pendingPayment, error: pendingPaymentError } = await admin
+      .from("membership_payments")
+      .select("id,reference,plan")
+      .eq("user_id", userData.user.id)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (pendingPaymentError) throw pendingPaymentError;
+    if (pendingPayment) {
+      return json({ error: "You already have a membership payment awaiting confirmation. Please finish or reconcile it before starting another checkout." }, 409);
+    }
+
+    const { error: insertError } = await admin.from("membership_payments").insert({
       user_id: userData.user.id,
       plan,
       amount_kes: selected.amountKes,
       currency: "KES",
       provider: "paystack",
       reference,
-      status: "pending"
-    };
-    const { error: insertError } = await admin.from("membership_payments").insert(paymentRow);
-    if (insertError) throw insertError;
-
-    const origin = req.headers.get("origin");
-    if (origin && !allowedOrigins.includes(origin)) {
-      await admin.from("membership_payments").update({ status: "failed" }).eq("reference", reference);
-      return json({ error: "Unexpected website origin." }, 403);
+      status: "pending",
+    });
+    if (insertError) {
+      if (insertError.code === "23505") {
+        return json({ error: "A membership checkout is already pending. Please wait for confirmation." }, 409);
+      }
+      throw insertError;
     }
 
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -95,8 +119,7 @@ Deno.serve(async (req) => {
     });
     const result = await response.json();
     if (!response.ok || !result.status || !result.data?.authorization_url) {
-      await admin.from("membership_payments")
-        .update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
+      await admin.from("membership_payments").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
       return json({ error: result.message || "Could not start payment. Please try again." }, 502);
     }
     return json({ authorization_url: result.data.authorization_url, reference });
