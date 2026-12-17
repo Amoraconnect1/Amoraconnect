@@ -341,6 +341,31 @@
   </div>
 </section>
 
+<dialog id="socialContentReportDialog" class="social-report-dialog">
+  <form id="socialContentReportForm" class="social-report-form">
+    <h2>Report content</h2>
+    <p class="muted">Tell our moderation team what concerns you. Reports are private.</p>
+    <label>Reason
+      <select id="socialContentReportReason" required>
+        <option value="harassment">Harassment or bullying</option>
+        <option value="hate_or_abuse">Hate or abusive content</option>
+        <option value="sexual_content">Sexual or inappropriate content</option>
+        <option value="spam_or_scam">Spam or scam</option>
+        <option value="misinformation">Misleading information</option>
+        <option value="unsafe_meetup">Unsafe event or meetup</option>
+        <option value="other">Other concern</option>
+      </select>
+    </label>
+    <label>Additional details (optional)
+      <textarea id="socialContentReportDetails" maxlength="500" rows="3" placeholder="Add helpful context…"></textarea>
+    </label>
+    <div class="social-report-actions">
+      <button type="button" id="cancelSocialContentReport" class="btn secondary">Cancel</button>
+      <button type="submit" class="btn primary">Send report</button>
+    </div>
+  </form>
+</dialog>
+
 <section class="page section-wrap" id="skins">
   <div class="section-heading">
     <span class="eyebrow">Personalise your look</span>
