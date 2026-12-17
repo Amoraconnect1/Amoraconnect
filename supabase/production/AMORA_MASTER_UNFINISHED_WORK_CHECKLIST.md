@@ -934,3 +934,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch app asset and service-worker cache versions and added CI contract assertions for the recovery forms, event, redirect and cache.
 - [x] Prelaunch validation run 37 passed: browser JavaScript syntax, password-recovery form/event/redirect/cache contract, TURN context contract, skin product scope and Edge Function Deno checks.
 - [ ] Verify Supabase Auth redirect allowlist includes the exact deployed app URL and perform a real email reset using a disposable account. No live signup or password-reset email has been sent.
+
+- [x] Follow-up review added password-recovery to the unauthenticated navigation allowlist and public-page restore list; otherwise the forgot-password link would have been redirected to Home. The latest navigation/cache assertion is pending another CI run.
