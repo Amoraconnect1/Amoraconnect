@@ -670,3 +670,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added `AMORA_20261217_LIVE_FEATURE_GATE_RECONCILIATION.md` with the live catalog evidence and corrected dependency order.
 - [ ] Build and validate helper/view/grant migrations and missing feature schemas on isolated production-shaped staging before applying any restrictive feature-gate policy.
 - [ ] Add and validate Moment expiry enforcement; production currently has no `expires_at` column/active-only read policy.
+
+
+### Account-deletion retention reconciliation — 2026-12-17
+
+- [x] Rechecked live payment, skin-purchase and moderation-report foreign keys and nullability.
+- [x] Confirmed production payment, skin-purchase and both report participant references are NOT NULL with ON DELETE CASCADE; this would delete financial/moderation history on Auth deletion.
+- [x] Added `AMORA_20261217_ACCOUNT_DELETION_RETENTION_RECONCILIATION.md` with the required nullable/SET NULL migration design and disposable test matrix.
+- [ ] Implement and test the retention migration, including NULL-aware admin/RLS/RPC behavior and deleted-account webhook tombstones, on isolated staging before any account-deletion deployment.
