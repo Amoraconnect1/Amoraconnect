@@ -745,3 +745,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Updated the release-branch TURN Edge Function candidate to require call context/partner IDs, verify the bearer user, reserve issuance through the service-role-only authorization/rate-limit RPC, map authorization errors safely and shorten ICE credential TTL to one hour.
 - [ ] Update the matching client request contract, Deno-compile and run unauthorized/authorized/rate-limit/upstream-failure tests on isolated staging before deployment.
+
+
+### Account deletion function source alignment — 2026-12-17
+
+- [x] Removed unimplemented deletion-lock RPC references from the release candidate; neither RPC nor its table existed in either live database.
+- [x] Replaced the release candidate with the exact active development v9 `delete-account` source and verified byte-for-byte equality.
+- [ ] Add and test the missing production owned-Storage inventory RPC, payment/report retention migration and NULL-safe webhook behavior before deploying account deletion.
+- [ ] Decide whether to add a coordinated upload-lock protocol; current v9 function does not lock concurrent uploads during deletion.
