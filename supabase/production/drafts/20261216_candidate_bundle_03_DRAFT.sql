@@ -210,6 +210,7 @@ begin
     'pending_count',count(*) filter(where p.status='pending'),
     'failed_count',count(*) filter(where p.status='failed'),
     'refunded_count',count(*) filter(where p.status='refunded'),
+    'captured_unapplied_count',count(*) filter(where p.status='captured_unapplied'),
     'recent_payments',coalesce((
       select jsonb_agg(jsonb_build_object(
         'reference',r.reference,'plan',r.plan,'amount_kes',r.amount_kes,
