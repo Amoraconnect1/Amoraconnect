@@ -110,12 +110,47 @@ Deno.serve(async (req: Request) => {
   const expiration = typeof sub.expirationTime === "number" && Number.isFinite(sub.expirationTime)
     ? Math.trunc(sub.expirationTime) : null;
   const userAgent = (req.headers.get("user-agent") || "").slice(0, 512);
-  const { error: saveError } = await admin.from("amora_push_subscriptions").upsert({
+  const subscriptionRow = {
     user_id: authData.user.id, endpoint, p256dh, auth_key: authKey,
     expiration_time: expiration, user_agent: userAgent,
     updated_at: new Date().toISOString(), last_seen_at: new Date().toISOString()
-  }, { onConflict: "endpoint" });
-  if (saveError) return respond({ error: "Could not securely save this device subscription." }, 500, origin);
+  };
+
+  // Avoid an upsert race that could transfer an endpoint between accounts.
+  // Insert is attempted only when no row exists; a unique conflict is re-read
+  // and accepted only when the endpoint still belongs to this authenticated user.
+  if (existing?.user_id === authData.user.id) {
+    const { data: updated, error: updateError } = await admin.from("amora_push_subscriptions")
+      .update(subscriptionRow)
+      .eq("user_id", authData.user.id)
+      .eq("endpoint", endpoint)
+      .select("id")
+      .maybeSingle();
+    if (updateError || !updated) {
+      return respond({ error: "Could not securely update this device subscription." }, 500, origin);
+    }
+  } else {
+    const { error: insertError } = await admin.from("amora_push_subscriptions").insert(subscriptionRow);
+    if (insertError) {
+      const { data: conflict, error: conflictError } = await admin.from("amora_push_subscriptions")
+        .select("user_id")
+        .eq("endpoint", endpoint)
+        .maybeSingle();
+      if (conflictError) return respond({ error: "Could not verify this device subscription." }, 500, origin);
+      if (conflict?.user_id !== authData.user.id) {
+        return respond({ error: "This device subscription is already linked to another account. Disconnect it there first." }, 409, origin);
+      }
+      const { data: updated, error: updateError } = await admin.from("amora_push_subscriptions")
+        .update(subscriptionRow)
+        .eq("user_id", authData.user.id)
+        .eq("endpoint", endpoint)
+        .select("id")
+        .maybeSingle();
+      if (updateError || !updated) {
+        return respond({ error: "Could not securely update this device subscription." }, 500, origin);
+      }
+    }
+  }
 
   return respond({ ok: true, message: "This device is registered for Amora push alerts." }, 200, origin);
 });
