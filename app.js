@@ -6062,6 +6062,11 @@ async function startAuth() {
     await loadMyProfile(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
+    if (session?.user) {
+      await refreshPushControls(session.user);
+      await syncPushSubscription(session.user);
+      await handleNotificationDeepLink(session.user);
+    }
     await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
@@ -6126,6 +6131,9 @@ if (chatWindow) chatWindow.hidden = true;
         loadAdminDashboard(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
+        void refreshPushControls(sessionNow.user);
+        void syncPushSubscription(sessionNow.user);
+        void handleNotificationDeepLink(sessionNow.user);
       }
 
       if (event === "PASSWORD_RECOVERY" && sessionNow?.user) {
