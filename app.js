@@ -5983,7 +5983,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=57") 
+     .register("./service-worker.js?v=58") 
       .catch(() => {});
   });
 }
