@@ -1127,9 +1127,89 @@ async function loadMyProfile(user) {
       if (photoPlaceholder) photoPlaceholder.style.display = "block";
     }
 
+    await loadProfileGallery(user);
+
   } catch (error) {
     console.error("Profile loading error:", error);
     showToast("Could not load your profile.");
+  }
+}
+
+async function loadProfileGallery(user) {
+  const grid = document.getElementById("profileGalleryGrid");
+  if (!grid || !user || !supabase) return;
+  grid.replaceChildren();
+
+  try {
+    const { data, error } = await supabase
+      .from("member_profile_gallery")
+      .select("id,storage_path,public_url,caption,position,created_at")
+      .eq("user_id", user.id)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    const photos = data || [];
+    if (!photos.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "Your gallery is empty. Add a few photos to show more of your personality.";
+      grid.append(empty);
+      return;
+    }
+
+    photos.forEach(photo => {
+      const item = document.createElement("article");
+      item.className = "profile-gallery-item";
+
+      const image = document.createElement("img");
+      image.src = photo.public_url;
+      image.alt = photo.caption || "Profile gallery photo";
+      image.loading = "lazy";
+      item.append(image);
+
+      if (photo.caption) {
+        const caption = document.createElement("p");
+        caption.textContent = photo.caption;
+        item.append(caption);
+      }
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn secondary";
+      remove.textContent = "Remove photo";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Remove this photo from your profile gallery?")) return;
+        remove.disabled = true;
+        try {
+          const { error: storageError } = await supabase.storage
+            .from("profile-media")
+            .remove([photo.storage_path]);
+          if (storageError) throw storageError;
+
+          const { error: rowError } = await supabase
+            .from("member_profile_gallery")
+            .delete()
+            .eq("id", photo.id)
+            .eq("user_id", user.id);
+          if (rowError) throw rowError;
+
+          await loadProfileGallery(user);
+          showToast("Gallery photo removed.");
+        } catch (error) {
+          showToast(error.message || "Could not remove this gallery photo.");
+          remove.disabled = false;
+        }
+      });
+      item.append(remove);
+      grid.append(item);
+    });
+  } catch (error) {
+    console.error("Profile gallery loading error:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = "Your photo gallery is temporarily unavailable.";
+    grid.append(unavailable);
   }
 }
 
@@ -2715,6 +2795,99 @@ profileForm?.addEventListener("submit", async event => {
     }
   }
 });
+const profileGalleryForm = document.getElementById("profileGalleryForm");
+profileGalleryForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+
+  const button = profileGalleryForm.querySelector('button[type="submit"]');
+  const fileInput = document.getElementById("profileGalleryFiles");
+  const captionInput = document.getElementById("profileGalleryCaption");
+  const files = Array.from(fileInput?.files || []);
+  if (!files.length) {
+    showToast("Choose at least one photo to add.");
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Adding photos...";
+  }
+
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in before adding gallery photos.");
+
+    const { data: existing, error: existingError } = await supabase
+      .from("member_profile_gallery")
+      .select("id")
+      .eq("user_id", user.id);
+    if (existingError) throw existingError;
+
+    const currentCount = (existing || []).length;
+    const remaining = 6 - currentCount;
+    if (remaining <= 0 || files.length > remaining) {
+      throw new Error("Your profile gallery can contain up to six photos.");
+    }
+
+    const caption = String(captionInput?.value || "").trim().slice(0, 120);
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        throw new Error("Gallery photos must be JPG, PNG or WEBP images.");
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error("Each gallery photo must be 10 MB or smaller.");
+      }
+
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+      const storagePath = user.id + "/gallery-" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await supabase.storage
+        .from("profile-media")
+        .upload(storagePath, file, {
+          upsert: false,
+          contentType: file.type
+        });
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrl } = supabase.storage
+        .from("profile-media")
+        .getPublicUrl(storagePath);
+
+      const { error: insertError } = await supabase
+        .from("member_profile_gallery")
+        .insert({
+          user_id: user.id,
+          storage_path: storagePath,
+          public_url: publicUrl.publicUrl,
+          caption,
+          position: currentCount + index
+        });
+
+      if (insertError) {
+        await supabase.storage.from("profile-media").remove([storagePath]);
+        throw insertError;
+      }
+    }
+
+    profileGalleryForm.reset();
+    await loadProfileGallery(user);
+    showToast(files.length === 1 ? "Photo added to your gallery." : "Photos added to your gallery.");
+  } catch (error) {
+    console.error("Profile gallery upload error:", error);
+    showToast(error.message || "Could not add your gallery photos.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Add to gallery";
+    }
+  }
+});
+
 let presenceChannel = null;
 let onlineUserIds = new Set();
 
