@@ -41,3 +41,6 @@ No production Moments, communities, events, group dates, music shares or member 
 - Community posts, events and music shares now enter moderation as pending.
 - Their authors can see their own pending content; other members only see approved content under RLS.
 - The social hub continues to use RPCs for create/join/RSVP/share actions.
+
+
+- New communities also default to pending review; only approved communities are discoverable/joinable by other members. The creator can see their own pending submission.
