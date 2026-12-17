@@ -1117,24 +1117,15 @@ async function loadDiscover(user) {
         actionButtons.forEach(item => item.disabled = true);
 
         try {
-          const { error } = await supabase
-            .from("profile_passes")
-            .upsert(
-              {
-                from_user_id: user.id,
-                to_user_id: profile.id
-              },
-              {
-                onConflict: "from_user_id,to_user_id",
-                ignoreDuplicates: true
-              }
-            );
+          const { data: passed, error } = await supabase.rpc("send_amora_pass", {
+            p_to_user_id: profile.id
+          });
 
           if (error) throw error;
 
           card.remove();
           applyDiscoverFilters();
-          showToast("Profile passed.");
+          showToast(passed === false ? "This profile was already passed." : "Profile passed.");
 
           if (!grid.children.length) {
             status.textContent = "You're all caught up!";
