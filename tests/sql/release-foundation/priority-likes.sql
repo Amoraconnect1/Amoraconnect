@@ -9,16 +9,6 @@ CREATE INDEX IF NOT EXISTS profile_likes_priority_inbox_idx
 REVOKE ALL ON FUNCTION public.send_amora_priority_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_amora_priority_like(uuid) TO authenticated;
 
--- Add enough independent target profiles to exercise the full Premium quota.
-INSERT INTO auth.users(id) VALUES
-('00000000-0000-0000-0000-000000000007'),
-('00000000-0000-0000-0000-000000000008'),
-('00000000-0000-0000-0000-000000000009');
-INSERT INTO public.profiles(id,username,display_name) VALUES
-('00000000-0000-0000-0000-000000000007','priority_target_7','Priority Target 7'),
-('00000000-0000-0000-0000-000000000008','priority_target_8','Priority Target 8'),
-('00000000-0000-0000-0000-000000000009','priority_target_9','Priority Target 9');
-
 -- Plus has no Priority Like entitlement.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
@@ -26,7 +16,7 @@ DO $plus_denied$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000006');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000017');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -40,14 +30,14 @@ RESET request.jwt.claim.sub;
 -- VIP receives exactly three Priority Likes per UTC day.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000004');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000005');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000006');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000007');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000008');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000009');
 DO $vip_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000007');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000012');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -65,16 +55,16 @@ RESET request.jwt.claim.sub;
 -- Premium receives exactly five Priority Likes per UTC day.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000001');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000002');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000003');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000005');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000006');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000015');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000016');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000017');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000018');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000019');
 DO $premium_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000007');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000020');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -99,7 +89,7 @@ DO $expired_premium$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000008');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000021');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -119,7 +109,7 @@ DO $incognito_target$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000006');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000019');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -130,7 +120,7 @@ $incognito_target$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=false
-WHERE id='00000000-0000-0000-0000-000000000006';
+WHERE id='00000000-0000-0000-0000-000000000019';
 
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
 VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000007');
@@ -140,7 +130,7 @@ DO $blocked_target$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000007');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000020');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
