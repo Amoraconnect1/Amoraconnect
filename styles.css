@@ -1712,3 +1712,13 @@
 .notification-item.is-unread{border-left:4px solid var(--pink)}
 .notification-item.is-read{opacity:.82}
 @media(max-width:520px){.notification-quiet-hours-grid{grid-template-columns:1fr 1fr}}
+
+
+.chat-attachment-trigger{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);font-size:1.4rem;cursor:pointer}
+.message-attachment-name{grid-column:1/-1;overflow-wrap:anywhere;color:var(--muted);font-size:.76rem}
+.chat-message-image,.chat-message-video{display:block;max-width:min(100%,360px);max-height:360px;border-radius:12px;object-fit:contain}
+.chat-message-audio{display:block;max-width:100%;min-width:220px}
+.chat-media-unavailable{font-size:.82rem;color:var(--muted)}
+.chat-message-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chat-reaction{min-width:30px;padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:.76rem;cursor:pointer}
+.chat-reaction.is-active{border-color:var(--pink);background:var(--accent-soft,#f7e7f2)}
