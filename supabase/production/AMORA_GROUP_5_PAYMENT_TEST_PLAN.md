@@ -29,10 +29,10 @@
 | I-07 | Any standalone Obsidian product request | HTTP 410; no new skin payment attempt or purchase row |
 | I-08 | Obsidian selected by Premium member | No payment checkout; selection succeeds through the Premium entitlement RPC |
 | I-09 | Obsidian selected by Free/Plus/VIP member | Selection denied; no paid-skin checkout offered |
-| I-10 | Legacy Obsidian webhook reference already created before pause | Reconcile only that exact historical reference; no new initializer path
-| I-10 | Paystack initialize non-success / malformed response | HTTP 502 and pending row marked failed |
-| I-11 | Missing Paystack secret | HTTP 503; no provider call |
-| I-12 | Unexpected Origin | HTTP 403; pending attempt marked failed |
+| I-10 | Legacy Obsidian webhook reference already created before pause | Reconcile only that exact historical reference; no new initializer path |
+| I-11 | Paystack initialize non-success / malformed response | HTTP 502 and pending row marked failed |
+| I-12 | Missing Paystack secret | HTTP 503; no provider call |
+| I-13 | Unexpected Origin | HTTP 403; no payment attempt created |
 
 ## Test matrix — webhook and database processing
 
