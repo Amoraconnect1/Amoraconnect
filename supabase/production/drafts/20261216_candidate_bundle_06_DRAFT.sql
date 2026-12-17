@@ -560,6 +560,13 @@ begin
   if not found or (v_session.participant_a<>v_user and v_session.participant_b<>v_user) then
     raise exception 'Speed date session not found.';
   end if;
+  if not public.is_amora_app_available()
+     or not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Speed Dating is temporarily unavailable.' using errcode='55000';
+  end if;
+  if public.are_users_blocked(v_session.participant_a,v_session.participant_b) then
+    raise exception 'This Speed Dating session is no longer available.' using errcode='42501';
+  end if;
   if v_session.status not in ('active','awaiting_decision') or now()<v_session.ends_at then
     raise exception 'You can choose Like or Pass after the speed date ends.';
   end if;
