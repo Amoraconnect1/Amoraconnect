@@ -67,3 +67,12 @@ A production-specific retention migration must be built after the complete table
 The Group 5 candidate implementation and CI checks are useful source evidence, but they do not override the live production catalog. The live production constraints above remain the authoritative baseline. Account deletion must not be deployed until this retention migration and its dependent webhook/account-deletion tests pass on an isolated production-shaped database.
 
 No production schema or data was changed during this reconciliation.
+
+
+## Existing tested migration pair — 2026-12-17
+
+The canonical drafts are the existing Group 5 files, not the superseded duplicate drafts created during this recheck:
+- `drafts/20261216_account_deletion_payment_retention_DRAFT.sql` — payment/skin purchase SET NULL retention and Auth BEFORE DELETE report anonymization trigger. It preserves report category/status/timestamps, clears BOTH participant links and free-text/reviewer notes, and labels anonymized participants in the admin queue.
+- `drafts/20261216_storage_account_deletion_inventory_DRAFT.sql` — service-role Storage inventory, owner metadata/path fallback, single-flight deletion lock, upload gate and begin/cancel RPCs.
+
+Both SQL drafts and their test fixtures passed GitHub Actions run [49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362) and the follow-up [49812119570](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49812119570) on disposable PostgreSQL 17.12. The lock-aware `delete-account` Edge Function source was also included in the successful Deno type-check in run 49812119570. These tests are strong disposable-fixture evidence, not a full isolated Supabase project replay; production still lacks the prerequisites and has not been changed.
