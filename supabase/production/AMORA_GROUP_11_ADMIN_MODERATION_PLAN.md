@@ -33,6 +33,13 @@
 - Add pagination and durable filters for larger moderation, support, activity and payment queues.
 - Final actor-matrix and privileged-access tests remain deferred to the final testing phase.
 
+## Payment queue pagination and least-privilege search — 2026-12-17
+
+- Added an owner-admin-only `admin_list_membership_payments(status, search, limit, offset)` RPC. It returns only the payment fields needed for review, applies status/search filters server-side, clamps page size to 100 and returns a total count.
+- The admin payment table now loads 25 rows per page with Previous/Next controls and server-side search by reference, plan, username or display name. Payment rows remain read-only.
+- Candidate migration: `supabase/production/drafts/20261217_admin_payment_history_pagination_DRAFT.sql`. It must be sequenced after the admin authorization and membership payment schemas.
+- No payment records or admin identity were changed. Final authorization and pagination tests remain deferred.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
