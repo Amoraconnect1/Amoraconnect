@@ -123,3 +123,10 @@ The release-branch `supabase/functions/amora-turn-credentials/index.ts` has been
 - avoids reflecting provider secrets or raw upstream error bodies.
 
 This candidate depends on `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` and the matching client request change. It has not been Deno-compiled, deployed or request-tested. Do not deploy until the RPC is staged and the client sends the new context contract.
+
+
+## Account deletion source reconciliation — 2026-12-17
+
+A release-branch candidate previously referenced `amora_begin_account_deletion` and `amora_cancel_account_deletion`, but read-only catalog checks confirmed neither RPC nor a deletion-lock table exists in production or development. Those calls had no source migration and would have made the candidate fail closed on every request. The candidate has now been replaced with the exact active development v9 source snapshot and byte-compared successfully.
+
+The aligned v9 function still depends on `amora_list_owned_storage_objects(uuid)`, which exists in development but is missing from production; its source definition is included in candidate bundle 02. It enumerates and removes owned Storage objects before deleting Auth, requires recent authentication and exact phrase/email confirmation, and fails closed on inventory/removal errors. It does not lock new uploads during deletion; that race remains a documented future hardening item. Most importantly, its payment-retention success message is not yet true of the current production schema: payment and skin purchase FKs still cascade until the retention migration and NULL-aware webhook logic are validated.
