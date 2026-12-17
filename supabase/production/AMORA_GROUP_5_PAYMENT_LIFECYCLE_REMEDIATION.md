@@ -118,3 +118,8 @@ The following candidate changes are present on `production-release-2026-12-16`; 
 - Membership and legacy skin late-success callbacks now follow the same no-entitlement rule. The Group 5 migration expands only the required status checks.
 - Deno checks and all disposable PostgreSQL payment, account-retention, moderation-queue, Storage inventory and duplicate-pending preflight tests passed in [CI run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
 - Production remains unchanged. Paystack provider runtime/replay tests and production deployment remain open. Account deletion additionally waits for the missing production admin authorization/moderation foundation and an isolated Supabase Auth/Storage end-to-end test.
+
+
+## Product scope correction — 2026-12-17
+
+The earlier candidate supported a standalone KSh 70 `obsidian-diamond` skin checkout. This is now disabled to preserve the original membership-tier skin model: Obsidian Diamond is treated as Premium-included, and the membership initializer rejects any standalone skin product request. The release client no longer calls `beginSkinCheckout` or queries paid ownership to unlock the skin; it applies the normal Premium entitlement check. The webhook retains legacy skin-payment reconciliation code only for already-created/in-flight historical references. No new standalone paid-skin checkout should be exposed. This aligns with the prior product decision to pause add-on skin purchases.
