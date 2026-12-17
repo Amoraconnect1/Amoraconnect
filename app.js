@@ -4541,7 +4541,7 @@ document.getElementById("enablePushNotifications")?.addEventListener("click", as
     showToast(error.message || "Could not enable push alerts.");
     await refreshPushControls(currentUser);
   } finally {
-    button.disabled = false;
+    await refreshPushControls(currentUser);
   }
 });
 
