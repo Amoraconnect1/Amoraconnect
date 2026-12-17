@@ -89,3 +89,16 @@ A focused review of the final SECURITY DEFINER profile metadata lookups found th
 - revoke public/anon EXECUTE and grant the lookup RPCs only to authenticated members.
 
 Updated in `20261216_candidate_bundle_05_DRAFT.sql`. These are SQL-source changes only; no live RLS policy or function was changed.
+
+
+## Discovery RPC privacy hardening completed
+
+Further SECURITY DEFINER review found two additional discovery lookups needed explicit privacy/feature checks because their elevated execution bypasses underlying table RLS:
+- `get_amora_recommendations()` now excludes incognito profiles unless that member has already liked the current viewer, while retaining the existing block exclusion and Discover feature gate.
+- `get_amora_astrology_compatibility(uuid[])` now checks app availability and the Discover feature flag before producing compatibility results; it already limits candidates to visible adult profiles and excludes incognito profiles and blocked pairs.
+
+Updated in:
+- `20261216_candidate_bundle_05_DRAFT.sql`
+- `20261216_candidate_bundle_07_DRAFT.sql`
+
+These are source-level hardening changes only. Final role/actor tests are deferred to the final testing phase.
