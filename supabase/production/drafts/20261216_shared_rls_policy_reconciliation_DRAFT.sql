@@ -109,7 +109,8 @@ with check (
 -- Like writes are RPC-only so daily quota, incognito, block and entitlement
 -- checks cannot be bypassed by direct PostgREST inserts.
 drop policy if exists "Members can like another profile once" on public.profile_likes;
-revoke insert on public.profile_likes from anon, authenticated;
+drop policy if exists "Members can remove their own profile likes" on public.profile_likes;
+revoke insert, delete on public.profile_likes from anon, authenticated;
 
 -- Skin selection is RPC-only; retain member SELECT but remove direct writes.
 revoke insert, update, delete on public.profile_skin_selections from anon, authenticated;
