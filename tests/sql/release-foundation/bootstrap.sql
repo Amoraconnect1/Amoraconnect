@@ -110,6 +110,9 @@ CREATE TABLE public.profile_likes (
 );
 ALTER TABLE public.profile_likes ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON public.profile_likes TO authenticated;
+CREATE POLICY "Members can view likes involving themselves"
+ON public.profile_likes FOR SELECT TO authenticated
+USING (from_user_id=(SELECT auth.uid()) OR to_user_id=(SELECT auth.uid()));
 
 CREATE TABLE public.amora_global_settings (
   setting_key text PRIMARY KEY,
@@ -178,12 +181,41 @@ GRANT EXECUTE ON FUNCTION public.amora_current_membership_plan() TO authenticate
 CREATE TABLE public.matches (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_a uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  user_b uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE
+  user_b uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  CONSTRAINT matches_distinct_users CHECK (user_a < user_b),
+  CONSTRAINT matches_one_pair UNIQUE (user_a,user_b)
 );
+ALTER TABLE public.matches ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.matches TO authenticated;
+CREATE POLICY "Members can view their own matches"
+ON public.matches FOR SELECT TO authenticated
+USING ((SELECT auth.uid())=user_a OR (SELECT auth.uid())=user_b);
+CREATE POLICY "Mutual likes can create a match"
+ON public.matches FOR INSERT TO authenticated
+WITH CHECK (
+  ((SELECT auth.uid())=user_a OR (SELECT auth.uid())=user_b)
+  AND EXISTS (SELECT 1 FROM public.profile_likes l WHERE l.from_user_id=matches.user_a AND l.to_user_id=matches.user_b)
+  AND EXISTS (SELECT 1 FROM public.profile_likes l WHERE l.from_user_id=matches.user_b AND l.to_user_id=matches.user_a)
+);
+
 CREATE TABLE public.conversations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  match_id uuid NOT NULL REFERENCES public.matches(id) ON DELETE CASCADE
+  match_id uuid NOT NULL UNIQUE REFERENCES public.matches(id) ON DELETE CASCADE
 );
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.conversations TO authenticated;
+CREATE POLICY "Matched members can view their conversations"
+ON public.conversations FOR SELECT TO authenticated
+USING (EXISTS (
+  SELECT 1 FROM public.matches m WHERE m.id=conversations.match_id
+    AND ((SELECT auth.uid())=m.user_a OR (SELECT auth.uid())=m.user_b)
+));
+CREATE POLICY "Matched members can create their conversations"
+ON public.conversations FOR INSERT TO authenticated
+WITH CHECK (EXISTS (
+  SELECT 1 FROM public.matches m WHERE m.id=conversations.match_id
+    AND ((SELECT auth.uid())=m.user_a OR (SELECT auth.uid())=m.user_b)
+));
 CREATE TABLE public.user_blocks (
   blocker_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   blocked_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
