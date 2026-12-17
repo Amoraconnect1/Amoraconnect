@@ -1350,14 +1350,23 @@ async function loadAdminDashboard(user) {
 
     const { data: scopes, error: staffError } = await supabase.rpc("get_amora_staff_access");
     if (staffError) throw staffError;
-    if (Array.isArray(scopes) && scopes.includes("support")) {
+    if (Array.isArray(scopes) && (scopes.includes("support") || scopes.includes("member_lookup"))) {
       setAdminOnlyVisible(false);
+      const memberLookupPanel = document.getElementById("adminMemberLookupPanel");
+      const canLookupMembers = scopes.includes("member_lookup");
+      const canSupport = scopes.includes("support");
+      if (memberLookupPanel) memberLookupPanel.hidden = !canLookupMembers;
       nav.hidden = false;
-      nav.textContent = "Support";
+      nav.textContent = canSupport && canLookupMembers ? "Staff" : canLookupMembers ? "Member lookup" : "Support";
       const adminTitle = document.querySelector("#admin h1");
-      if (adminTitle) adminTitle.textContent = "Support workspace";
-      accessMessage.textContent = "Support staff access verified. This workspace is limited to support tickets.";
-      await loadAdminSupportTickets();
+      if (adminTitle) adminTitle.textContent = canSupport && canLookupMembers
+        ? "Staff workspace" : canLookupMembers ? "Member lookup workspace" : "Support workspace";
+      accessMessage.textContent = canSupport && canLookupMembers
+        ? "Scoped staff access verified. Only support and member lookup tools are available."
+        : canLookupMembers
+          ? "Member lookup staff access verified. Only minimal profile and visibility details are available."
+          : "Support staff access verified. This workspace is limited to support tickets.";
+      if (canSupport) await loadAdminSupportTickets();
       return;
     }
 
@@ -1369,6 +1378,56 @@ async function loadAdminDashboard(user) {
     accessMessage.textContent = "Admin tools are unavailable until the access migration is installed and your account is authorized.";
   }
 }
+
+async function loadAdminMemberLookup(query) {
+  const results = document.getElementById("adminMemberLookupResults");
+  if (!results || !supabase) return;
+  results.replaceChildren();
+  const normalizedQuery = String(query || "").trim();
+  if (normalizedQuery.length < 2 || normalizedQuery.length > 50) {
+    results.textContent = "Enter between 2 and 50 characters.";
+    return;
+  }
+  const loading = document.createElement("p");
+  loading.className = "muted";
+  loading.textContent = "Searching members…";
+  results.append(loading);
+  try {
+    const { data, error } = await supabase.rpc("admin_search_members", {
+      p_query: normalizedQuery,
+      p_limit: 25
+    });
+    if (error) throw error;
+    results.replaceChildren();
+    if (!data?.length) {
+      results.textContent = "No matching members found.";
+      return;
+    }
+    data.forEach(member => {
+      const card = makeAdminCard(
+        member.display_name || member.username || "Amora member",
+        "@" + member.username + " · Joined " + new Date(member.created_at).toLocaleDateString()
+      );
+      const visibility = document.createElement("small");
+      visibility.textContent = "Visibility: " + member.visibility +
+        " · Discoverable: " + (member.is_discoverable ? "Yes" : "No");
+      card.append(visibility);
+      results.append(card);
+    });
+  } catch (error) {
+    results.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "muted";
+    message.textContent = error.message || "Member lookup is unavailable.";
+    results.append(message);
+  }
+}
+
+document.getElementById("adminMemberLookupForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const query = document.getElementById("adminMemberLookupQuery")?.value || "";
+  await loadAdminMemberLookup(query);
+});
 
 async function loadAdminOverview() {
   const box = document.getElementById("adminOverview");
