@@ -2124,7 +2124,76 @@ messageInput?.addEventListener("input", async () => {
   }, 1200);
 });
 // SEND PRIVATE MESSAGE
+let activeVoiceRecorder = null;
+let activeVoiceStream = null;
+let activeVoiceChunks = [];
+let voiceRecordingTimeout = null;
+
+const recordVoiceNoteButton = document.getElementById("recordVoiceNoteButton");
+const voiceRecordingStatus = document.getElementById("voiceRecordingStatus");
 const messageAttachmentInput = document.getElementById("messageAttachment");
+
+recordVoiceNoteButton?.addEventListener("click", async () => {
+  if (activeVoiceRecorder?.state === "recording") {
+    activeVoiceRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    showToast("Voice recording isn't supported by this browser.");
+    return;
+  }
+
+  try {
+    activeVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const preferredType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" :
+      MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+    activeVoiceRecorder = new MediaRecorder(activeVoiceStream, preferredType ? { mimeType: preferredType } : {});
+    activeVoiceChunks = [];
+    activeVoiceRecorder.addEventListener("dataavailable", event => {
+      if (event.data?.size) activeVoiceChunks.push(event.data);
+    });
+    activeVoiceRecorder.addEventListener("stop", () => {
+      const recordedType = activeVoiceRecorder?.mimeType || "audio/webm";
+      const safeType = recordedType.startsWith("audio/mp4") ? "audio/mp4" : "audio/webm";
+      const extension = safeType === "audio/mp4" ? "m4a" : "webm";
+      const blob = new Blob(activeVoiceChunks, { type: safeType });
+      const voiceFile = new File([blob], "voice-note-" + Date.now() + "." + extension, { type: safeType });
+      const transfer = new DataTransfer();
+      transfer.items.add(voiceFile);
+      if (messageAttachmentInput) messageAttachmentInput.files = transfer.files;
+      if (messageAttachmentName) {
+        messageAttachmentName.hidden = false;
+        messageAttachmentName.textContent = voiceFile.name;
+      }
+      if (voiceRecordingStatus) {
+        voiceRecordingStatus.hidden = false;
+        voiceRecordingStatus.textContent = "Voice note ready to send.";
+      }
+      if (recordVoiceNoteButton) recordVoiceNoteButton.textContent = "🎙";
+      activeVoiceStream?.getTracks().forEach(track => track.stop());
+      activeVoiceStream = null;
+      activeVoiceRecorder = null;
+      activeVoiceChunks = [];
+      if (voiceRecordingTimeout) clearTimeout(voiceRecordingTimeout);
+      voiceRecordingTimeout = null;
+    });
+    activeVoiceRecorder.start();
+    recordVoiceNoteButton.textContent = "■";
+    if (voiceRecordingStatus) {
+      voiceRecordingStatus.hidden = false;
+      voiceRecordingStatus.textContent = "Recording… tap stop when finished (max 2 minutes).";
+    }
+    voiceRecordingTimeout = setTimeout(() => {
+      if (activeVoiceRecorder?.state === "recording") activeVoiceRecorder.stop();
+    }, 120000);
+  } catch (error) {
+    activeVoiceStream?.getTracks().forEach(track => track.stop());
+    activeVoiceStream = null;
+    activeVoiceRecorder = null;
+    showToast(error.message || "Could not start voice recording.");
+  }
+});
+
 const messageAttachmentName = document.getElementById("messageAttachmentName");
 messageAttachmentInput?.addEventListener("change", () => {
   const file = messageAttachmentInput.files?.[0];
