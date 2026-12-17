@@ -107,6 +107,16 @@ Deno.serve(async (req: Request) => {
     return respond({ error: "This device subscription is already linked to another account. Disconnect it there first." }, 409, origin);
   }
 
+  if (!existing) {
+    const { count, error: countError } = await admin.from("amora_push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", authData.user.id);
+    if (countError) return respond({ error: "Could not check this account's device limit." }, 500, origin);
+    if ((count ?? 0) >= 20) {
+      return respond({ error: "This account already has the maximum number of registered devices. Remove an old device first." }, 429, origin);
+    }
+  }
+
   const expiration = typeof sub.expirationTime === "number" && Number.isFinite(sub.expirationTime)
     ? Math.trunc(sub.expirationTime) : null;
   const userAgent = (req.headers.get("user-agent") || "").slice(0, 512);
