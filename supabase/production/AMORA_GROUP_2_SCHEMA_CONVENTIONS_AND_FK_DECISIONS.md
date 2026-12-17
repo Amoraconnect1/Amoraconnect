@@ -60,7 +60,17 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Status:** Null-owner behavior is implemented in the draft SQL and already present in the webhook. Runtime behavior remains unverified until the ordered staging rehearsal; no database was changed.
 
-### ADR-DB-003 — Feature-owned member rows
+### ADR-DB-003 — Production message-body constraint compatibility
+
+**Observed difference:** The production `messages_body_check` requires a non-empty body for every message. The current client intentionally sends `body = ''` for attachment-only image, video and voice messages, while setting `message_type` and `media_path`.
+
+**Decision:** Preserve the existing 5,000-character maximum, but require a non-empty body only for `message_type = 'text'`. Media messages may have an empty body, with attachment presence/type validated by the separate `messages_media_path_type_check`.
+
+**Migration impact:** Candidate bundle 01 now replaces the legacy check with a compatible expression after the final message-type allowlist is installed (commit `4040610`). Existing text rows remain valid; attachment-only messages no longer fail solely because their body is empty.
+
+**Status:** Static source/client contract mismatch identified and corrected in the DRAFT migration. Runtime insert behavior remains unverified until the isolated PostgreSQL rehearsal.
+
+### ADR-DB-004 — Feature-owned member rows
 
 **Decision rule:** Use `ON DELETE CASCADE` only for data whose lifecycle is strictly subordinate to the member and which is safe to erase (for example, ephemeral queue rows or private preferences). Use `SET NULL` where a durable audit/financial record must survive while personal linkage is removed. Use `RESTRICT` only where deleting the parent would violate an explicit business invariant.
 
