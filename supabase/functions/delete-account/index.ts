@@ -103,6 +103,16 @@ Deno.serve(async (req: Request) => {
     }
   };
 
+  const renewDeletionLock = async () => {
+    const { data, error } = await admin.rpc("amora_renew_account_deletion", {
+      p_user_id: user.id,
+      p_request_id: deletionRequestId
+    });
+    if (error || data !== true) {
+      throw new Error("DELETION_LOCK_RENEWAL_FAILED");
+    }
+  };
+
   let lockStarted = false;
   try {
     const { data, error } = await admin.rpc("amora_begin_account_deletion", {
@@ -136,6 +146,7 @@ Deno.serve(async (req: Request) => {
     const ownedObjects: Array<{ bucket_id: string; name: string }> = [];
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
+      await renewDeletionLock();
       const { data, error } = await admin.rpc("amora_list_owned_storage_objects", {
         p_user_id: user.id
       }).range(offset, offset + pageSize - 1);
@@ -155,11 +166,13 @@ Deno.serve(async (req: Request) => {
 
     for (const [bucketId, names] of grouped) {
       for (let index = 0; index < names.length; index += 100) {
+        await renewDeletionLock();
         const { error } = await admin.storage.from(bucketId).remove(names.slice(index, index + 100));
         if (error) throw new Error("STORAGE_CLEANUP_FAILED");
       }
     }
 
+    await renewDeletionLock();
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
     if (deleteError) {
       const unlocked = await cancelDeletionLock();
