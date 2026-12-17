@@ -824,24 +824,36 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch TURN function source and explicit JWT config, but did not deploy it because the reservation RPC migration is still unvalidated/unapplied.
 - [x] Removed standalone Obsidian KSh 70 checkout from prelaunch UI and initializer source; Obsidian is labeled Premium-included.
 - [x] Kept Obsidian selection temporarily disabled in prelaunch until the development database's legacy paid-skin entitlement guard is replaced by the tier-based migration; this avoids a misleading button that would fail server-side.
-- [x] Refreshed prelaunch PWA cache to `amora-auth-v142` and `app.js?v=125`.
+- [x] Refreshed prelaunch PWA cache to `amora-auth-v143` and `app.js?v=126`; the HTML script URL and service-worker precache are aligned.
 - [ ] Apply and validate the tier-based skin migration and TURN reservation migration in isolated staging before enabling Obsidian selection or deploying the secure TURN function.
 
 
 ### Prelaunch client validation workflow — 2026-12-17
 
 - [x] Added `.github/workflows/amora-prelaunch-validation.yml` on `amora-prelaunch` to run `node --check app.js`, verify TURN context and Premium skin product-scope invariants, check PWA asset/cache alignment and Deno-type-check the updated TURN/payment/account-deletion Edge Function sources.
-- [ ] Run this workflow after a normal user-triggered push or manual Actions dispatch; connector-created commits did not start Actions runs in this session.
+- [x] GitHub Actions run 11 passed: JavaScript syntax, TURN context and Premium skin scope checks, PWA cache assertions, and Deno checks for payment/TURN/account-deletion functions.
 
 
 ### Prelaunch membership entitlement timing — 2026-12-17
 
 - [x] Updated the prelaunch skin membership lookup to require both `current_period_start <= now()` (or NULL) and `current_period_end > now()` (or NULL), matching the server-side entitlement functions.
-- [x] Refreshed the prelaunch asset version to `app.js?v=125` and service-worker cache to `amora-auth-v142`; updated the prelaunch validation workflow assertions.
-- [ ] Run the prelaunch browser/client workflow and validate tier display after the database entitlement migration is applied.
+- [x] Refreshed the prelaunch asset version to `app.js?v=126` and service-worker cache to `amora-auth-v143`; aligned the HTML script URL and workflow assertions.
+- [x] Prelaunch source/PWA static checks passed in GitHub Actions run 424 (12 checks) and the dedicated validation workflow run 11. Runtime tier display remains blocked on the isolated database entitlement migration.
 
 
 ### Release browser-client validation — 2026-12-17
 
 - [x] Extended `.github/workflows/amora-release-validation.yml` to run `node --check app.js` and assert the Premium-included Obsidian scope, absence of standalone skin checkout, initializer rejection and matching release PWA cache (`app.js?v=42`, `amora-auth-v56`).
-- [ ] Run the updated release validation workflow; connector-created commits did not trigger GitHub Actions during this session.
+- [x] Release validation run 53 passed the browser-client scope check, Deno type-checks, payment/retention/Storage checks and notification compatibility fixture. P00/P10 feature flags, Moment/message constraints and tier-based skin assertions passed. TURN assertions exposed a test-fixture role issue; corrected in the latest commit and rerunning in run 54.
+
+### CI evidence and test-driven corrections — 2026-12-17
+
+- [x] Fixed a disposable TURN test fixture that attempted to read the admin table before registering its test admin; the test now seeds the fixture-only admin explicitly.
+- [x] Fixed the release-foundation public-settings assertion to count jsonb_object_keys() (PostgreSQL does not provide jsonb_object_length()).
+- [x] Fixed a TypeScript index-signature error in send-push-notification; the release Deno type-check now passes.
+- [x] Removed the dead one-time skin-purchase branch from the prelaunch Paystack initializer after CI exposed its incompatible union row type; membership payments remain supported.
+- [x] Replaced repeated OR filters in the prelaunch skin membership lookup with a bounded active-subscription query and explicit period filtering, avoiding ambiguous repeated PostgREST or parameters.
+- [x] Aligned index.html, service-worker.js, and the prelaunch validation assertion at app.js?v=126 / amora-auth-v143.
+- [x] Dedicated prelaunch validation workflow run 11 passed; existing prelaunch static and database/payment wiring checks run 424 passed.
+- [x] Release validation run 53 passed Deno type-checking and the full payment/retention/Storage/notification job; feature-flag/Moments/message and tier-based skin SQL assertions passed.
+- [ ] Latest TURN SQL test correction is being revalidated in release validation run 54. No live Supabase schema/data changes or Edge Function deployments were made.
