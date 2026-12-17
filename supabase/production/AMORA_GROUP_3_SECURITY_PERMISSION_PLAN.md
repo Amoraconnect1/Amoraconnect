@@ -151,9 +151,9 @@ These are source-level hardening changes only. Final role/actor tests are deferr
 ## SECURITY DEFINER source inventory
 
 The seven candidate bundles were scanned at SQL-source level:
-- 158 SECURITY DEFINER function-definition occurrences were found across the ordered bundles.
+- 157 SECURITY DEFINER function-definition occurrences were found across the ordered bundles after the private-helper/invoker-wrapper refactors.
 - All parsed definitions declared a fixed `search_path`.
-- The scan found explicit function ACL statements for the discovered function names. The two intentionally anon-callable public endpoints are `get_amora_public_settings()` (safe allowlisted settings only) and `is_amora_username_available(text)` (availability boolean only); other functions are expected to revoke PUBLIC/anon and grant only the intended role.
+- The scan found explicit function ACL statements for the discovered function names. The final Group 3 state changes `get_amora_public_settings()` to SECURITY INVOKER, leaving only `is_amora_username_available(text)` as an intentionally anon-callable SECURITY DEFINER endpoint (availability boolean only). Candidate-bundle intermediate definitions are superseded by the later routine-reconciliation draft.
 - Trigger-only functions are explicitly revoked from client/API roles after the fixes above.
 
 This scan is not a replacement for catalog inspection after migration. It does not prove the effective ACL of every overload or catch every dynamic SQL dependency.
