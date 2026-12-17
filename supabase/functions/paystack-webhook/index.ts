@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       if (payment.user_id === null) {
         const { data: captured, error: captureError } = await admin.from("membership_payments")
           .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
-          .eq("reference", reference).eq("status", "pending").is("user_id", null)
+          .eq("reference", reference).in("status", ["pending", "failed"]).is("user_id", null)
           .select("id").maybeSingle();
         if (captureError) throw captureError;
         return new Response(captured ? "Payment captured without membership entitlement" : "Already reconciled", { status: 200 });
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
     if (legacySkin.user_id === null) {
       const { data: capturedLegacy, error: captureLegacyError } = await admin.from("profile_skin_purchases")
         .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
-        .eq("id", legacySkin.id).eq("status", "pending").is("user_id", null)
+        .eq("id", legacySkin.id).in("status", ["pending", "failed"]).is("user_id", null)
         .select("id").maybeSingle();
       if (captureLegacyError) throw captureLegacyError;
       return new Response(capturedLegacy ? "Skin payment captured without entitlement" : "Already reconciled", { status: 200 });
