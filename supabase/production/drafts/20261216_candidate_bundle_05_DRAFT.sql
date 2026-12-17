@@ -228,7 +228,7 @@ with me as (
   from metrics m
 ), ranked as (
   select s.*, row_number() over(order by coalesce(s.score,0) desc,
-    md5(s.id::text || current_date::text || (select auth.uid())::text)) as recommendation_rank
+    md5(s.id::text || (now() at time zone 'utc')::date::text || (select auth.uid())::text)) as recommendation_rank
   from scored s
 )
 select r.id, r.username, r.display_name, r.bio, r.avatar_url, r.country, r.is_verified,
