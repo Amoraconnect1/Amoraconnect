@@ -69,3 +69,7 @@ No admin identity, staff permission, moderation record, verification request, su
 
 
 - New communities also enter the pending queue. The join RPC rejects unapproved/rejected communities for non-owners, and the admin social queue includes community approvals.
+
+
+- Updated event RSVP and community-post creation RPCs to enforce moderation state server-side, so a hidden pending event/community cannot be joined or posted to by guessing its ID.
+- Event RSVP counts now include only approved, upcoming events.
