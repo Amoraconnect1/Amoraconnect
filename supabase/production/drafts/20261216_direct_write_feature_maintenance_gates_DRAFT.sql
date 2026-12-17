@@ -23,8 +23,13 @@ begin
      or to_regclass('public.moment_likes') is null
      or to_regclass('public.profile_super_likes') is null
      or to_regclass('public.member_entitlement_usage') is null
-     or to_regclass('public.amora_profile_boosts') is null then
-    raise exception 'One or more direct-write or Discover RPC tables are missing';
+     or to_regclass('public.amora_profile_boosts') is null
+     or to_regprocedure('public.send_amora_like(uuid)') is null
+     or to_regprocedure('public.send_amora_super_like(uuid)') is null
+     or to_regprocedure('public.undo_last_amora_pass()') is null
+     or to_regprocedure('public.activate_amora_profile_boost()') is null
+     or to_regprocedure('public.get_amora_boosted_profile_ids()') is null then
+    raise exception 'One or more direct-write or Discover RPC dependencies are missing';
   end if;
 end;
 $preflight$;
@@ -139,7 +144,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_plan text;
@@ -184,7 +189,7 @@ begin
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   return true;
 end;
-$;
+$$;
 revoke all on function public.send_amora_like(uuid) from public, anon;
 grant execute on function public.send_amora_like(uuid) to authenticated;
 
@@ -193,7 +198,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_plan text;
@@ -250,7 +255,7 @@ begin
   insert into public.profile_likes(from_user_id,to_user_id) values (v_user,p_to_user_id);
   return true;
 end;
-$;
+$$;
 revoke all on function public.send_amora_super_like(uuid) from public, anon;
 grant execute on function public.send_amora_super_like(uuid) to authenticated;
 
@@ -259,7 +264,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_plan text;
@@ -296,7 +301,7 @@ begin
   do update set used_count = public.member_entitlement_usage.used_count + 1, updated_at = now();
   return true;
 end;
-$;
+$$;
 revoke all on function public.undo_last_amora_pass() from public, anon;
 grant execute on function public.undo_last_amora_pass() to authenticated;
 
@@ -305,7 +310,7 @@ returns timestamptz
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_plan text;
@@ -339,7 +344,7 @@ begin
   returning ends_at into v_ends;
   return v_ends;
 end;
-$;
+$$;
 revoke all on function public.activate_amora_profile_boost() from public, anon;
 grant execute on function public.activate_amora_profile_boost() to authenticated;
 
@@ -349,7 +354,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select distinct b.user_id
   from public.amora_profile_boosts b
   join public.profiles p on p.id = b.user_id
@@ -367,7 +372,7 @@ as $
     )
     and not exists (select 1 from public.profile_likes l where l.from_user_id = (select auth.uid()) and l.to_user_id = b.user_id)
     and not exists (select 1 from public.profile_passes x where x.from_user_id = (select auth.uid()) and x.to_user_id = b.user_id);
-$;
+$$;
 revoke all on function public.get_amora_boosted_profile_ids() from public, anon;
 grant execute on function public.get_amora_boosted_profile_ids() to authenticated;
 
