@@ -53,6 +53,9 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
 -- SECURITY DEFINER like/boost RPCs must enforce incognito and Discover privacy.
+-- Temporarily disable shared contexts so the incognito test is isolated.
+UPDATE public.amora_global_settings SET setting_value=false
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
 UPDATE public.profiles SET incognito_enabled=true WHERE id IN ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -89,6 +92,8 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=false WHERE id IN ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005');
+UPDATE public.amora_global_settings SET setting_value=true
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
