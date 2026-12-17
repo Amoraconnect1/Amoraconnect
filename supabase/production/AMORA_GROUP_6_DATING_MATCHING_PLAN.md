@@ -56,6 +56,14 @@ The existing `member_match_profiles` contract supports:
 - Undo Pass remains a quota-limited, serialized RPC; the Discover client no longer runs a stale undefined match-list loop after a like succeeds.
 - Full multi-account actor and concurrency tests remain deferred.
 
+## Discover action controls and quotas — 2026-12-17
+
+- Added member-facing Super Like and VIP/Premium-only Priority Like buttons, wired to their server-side RPCs.
+- Added daily entitlement display for ordinary Likes, Super Likes, Priority Likes and Undo Passes; buttons disable when the applicable server-reported allowance is exhausted.
+- Added an Undo last pass control, hidden from action when no pass exists and disabled when the member's daily undo allowance is exhausted.
+- The entitlement summary now includes Priority Like usage and whether an undoable pass exists. The database override is in Group 6 bundle 06 after the `is_priority` column is added.
+- Runtime and multi-account tests remain deferred.
+
 ## Release boundary
 
 No production database or member preference rows were changed. The UI depends on the Group 2/3 schema and helper migrations. The DOB synchronization and protection triggers are candidate SQL only.
