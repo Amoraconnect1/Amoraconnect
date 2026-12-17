@@ -6,13 +6,17 @@
   "source_evidence": [
     "supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md",
     "supabase/production/AMORA_GROUP_2_DATABASE_ARCHITECTURE.md",
-    "supabase/production/evidence/PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json"
+    "supabase/production/evidence/PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json",
+    "supabase/production/AMORA_GROUP_2_CANDIDATE_NEW_TABLE_CONSTRAINT_INVENTORY.md"
   ],
   "guardrails": {
     "production_writes_performed": false,
     "apply_development_migrations_wholesale": false,
     "staging_required_before_release": true,
-    "unknown_dependencies_must_be_reviewed_not_assumed": true
+    "unknown_dependencies_must_be_reviewed_not_assumed": true,
+    "additional_candidate_table_count": 1,
+    "source_migration_table_node_count": 31,
+    "total_candidate_new_table_definitions": 32
   },
   "migration_layers": [
     {
@@ -109,6 +113,18 @@
         "amora_admins"
       ],
       "review": "verify actor FK and append-only policy"
+    },
+    {
+      "name": "amora_admin_content_moderation_audit",
+      "source": "candidate_bundle_07_additional_moderation_extension",
+      "domain": "admin_audit",
+      "depends_on": [
+        "auth.users",
+        "moments",
+        "moment_comments",
+        "amora_admins"
+      ],
+      "review": "Additional candidate-only audit table beyond the 31 source-migration table nodes; actor_id uses ON DELETE RESTRICT and has a supporting index."
     },
     {
       "name": "amora_admin_staff_permission_audit",
