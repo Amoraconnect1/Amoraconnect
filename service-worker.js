@@ -84,6 +84,7 @@ self.addEventListener("push", event => {
   } catch {
     payload = { body: event.data ? event.data.text() : "" };
   }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) payload = {};
 
   const pushData = payload && typeof payload.data === "object" && payload.data
     ? payload.data
