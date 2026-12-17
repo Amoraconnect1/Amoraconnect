@@ -8,6 +8,7 @@ on:
       - "index.html"
       - "app.js"
       - "styles.css"
+      - "discover.css"
       - "tests/ui/**"
       - ".github/workflows/mobile-navigation-accessibility.yml"
   pull_request:
