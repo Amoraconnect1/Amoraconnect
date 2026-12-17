@@ -48,3 +48,13 @@ No admin identity, staff permission, moderation record, verification request, su
 - Added owner-only staff permission management with UUID validation, role selection, scope allowlist, revoke action and permission audit history.
 - Maintenance mode defaults to off when no explicit setting exists; enabling it requires a confirmation prompt.
 - Staff roles/scopes are assigned and revoked through server RPCs; no direct table writes from the client.
+
+
+## Moment content moderation added
+
+- Added owner-only pending Moment and pending comment list RPCs.
+- Added approve/reject RPCs for Moments and comments with bounded review notes.
+- Added a dedicated content moderation audit table and owner-only audit-list RPC.
+- Added admin-only signed-media read policy for private Moment media.
+- Added dashboard panels for pending Moment media, comments and moderation audit history.
+- Candidate SQL is wrapped in a transaction and uses fixed search_path SECURITY DEFINER functions with explicit EXECUTE grants.
