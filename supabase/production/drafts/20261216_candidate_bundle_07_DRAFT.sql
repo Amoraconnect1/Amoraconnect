@@ -509,6 +509,10 @@ create table if not exists public.amora_admin_content_moderation_audit (
   review_note text,
   created_at timestamptz not null default now()
 );
+create index if not exists amora_risk_flags_member_id_idx
+  on public.amora_risk_flags(member_id);
+create index if not exists amora_admin_content_moderation_audit_actor_id_idx
+  on public.amora_admin_content_moderation_audit(actor_id);
 create index if not exists amora_admin_content_moderation_audit_created_idx
   on public.amora_admin_content_moderation_audit(created_at desc);
 alter table public.amora_admin_content_moderation_audit enable row level security;
