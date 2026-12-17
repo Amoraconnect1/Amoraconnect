@@ -53,6 +53,12 @@
 - The social hub now shows Delete my post only on the signed-in member's posts; other members see Report post instead. The action refreshes the feed after success.
 - Candidate migration: `supabase/production/drafts/20261217_community_post_owner_delete_DRAFT.sql`. It depends on community post schema and moderation policies.
 
+## Group-date host cancellation UX — 2026-12-17
+
+- Hosts now see a Cancel group date control only for their own planned future group dates. It calls the existing owner-checked `cancel_amora_group_date(uuid)` RPC and refreshes the invitation list.
+- Cancelled state is shown to participants; acceptance remains restricted by the server RPC to planned, future invitations.
+- Rescheduling is still not implemented; it needs a dedicated host-only update RPC and explicit notification behavior.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
