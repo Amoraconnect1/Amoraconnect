@@ -857,3 +857,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Dedicated prelaunch validation workflow run 11 passed; existing prelaunch static and database/payment wiring checks run 424 passed.
 - [x] Release validation run 53 passed Deno type-checking and the full payment/retention/Storage/notification job; feature-flag/Moments/message and tier-based skin SQL assertions passed.
 - [x] Release validation run 54 completed successfully across all three jobs: Deno Edge Function checks, payment/retention/Storage/notification SQL checks, and feature-flag/Moments/messages/skin/TURN SQL checks. No live Supabase schema/data changes or Edge Function deployments were made.
+
+### Membership-only Paystack initializer cleanup — 2026-12-17
+
+- [x] Removed the obsolete standalone skin-purchase branch from both release and prelaunch Paystack initializers; only membership payment attempts can be created, while non-empty `product` requests return HTTP 410.
+- [x] Preserved legacy webhook reconciliation for historical skin-payment references without permitting new skin checkout attempts.
+- [x] Release validation run 60 passed the membership-only initializer assertion, Deno type-checks, payment lifecycle SQL tests, account-deletion retention/Storage tests, notification compatibility, and the release foundation SQL suite.
+- [ ] Paystack test-mode provider requests, live-mode/settlement readiness and isolated callback replay/concurrency tests remain open.
