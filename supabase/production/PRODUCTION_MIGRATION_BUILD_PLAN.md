@@ -424,11 +424,13 @@ The following production-specific drafts and design reviews were added after a f
    - Live recheck confirms the development project also still has the old `new_match`-only CHECK; development is not a passing notification integration baseline.
    - Create the event target tables, nullable event columns/FKs and matching partial unique indexes before installing their triggers.
 
-4. **P30 — Account deletion retention**
-   - `drafts/20261217_account_deletion_retention_DRAFT.sql`
-   - Makes membership payments, paid skin purchases and report participant links nullable and changes Auth FKs from CASCADE to SET NULL.
-   - Must be coordinated with webhook and account-deletion code so a late successful charge with NULL `user_id` is retained as captured/unapplied and cannot create an entitlement.
-   - Update admin reports/payment views and RLS for anonymized rows before enabling deletion.
+4. **P30 — Account deletion retention and Storage upload lock**
+   - `drafts/20261216_account_deletion_payment_retention_DRAFT.sql`
+   - `drafts/20261216_storage_account_deletion_inventory_DRAFT.sql`
+   - Payment and paid-skin purchase links become nullable/SET NULL; reports are anonymized by the Auth BEFORE DELETE trigger, clearing both participant IDs and free text while preserving category/status/timestamps.
+   - The Storage draft provides service-role inventory and a single-flight upload lock with a renewable 30-minute lease. The Edge Function renews before each inventory page and each 100-object removal batch.
+   - Both SQL drafts passed disposable PostgreSQL 17.12 CI assertions in run `49810993362`; full Supabase Auth/Storage integration and replay against a full production baseline remain open.
+   - Late successful payments with NULL `user_id` must be recorded as captured-unapplied and must never create or restore entitlements.
 
 5. **P40 — TURN authorization**
    - `drafts/20261217_turn_credential_rate_limit_DRAFT.sql`
