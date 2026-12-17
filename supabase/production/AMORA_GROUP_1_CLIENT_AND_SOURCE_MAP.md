@@ -203,3 +203,9 @@ Exact scan of release-branch `index.html` and `app.js` confirms the current rele
 ## Anonymized moderation queue compatibility — 2026-12-16
 
 The development admin queue explicitly labels reports with NULL `reported_user_id` as “Anonymized report”; it also uses a generic reporter label when `reporter_display_name` and `reporter_username` are NULL. The approved deletion trigger now clears both participant IDs, so the queue does not resolve either participant's profile. The release branch still lacks this admin queue and must receive a tested client port separately.
+
+## Direct client RPC parity recheck — 2026-12-17
+
+A fresh scan of the prelaunch browser client found 56 literal `supabase.rpc(...)` names. A read-only comparison against the development schema found all 56 routines present there. The production schema currently contains only three of these names: `are_users_blocked`, `get_amora_public_settings`, and `get_amora_visible_profile_memberships`; the remaining 53 direct client RPCs are absent from production.
+
+The 52 absent routine names covered by candidate bundles 01–07 were checked against their source definitions; the additional `get_amora_visible_profile_skin_selections` routine is covered by the separate tier-based skin entitlement draft. The three existing production routines still require their previously documented body/security reconciliation, not blind replacement. This is source-coverage evidence only: no production or development SQL was applied.
