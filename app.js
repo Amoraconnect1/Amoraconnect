@@ -4255,10 +4255,7 @@ recordVoiceNoteButton?.addEventListener("click", async () => {
       const transfer = new DataTransfer();
       transfer.items.add(voiceFile);
       if (messageAttachmentInput) messageAttachmentInput.files = transfer.files;
-      if (messageAttachmentName) {
-        messageAttachmentName.hidden = false;
-        messageAttachmentName.textContent = voiceFile.name;
-      }
+      renderMessageAttachmentPreview(voiceFile);
       if (voiceRecordingStatus) {
         voiceRecordingStatus.hidden = false;
         voiceRecordingStatus.textContent = "Voice note ready to send.";
@@ -4289,11 +4286,49 @@ recordVoiceNoteButton?.addEventListener("click", async () => {
 });
 
 const messageAttachmentName = document.getElementById("messageAttachmentName");
+const messageAttachmentPreview = document.getElementById("messageAttachmentPreview");
+let messageAttachmentPreviewUrl = null;
+
+function renderMessageAttachmentPreview(file) {
+  if (!messageAttachmentPreview) return;
+  if (messageAttachmentPreviewUrl) {
+    URL.revokeObjectURL(messageAttachmentPreviewUrl);
+    messageAttachmentPreviewUrl = null;
+  }
+  messageAttachmentPreview.replaceChildren();
+  if (messageAttachmentName) {
+    messageAttachmentName.hidden = !file;
+    messageAttachmentName.textContent = file ? file.name : "";
+  }
+  if (!file) {
+    messageAttachmentPreview.hidden = true;
+    return;
+  }
+
+  messageAttachmentPreviewUrl = URL.createObjectURL(file);
+  let preview;
+  if (file.type.startsWith("image/")) {
+    preview = document.createElement("img");
+    preview.alt = "Attachment preview";
+  } else if (file.type.startsWith("video/")) {
+    preview = document.createElement("video");
+    preview.controls = true;
+    preview.preload = "metadata";
+  } else if (file.type.startsWith("audio/")) {
+    preview = document.createElement("audio");
+    preview.controls = true;
+    preview.preload = "metadata";
+  } else {
+    messageAttachmentPreview.hidden = true;
+    return;
+  }
+  preview.src = messageAttachmentPreviewUrl;
+  messageAttachmentPreview.append(preview);
+  messageAttachmentPreview.hidden = false;
+}
+
 messageAttachmentInput?.addEventListener("change", () => {
-  const file = messageAttachmentInput.files?.[0];
-  if (!messageAttachmentName) return;
-  messageAttachmentName.hidden = !file;
-  messageAttachmentName.textContent = file ? file.name : "";
+  renderMessageAttachmentPreview(messageAttachmentInput.files?.[0] || null);
 });
 
 const sendMessageForm = document.getElementById("sendMessageForm");
@@ -4366,10 +4401,7 @@ sendMessageForm?.addEventListener("submit", async event => {
 
     messageInput.value = "";
     if (messageAttachmentInput) messageAttachmentInput.value = "";
-    if (messageAttachmentName) {
-      messageAttachmentName.hidden = true;
-      messageAttachmentName.textContent = "";
-    }
+    renderMessageAttachmentPreview(null);
     if (typingSendTimeout) {
       clearTimeout(typingSendTimeout);
       typingSendTimeout = null;
