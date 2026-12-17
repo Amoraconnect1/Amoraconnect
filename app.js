@@ -849,6 +849,13 @@ async function loadDiscover(user) {
       card.dataset.gender = profile.gender || "";
       card.dataset.age = profile.age == null ? "" : String(profile.age);
       card.dataset.country = String(profile.country || "").toLowerCase();
+      card.dataset.searchText = [
+        profile.display_name,
+        profile.username,
+        profile.country,
+        profile.bio,
+        ...(Array.isArray(profile.common_interests) ? profile.common_interests : [])
+      ].filter(Boolean).join(" ").toLowerCase();
       card.dataset.online = onlineUserIds.has(profile.id) ? "true" : "false";
       card.dataset.verified = profile.is_verified ? "true" : "false";
 
@@ -1169,7 +1176,7 @@ function applyDiscoverFilters() {
     const countryMatch = !country || (card.dataset.country || "").includes(country);
     const onlineMatch = !onlineOnly || card.dataset.online === "true";
     const verifiedMatch = !verifiedOnly || card.dataset.verified === "true";
-    const searchMatch = !query || card.textContent.toLowerCase().includes(query);
+    const searchMatch = !query || (card.dataset.searchText || "").includes(query);
     card.hidden = !(genderMatch && ageMatch && countryMatch && onlineMatch && verifiedMatch && searchMatch);
     if (!card.hidden) shown++;
   });
