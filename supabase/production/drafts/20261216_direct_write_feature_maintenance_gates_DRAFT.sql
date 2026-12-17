@@ -23,13 +23,8 @@ begin
      or to_regclass('public.moment_likes') is null
      or to_regclass('public.profile_super_likes') is null
      or to_regclass('public.member_entitlement_usage') is null
-     or to_regclass('public.amora_profile_boosts') is null
-     or to_regprocedure('public.send_amora_like(uuid)') is null
-     or to_regprocedure('public.send_amora_super_like(uuid)') is null
-     or to_regprocedure('public.undo_last_amora_pass()') is null
-     or to_regprocedure('public.activate_amora_profile_boost()') is null
-     or to_regprocedure('public.get_amora_boosted_profile_ids()') is null then
-    raise exception 'One or more direct-write or Discover RPC dependencies are missing';
+     or to_regclass('public.amora_profile_boosts') is null then
+    raise exception 'One or more direct-write or Discover RPC tables are missing';
   end if;
 end;
 $preflight$;
