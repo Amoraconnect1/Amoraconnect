@@ -24,7 +24,7 @@
 | Messages | Participant/block policies need final exact expression reconciliation | Preserve match participant, sender ownership and mutual-block checks |
 | Reports | Member SELECT/INSERT table grants missing despite RLS policies; moderation review columns absent | Add reviewed columns, narrow grants, admin-only RPCs |
 | Blocks | Existing member policies but no trigger to remove mutual likes/match | Add transactional cleanup trigger and secure unmatch RPC |
-| Public settings | Existing public SECURITY DEFINER wrappers are too broad | Replace with invoker wrapper and allowlisted view |
+| Public settings | Existing public SECURITY DEFINER wrappers are too broad; service_role has broad direct table privileges | Replace with invoker wrapper and allowlisted view; revoke all direct table privileges from service_role and grant only allowlisted column SELECT |
 | Block helper | Public SECURITY DEFINER helper lacks participant boundary | Private SECURITY DEFINER helper plus public SECURITY INVOKER wrapper |
 | Identity verification | Admin allowlist, verification requests and private selfie bucket absent in production | Install after profile foundation; provision owner separately |
 | Storage | chat-media, profile-media and verification-selfies absent in production | Create only with reviewed privacy and object ownership policies |
@@ -54,6 +54,8 @@ The production Security Advisor currently reports:
 **Intentional exception:** The private membership/skin helpers still need SECURITY DEFINER internally to read subscription rows while enforcing app/Discover state, public/member visibility, incognito liked/matched exceptions, and two-way blocks. They are not public-schema RPCs; their EXECUTE ACL is limited to authenticated callers and their public wrappers are invoker-secure.
 
 **Open owner setting:** Leaked-password protection is an Auth dashboard setting, not a SQL migration. It remains disabled in production and must be explicitly enabled/verified during the final security settings review.
+
+The routine reconciliation draft also rejects null or identical block-check UUIDs, revokes direct EXECUTE from service_role on the block helper/wrapper, and leaves `service_role` with only column-level SELECT on `amora_global_settings`; admin writes remain inside the owner-checked SECURITY DEFINER RPC.
 
 ## Ordered security implementation
 
