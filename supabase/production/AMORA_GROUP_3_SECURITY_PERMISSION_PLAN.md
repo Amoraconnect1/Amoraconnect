@@ -65,6 +65,12 @@ The Group 3 identity-verification follow-up now preflights and reuses this share
 
 The shared RLS draft now also applies the app-availability and Discover gates to the direct `profile_passes` INSERT contract. Direct `profile_likes` INSERT and DELETE are both revoked; the only like creation path is the quota/block/visibility-aware RPC, and deletion is handled by block/unmatch workflows.
 
+## Edge-function security follow-ups
+
+- TURN credentials now require a verified member plus a current conversation/match participant relationship, no two-way block, app availability and a 10-per-five-minute per-user quota. Source and SQL draft are committed but not deployed; client call integration remains open.
+- Push endpoint ownership is now saved atomically through a service-role-only RPC. The previous lookup-then-upsert race could reassign a device endpoint under concurrent claims. The source and SQL draft are committed but not deployed.
+- Both functions retain gateway JWT verification. No Edge Function deployment or secret-value inspection was performed.
+
 ## Ordered security implementation
 
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route both like insertion and deletion through server-side workflows while preserving the current direct profile_passes INSERT contract.
@@ -84,6 +90,8 @@ The shared RLS draft now also applies the app-availability and Discover gates to
 - `20261216_shared_rls_policy_reconciliation_DRAFT.sql`: requires `incognito_enabled`, `moments.expires_at`, admin/app/feature/block helpers and like RPC.
 - `20261216_safety_moderation_blocking_DRAFT.sql`: requires report review columns and `is_amora_admin()`.
 - `20261216_identity_verification_private_storage_admin_DRAFT.sql`: requires the Group 2 bundle 01 `amora_admins`/`is_amora_admin()` foundation plus `profiles.is_verified`; it adds follow-up owner cleanup and admin selfie-read policies. First admin must be provisioned separately after owner identity verification.
+- `20261217_turn_credential_authorization_DRAFT.sql`: requires conversations, matches, user_blocks and `is_amora_app_available()`; service-role-only TURN participant authorization and rate-limit ledger.
+- `20261217_push_subscription_atomic_save_DRAFT.sql`: requires Group 2 bundle 03 `amora_push_subscriptions`; service-role-only atomic endpoint ownership save.
 
 ## Important implementation caveats
 
