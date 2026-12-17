@@ -270,20 +270,6 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.are_users_blocked(uuid,uuid) FROM public,anon;
 GRANT EXECUTE ON FUNCTION public.are_users_blocked(uuid,uuid) TO authenticated;
-CREATE OR REPLACE FUNCTION public.are_users_blocked(p_user_a uuid,p_user_b uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path=''
-AS $function$
-  SELECT EXISTS (
-    SELECT 1 FROM public.user_blocks b
-    WHERE (b.blocker_id=p_user_a AND b.blocked_user_id=p_user_b)
-       OR (b.blocker_id=p_user_b AND b.blocked_user_id=p_user_a)
-  );
-$function$;
-
 CREATE TABLE public.amora_speed_date_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   participant_a uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
