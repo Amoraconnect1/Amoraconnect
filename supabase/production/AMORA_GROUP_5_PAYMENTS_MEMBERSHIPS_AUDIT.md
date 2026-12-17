@@ -200,3 +200,21 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - Disposable PostgreSQL 17.12 migration, payment, report, Storage and duplicate-pending preflight tests plus all Deno checks passed in [CI run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
 - Production remains unchanged: payment-attempt table and admin moderation functions are absent; production Edge Functions remain Paystack initializer v5 and webhook v4. No account deletion function is deployed.
 - Remaining release gates: production admin authorization, UI integration, Paystack provider runtime tests, isolated Supabase Auth/Storage end-to-end deletion, and ordered deployment approval.
+
+
+## Client payment callback follow-up — 2026-12-17
+
+- Fixed the login flow to retain the `data` returned by `signInWithPassword`; the saved-payment-reference path now passes the authenticated user's record to `loadPaymentStatus` instead of referencing an undefined variable.
+- Cleared the active in-memory payment reference together with local storage after the payment-status view has confirmed a terminal successful/failed result, preventing a stale reference from shadowing later payment lookups.
+- Kept pending references available while provider confirmation is outstanding so the member can refresh payment status without initiating another checkout.
+- Updated the app shell to `amora-shell-v78`, `app.js?v=62`, and service-worker registration `?v=50`.
+
+This is a client-side correction only. It does not change Paystack configuration, payment rows, Edge Functions deployed in production, database schema, or live payment state.
+
+## Remaining Group 5 release gates
+
+- Renewal/expiry draft migration still needs isolated production-shaped execution and full boundary/renewal tests.
+- Paystack test-mode runtime, webhook replay and concurrency tests remain outstanding.
+- Safe live-mode, KES settlement destination and secret-presence checks remain unavailable through the current project connection.
+- Admin payment reporting requires a verified admin authorization model and is tracked with the Admin group.
+- Group 5 is not approved for paid production launch.
