@@ -74,7 +74,7 @@ Use the following dependency layers when turning the reviewed source into produc
 
 | Risk | Current evidence | Required resolution |
 |---|---|---|
-| Production schema lags client | Production inventory: 18 public tables; development: 49 | Build production-specific migrations and client contract map |
+| Production schema lags client | Production inventory: 18 public tables; original development inventory: 49; candidate bundles now contain 31 source feature tables plus one additional admin moderation audit table | Build production-specific migrations and client contract map |
 | Migration histories diverge | Production: 18 records; development: 81 | Never replay all development migrations wholesale |
 | Public API exposure defaults changed | Supabase enforces explicit exposure for new public tables | Add explicit grants and verify Data API exposure per table |
 | Notification schema is incomplete | Production type constraint only allows `new_match`; event FKs absent | Apply dependency-ordered notification compatibility changes |
@@ -91,7 +91,7 @@ The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED
 
 - [x] Establish domain boundaries and core relationship/dependency blueprint.
 - [x] Convert the source inventory into machine-readable table and function reference maps (`AMORA_GROUP_2_DATABASE_DEPENDENCY_MAP.json`, `AMORA_GROUP_2_FUNCTION_DEPENDENCY_MAP.json`), including 31 source-migration table nodes plus the additional admin content moderation audit table.
-- [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; per-object FK reconciliation remains open.
+- [x] Record known foreign-key delete-behavior conflicts and the approved payment-retention decision; static per-object FK/unique/check comparison is now documented for all captured and candidate tables.
 - [x] Define documented naming, timestamp, status and identifier conventions from reviewed schema/source SQL.
 - [x] Define a production-specific migration packaging convention that preserves production's independent history.
 - [x] Add a production-safe schema drift report tool (`tests/production-baseline/compare_catalogs.py`) that compares schema-only snapshots without member data.
@@ -102,7 +102,7 @@ The per-table candidate constraint contract is recorded in `AMORA_GROUP_2_SHARED
 - [x] Map auxiliary production drafts and identify duplicate/superseded migrations (`AMORA_GROUP_2_AUXILIARY_DRAFT_DEPENDENCIES.md`).
 - [ ] Complete semantic expression/partial-index, prefix-overlap and query-plan review against the final production catalog.
 - [ ] Run the drift tool against a fresh candidate snapshot during the final testing phase.
-- [ ] Complete architecture review before Group 3 security work consumes the schema contracts; specifically resolve the delayed-payment/null-owner behavior recorded in ADR-DB-002.
+- [ ] Complete remaining Group 2 architecture gates before final migration packaging: resolve duplicate account-retention/payment-status DDL, finish semantic partial/expression-index review, and confirm Group 3 RLS/grant contracts against the documented table inventory. Delayed-payment/null-owner behavior is now handled in the Group 5 SQL and Edge Function drafts, but final rehearsal remains open.
 
 ## 8. No-cost migration rehearsal path
 
