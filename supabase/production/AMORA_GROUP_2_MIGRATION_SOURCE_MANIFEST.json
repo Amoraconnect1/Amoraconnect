@@ -392,7 +392,8 @@
     "Run production-specific migration sequence on isolated staging or a sufficiently faithful disposable PostgreSQL harness.",
     "Do not deploy without explicit owner approval.",
     "Resolve and validate the cross-bundle ordering for the Group 5 payment safeguards and account-deletion retention auxiliary drafts; do not apply the account-deletion retention draft after bundle 02 has changed the membership_payments FK baseline.",
-    "Verify the production-specific shared-table deltas recorded in AMORA_GROUP_2_SCHEMA_CONVENTIONS_AND_FK_DECISIONS.md, especially messages_body_check and notifications.match_id/type constraints."
+    "Verify the production-specific shared-table deltas recorded in AMORA_GROUP_2_SCHEMA_CONVENTIONS_AND_FK_DECISIONS.md, especially messages_body_check and notifications.match_id/type constraints.",
+    "Rehearsal order is a candidate sequence only; confirm all bundle-level dependencies and production preflight assertions before treating it as executable."
   ],
   "auxiliary_drafts": [
     {
@@ -427,5 +428,13 @@
     "mismatches": 0,
     "status": "source_manifest_matches_all_embedded_bundle_headers",
     "limitation": "This verifies path/SHA header alignment and bundle coverage, not a cryptographic re-hash of the original source file bytes."
-  }
+  },
+  "recommended_candidate_rehearsal_order": [
+    "Candidate bundle 01 — foundation, trusted admin helper, member-report moderation columns/RPC.",
+    "Group 5 payment-attempt safeguards draft — adds captured_unapplied state and immutable skin attempts while production payment FKs still match the retention draft preflight.",
+    "Account-deletion payment-retention draft — anonymizes member reports and retains payment/skin audit rows; run before bundle 02 changes membership_payments.user_id FK.",
+    "Candidate bundle 02 — social feature tables, notification event schema and membership RPC; repeats the membership payment SET NULL migration safely.",
+    "Candidate bundles 03 through 07 in manifest order, with per-bundle dependency checks.",
+    "Final isolated rehearsal of the full ordered sequence, rollback/forward-fix review, then explicit owner release approval."
+  ]
 }
