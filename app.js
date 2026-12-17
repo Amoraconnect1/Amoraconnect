@@ -1273,6 +1273,7 @@ async function loadMyProfile(user) {
     await loadMyPublicProfileDetails(user);
     await loadDatingPreferences(user);
     await loadNotificationPreferences(user);
+    await loadMessagePreferences(user);
 
   } catch (error) {
     console.error("Profile loading error:", error);
@@ -2253,6 +2254,21 @@ refreshMessagesButton?.addEventListener("click", async () => {
   }
 });
 // AMORA NOTIFICATIONS
+async function loadMessagePreferences(user) {
+  const form = document.getElementById("messagePreferencesForm");
+  if (!form || !user || !supabase) return;
+  try {
+    const { data, error } = await supabase.from("member_message_preferences")
+      .select("share_read_receipts")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    document.getElementById("shareReadReceipts").checked = data?.share_read_receipts !== false;
+  } catch (error) {
+    console.warn("Could not load messaging preferences:", error);
+  }
+}
+
 async function loadNotificationPreferences(user) {
   const form = document.getElementById("notificationPreferencesForm");
   if (!form || !user || !supabase) return;
@@ -2352,6 +2368,31 @@ async function loadNotifications(user) {
     list.append(item);
   });
 }
+
+const messagePreferencesForm = document.getElementById("messagePreferencesForm");
+messagePreferencesForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
+  const button = messagePreferencesForm.querySelector('button[type="submit"]');
+  if (button) { button.disabled = true; button.textContent = "Saving..."; }
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in before saving messaging preferences.");
+    const { error } = await supabase.from("member_message_preferences").upsert({
+      user_id: user.id,
+      share_read_receipts: document.getElementById("shareReadReceipts").checked,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+    if (error) throw error;
+    await loadMessagePreferences(user);
+    showToast("Messaging preferences saved.");
+  } catch (error) {
+    showToast(error.message || "Could not save messaging preferences.");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Save messaging preferences"; }
+  }
+});
 
 const notificationPreferencesForm = document.getElementById("notificationPreferencesForm");
 notificationPreferencesForm?.addEventListener("submit", async event => {
