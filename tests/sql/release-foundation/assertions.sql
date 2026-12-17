@@ -242,6 +242,8 @@ INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,me
 VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','image','00000000-0000-0000-0000-000000000001/photo.jpg','image/jpeg');
 INSERT INTO public.messages(conversation_id,sender_id,message_type)
 VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','sticker');
+INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,media_mime_type,duration_seconds)
+VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','voice','voice/valid.webm','audio/webm',60);
 
 DO $message_checks$
 DECLARE
@@ -265,11 +267,35 @@ BEGIN
 
   v_failed := false;
   BEGIN
-    INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,duration_seconds)
-    VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','voice','voice/path',121);
+    INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,media_mime_type,duration_seconds)
+    VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','voice','voice/path','audio/webm',121);
   EXCEPTION WHEN check_violation THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'Voice duration above 120 seconds must fail'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,media_mime_type,duration_seconds)
+    VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','image','image/path','image/jpeg',10);
+  EXCEPTION WHEN check_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Image message must not carry duration_seconds'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,media_mime_type)
+    VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','video','video/path','image/jpeg');
+  EXCEPTION WHEN check_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Video message must require a video MIME type'; END IF;
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.messages(conversation_id,sender_id,message_type,media_path,media_mime_type)
+    VALUES ('60000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','text',null,'text/plain');
+  EXCEPTION WHEN check_violation THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Text message must not carry a media MIME type'; END IF;
 END
 $message_checks$;
 
