@@ -1248,7 +1248,30 @@
       <label>Password<input name="password" type="password" placeholder="Your password" required></label>
       <button class="btn primary full" type="submit">Continue</button>
     </form>
+    <p class="muted center"><a href="#" data-page="password-recovery">Forgot your password?</a></p>
     <p class="muted center">New to Amora? <a href="#" data-page="signup">Create an account</a></p>
+  </div>
+</section>
+
+<section class="page section-wrap" id="password-recovery">
+  <div class="auth-card">
+    <span class="eyebrow">ACCOUNT RECOVERY</span>
+    <h1>Reset your password</h1>
+    <form id="amoraPasswordResetRequestForm">
+      <p class="muted">Enter the email address linked to your Amora account. If an account exists, we’ll send a secure reset link.</p>
+      <label>Email address<input id="amoraPasswordResetEmail" type="email" autocomplete="email" required></label>
+      <button class="btn primary full" type="submit">Send reset link</button>
+      <p id="amoraPasswordResetRequestStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+    </form>
+    <form id="amoraPasswordRecoveryForm" hidden>
+      <p class="muted">Choose a new password for your account.</p>
+      <label>New password<input id="amoraRecoveryNewPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <label>Confirm new password<input id="amoraRecoveryConfirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <small>Use 12–128 characters and at least 3 character types: lowercase, uppercase, numbers or symbols.</small>
+      <button class="btn primary full" type="submit">Save new password</button>
+      <p id="amoraPasswordRecoveryStatus" class="amora-safety-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="muted center"><a href="#" data-page="login">Back to log in</a></p>
   </div>
 </section>
 
