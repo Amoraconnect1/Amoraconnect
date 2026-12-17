@@ -1498,6 +1498,28 @@ commit;
 
 begin;
 
+-- Production currently requires every notification to reference a match and
+-- restricts type to 'new_match'. Social-event notifications intentionally use
+-- their own nullable event FK, so make the match link optional and expand the
+-- type allowlist before installing any of those event producers.
+alter table public.notifications
+  alter column match_id drop not null;
+
+alter table public.notifications
+  drop constraint if exists notifications_type_check;
+alter table public.notifications
+  add constraint notifications_type_check
+  check (type in (
+    'new_match',
+    'new_message',
+    'moment_like',
+    'moment_comment',
+    'community_post',
+    'event_rsvp',
+    'event_cancelled',
+    'music_share'
+  ));
+
 alter table public.notifications
   add column if not exists moment_id uuid references public.moments(id) on delete set null;
 
