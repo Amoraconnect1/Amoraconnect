@@ -538,6 +538,23 @@ async function loadPaymentStatus(user) {
   }
 }
 
+document.getElementById("viewPaymentHistory")?.addEventListener("click", async event => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    showToast("Log in to view your payment history.");
+    navigate("login");
+    return;
+  }
+  navigate("payment-status");
+  await loadPaymentStatus(user);
+});
+
 document.getElementById("refreshPaymentStatus")?.addEventListener("click", async event => {
   const button = event.currentTarget;
   if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
