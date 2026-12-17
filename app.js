@@ -5102,6 +5102,14 @@ async function startAuth() {
     } = await supabase.auth.getSession();
 
     updateAmoraAccess(session?.user || null);
+    const recoveryLink = window.location.hash.includes("type=recovery")
+      || new URLSearchParams(window.location.search).get("type") === "recovery";
+    if (recoveryLink && session?.user) {
+      const requestForm = document.getElementById("amoraPasswordResetRequestForm");
+      const recoveryForm = document.getElementById("amoraPasswordRecoveryForm");
+      if (requestForm) requestForm.hidden = true;
+      if (recoveryForm) recoveryForm.hidden = false;
+    }
     let savedPage = "home";
     try {
       savedPage = localStorage.getItem("amoraLastPage") || "home";
@@ -5111,9 +5119,11 @@ async function startAuth() {
     const memberPublicPages = ["home", "login", "signup"];
     const pushPages = ["notifications", "discover", "messages", "moments", "communities", "events", "music-discovery"];
     const requestedPushPage = new URLSearchParams(window.location.search).get("amoraPushPage");
-    const pageToRestore = session?.user
-      ? (pushPages.includes(requestedPushPage) ? requestedPushPage : (memberPublicPages.includes(savedPage) ? "discover" : savedPage))
-      : (memberPublicPages.includes(savedPage) ? savedPage : "home");
+    const pageToRestore = recoveryLink && session?.user
+      ? "password-recovery"
+      : session?.user
+        ? (pushPages.includes(requestedPushPage) ? requestedPushPage : (memberPublicPages.includes(savedPage) ? "discover" : savedPage))
+        : (memberPublicPages.includes(savedPage) ? savedPage : "home");
     navigate(pageToRestore);
     if (pushPages.includes(requestedPushPage)) {
       window.history.replaceState({}, "", window.location.pathname + window.location.hash);
