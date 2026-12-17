@@ -1306,36 +1306,56 @@ async function loadAdminDashboard(user) {
   if (!nav || !accessMessage || !supabase) return;
   nav.hidden = true;
   if (!user) {
-    accessMessage.textContent = "Sign in with an authorized administrator account.";
+    accessMessage.textContent = "Sign in with an authorized administrator or support account.";
     return;
   }
 
+  const adminSections = document.querySelectorAll("#admin .admin-dashboard-grid > section");
+  const overview = document.getElementById("adminOverview");
+  const settingsPanel = document.querySelector(".admin-settings-panel");
+  const staffPanel = document.querySelector(".admin-staff-panel");
+  const setAdminOnlyVisible = visible => {
+    if (overview) overview.hidden = !visible;
+    if (settingsPanel) settingsPanel.hidden = !visible;
+    if (staffPanel) staffPanel.hidden = !visible;
+    adminSections.forEach(section => {
+      section.hidden = !visible && !section.querySelector("#adminSupportList");
+      if (visible) section.hidden = false;
+    });
+  };
+
   try {
     const { data: isAdmin, error: accessError } = await supabase.rpc("is_amora_admin");
-    if (accessError) throw accessError;
-    if (isAdmin !== true) {
-      accessMessage.textContent = "Administrator access is not enabled for this account.";
+    if (!accessError && isAdmin === true) {
+      setAdminOnlyVisible(true);
+      nav.hidden = false;
+      nav.textContent = "Admin";
+      accessMessage.textContent = "Administrator access verified.";
+      await Promise.all([
+        loadAdminOverview(),loadAdminReports(),loadAdminMoments(),loadAdminMomentComments(),
+        loadAdminContentAudit(),loadAdminSocialContent(),loadAdminVerifications(),
+        loadAdminRiskFlags(),loadAdminSupportTickets(),loadAdminActivity(),loadAdminStaffPermissions()
+      ]);
       return;
     }
-    nav.hidden = false;
-    accessMessage.textContent = "Administrator access verified.";
 
-    await Promise.all([
-      loadAdminOverview(),
-      loadAdminReports(),
-      loadAdminMoments(),
-      loadAdminMomentComments(),
-      loadAdminContentAudit(),
-      loadAdminSocialContent(),
-      loadAdminVerifications(),
-      loadAdminRiskFlags(),
-      loadAdminSupportTickets(),
-      loadAdminActivity(),
-      loadAdminStaffPermissions()
-    ]);
+    const { data: scopes, error: staffError } = await supabase.rpc("get_amora_staff_access");
+    if (staffError) throw staffError;
+    if (Array.isArray(scopes) && scopes.includes("support")) {
+      setAdminOnlyVisible(false);
+      nav.hidden = false;
+      nav.textContent = "Support";
+      accessMessage.textContent = "Support staff access verified. This workspace is limited to support tickets.";
+      await loadAdminSupportTickets();
+      return;
+    }
+
+    setAdminOnlyVisible(false);
+    accessMessage.textContent = "Administrator or support access is not enabled for this account.";
   } catch (error) {
-    console.warn("Admin access check failed:", error);
-    accessMessage.textContent = "Admin tools are unavailable until the administrator access migration is installed and your account is authorized.";
+    setAdminOnlyVisible(false);
+    console.warn("Admin/staff access check failed:", error);
+    accessMessage.textContent = "Admin tools are unavailable until the access migration is installed and your account is authorized.";
   }
 }
 
