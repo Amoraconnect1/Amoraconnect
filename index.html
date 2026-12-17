@@ -401,6 +401,29 @@
         </form>
       </div>
 
+      <div class="profile-panel profile-gallery-panel">
+        <div class="profile-panel-heading">
+          <div>
+            <span class="eyebrow">MORE OF YOU</span>
+            <h2>Photo Gallery</h2>
+            <p>Add up to six extra photos to your profile.</p>
+          </div>
+          <span class="profile-panel-icon">▧</span>
+        </div>
+        <form id="profileGalleryForm" class="profile-gallery-form">
+          <label>Choose photos
+            <input id="profileGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          </label>
+          <label>Caption (optional)
+            <input id="profileGalleryCaption" type="text" maxlength="120" placeholder="Add a short caption">
+          </label>
+          <button class="btn secondary" type="submit">Add to gallery</button>
+        </form>
+        <div id="profileGalleryGrid" class="profile-gallery-grid" aria-live="polite">
+          <p class="muted">Your gallery photos will appear here.</p>
+        </div>
+      </div>
+
     </div>
 
     <aside class="profile-side-column">
