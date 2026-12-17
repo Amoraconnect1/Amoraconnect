@@ -218,3 +218,16 @@ This is a client-side correction only. It does not change Paystack configuration
 - Safe live-mode, KES settlement destination and secret-presence checks remain unavailable through the current project connection.
 - Admin payment reporting requires a verified admin authorization model and is tracked with the Admin group.
 - Group 5 is not approved for paid production launch.
+
+
+## Admin payment reporting client view — 2026-12-17
+
+- Replaced the raw JSON payment overview with administrator-only summary tiles for all-time and current-month successful KES receipts, successful/pending/failed/refunded counts, and captured-but-unapplied payments.
+- Added a recent payment table with date, member label, plan, KES amount, status and provider reference.
+- Added local status filtering and search by reference, member label or plan.
+- The page loads only after `is_amora_admin()` confirms owner-admin access; support-scoped staff are not sent through the payment overview loader.
+- The candidate `admin_get_payment_overview()` RPC now returns a `captured_unapplied_count` metric to make retained post-deletion captures visible.
+- No payment-row write controls were added. The report exposes no secrets, card data or customer email addresses.
+- Updated shell to `amora-shell-v79`, `app.js?v=63`, `styles.css?v=65`, service-worker registration `?v=51`.
+
+**Release boundary:** This UI depends on the candidate admin/payment RPCs and the verified owner-admin authorization schema. Those objects are not yet in production. Admin payment reporting is implemented in candidate client/source only and is not live.
