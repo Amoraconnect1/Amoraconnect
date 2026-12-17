@@ -18,7 +18,7 @@
 | Area | Production finding | Planned implementation |
 |---|---|---|
 | API table ACLs | Residual REFERENCES/TRIGGER/TRUNCATE for anon/authenticated on reports, passes, skin purchases and blocks; broad service_role grants also present; PostgreSQL 17 MAINTAIN is included in the hardening allowlist | `20261217_api_role_privilege_hardening_DRAFT.sql` |
-| Likes | Direct authenticated INSERT on profile_likes | Revoke direct INSERT; use `send_amora_like(uuid)` |
+| Likes | Direct authenticated INSERT on profile_likes | Revoke direct INSERT/DELETE; use `send_amora_like(uuid)` and trusted block/unmatch cleanup |
 | Skin selections | Direct member write grants remain | Revoke INSERT/UPDATE/DELETE; use `select_amora_profile_skin(text)` |
 | Profiles | Older discoverable-profile policy; missing incognito field in production | Apply canonical self/admin/discover/incognito policy after schema and helper prerequisites |
 | Messages | Participant/block policies need final exact expression reconciliation | Preserve match participant, sender ownership and mutual-block checks |
@@ -65,7 +65,7 @@ The Group 3 identity-verification follow-up now preflights and reuses this share
 
 ## Ordered security implementation
 
-1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route sensitive writes through server-side RPCs while preserving the current direct profile_passes INSERT contract.
+1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route both like insertion and deletion through server-side workflows while preserving the current direct profile_passes INSERT contract.
 2. **Routine hardening:** private participant-scoped block helper; SECURITY INVOKER public wrapper; invoker-secure public settings view/RPC.
 3. **Schema prerequisites:** shared profile/message/Moment/report fields and trusted admin allowlist foundation.
 4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment visibility; owner/admin payment visibility; direct write revocations.
