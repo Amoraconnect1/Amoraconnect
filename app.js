@@ -1204,6 +1204,284 @@ async function loadProfileSkins(user) {
     };
   });
 }
+async function loadSocialHub(user) {
+  const communitiesList = document.getElementById("communitiesList");
+  const eventsList = document.getElementById("eventsList");
+  if (!user || !supabase || !communitiesList || !eventsList) return;
+
+  communitiesList.replaceChildren();
+  eventsList.replaceChildren();
+
+  try {
+    const [communityResult, membershipResult] = await Promise.all([
+      supabase.from("amora_communities")
+        .select("id,name,topic,description,created_by,created_at")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(30),
+      supabase.from("amora_community_members")
+        .select("community_id")
+        .eq("user_id", user.id)
+    ]);
+    if (communityResult.error) throw communityResult.error;
+    if (membershipResult.error) throw membershipResult.error;
+
+    const joinedIds = new Set((membershipResult.data || []).map(row => row.community_id));
+    const communities = communityResult.data || [];
+    if (!communities.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No communities yet. Create the first one.";
+      communitiesList.append(empty);
+    }
+
+    for (const community of communities) {
+      const card = document.createElement("article");
+      card.className = "social-hub-card";
+      const heading = document.createElement("h3");
+      heading.textContent = community.name;
+      const topic = document.createElement("span");
+      topic.className = "tag";
+      topic.textContent = community.topic;
+      const description = document.createElement("p");
+      description.textContent = community.description;
+      card.append(heading, topic, description);
+
+      const joined = joinedIds.has(community.id);
+      const joinButton = document.createElement("button");
+      joinButton.type = "button";
+      joinButton.className = "btn secondary";
+      joinButton.textContent = joined ? "Joined" : "Join community";
+      joinButton.disabled = joined;
+      if (!joined) {
+        joinButton.addEventListener("click", async () => {
+          joinButton.disabled = true;
+          try {
+            const { error } = await supabase.rpc("join_amora_community", { p_community_id: community.id });
+            if (error) throw error;
+            showToast("You joined " + community.name + ".");
+            await loadSocialHub(user);
+          } catch (error) {
+            showToast(error.message || "Could not join this community.");
+            joinButton.disabled = false;
+          }
+        });
+      }
+      card.append(joinButton);
+
+      if (joined) {
+        const postsHeading = document.createElement("h4");
+        postsHeading.textContent = "Recent posts";
+        card.append(postsHeading);
+
+        const { data: posts, error: postsError } = await supabase
+          .from("amora_community_posts")
+          .select("id,user_id,body,created_at")
+          .eq("community_id", community.id)
+          .order("created_at", { ascending: false })
+          .limit(5);
+        if (postsError) {
+          const unavailable = document.createElement("p");
+          unavailable.className = "muted";
+          unavailable.textContent = "Posts are temporarily unavailable.";
+          card.append(unavailable);
+        } else if (!posts?.length) {
+          const emptyPosts = document.createElement("p");
+          emptyPosts.className = "muted";
+          emptyPosts.textContent = "No posts yet. Start the conversation.";
+          card.append(emptyPosts);
+        } else {
+          posts.forEach(post => {
+            const postItem = document.createElement("p");
+            postItem.className = "social-hub-post";
+            postItem.textContent = post.body;
+            card.append(postItem);
+          });
+        }
+
+        const postForm = document.createElement("form");
+        postForm.className = "social-inline-form";
+        const postInput = document.createElement("input");
+        postInput.type = "text";
+        postInput.maxLength = 1000;
+        postInput.placeholder = "Share something with the community…";
+        postInput.required = true;
+        const postButton = document.createElement("button");
+        postButton.type = "submit";
+        postButton.className = "btn secondary";
+        postButton.textContent = "Post";
+        postForm.append(postInput, postButton);
+        postForm.addEventListener("submit", async event => {
+          event.preventDefault();
+          const body = postInput.value.trim();
+          if (!body) return;
+          postButton.disabled = true;
+          try {
+            const { error } = await supabase.rpc("create_amora_community_post", {
+              p_community_id: community.id,
+              p_body: body
+            });
+            if (error) throw error;
+            showToast("Community post shared.");
+            await loadSocialHub(user);
+          } catch (error) {
+            showToast(error.message || "Could not publish your post.");
+            postButton.disabled = false;
+          }
+        });
+        card.append(postForm);
+      }
+      communitiesList.append(card);
+    }
+  } catch (error) {
+    console.warn("Community hub unavailable:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = error.message || "Communities are temporarily unavailable.";
+    communitiesList.append(unavailable);
+  }
+
+  try {
+    const { data: events, error } = await supabase.from("amora_events")
+      .select("id,host_user_id,title,category,venue,starts_at,description,capacity,status")
+      .eq("status", "planned")
+      .gt("starts_at", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(30);
+    if (error) throw error;
+
+    const eventIds = (events || []).map(item => item.id);
+    const [countsResult, rsvpsResult] = eventIds.length ? await Promise.all([
+      supabase.rpc("get_amora_event_rsvp_counts", { p_event_ids: eventIds }),
+      supabase.from("amora_event_rsvps").select("event_id,status").eq("user_id", user.id).in("event_id", eventIds)
+    ]) : [{ data: [], error: null }, { data: [], error: null }];
+    if (countsResult.error) throw countsResult.error;
+    if (rsvpsResult.error) throw rsvpsResult.error;
+    const counts = new Map((countsResult.data || []).map(item => [item.event_id, Number(item.going_count)]));
+    const myRsvps = new Map((rsvpsResult.data || []).map(item => [item.event_id, item.status]));
+
+    if (!events?.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No upcoming events yet. Be the first to host one.";
+      eventsList.append(empty);
+    }
+
+    events?.forEach(eventItem => {
+      const card = document.createElement("article");
+      card.className = "social-hub-card";
+      const title = document.createElement("h3");
+      title.textContent = eventItem.title;
+      const category = document.createElement("span");
+      category.className = "tag";
+      category.textContent = eventItem.category;
+      const details = document.createElement("p");
+      details.textContent = eventItem.venue + " · " + new Date(eventItem.starts_at).toLocaleString();
+      const description = document.createElement("p");
+      description.textContent = eventItem.description;
+      const going = counts.get(eventItem.id) || 0;
+      const count = document.createElement("small");
+      count.textContent = going + (going === 1 ? " going" : " going") +
+        (eventItem.capacity ? " · " + eventItem.capacity + " places" : "");
+      card.append(title, category, details, description, count);
+
+      const myStatus = myRsvps.get(eventItem.id);
+      const rsvpButton = document.createElement("button");
+      rsvpButton.type = "button";
+      rsvpButton.className = "btn secondary";
+      rsvpButton.textContent = eventItem.host_user_id === user.id ? "You're hosting" :
+        myStatus === "going" ? "You're going" : "I'm going";
+      rsvpButton.disabled = eventItem.host_user_id === user.id || myStatus === "going";
+      if (!rsvpButton.disabled) {
+        rsvpButton.addEventListener("click", async () => {
+          rsvpButton.disabled = true;
+          try {
+            const { error } = await supabase.rpc("rsvp_amora_event", { p_event_id: eventItem.id });
+            if (error) throw error;
+            showToast("You're on the guest list.");
+            await loadSocialHub(user);
+          } catch (error) {
+            showToast(error.message || "Could not RSVP to this event.");
+            rsvpButton.disabled = false;
+          }
+        });
+      }
+      card.append(rsvpButton);
+      eventsList.append(card);
+    });
+  } catch (error) {
+    console.warn("Events hub unavailable:", error);
+    const unavailable = document.createElement("p");
+    unavailable.className = "muted";
+    unavailable.textContent = error.message || "Events are temporarily unavailable.";
+    eventsList.append(unavailable);
+  }
+}
+
+const communityCreateForm = document.getElementById("communityCreateForm");
+communityCreateForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = communityCreateForm.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in to create a community.");
+    const { error } = await supabase.rpc("create_amora_community", {
+      p_name: document.getElementById("communityName").value.trim(),
+      p_topic: document.getElementById("communityTopic").value,
+      p_description: document.getElementById("communityDescription").value.trim()
+    });
+    if (error) throw error;
+    communityCreateForm.reset();
+    showToast("Your community has been created.");
+    await loadSocialHub(user);
+  } catch (error) {
+    showToast(error.message || "Could not create community.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+const eventCreateForm = document.getElementById("eventCreateForm");
+eventCreateForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = eventCreateForm.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please log in to host an event.");
+    const startsAtValue = document.getElementById("eventStartsAt").value;
+    const startsAt = startsAtValue ? new Date(startsAtValue) : null;
+    if (!startsAt || Number.isNaN(startsAt.getTime())) throw new Error("Choose a valid event date and time.");
+    const capacityValue = document.getElementById("eventCapacity").value.trim();
+    const { error } = await supabase.rpc("create_amora_event", {
+      p_title: document.getElementById("eventTitle").value.trim(),
+      p_category: document.getElementById("eventCategory").value,
+      p_venue: document.getElementById("eventVenue").value.trim(),
+      p_starts_at: startsAt.toISOString(),
+      p_description: document.getElementById("eventDescription").value.trim(),
+      p_capacity: capacityValue ? Number(capacityValue) : null
+    });
+    if (error) throw error;
+    eventCreateForm.reset();
+    showToast("Your event has been created.");
+    await loadSocialHub(user);
+  } catch (error) {
+    showToast(error.message || "Could not create event.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+document.querySelectorAll('[data-page="connect"]').forEach(button => {
+  button.addEventListener("click", async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) await loadSocialHub(session.user);
+  });
+});
+
 // AMORA MEMBER PROFILE
 
 async function loadMyProfile(user) {
@@ -3772,6 +4050,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadMyProfile(sessionNow.user);
         loadMemberDashboard(sessionNow.user);
         loadMatchedConversations(sessionNow.user);
+        loadSocialHub(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
       }
