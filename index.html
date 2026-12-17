@@ -325,9 +325,14 @@
       <p class="muted">Search by username or display name. Only minimal profile and visibility details are shown.</p>
       <form id="adminMemberLookupForm" class="admin-payment-filters">
         <input id="adminMemberLookupQuery" type="search" minlength="2" maxlength="50" placeholder="Enter at least 2 characters" aria-label="Search members" required>
+        <input id="adminMemberLookupReason" type="text" minlength="5" maxlength="300" placeholder="Reason for accessing member records" aria-label="Reason for member lookup" required>
         <button type="submit" class="btn secondary">Search</button>
       </form>
       <div id="adminMemberLookupResults" class="admin-list" aria-live="polite"></div>
+    </section>
+    <section class="profile-panel" id="adminMemberLookupAuditPanel">
+      <h2>Member lookup audit</h2>
+      <div id="adminMemberLookupAuditList" class="admin-list"></div>
     </section>
     <section class="profile-panel"><h2>Member reports</h2><div id="adminReportsList" class="admin-list"></div></section>
     <section class="profile-panel"><h2>Social content reports</h2><div id="adminSocialContentReportsList" class="admin-list"></div></section>
