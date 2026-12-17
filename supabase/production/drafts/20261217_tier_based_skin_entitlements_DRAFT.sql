@@ -143,7 +143,7 @@ commit;
 -- 3. Premium can select all tiers, including Obsidian Diamond.
 -- 4. Obsidian Diamond cannot be selected by a Free/Plus/VIP user without Premium.
 -- 5. The trigger independently rejects direct table upserts outside the plan tier.
--- 6. Visible skin lookup shows Obsidian only for active Premium users or admins.
+-- 6. Visible skin lookup shows Obsidian only for active Premium users; admin visibility does not bypass the skin-tier entitlement.
 -- 7. Expired Premium period removes access and falls back to Classic Crown.
 -- 8. Existing profile_skin_purchases rows remain unchanged as historical records.
 -- 9. Direct member INSERT/UPDATE to profile_skin_selections remains revoked;
