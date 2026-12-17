@@ -69,8 +69,8 @@ BEGIN
   PERFORM public.admin_reply_support_ticket(v_ticket,'We can help. Please try again now.','resolved');
 
   BEGIN
-    PERFORM public.admin_get_global_settings();
-    RAISE EXCEPTION 'Support staff must not read owner-only global settings';
+    PERFORM public.admin_list_staff_permission_audit(50);
+    RAISE EXCEPTION 'Support staff must not read the owner-only staff permission audit';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
