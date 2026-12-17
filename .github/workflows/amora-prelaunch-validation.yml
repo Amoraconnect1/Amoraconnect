@@ -52,6 +52,7 @@ jobs:
             passwordRecoveryAuthReadyGuard: app.includes("Amora is still connecting. Please try again in a moment."),
             resendConfirmationButton: html.includes('id="amoraResendConfirmation"'),
             resendConfirmationHandler: app.includes('supabase.auth.resend({') && app.includes('type: "signup"'),
+            membershipPaymentRefresh: app.includes("await refreshAmoraEntitlements(session.user);") && app.includes("await loadProfileSkins(session.user);"),
             passwordRecoveryEvent: app.includes('event === "PASSWORD_RECOVERY"'),
             passwordRecoveryPublicNavigation: app.includes('"password-recovery", "terms"'),
             expiredRecoveryLinkHandling: app.includes("This reset link is invalid or expired."),
@@ -59,7 +60,7 @@ jobs:
             passwordRecoveryRedirect: app.includes('redirectTo: window.location.origin + window.location.pathname'),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=135") && sw.includes("amora-auth-v153")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=136") && sw.includes("amora-auth-v154")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
