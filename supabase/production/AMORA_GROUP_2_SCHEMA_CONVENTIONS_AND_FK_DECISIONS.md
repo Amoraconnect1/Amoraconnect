@@ -1,0 +1,99 @@
+# AmoraConnect Group 2 — Schema Conventions and Foreign-Key Decisions
+
+**Prepared:** 2026-12-17  
+**Status:** Design decisions for production-specific reconciliation; no database changes performed.
+
+## 1. Conventions confirmed from reviewed source SQL
+
+These conventions are evidenced by the existing production catalog and reviewed candidate migration SQL. They are not a mandate to rename existing production columns or rewrite established contracts.
+
+| Concern | Existing convention | Rule for new/reconciled objects |
+|---|---|---|
+| Identifiers | snake_case table, column, index, constraint and function names | Continue snake_case; preserve established public RPC names and signatures |
+| Primary keys | UUID primary keys with `gen_random_uuid()` defaults on feature tables | Use UUID unless a reviewed relationship or provider contract requires another type |
+| Member ownership | UUID references to `auth.users(id)` | Use explicit FK and intentional ON DELETE behavior for every member-owned row |
+| Time values | `timestamptz` with `now()` defaults for event timestamps | Store instants as timestamptz; use `date` for calendar dates and `time` for local clock preferences |
+| Creation/update fields | `created_at`, `updated_at`; updated-at triggers where applicable | Keep existing names; do not add redundant timestamps without a lifecycle need |
+| State fields | text with explicit CHECK allowlists (e.g. pending/approved/rejected) | Prefer documented state transitions and CHECK constraints over unconstrained free text |
+| Boolean flags | `NOT NULL DEFAULT false/true` where semantics are unambiguous | Choose explicit default and prevent NULL ambiguity |
+| Function security | reviewed SECURITY DEFINER routines use fixed `search_path`, often empty | New SECURITY DEFINER functions must schema-qualify references, fix search_path, and have narrow EXECUTE grants |
+| RLS | enabled on member-facing public tables | Every new exposed table gets RLS and a per-operation policy review |
+| Storage | bucket privacy, MIME and size limits are explicit | Keep verification and chat media private; policies must verify owner path and resource relationship |
+| Idempotency | unique keys, provider references and RPC guards are used for repeatable operations | Payment, webhook and quota-consuming actions must be safe on retries |
+
+## 2. Status and timestamp semantics
+
+- Keep state names stable where the client already depends on them.
+- Each stateful feature must document allowed transitions, actor permissions, terminal states and timestamps.
+- Use `created_at` for creation time, `updated_at` for mutable-record update time, and domain-specific names such as `reviewed_at`, `read_at`, `expires_at`, `starts_at` and `ends_at` when they represent distinct lifecycle events.
+- Do not use a migration-time default to fabricate event age. Moment expiry is calculated from the row's original `created_at` and constrained to no more than 24 hours after creation.
+- Store quiet-hour timezone as an IANA timezone identifier; invalid timezone values must fall back safely rather than break notification delivery.
+- Do not convert existing timestamp columns or rename status values as part of unrelated migrations.
+
+## 3. Foreign-key decision record
+
+### ADR-DB-001 — `amora_global_settings.updated_by`
+
+**Observed difference:** Production uses `ON DELETE SET NULL`; the development source uses `ON DELETE RESTRICT`.
+
+**Decision:** Retain production's `ON DELETE SET NULL` behavior for the production-specific reconciliation.
+
+**Reasoning:** A global settings row is platform configuration, not a personal record that should prevent deletion of an administrator identity. Nulling the attribution preserves the setting and allows account deletion to proceed. Audit history should retain the actor attribution in the dedicated append-only audit log where policy permits.
+
+**Migration impact:** Do not silently change this FK to RESTRICT. Verify the exact FK name/column and ensure the admin audit table is independently retained and protected.
+
+**Status:** Proposed production reconciliation decision; no SQL applied.
+
+### ADR-DB-002 — `membership_payments.user_id`
+
+**Observed difference:** Production currently uses `ON DELETE CASCADE`; the development source uses `ON DELETE SET NULL`.
+
+**Decision:** Reconcile production to `ON DELETE SET NULL`, preserving payment audit rows after member account deletion.
+
+**Reasoning:** The product owner has approved retention of payment audit records after account deletion. Deleting the Auth user must not erase financial transaction history or webhook evidence. Personal linkage is nulled as part of the deletion workflow, while the transaction/provider reference and financial audit fields remain.
+
+**Migration impact:** The production FK must be replaced with SET NULL only after confirming the column is nullable and all dependent queries handle a null user. The account-deletion transaction and reporting UI must be aligned.
+
+**Status:** Product rule approved; migration remains draft and must be staged before production.
+
+### ADR-DB-003 — Feature-owned member rows
+
+**Decision rule:** Use `ON DELETE CASCADE` only for data whose lifecycle is strictly subordinate to the member and which is safe to erase (for example, ephemeral queue rows or private preferences). Use `SET NULL` where a durable audit/financial record must survive while personal linkage is removed. Use `RESTRICT` only where deleting the parent would violate an explicit business invariant.
+
+**Status:** Apply per FK after checking the exact source definition and retention requirements; do not mass-rewrite FK actions.
+
+## 4. Migration packaging convention
+
+- Production migrations must be a production-specific ordered sequence, not a replay of the development migration history.
+- Keep each release migration transactional where PostgreSQL permits and where no non-transactional operation is required.
+- Each migration header must state: purpose, source migration(s), production-specific differences, prerequisites, expected object changes, rollback/forward-fix strategy, and staging-only status until approved.
+- Prefer additive changes first. Backfills must be deterministic, bounded, and safe for existing rows before NOT NULL/check constraints are applied.
+- Use `IF EXISTS` / `IF NOT EXISTS` only where it makes retries safe; do not use them to hide unexpected schema drift.
+- Do not rewrite Supabase's migration ledger to claim development migrations were applied to production.
+- Keep candidate bundles clearly labelled DRAFT/STAGING ONLY; split them further if review shows unrelated ownership, privilege or rollback boundaries.
+
+## 5. Explicitly unresolved conventions
+
+The following require source/catalog comparison before any migration is authored:
+- Whether every timestamp has a default or is supplied by the trusted server.
+- Exact FK delete action for each of the 31 development-only tables.
+- Exact uniqueness rules for member pairs, queue entries, RSVP rows, reactions and provider references.
+- Existing index names and whether a candidate index duplicates a production index.
+- Exact enum/type usage and whether text CHECK constraints are the canonical source.
+- Exact public RPC argument names, defaults, return types and overloads.
+- Whether each feature table is intentionally Data API exposed or accessed only through RPC/Edge Functions.
+
+## 6. Group 2 completion gates
+
+- [x] Logical database domains and dependency layers documented.
+- [x] Machine-readable dependency map created for 31 development-only tables and known shared-table deltas.
+- [x] Known production/development FK conflicts recorded with explicit decisions.
+- [x] Existing naming, identifier, timestamp, status, security and RLS conventions documented from reviewed SQL.
+- [ ] Complete per-object FK/unique/check/index catalog reconciliation.
+- [ ] Production-specific migration manifest validated against all seven candidate bundles.
+- [ ] No-cost isolated schema rehearsal path selected and proven sufficiently faithful.
+- [ ] Group 2 architecture handoff reviewed before Group 3 implementation.
+
+## 7. Safety boundary
+
+No live or development database was modified. This document is not executable SQL and does not authorize migration deployment, role changes, storage provisioning, or production release.
