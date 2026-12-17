@@ -70,7 +70,7 @@ The shared RLS draft now also applies the app-availability and Discover gates to
 1. **Privilege baseline:** revoke API-role TRUNCATE/TRIGGER/REFERENCES/MAINTAIN; route both like insertion and deletion through server-side workflows while preserving the current direct profile_passes INSERT contract.
 2. **Routine hardening:** private participant-scoped block helper; SECURITY INVOKER public wrapper; invoker-secure public settings view/RPC.
 3. **Schema prerequisites:** shared profile/message/Moment/report fields and trusted admin allowlist foundation.
-4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment visibility; owner/admin payment visibility; direct write revocations.
+4. **RLS reconciliation:** one canonical profile visibility policy; matched/blocked messaging; approved/active Moment/comment/like visibility with two-way block checks; owner/admin payment visibility; direct write revocations.
 5. **Safety workflow:** report grants and admin review RPCs; block cleanup; unmatch ownership checks.
 6. **Verification workflow:** private selfie storage, owner cleanup, admin-only review, protected verification flag.
 7. **Storage/Realtime:** private chat media, profile media ownership, verification selfie restrictions, and call-topic authorization.
