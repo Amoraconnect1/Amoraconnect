@@ -673,8 +673,8 @@ create table if not exists public.profile_super_likes (
   from_user_id uuid not null references auth.users(id) on delete cascade,
   to_user_id uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
-  constraint profile_super_likes_unique_pair unique (from_user_id, to_user_id),
-  constraint profile_super_likes_not_self check (from_user_id <> to_user_id)
+  constraint profile_super_likes_not_self check (from_user_id <> to_user_id),
+  constraint profile_super_likes_once unique (from_user_id,to_user_id)
 );
 create index if not exists profile_super_likes_from_created_idx
   on public.profile_super_likes (from_user_id, created_at desc);
