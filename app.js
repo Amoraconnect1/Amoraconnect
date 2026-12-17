@@ -1202,36 +1202,35 @@ if (profileBadge) {
       profileStatus.textContent = complete
         ? "Your profile is looking good!"
         : "Your profile needs a little more information.";
-      const matchesElement = document.getElementById("dashboardMatches");
+    }
 
-if (matchesElement) {
-  const { count, error: matchesError } = await supabase
-    .from("matches")
-    .select("id", { count: "exact", head: true })
-    .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
+    const matchesElement = document.getElementById("dashboardMatches");
+    if (matchesElement) {
+      const { count, error: matchesError } = await supabase
+        .from("matches")
+        .select("id", { count: "exact", head: true })
+        .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
 
-  if (matchesError) throw matchesError;
+      if (matchesError) throw matchesError;
 
-  const totalMatches = count || 0;
-  matchesElement.textContent =
-    `${totalMatches} ${totalMatches === 1 ? "match" : "matches"}`;
-}
-      const notificationElement =
-  document.getElementById("dashboardNotifications");
+      const totalMatches = count || 0;
+      matchesElement.textContent =
+        `${totalMatches} ${totalMatches === 1 ? "match" : "matches"}`;
+    }
 
-if (notificationElement) {
-  const { count, error: notificationError } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .is("read_at", null);
+    const notificationElement = document.getElementById("dashboardNotifications");
+    if (notificationElement) {
+      const { count, error: notificationError } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .is("read_at", null);
 
-  if (notificationError) throw notificationError;
+      if (notificationError) throw notificationError;
 
-  notificationElement.textContent = count
-    ? `${count} unread notification${count === 1 ? "" : "s"}`
-    : "You're all caught up.";
-}
+      notificationElement.textContent = count
+        ? `${count} unread notification${count === 1 ? "" : "s"}`
+        : "You're all caught up.";
     }
 
   } catch (error) {
