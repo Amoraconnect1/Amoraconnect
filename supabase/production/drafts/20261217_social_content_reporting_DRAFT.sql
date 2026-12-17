@@ -112,6 +112,7 @@ returns table(
   report_id uuid,
   subject_type text,
   subject_id uuid,
+  subject_label text,
   reported_user_id uuid,
   reported_username text,
   reported_display_name text,
@@ -133,8 +134,14 @@ begin
     raise exception 'Moderation permission required' using errcode='42501';
   end if;
   return query
-    select r.id,r.subject_type,r.subject_id,r.reported_user_id,
-      reported.username,reported.display_name,reporter.username,reporter.display_name,
+    select r.id,r.subject_type,r.subject_id,
+      case r.subject_type
+        when 'community' then (select c.name from public.amora_communities c where c.id=r.subject_id)
+        when 'community_post' then (select left(p.body,180) from public.amora_community_posts p where p.id=r.subject_id)
+        when 'event' then (select e.title from public.amora_events e where e.id=r.subject_id)
+        when 'music_share' then (select m.title || ' — ' || m.artist from public.amora_music_shares m where m.id=r.subject_id)
+      end,
+      r.reported_user_id,reported.username,reported.display_name,reporter.username,reporter.display_name,
       r.reason,r.details,r.status,r.created_at
     from public.amora_social_content_reports r
     left join public.profiles reported on reported.id=r.reported_user_id
