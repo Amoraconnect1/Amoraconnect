@@ -249,6 +249,33 @@
       <div id="eventsList" class="social-hub-list"><p class="muted">Loading events…</p></div>
     </section>
   </div>
+  <div class="social-hub-grid social-hub-grid-secondary">
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">MAKE A PLAN</span><h2>Group Dates</h2><p>Invite your matches to a safe group meetup.</p></div></div>
+      <form id="groupDateCreateForm" class="social-create-form">
+        <h3>Plan a group date</h3>
+        <label>Plan title<input id="groupDateTitle" type="text" minlength="2" maxlength="80" required></label>
+        <label>Public venue<input id="groupDateVenue" type="text" minlength="2" maxlength="160" required></label>
+        <label>Date and time<input id="groupDateStartsAt" type="datetime-local" required></label>
+        <label>Description<textarea id="groupDateDescription" maxlength="500" rows="3"></textarea></label>
+        <fieldset><legend>Invite your matches</legend><div id="groupDateInvitees"><p class="muted">Loading your matches…</p></div></fieldset>
+        <button class="btn primary" type="submit">Send group invitations</button>
+      </form>
+      <div id="groupDatesList" class="social-hub-list"><p class="muted">Loading group dates…</p></div>
+    </section>
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">SHARE A SOUNDTRACK</span><h2>Music Discovery</h2><p>Share songs and artists with your matches.</p></div></div>
+      <form id="musicShareCreateForm" class="social-create-form">
+        <h3>Share a song</h3>
+        <label>Song title<input id="musicShareTitle" type="text" minlength="1" maxlength="100" required></label>
+        <label>Artist<input id="musicShareArtist" type="text" minlength="1" maxlength="100" required></label>
+        <label>Music link (optional)<input id="musicShareUrl" type="url" maxlength="500" placeholder="https://…"></label>
+        <label>Note (optional)<textarea id="musicShareNote" maxlength="240" rows="2"></textarea></label>
+        <button class="btn primary" type="submit">Share music</button>
+      </form>
+      <div id="musicSharesList" class="social-hub-list"><p class="muted">Loading music shares…</p></div>
+    </section>
+  </div>
 </section>
 
 <section class="page section-wrap" id="skins">
