@@ -13,7 +13,7 @@ const cacheApi = {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = stores.get(name);
     return {
-      async addAll(urls) { for (const url of urls) store.set(url, new Response("cached:" + url)); },
+      async addAll(urls) { for (const url of urls) store.set(new URL(url, scope).href, new Response("cached:" + url)); },
       async put(key, value) { store.set(key, value); },
       async match(key) { return store.get(typeof key === "string" ? key : key.url) || null; }
     };
@@ -51,8 +51,8 @@ async function dispatchLifecycle(name) {
 
 await dispatchLifecycle("install");
 assert.equal(self.skipWaitingCalled, true, "install must activate the new worker promptly");
-assert.ok(stores.get("amora-shell-v56").has("./index.html"), "install must cache the app entry point");
-assert.ok(stores.get("amora-shell-v56").has("./app.js?v=41"), "install must cache the current application script");
+assert.ok(stores.get("amora-shell-v57").has(new URL("./index.html", scope).href), "install must cache the app entry point");
+assert.ok(stores.get("amora-shell-v57").has(new URL("./app.js?v=41", scope).href), "install must cache the current application script");
 
 stores.set("amora-shell-old", new Map());
 stores.set("amora-auth-old", new Map());
