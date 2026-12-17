@@ -73,3 +73,10 @@ No admin identity, staff permission, moderation record, verification request, su
 
 - Updated event RSVP and community-post creation RPCs to enforce moderation state server-side, so a hidden pending event/community cannot be joined or posted to by guessing its ID.
 - Event RSVP counts now include only approved, upcoming events.
+
+
+## Scoped support workspace
+
+- The Admin navigation now also recognizes support staff with the `support` scope from `get_amora_staff_access()`.
+- Support staff see only the support-ticket section and can reply/update ticket status through the existing support-scoped RPCs.
+- Admin-only payment, global settings, staff management, verification, moderation and activity sections remain hidden from support staff; the server RPCs remain the actual authorization boundary.
