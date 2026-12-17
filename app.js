@@ -845,7 +845,7 @@ async function loadDiscover(user) {
 
     profiles.forEach((profile, profileIndex) => {
       const card = document.createElement("article");
-      card.className = profileIndex === 0 ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
+      card.className = profile.is_daily_pick ? "profile-card discover-featured-card" : "profile-card discover-mini-card";
       card.dataset.gender = profile.gender || "";
       card.dataset.age = profile.age == null ? "" : String(profile.age);
       card.dataset.country = String(profile.country || "").toLowerCase();
