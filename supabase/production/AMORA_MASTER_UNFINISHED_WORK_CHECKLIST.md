@@ -891,3 +891,12 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch Terms so the non-refundable rule applies to completed membership purchases, with the legacy skin-purchase clause clearly limited to purchases made before standalone skin checkout was paused.
 - [x] Prelaunch validation run 19 passed the membership-only refund wording assertion and all Edge Function checks; prelaunch static checks run 432 also passed.
 - [ ] Final legal review and country-specific consumer-law compliance remain before public launch.
+### Expanded Discover/profile privacy gate verification — 2026-12-17
+
+- [x] Direct profile SELECT is constrained by a restrictive policy: public Discover visibility, incognito exceptions, mutual-block denial, existing matches, active Speed Date sessions, and shared community/group-date/event contexts.
+- [x] Shared-context helpers honor their respective feature flags; disabling all shared contexts removes unrelated profile, membership-tier and skin visibility.
+- [x] SECURITY DEFINER Like/Super Like/Undo Pass/Profile Boost/boosted-profile lookup RPCs now enforce maintenance and Discover state; Like/Super Like also enforce incognito and block privacy.
+- [x] Recommendation RPC excludes incognito profiles; astrology compatibility RPC checks maintenance and Discover.
+- [x] Direct match INSERT is gated by Discover and maintenance; new conversation INSERT is gated by maintenance while existing matches can still start conversations with Discover off.
+- [x] Release validation run 118 passed all three jobs, including the expanded SQL assertions, tier-based skin privacy tests, TURN tests, Edge Function checks and payment/retention/Storage checks.
+- [ ] Full ordered candidate migration replay against an isolated production-shaped database and deployment remain blocked by the absence of an isolated Supabase staging branch on the current Free plan. No live database changes were made.
