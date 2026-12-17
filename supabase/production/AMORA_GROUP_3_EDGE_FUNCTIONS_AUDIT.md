@@ -159,3 +159,15 @@ The `amora-prelaunch` client now sends `contextType`, `contextId` and `partnerId
 - The prelaunch dedicated validation workflow run 19 passed, including browser JavaScript syntax, TURN request contract, Premium skin scope, removal of the old standalone skin price label, membership-only refund wording, PWA cache alignment and Deno checks for the updated payment, TURN and account-deletion functions.
 - The existing prelaunch static/database-payment checks run 432 also passed after the HTML/service-worker app version mismatch was corrected.
 - No production/development Supabase schema changes or Edge Function deployments were made. Disposable PostgreSQL CI success does not remove the isolated Supabase staging and live integration-test gates.
+## Edge Function request and push-subscription hardening — 2026-12-17
+
+Release candidate updates:
+- `delete-account` now bounds the confirmation payload to 4 KiB while retaining recent-authentication and exact phrase/email confirmation.
+- `send-push-notification` bounds webhook payloads to 8 KiB and rejects null/array/malformed records before reading notification IDs. The webhook secret remains constant-time compared.
+- `manage-push-subscription` bounds payloads to 8 KiB; requires HTTPS on the push-provider allowlist with no URL credentials and only the default/443 port; validates base64url key characters; caps each account at 20 registered devices; and replaces cross-account upsert with ownership-checked insert/update handling so a concurrent endpoint claim cannot overwrite another account.
+- `amora-turn-credentials` bounds call-context payloads to 2 KiB and checks TURN provider configuration before reserving a rate-limit slot.
+- The canonical Amora Vercel origin is included in the account-deletion and push-subscription CORS allowlists.
+
+All four hardened function sources were synchronized from `production-release-2026-12-16` into `amora-prelaunch`. Both branches retain `verify_jwt = true` for `amora-turn-credentials`.
+
+**Validation:** Release validation run 154 passed all three jobs, including Deno type-checks and static contract checks for the request limits, reauthentication, webhook secret, endpoint ownership safety, device cap and TURN reservation contract. The functions were not deployed. Authenticated Supabase, Storage and Cloudflare integration tests remain open and require the isolated staging environment.
