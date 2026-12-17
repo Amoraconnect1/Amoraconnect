@@ -127,6 +127,18 @@ This candidate depends on `drafts/20261217_turn_credential_rate_limit_DRAFT.sql`
 
 ## Account deletion source reconciliation — 2026-12-17
 
-A release-branch candidate previously referenced `amora_begin_account_deletion` and `amora_cancel_account_deletion`, but read-only catalog checks confirmed neither RPC nor a deletion-lock table exists in production or development. Those calls had no source migration and would have made the candidate fail closed on every request. The candidate has now been replaced with the exact active development v9 source snapshot and byte-compared successfully.
+The release-branch `supabase/functions/delete-account/index.ts` is now the lock-aware candidate, not the older active development v9 snapshot. It:
+- obtains a service-role single-flight deletion lock before inventory/cleanup;
+- calls `amora_list_owned_storage_objects(uuid)` to inventory objects using Storage owner metadata plus known path fallbacks;
+- removes owned objects before Auth deletion;
+- cancels the deletion lock on handled failures;
+- requires recent authentication and exact phrase/email confirmation;
+- relies on the account-retention BEFORE DELETE trigger to anonymize report records automatically when Auth deletion occurs.
 
-The aligned v9 function still depends on `amora_list_owned_storage_objects(uuid)`, which exists in development but is missing from production; its source definition is included in candidate bundle 02. It enumerates and removes owned Storage objects before deleting Auth, requires recent authentication and exact phrase/email confirmation, and fails closed on inventory/removal errors. It does not lock new uploads during deletion; that race remains a documented future hardening item. Most importantly, its payment-retention success message is not yet true of the current production schema: payment and skin purchase FKs still cascade until the retention migration and NULL-aware webhook logic are validated.
+Its SQL prerequisites are already present as reviewed drafts:
+- `drafts/20261216_storage_account_deletion_inventory_DRAFT.sql` creates `account_deletion_locks`, `amora_member_media_upload_allowed()`, `amora_begin_account_deletion`, `amora_cancel_account_deletion`, the service-role Storage inventory RPC and upload policy gates.
+- `drafts/20261216_account_deletion_payment_retention_DRAFT.sql` changes payment/skin purchase FKs to SET NULL and installs the Auth-user BEFORE DELETE report anonymization trigger plus the admin queue's Deleted member labels.
+
+**Disposable CI evidence:** GitHub Actions run [49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362) passed on PostgreSQL 17.12. The run applied the payment safeguards, account-retention and Storage-inventory drafts to a disposable production-shaped fixture. Assertions passed for payment retention, late captured_unapplied handling, report participant anonymization, reviewer-only deletion, admin queue labels, Storage owner/path inventory, upload lock acquisition, concurrent deletion rejection, upload blocking and lock cancellation.
+
+**Remaining boundary:** These are PostgreSQL fixture tests, not a full Supabase project clone. The delete-account Edge Function itself still needs Deno type-check and authenticated Supabase Auth/Storage integration tests. Production still lacks the SQL prerequisites and must not deploy the function until the ordered migration waves and NULL-safe webhook behavior are validated on isolated production-shaped staging.
