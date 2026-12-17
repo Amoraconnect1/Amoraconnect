@@ -59,6 +59,13 @@
 - Cancelled state is shown to participants; acceptance remains restricted by the server RPC to planned, future invitations.
 - Rescheduling is still not implemented; it needs a dedicated host-only update RPC and explicit notification behavior.
 
+## Event waitlist and automatic promotion — 2026-12-17
+
+- Added candidate migration `20261217_event_waitlist_DRAFT.sql`, which adds a `waitlisted` RSVP state and a queue index.
+- RSVP and leave operations lock the event row, preventing concurrent overbooking. When a full event receives an RSVP, the member joins the waitlist; when a going member leaves, the oldest waitlisted member is promoted into the open place.
+- Event cards now show when a waitlist is available, let new members join it, and let waitlisted members leave it. Existing attendees can still leave a full event.
+- Server-side event-row locking and queue promotion are authoritative; final concurrency and cancellation tests remain deferred.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
