@@ -195,4 +195,63 @@ $function$;
 revoke all on function public.admin_list_activity_log_page(text,integer,integer) from public,anon;
 grant execute on function public.admin_list_activity_log_page(text,integer,integer) to authenticated;
 
+
+-- Unified owner-admin payment totals include both recurring membership charges
+-- and one-time paid skin purchases. The detailed paginated table remains membership-only.
+create or replace function public.admin_get_payment_overview()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if not public.is_amora_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+
+  with all_payments as (
+    select amount_kes,status,paid_at,'membership'::text as kind
+    from public.membership_payments
+    union all
+    select amount_kes,status,paid_at,'skin'::text as kind
+    from public.profile_skin_purchases
+  )
+  select jsonb_build_object(
+    'currency','KES',
+    'all_time_successful_kes',coalesce(sum(amount_kes) filter(where status='successful'),0),
+    'month_successful_kes',coalesce(sum(amount_kes) filter(where status='successful' and paid_at >= date_trunc('month',now())),0),
+    'successful_count',count(*) filter(where status='successful'),
+    'pending_count',count(*) filter(where status='pending'),
+    'failed_count',count(*) filter(where status='failed'),
+    'refunded_count',count(*) filter(where status='refunded'),
+    'captured_unapplied_count',count(*) filter(where status='captured_unapplied'),
+    'skin_successful_kes',coalesce(sum(amount_kes) filter(where kind='skin' and status='successful'),0),
+    'skin_successful_count',count(*) filter(where kind='skin' and status='successful'),
+    'recent_payments',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'reference',r.reference,'plan',r.plan,'amount_kes',r.amount_kes,
+        'status',r.status,'created_at',r.created_at,'paid_at',r.paid_at,
+        'username',r.username,'display_name',r.display_name
+      ) order by r.created_at desc)
+      from (
+        select mp.reference,mp.plan,mp.amount_kes,mp.status,mp.created_at,mp.paid_at,
+               pr.username,pr.display_name
+        from public.membership_payments mp
+        left join public.profiles pr on pr.id=mp.user_id
+        order by mp.created_at desc limit 25
+      ) r
+    ),'[]'::jsonb)
+  ) into v_result
+  from all_payments;
+
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.admin_get_payment_overview() from public,anon;
+grant execute on function public.admin_get_payment_overview() to authenticated;
+
 commit;
