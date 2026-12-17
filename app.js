@@ -2990,6 +2990,28 @@ async function loadSocialHub(user) {
               reportPostButton.textContent = "Report post";
               reportPostButton.addEventListener("click", () => openSocialContentReport("community_post", post.id));
               postCard.append(reportPostButton);
+            } else {
+              const deletePostButton = document.createElement("button");
+              deletePostButton.type = "button";
+              deletePostButton.className = "btn secondary social-report-button";
+              deletePostButton.textContent = "Delete my post";
+              deletePostButton.addEventListener("click", async () => {
+                if (!window.confirm("Delete this community post?")) return;
+                deletePostButton.disabled = true;
+                try {
+                  const { data: deleted, error: deleteError } = await supabase.rpc("delete_own_amora_community_post", {
+                    p_post_id: post.id
+                  });
+                  if (deleteError) throw deleteError;
+                  if (deleted !== true) throw new Error("This post is no longer available to delete.");
+                  showToast("Your community post was deleted.");
+                  await loadSocialHub(user);
+                } catch (error) {
+                  showToast(error.message || "Could not delete your post.");
+                  deletePostButton.disabled = false;
+                }
+              });
+              postCard.append(deletePostButton);
             }
             card.append(postCard);
           });
