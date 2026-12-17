@@ -110,6 +110,7 @@ CREATE TABLE public.profile_likes (
 );
 ALTER TABLE public.profile_likes ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON public.profile_likes TO authenticated;
+REVOKE INSERT ON public.profile_likes FROM authenticated;
 CREATE POLICY "Members can view likes involving themselves"
 ON public.profile_likes FOR SELECT TO authenticated
 USING (from_user_id=(SELECT auth.uid()) OR to_user_id=(SELECT auth.uid()));
