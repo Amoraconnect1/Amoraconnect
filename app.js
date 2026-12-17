@@ -1326,7 +1326,8 @@ async function loadAdminDashboard(user) {
       loadAdminVerifications(),
       loadAdminRiskFlags(),
       loadAdminSupportTickets(),
-      loadAdminActivity()
+      loadAdminActivity(),
+      loadAdminStaffPermissions()
     ]);
   } catch (error) {
     console.warn("Admin access check failed:", error);
@@ -1349,8 +1350,24 @@ async function loadAdminOverview() {
     heading.textContent = "Platform overview";
     const pre = document.createElement("pre");
     pre.className = "admin-json-summary";
-    pre.textContent = JSON.stringify({ payments: payments.data, settings: settings.data }, null, 2);
+    pre.textContent = JSON.stringify({ payments: payments.data }, null, 2);
     box.append(heading, pre);
+
+    const values = settings.data || {};
+    const settingInputs = {
+      discover_enabled: "adminDiscoverEnabled",
+      moments_enabled: "adminMomentsEnabled",
+      communities_enabled: "adminCommunitiesEnabled",
+      group_dates_enabled: "adminGroupDatesEnabled",
+      events_enabled: "adminEventsEnabled",
+      music_enabled: "adminMusicEnabled",
+      premium_memberships_enabled: "adminPremiumEnabled",
+      maintenance_mode: "adminMaintenanceMode"
+    };
+    Object.entries(settingInputs).forEach(([key,id]) => {
+      const input = document.getElementById(id);
+      if (input) input.checked = values[key] !== false;
+    });
   } catch (error) {
     box.textContent = "Platform overview is temporarily unavailable.";
     console.warn("Admin overview error:", error);
@@ -1581,6 +1598,126 @@ async function loadAdminSupportTickets() {
     console.warn("Admin support error:", error);
   }
 }
+
+async function loadAdminStaffPermissions() {
+  const list = document.getElementById("adminStaffList");
+  const audit = document.getElementById("adminStaffAuditList");
+  if (!list || !audit) return;
+  list.replaceChildren();
+  audit.replaceChildren();
+  try {
+    const [staffResult, auditResult] = await Promise.all([
+      supabase.rpc("admin_list_staff_permissions"),
+      supabase.rpc("admin_list_staff_permission_audit", { p_limit: 50 })
+    ]);
+    if (staffResult.error) throw staffResult.error;
+    if (auditResult.error) throw auditResult.error;
+    if (!staffResult.data?.length) {
+      list.textContent = "No staff accounts have been granted access.";
+    } else {
+      staffResult.data.forEach(staff => {
+        const card = makeAdminCard(staff.user_id, staff.role + " · " + (staff.permissions || []).join(", "));
+        const revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "btn secondary";
+        revoke.textContent = "Revoke staff access";
+        revoke.addEventListener("click", async () => {
+          revoke.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_revoke_staff_permissions", { p_user_id: staff.user_id });
+            if (error) throw error;
+            await loadAdminStaffPermissions();
+            showToast("Staff access revoked.");
+          } catch (error) {
+            showToast(error.message || "Could not revoke staff access.");
+            revoke.disabled = false;
+          }
+        });
+        card.append(revoke);
+        list.append(card);
+      });
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = "Staff permission audit";
+    audit.append(heading);
+    if (!auditResult.data?.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No staff permission changes recorded.";
+      audit.append(empty);
+    } else {
+      auditResult.data.forEach(entry => {
+        const item = document.createElement("p");
+        item.className = "admin-activity-item";
+        item.textContent = entry.action + " · " + entry.role + " · " + entry.target_user_id +
+          " · " + new Date(entry.created_at).toLocaleString();
+        audit.append(item);
+      });
+    }
+  } catch (error) {
+    list.textContent = "Staff permission records are temporarily unavailable.";
+    console.warn("Admin staff permissions error:", error);
+  }
+}
+
+const adminSettingsForm = document.getElementById("adminSettingsForm");
+adminSettingsForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = adminSettingsForm.querySelector('button[type="submit"]');
+  const settings = {
+    discover_enabled: document.getElementById("adminDiscoverEnabled").checked,
+    moments_enabled: document.getElementById("adminMomentsEnabled").checked,
+    communities_enabled: document.getElementById("adminCommunitiesEnabled").checked,
+    group_dates_enabled: document.getElementById("adminGroupDatesEnabled").checked,
+    events_enabled: document.getElementById("adminEventsEnabled").checked,
+    music_enabled: document.getElementById("adminMusicEnabled").checked,
+    premium_memberships_enabled: document.getElementById("adminPremiumEnabled").checked,
+    maintenance_mode: document.getElementById("adminMaintenanceMode").checked
+  };
+  if (settings.maintenance_mode && !window.confirm("Enable maintenance mode for members? Admin access will remain available.")) return;
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabase.rpc("admin_set_global_settings", { p_settings: settings });
+    if (error) throw error;
+    await loadAdminOverview();
+    showToast("Platform settings saved.");
+  } catch (error) {
+    showToast(error.message || "Could not save platform settings.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+const adminStaffForm = document.getElementById("adminStaffForm");
+adminStaffForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = adminStaffForm.querySelector('button[type="submit"]');
+  const userId = document.getElementById("adminStaffUserId").value.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    showToast("Enter a valid Auth user UUID.");
+    return;
+  }
+  const permissions = [...adminStaffForm.querySelectorAll('input[name="admin_staff_scope"]:checked')].map(input => input.value);
+  if (!permissions.length || permissions.length > 6) {
+    showToast("Choose between one and six staff permission scopes.");
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabase.rpc("admin_set_staff_permissions", {
+      p_user_id: userId,
+      p_role: document.getElementById("adminStaffRole").value,
+      p_permissions: permissions
+    });
+    if (error) throw error;
+    adminStaffForm.reset();
+    await loadAdminStaffPermissions();
+    showToast("Staff access updated.");
+  } catch (error) {
+    showToast(error.message || "Could not update staff access.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
 
 async function loadAdminActivity() {
   const box = document.getElementById("adminActivityList");
