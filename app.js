@@ -1322,6 +1322,8 @@ document.getElementById("discoverUndoPass")?.addEventListener("click", async () 
     const { data, error } = await supabase.rpc("undo_last_amora_pass");
     if (error) throw error;
     if (data !== true) {
+      discoverEntitlement.hasUndoablePass = false;
+      updateDiscoverEntitlementUi();
       showToast("There is no recent pass available to undo.");
       return;
     }
