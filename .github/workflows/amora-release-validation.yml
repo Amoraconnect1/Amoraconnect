@@ -1,0 +1,95 @@
+name: Amora Release Validation
+
+on:
+  push:
+    branches:
+      - "production-release-*"
+  pull_request:
+    branches:
+      - "production-release-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-function-typecheck:
+    name: Deno type-check release Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
+          deno check --no-lock supabase/functions/paystack-webhook/index.ts
+          deno check --no-lock supabase/functions/delete-account/index.ts
+          deno check --no-lock supabase/functions/send-push-notification/index.ts
+          deno check --no-lock supabase/functions/manage-push-subscription/index.ts
+          deno check --no-lock supabase/functions/amora-turn-credentials/index.ts
+
+  disposable-postgres-retention-and-storage:
+    name: Disposable PostgreSQL payment, retention and Storage checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_payment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_payment_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: amora_payment_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build production-shaped disposable fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/bootstrap.sql
+      - name: Apply payment safeguards
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
+      - name: Assert payment constraints and idempotency
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Apply account-deletion retention
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
+      - name: Assert anonymous payment retention and report anonymization
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/assertions.sql
+      - name: Apply Storage inventory and upload lock
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql
+      - name: Assert Storage inventory, upload gate and lock lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/storage-inventory.sql
+      - name: Verify duplicate pending membership preflight rejects safely
+        shell: bash
+        run: |
+          createdb amora_payment_preflight_test
+          sed '/^CREATE ROLE /d' tests/sql/payment-migration/bootstrap.sql > /tmp/amora-bootstrap-no-roles.sql
+          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f /tmp/amora-bootstrap-no-roles.sql
+          PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -c "INSERT INTO public.membership_payments (user_id, plan, amount_kes, reference, status) VALUES ('00000000-0000-0000-0000-000000000001', 'vip', 499, 'fixture-duplicate-preflight', 'pending')"
+          if PGDATABASE=amora_payment_preflight_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql > /tmp/amora-preflight.log 2>&1; then
+            echo "Migration unexpectedly accepted duplicate pending membership payments."
+            exit 1
+          fi
+          if PGDATABASE=amora_payment_preflight_test psql -Atc "SELECT to_regclass('public.membership_payments_one_pending_per_user_idx')" | grep -q .; then
+            echo "Partial unique index must not be created after a failed preflight."
+            cat /tmp/amora-preflight.log
+            exit 1
+          fi
+          echo "Duplicate-pending preflight rejection passed."
