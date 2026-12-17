@@ -110,3 +110,10 @@ The three Group 3 functions that previously existed only in the development Supa
 | `amora-turn-credentials` | 2 | `494e215de3a55c4b06f33c5cf9840124bc25e42f9b3de702487fbca7a329cc52` | `supabase/functions/amora-turn-credentials/index.ts` |
 
 The existing `delete-account` source was already tracked at `supabase/functions/delete-account/index.ts`. These are source snapshots only, not production deployments. The TURN source remains blocked on participant authorization and rate limiting as specified in `AMORA_GROUP_3_TURN_CREDENTIAL_AUTHORIZATION_DESIGN.md`.
+
+
+### TURN authorization migration draft — 2026-12-17
+
+- [x] Added `drafts/20261217_turn_credential_rate_limit_DRAFT.sql` with participant verification for matched conversations and active Speed Date sessions, bidirectional block checks, service-role-only execution and a serialized rolling issuance limit.
+- [ ] Review rate threshold and provider TTL against legitimate reconnect behavior; validate concurrent requests and authorization on isolated staging.
+- [ ] Update the TURN Edge Function and matching client to submit context type/ID/partner ID before enabling credentials in production.
