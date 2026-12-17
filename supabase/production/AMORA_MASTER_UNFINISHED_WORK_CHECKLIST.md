@@ -703,3 +703,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added `drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql` with the production-specific additive columns, Moment active-only table/storage policies and explicit staging test matrix.
 - [ ] Validate the helper prerequisite, policy replacement behavior, existing Moment backfill and message constraints on isolated production-shaped staging.
 - [ ] Deploy complete incognito visibility, read-receipt, media Storage and priority-like RPC/quota paths with the matching client; columns alone do not enable these features.
+
+
+### Notification contract recheck — 2026-12-17
+
+- [x] Rechecked live notification constraints in both production and development; both still allow only `new_match` and require `match_id`.
+- [x] Confirmed the seven non-match notification types emitted by source producers are incompatible with the current development constraint too; development cannot be treated as passing this integration contract.
+- [x] Revalidated the existing eight-type compatibility draft and documented the required target-table/FK/index/producer order in `AMORA_20261217_NOTIFICATION_CONTRACT_RECHECK.md`.
+- [ ] Apply and test the correction on isolated staging before any notification producer deployment or production rollout.
