@@ -33,7 +33,7 @@
 | 20261216_group_5_payment_attempt_safeguards_DRAFT.sql | After the existing production payment tables are confirmed; before account deletion retention and before deploying matching payment Edge Functions | Adds captured_unapplied allowlists, one-pending membership index and immutable skin-payment attempts. It does not change existing user_id FK delete actions. |
 | 20261216_shared_profile_messaging_safety_foundation_DRAFT.sql | Reconcile into bundles 01, 02 and 07; do not apply blindly as an extra copy | It overlaps shared profile/message/Moment/report/priority columns and constraints. Merge only production-specific differences that are not already represented by the ordered bundles. |
 | 20261216_safety_moderation_blocking_DRAFT.sql | After bundle 01 admin/report foundations and the required user_blocks/match objects; before account deletion retention if its report review contract is used | Adds report/block/unmatch workflow. Check function signatures against bundle 01 and staff-scope follow-ups before keeping both definitions. |
-| 20261216_account_deletion_payment_retention_DRAFT.sql | After Group 5 payment safeguards and report moderation foundation; before bundle 02's membership payment FK/status reconciliation | Requires the production baseline CASCADE FKs, then makes membership_payments and profile_skin_purchases user_id nullable SET NULL and anonymizes member_reports before Auth deletion. Bundle 02 repeats some of this DDL; consolidate duplicates rather than applying two competing definitions. The report-list override is temporarily owner-admin-only so the retention migration can run before bundle 02 without depending on the later staff-scope helper. The Group 11 staff-scope enforcement draft must reintroduce moderation-scoped access after bundle 04. |
+| 20261216_account_deletion_payment_retention_DRAFT.sql | After Group 5 payment safeguards and report moderation foundation; before bundle 02's membership payment FK/status reconciliation | Requires the production baseline CASCADE FKs, then makes membership_payments and profile_skin_purchases user_id nullable SET NULL and anonymizes member_reports before Auth deletion. Bundle 02 no longer repeats the membership_payments FK DDL; it retains the status allowlist and null-owner processor guard. The report-list override is temporarily owner-admin-only so the retention migration can run before bundle 02 without depending on the later staff-scope helper. The Group 11 staff-scope enforcement draft must reintroduce moderation-scoped access after bundle 04. |
 
 ## 4. Security, policy and client compatibility drafts
 
@@ -82,7 +82,7 @@
 - 20261216_notifications_schema_compatibility_DRAFT.sql and 20261216_notification_type_constraint_compatibility_DRAFT.sql overlap the full notification compatibility already present in bundle 02.
 - 20261216_direct_write_feature_maintenance_gates_DRAFT.sql is an older narrow gate patch; compare with 20261216_feature_maintenance_gate_repair_DRAFT.sql and keep one canonical policy definition.
 - 20261216_security_definer_search_path_hardening_DRAFT.sql and 20261216_message_rls_initplan_optimization_DRAFT.sql must be merged selectively; do not run them after newer bundle functions/policies without checking whether they replace newer bodies.
-- The account-deletion retention draft and candidate bundle 02 both modify membership_payments user_id/status; Group 5 safeguards and retention drafts also touch profile_skin_purchases status/ownership. Consolidate into one production migration per table change. The retention draft temporarily leaves the report list owner-only; Group 11 staff-scope enforcement must restore moderation scope after bundle 04.
+- The account-deletion retention draft owns membership_payments/profile_skin_purchases user_id FK changes; bundle 02 owns membership_payments captured_unapplied status and null-owner processor logic; Group 5 owns skin payment attempts/status. Preserve this deterministic order. The retention draft temporarily leaves the report list owner-only; Group 11 staff-scope enforcement must restore moderation scope after bundle 04.
 - New Group 9/11 owner-scoped RPC drafts are auxiliary feature additions, not part of the original 80-source migration manifest.
 
 ## 8. Unresolved packaging tasks for Group 2
@@ -96,7 +96,8 @@ The baseline inventory of all 18 public tables is in `AMORA_GROUP_2_PRODUCTION_C
 - [x] Exact candidate index signature count updated to 59; no duplicate candidate signatures; one exact production overlap retained as idempotent.
 - [ ] Complete per-object production FK/unique/check comparison for all 18 public tables, including exact constraint names and nullability.
 - [ ] Review all partial/expression index semantics and the profile_likes prefix overlap with actual query-plan evidence.
-- [ ] Reconcile overlapping account-retention/payment-status DDL into one ordered migration.
+- [x] Remove duplicate membership_payments FK DDL from bundle 02; account-retention is the sole owner of payment/skin/report deletion retention.
+- [ ] Confirm the account-retention -> bundle 02 -> Edge Function deployment order in the final disposable rehearsal.
 - [ ] Produce one timestamped production migration manifest that includes the seven bundles plus only non-superseded auxiliary drafts.
 - [ ] Prove the final order in the disposable PostgreSQL 17.12 baseline rehearsal during Group 12; no rehearsal is claimed here.
 
