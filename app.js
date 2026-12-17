@@ -4769,7 +4769,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=41") 
+     .register("./service-worker.js?v=42") 
       .catch(() => {});
   });
 }
