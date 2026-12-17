@@ -546,22 +546,6 @@ async function beginMembershipCheckout(plan) {
   window.location.assign(checkoutUrl.toString());
 }
 
-// ONE-TIME OBSIDIAN DIAMOND CHECKOUT
-async function beginSkinCheckout(skinId) {
-  if (skinId !== "obsidian-diamond") throw new Error("Invalid skin purchase.");
-  const { data, error } = await supabase.functions.invoke("initialize-paystack-payment", {
-    body: { product: "obsidian-diamond" }
-  });
-  if (error) throw error;
-  if (!data?.authorization_url) throw new Error(data?.error || "Could not open skin checkout.");
-  const checkoutUrl = new URL(data.authorization_url);
-  if (checkoutUrl.protocol !== "https:" ||
-      !(checkoutUrl.hostname === "paystack.com" || checkoutUrl.hostname.endsWith(".paystack.com"))) {
-    throw new Error("Invalid payment checkout address.");
-  }
-  window.location.assign(checkoutUrl.toString());
-}
-
 // VERIFY MEMBERSHIP PAYMENT
 async function verifyMembershipPayment() {
   const params = new URLSearchParams(window.location.search);
@@ -1667,7 +1651,6 @@ async function loadProfileSkins(user) {
   if (!supabase) return;
   let currentPlan = "free";
   let selectedSkin = "classic-crown";
-  let ownsObsidian = false;
 
   if (user) {
     const { data: subscription } = await supabase.from("membership_subscriptions")
@@ -1680,11 +1663,6 @@ async function loadProfileSkins(user) {
       .select("skin_id").eq("user_id", user.id).maybeSingle();
     selectedSkin = selection?.skin_id || selectedSkin;
 
-    const { data: purchase, error: purchaseError } = await supabase.from("profile_skin_purchases")
-      .select("id").eq("user_id", user.id).eq("skin_id", "obsidian-diamond")
-      .eq("status", "successful").maybeSingle();
-    if (purchaseError) console.warn("Skin purchase lookup:", purchaseError);
-    ownsObsidian = !!purchase;
   }
 
   const ownMembershipLabel = document.getElementById("profileMembershipBadge");
@@ -1705,7 +1683,6 @@ async function loadProfileSkins(user) {
       button.className = "btn secondary full skin-select-button";
       card.append(button);
     }
-    const isObsidian = skinId === "obsidian-diamond";
     const planRank = { free: 0, plus: 1, vip: 2, premium: 3 };
     const skinMinimumPlan = {
       "classic-crown": "free",
@@ -1736,34 +1713,20 @@ async function loadProfileSkins(user) {
       "angel-wings": "premium",
       "diamond-royale": "premium",
       "aurora": "premium",
-      "celestial": "premium"
+      "celestial": "premium",
+      "obsidian-diamond": "premium"
     };
     const minimumPlan = skinMinimumPlan[skinId] || "premium";
-    const allowed = isObsidian ? ownsObsidian : (planRank[currentPlan] || 0) >= planRank[minimumPlan];
-    if (isObsidian && !ownsObsidian) button.dataset.amoraSkinPriceKes = "70";
-    else delete button.dataset.amoraSkinPriceKes;
+    const allowed = (planRank[currentPlan] || 0) >= planRank[minimumPlan];
     button.disabled = false;
     button.textContent = !user ? "Log in to continue" :
       selectedSkin === skinId && allowed ? "Applied" :
-      isObsidian && !ownsObsidian ? `Buy once · ${formatAmoraPrice(70)}` :
       allowed ? "Use this skin" : `Included with ${minimumPlan.charAt(0).toUpperCase() + minimumPlan.slice(1)}`;
 
     button.onclick = async () => {
       if (!user) {
         showToast("Please log in to continue.");
         navigate("login");
-        return;
-      }
-      if (isObsidian && !ownsObsidian) {
-        try {
-          button.disabled = true;
-          button.textContent = "Opening checkout…";
-          await beginSkinCheckout("obsidian-diamond");
-        } catch (error) {
-          button.disabled = false;
-          button.textContent = `Buy once · ${formatAmoraPrice(70)}`;
-          showToast(error.message || "Could not start skin checkout.");
-        }
         return;
       }
       if (!allowed) {
