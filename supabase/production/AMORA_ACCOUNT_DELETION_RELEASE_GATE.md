@@ -66,3 +66,15 @@ The release workflow applies the candidate payment migration, account-deletion r
 - `supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql`: creates the service-role inventory, request-scoped deletion lock and upload-policy gates.
 
 Do not seed an admin UUID from development or guess the owner account. The manual bootstrap step must be performed only after the owner account is verified in the production Auth user list.
+
+
+## Lease recovery and production-origin corrections — 2026-12-17
+
+- Added a 30-minute request-scoped lease to `account_deletion_locks`.
+- Added service-role-only `amora_renew_account_deletion(user_id, request_id)`; the Edge Function renews before each inventory page and each Storage removal batch.
+- `amora_begin_account_deletion` can reclaim an expired lock but cannot replace an unexpired lock owned by another request.
+- The member upload gate removes an expired lock while holding the same per-user advisory lock, so uploads recover after a crashed Edge Function instead of remaining blocked forever.
+- Renewal requires the same user/request ID and an unexpired lease; an old worker cannot renew or cancel a newer request's lock.
+- Added the production Vercel origin `https://amoraconnect.vercel.app` to the Edge Function CORS allowlist. Previously, only the GitHub Pages and preview origins were allowed, which could block browser preflight from the production Vercel domain.
+
+These changes are branch-only and require final disposable Supabase Auth/Storage tests. No production function was deployed.
