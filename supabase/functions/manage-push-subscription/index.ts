@@ -136,8 +136,8 @@ Deno.serve(async (req: Request) => {
         .select("user_id")
         .eq("endpoint", endpoint)
         .maybeSingle();
-      if (conflictError) return respond({ error: "Could not verify this device subscription." }, 500, origin);
-      if (conflict?.user_id !== authData.user.id) {
+      if (conflictError || !conflict) return respond({ error: "Could not verify this device subscription." }, 500, origin);
+      if (conflict.user_id !== authData.user.id) {
         return respond({ error: "This device subscription is already linked to another account. Disconnect it there first." }, 409, origin);
       }
       const { data: updated, error: updateError } = await admin.from("amora_push_subscriptions")
