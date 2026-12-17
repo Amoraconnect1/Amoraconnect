@@ -103,6 +103,13 @@ The following changes were committed to the release branch after the initial aud
 - `index.html`: the plan-page note and Membership and Payments terms now disclose that completed paid membership purchases are non-refundable, including after account deletion. The preview notice remains: no payment is collected on this preview website and paid benefits must be confirmed before enabling payments.
 - Added `supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql`: renewal processing now anchors the next 30 days to the later of the existing paid-through date and payment timestamp; expired active rows are closed; payment rows are linked to the resulting subscription; the profile-skin database trigger now checks period start/end.
 
+### Additional lifecycle source hardening — 2026-12-17
+
+- `process_amora_membership_payment` now treats `captured_unapplied` as an idempotent no-op, records verified late success for a null owner as `captured_unapplied`, and accepts a provider-verified success from a locally failed row.
+- Early renewal preserves a future-dated paid period and extends from the later of existing period start/end/payment time.
+- Added an admin-only manual Paystack reconciler, capped at 20 rows per table per invocation, which verifies exact references and leaves transient/unknown provider states pending. It is source-only, requires the Group 5 payment safeguards plus Group 3 admin foundation, and is not deployed.
+- The webhook's null-owner path now safely handles both pending and failed rows.
+
 ### What these changes do not prove
 
 - The SQL file is a DRAFT and has not been applied to production or development. Its syntax, grants, trigger attachment, transaction behavior, concurrency and renewal cases still require execution in a faithful isolated production-shaped database.
