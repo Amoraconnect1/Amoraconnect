@@ -4728,29 +4728,45 @@ async function handleNotificationDeepLink(user) {
   return true;
 }
 
-async function loadNotifications(user) {
+let notificationHistoryOffset = 0;
+const notificationHistoryPageSize = 20;
+
+async function loadNotifications(user, append = false) {
   const list = document.getElementById("notificationsList");
 
   if (!list || !user || !supabase) return;
 
-  list.replaceChildren();
+  const olderButton = document.getElementById("loadOlderNotifications");
+  if (!append) {
+    notificationHistoryOffset = 0;
+    list.replaceChildren();
+  }
+  if (olderButton) olderButton.disabled = true;
 
   const { data, error } = await supabase
     .from("notifications")
     .select("id,type,title,body,created_at,read_at,match_id,moment_id,community_id,event_id,music_share_id")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .range(notificationHistoryOffset, notificationHistoryOffset + notificationHistoryPageSize - 1);
 
   if (error) {
     console.error("Notifications error:", error);
     showToast("Could not load notifications.");
+    if (olderButton) olderButton.disabled = false;
     return;
   }
 
   if (!data || data.length === 0) {
-    list.textContent = "You have no notifications yet.";
+    if (!append) list.textContent = "You have no notifications yet.";
+    if (olderButton) olderButton.hidden = true;
     return;
+  }
+
+  notificationHistoryOffset += data.length;
+  if (olderButton) {
+    olderButton.hidden = data.length < notificationHistoryPageSize;
+    olderButton.disabled = false;
   }
 
   data.forEach(notification => {
@@ -4899,6 +4915,24 @@ notificationPreferencesForm?.addEventListener("submit", async event => {
     showToast(error.message || "Could not save notification preferences.");
   } finally {
     if (button) { button.disabled = false; button.textContent = "Save notification preferences"; }
+  }
+});
+
+document.getElementById("loadOlderNotifications")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  if (!authReady || !supabase) {
+    showToast("Please wait while Amora connects.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Please log in to load older notifications.");
+    await loadNotifications(user, true);
+  } catch (error) {
+    showToast(error.message || "Could not load older notifications.");
+    button.disabled = false;
   }
 });
 
