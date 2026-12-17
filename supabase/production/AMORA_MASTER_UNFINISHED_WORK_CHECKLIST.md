@@ -54,7 +54,7 @@
 - [ ] Deploy and verify `amora-turn-credentials` in production.
 - [ ] Install and validate required database prerequisites on an isolated production-shaped test database.
 - [ ] Verify required production secrets are present (names/status only; never expose values).
-- [ ] Resolve TURN call authorization and rate-limiting requirements.
+- [x] Design and implement the candidate TURN participant-authorization and rate-limiting contract across SQL, Edge Function and prelaunch client; isolated validation/deployment remain open.
 - [ ] Test successful, unauthorized, malformed, replayed and upstream-failure requests using disposable fixtures.
 - [ ] Verify production CORS, auth behavior, logs and error responses after deployment.
 
