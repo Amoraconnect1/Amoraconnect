@@ -20,6 +20,8 @@
 
 ## Cross-cutting observations
 
+The exact per-table shared constraint decisions are expanded in `AMORA_GROUP_2_SHARED_TABLE_CONSTRAINT_DIFF.md`.
+
 - The candidate source files are not retained as standalone files on this branch; the migration manifest was checked against the embedded source path/SHA headers (80/80 match).
 - The candidate index scan found 57 distinct signatures, no duplicate definitions across bundles, and one exact overlap with the production catalog: `messages_conversation_created_idx` in bundle 01, safely declared with `IF NOT EXISTS`.
 - A static scan parsed 59 `REFERENCES` clauses across the seven candidate bundles; all 59 now specify an explicit `ON DELETE` action (37 CASCADE, 16 SET NULL, 6 RESTRICT). The one previously implicit support-audit actor action was made explicit as RESTRICT in bundle 03 to match the adjacent admin activity audit model.
