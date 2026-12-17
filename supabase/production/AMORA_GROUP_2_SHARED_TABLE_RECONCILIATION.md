@@ -38,3 +38,8 @@
 ## Safety
 
 No database was modified. This report is not executable SQL and does not authorize applying any candidate bundle.
+
+
+## FK-supporting index review update — 2026-12-17
+
+A structural prefix scan of 77 production/candidate FK definitions against 156 captured/candidate indexes found no missing supporting index after two bundle 07 additions: amora_risk_flags_member_id_idx and amora_admin_content_moderation_audit_actor_id_idx. The only candidate-to-production prefix overlap identified is profile_likes_priority_inbox_idx beginning with profile_likes_to_user_id_idx; both are retained pending query-plan evidence. Exact index overlap remains limited to the idempotent messages_conversation_created_idx declaration. This static scan does not validate expression/partial index semantics or effective PostgreSQL plans.
