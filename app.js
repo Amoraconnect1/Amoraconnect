@@ -1143,7 +1143,7 @@ async function loadProfileGallery(user) {
   try {
     const { data, error } = await supabase
       .from("member_profile_gallery")
-      .select("id,storage_path,public_url,caption,position,created_at")
+      .select("id,storage_path,caption,position,created_at")
       .eq("user_id", user.id)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true });
@@ -1158,12 +1158,20 @@ async function loadProfileGallery(user) {
       return;
     }
 
-    photos.forEach(photo => {
+    for (const photo of photos) {
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from("profile-media")
+        .createSignedUrl(photo.storage_path, 60 * 60);
+      if (signedError || !signedData?.signedUrl) {
+        console.warn("Could not create a profile gallery URL:", signedError);
+        continue;
+      }
+
       const item = document.createElement("article");
       item.className = "profile-gallery-item";
 
       const image = document.createElement("img");
-      image.src = photo.public_url;
+      image.src = signedData.signedUrl;
       image.alt = photo.caption || "Profile gallery photo";
       image.loading = "lazy";
       item.append(image);
@@ -1203,7 +1211,8 @@ async function loadProfileGallery(user) {
       });
       item.append(remove);
       grid.append(item);
-    });
+    }
+
   } catch (error) {
     console.error("Profile gallery loading error:", error);
     const unavailable = document.createElement("p");
@@ -2863,7 +2872,7 @@ profileGalleryForm?.addEventListener("submit", async event => {
         .insert({
           user_id: user.id,
           storage_path: storagePath,
-          public_url: publicUrl.publicUrl,
+          public_url: null,
           caption,
           position: currentCount + index
         });
