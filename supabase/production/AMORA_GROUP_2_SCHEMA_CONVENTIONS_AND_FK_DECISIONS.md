@@ -116,7 +116,8 @@ The following require source/catalog comparison before any migration is authored
 - [x] Record production-specific shared-table compatibility decisions for payment retention, attachment-only messages and social notification events.
 - [x] Initial static candidate-index overlap scan documented in `AMORA_GROUP_2_INDEX_RECONCILIATION.md`.
 - [ ] Complete per-object FK/unique/check/index catalog reconciliation, including semantic expression/partial-index review.
-- [ ] Production-specific migration manifest validated against all seven candidate bundles.
+- [x] Production-specific migration manifest path/SHA headers matched all seven candidate bundles (80/80 source headers; see `source_manifest_validation` in `AMORA_GROUP_2_MIGRATION_SOURCE_MANIFEST.json`).
+- [ ] Validate the full production-specific migration sequence, including auxiliary-draft ordering, against the isolated production-shaped rehearsal.
 - [ ] No-cost isolated schema rehearsal path selected and proven sufficiently faithful.
 - [ ] Group 2 architecture handoff reviewed before Group 3 implementation.
 
