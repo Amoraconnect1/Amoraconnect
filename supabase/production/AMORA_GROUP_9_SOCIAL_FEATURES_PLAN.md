@@ -34,6 +34,14 @@
 - The active All/Photos/Videos/My Moments filter is applied to newly loaded pages as well as the first page.
 - Signed media, approved moderation status and expiry filters remain in force. Final pagination, author-visibility and media-expiry tests remain deferred to the final phase.
 
+## Moment ownership and comment controls — 2026-12-17
+
+- Added a member-only author shortcut on each Moment card; profile details are fetched in one batch for the current page and open the existing member profile preview.
+- Added a 30-item stable-cursor Load older Moments flow. The active All/Photos/Videos/My Moments filter is preserved on appended pages.
+- Added an owner-scoped `delete_own_moment_comment(uuid)` SECURITY DEFINER RPC in `20261217_moment_comment_deletion_DRAFT.sql`; it deletes only the authenticated author's own comment and exposes no direct table delete privilege.
+- Added a Delete control only beside the signed-in member's own comments. Other members' comments remain untouched.
+- These are source and candidate-migration changes only. Confirm the new RPC migration order/grants and multi-member deletion behavior during final testing.
+
 ## Release boundary and remaining work
 
 - All features depend on the candidate community/event schema, RLS and RPC definitions in the reviewed migration sequence.
