@@ -960,3 +960,8 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Repeat the full actor matrix on a faithful production-shaped Supabase staging environment and confirm production-specific object names/data before deployment. The disposable fixture is not a full production clone; no live database was changed.
 
 - [x] The first disposable run successfully passed all staff permission separation/audit assertions; it then exposed a duplicate owner fixture seed in the subsequent profile/admin assertions. The fixture seed is now idempotent, and the full release harness is being rerun.
+
+### Group 7 — Super Like and Priority Like implementation coverage — 2026-12-17
+
+- [x] Added disposable tests that extract the exact Super Like RPC from candidate bundle 05 and Priority Like RPC from candidate bundle 06, then exercise Free/Plus/VIP/Premium daily quotas, serialized per-member quota locking, active-period expiry, incognito/block rejection and authenticated-only RPC ACLs.
+- [ ] Run the expanded disposable release workflow and resolve any fixture/source mismatches. These are database harness checks only; full two-account Discover/like/match UI tests remain in Group 10 final QA.
