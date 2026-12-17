@@ -950,3 +950,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Prelaunch validation run 68 passed the static assertions for Plus/VIP/Premium KES price amounts, KES checkout currency and the GitHub Pages payment callback URL, alongside browser syntax and Edge Function type checks.
 
 - [x] Prelaunch validation run 70 passed additional static checks for member JWT authentication, HMAC-SHA512 webhook signature verification, Paystack transaction verification, KES amount/currency matching, idempotent membership RPC processing and retained late charges for deleted accounts.
+
+### Group 6 — Staff scope separation — 2026-12-17
+
+- [x] Added a disposable PostgreSQL staff permission test covering owner-only grants/revocation, support-only staff access, non-admin status, denial of owner-only staff audit/permission management, member denial, support reply audit attribution and immediate revocation.
+- [x] Added release CI steps to apply the support ticket, staff permission, scope enforcement and permission-audit migrations in a disposable database before running the new staff assertions.
+- [x] Added prelaunch static checks confirming moderation, verification, member lookup, payments and health scopes remain disabled in the staff UI until their server-side tools are implemented; prelaunch run 71 passed.
+- [ ] The new release staff SQL assertion is being validated in the current release workflow; do not treat it as complete until the disposable PostgreSQL job passes. No live database was changed.
