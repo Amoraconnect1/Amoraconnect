@@ -18,7 +18,7 @@ BEGIN
   END IF;
 
   SELECT public.get_amora_public_settings() INTO v_settings;
-  IF jsonb_object_length(v_settings) <> 8 THEN
+  IF (SELECT count(*) FROM jsonb_object_keys(v_settings)) <> 8 THEN
     RAISE EXCEPTION 'Public settings RPC should return exactly 8 flags';
   END IF;
 
