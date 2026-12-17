@@ -1071,7 +1071,7 @@ async function loadMyProfile(user) {
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("display_name, username, bio, country, visibility, is_discoverable, avatar_url")
+      .select("display_name, username, bio, country, visibility, is_discoverable, incognito_enabled, avatar_url")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -1099,6 +1099,8 @@ async function loadMyProfile(user) {
 
     document.getElementById("profileDiscoverable").checked =
       data.is_discoverable !== false;
+    const incognitoToggle = document.getElementById("profileIncognito");
+    if (incognitoToggle) incognitoToggle.checked = data.incognito_enabled === true;
 
     const headingName = document.getElementById("profileDisplayNameHeading");
     const headingUsername = document.getElementById("profileUsernameHeading");
@@ -2634,6 +2636,7 @@ profileForm?.addEventListener("submit", async event => {
       country: document.getElementById("profileCountry").value.trim(),
       visibility: document.getElementById("profileVisibility").value,
       is_discoverable: document.getElementById("profileDiscoverable").checked,
+      incognito_enabled: document.getElementById("profileIncognito")?.checked === true,
       avatar_url: avatarUrl
     };
 
@@ -2641,7 +2644,7 @@ profileForm?.addEventListener("submit", async event => {
       .from("profiles")
       .update(updates)
       .eq("id", user.id)
-      .select("display_name, username, bio, country, visibility, is_discoverable, avatar_url")
+      .select("display_name, username, bio, country, visibility, is_discoverable, incognito_enabled, avatar_url")
       .single();
 
     if (saveError) {
