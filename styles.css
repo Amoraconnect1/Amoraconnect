@@ -1726,3 +1726,8 @@
 
 .chat-message-search{width:min(180px,34vw);min-width:90px;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem}
 .chat-message[hidden]{display:none!important}
+
+
+.load-older-messages{display:block;margin:8px auto}
+.chat-header-actions{display:flex;align-items:center;gap:8px}
+#recordVoiceNoteButton{font-size:1.05rem}
