@@ -398,3 +398,56 @@ The deployed payment initializer also supports a KSh 70 `obsidian-diamond` purch
 - Production advisor reports three SECURITY DEFINER API warnings: `get_amora_public_settings()` callable by anon/authenticated, `are_users_blocked(uuid,uuid)` callable by authenticated, and `get_amora_visible_profile_memberships(uuid[])` callable by authenticated. The first is replaced by the invoker-view contract in the candidate chain; the latter two require preserving their caller-scope/visible-ID checks and testing them as adversarial actors, not blindly revoking the app's required calls.
 - Both projects report leaked-password protection disabled. This is an Auth dashboard setting, not a SQL migration; enable only after confirming the intended signup/password policy.
 - Development advisor reports many expected authenticated SECURITY DEFINER RPCs (including member/admin APIs); each must keep explicit internal authorization and narrow grants. Do not treat the advisor warning count as proof of exploitability.
+
+
+## Live reconciliation additions — 2026-12-17
+
+The following production-specific drafts and design reviews were added after a fresh read-only catalog recheck. They are not applied migrations and do not supersede the staging gate.
+
+### Proposed dependency order
+
+1. **P00 — Admin and feature-flag helper foundation**
+   - `drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql`
+   - Production currently lacks `amora_admins`, `amora_public_feature_flags`, `is_amora_admin()`, `is_amora_feature_enabled(text)` and `is_amora_app_available()`.
+   - This wave creates the empty admin roster, installs the three helpers, narrows the public settings view and replaces the anon-callable SECURITY DEFINER public settings RPC with the invoker-safe view contract.
+   - It intentionally does not seed an owner. A verified owner Auth user must be provisioned through a separate trusted bootstrap after identity confirmation.
+
+2. **P10 — Shared columns and Moment expiry**
+   - `drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql`
+   - Adds verification/incognito flags, message type/media/read-receipt fields, report review metadata, priority-like metadata and the Moment expiry backfill/check.
+   - Replaces Moment, comment, like and media read policies with active-expiry-aware predicates.
+   - Incognito, message media, read receipts and priority likes remain disabled until their full RPC, Storage, visibility and quota contracts are installed.
+
+3. **P20 — Notification compatibility before producers**
+   - `drafts/20261216_notifications_schema_compatibility_DRAFT.sql`
+   - Makes `match_id` nullable and expands the CHECK to the eight source-emitted notification types.
+   - Live recheck confirms the development project also still has the old `new_match`-only CHECK; development is not a passing notification integration baseline.
+   - Create the event target tables, nullable event columns/FKs and matching partial unique indexes before installing their triggers.
+
+4. **P30 — Account deletion retention**
+   - `drafts/20261217_account_deletion_retention_DRAFT.sql`
+   - Makes membership payments, paid skin purchases and report participant links nullable and changes Auth FKs from CASCADE to SET NULL.
+   - Must be coordinated with webhook and account-deletion code so a late successful charge with NULL `user_id` is retained as captured/unapplied and cannot create an entitlement.
+   - Update admin reports/payment views and RLS for anonymized rows before enabling deletion.
+
+5. **P40 — TURN authorization**
+   - `drafts/20261217_turn_credential_rate_limit_DRAFT.sql`
+   - Adds service-role-only issuance metadata and a serialized reservation RPC that verifies conversation or active Speed Date participants, checks both block directions and rate-limits credential issuance.
+   - Requires the conversation/Speed Date schema and the matching Edge Function/client request contract.
+
+6. **P50 — Feature and maintenance gates**
+   - Existing `drafts/20261216_feature_maintenance_gate_repair_DRAFT.sql`
+   - Run only after P00 helpers and every target table/permissive owner/member policy exist. The live catalog confirms its helper prerequisites are currently absent in production.
+   - Keep existing match/message history reads, owner/admin behavior and private Storage rules intact.
+
+### Additional release gates from the live recheck
+
+- Production has nine missing feature tables in the currently checked social/interaction subset; communities, events, group dates, music shares and super-likes must be created before their feature-gate policies or notification FKs are installed.
+- Production `moments` has no `expires_at`; the current production SELECT/storage policies therefore do not enforce 24-hour expiry.
+- Production Storage has only public `avatars` and private `moments`. The source creates public `profile-media`, but the gallery metadata RLS cannot protect bytes in a public bucket. Resolve the public-vs-private/signed-URL design before creating that bucket.
+- Production `membership_payments.user_id`, `profile_skin_purchases.user_id`, `member_reports.reporter_id` and `member_reports.reported_user_id` are NOT NULL and use ON DELETE CASCADE. The retention draft is not safe to ship until NULL-aware RPC/webhook/admin behavior is tested.
+- The four additional Edge Function source files are now tracked under `supabase/functions/`; they remain source snapshots, not production deployments. TURN authorization/rate limiting is not yet implemented in the deployed function.
+
+### Validation status
+
+All new items above are static source/catolog reconciliation and draft preparation only. No DDL, Storage, Auth, Edge Function or migration-history changes were applied to production or development. Runtime validation remains blocked until an isolated production-baseline staging database is available. Do not use the current development database as a substitute.
