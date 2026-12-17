@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const allowedOrigins = new Set([
   "https://amoraconnect1.github.io",
+  "https://amoraconnect.vercel.app",
   "https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app",
   "http://localhost:4173",
   "http://127.0.0.1:4173"
@@ -48,7 +49,17 @@ Deno.serve(async (req: Request) => {
   if (authError || !authData.user) return respond({ error: "Your session expired. Sign in again." }, 401, origin);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return respond({ error: "Invalid request body." }, 400, origin); }
+  try {
+    const rawBody = await req.text();
+    if (rawBody.length > 8192) return respond({ error: "Request body is too large." }, 413, origin);
+    const parsedBody: unknown = JSON.parse(rawBody);
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return respond({ error: "Invalid request body." }, 400, origin);
+    }
+    body = parsedBody as Record<string, unknown>;
+  } catch {
+    return respond({ error: "Invalid request body." }, 400, origin);
+  }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (body.action === "remove") {
@@ -60,20 +71,32 @@ Deno.serve(async (req: Request) => {
     return respond({ ok: true, message: "This device has been disconnected from push alerts." }, 200, origin);
   }
 
-  if (body.action !== "save" || !body.subscription || typeof body.subscription !== "object") {
+  if (body.action !== "save" || !body.subscription || typeof body.subscription !== "object" || Array.isArray(body.subscription)) {
     return respond({ error: "Unsupported subscription action." }, 400, origin);
   }
   const sub = body.subscription as Record<string, unknown>;
   const endpoint = typeof sub.endpoint === "string" ? sub.endpoint : "";
   let parsed: URL;
   try { parsed = new URL(endpoint); } catch { return respond({ error: "Invalid push endpoint." }, 400, origin); }
-  if (parsed.protocol !== "https:" || !allowedPushHosts.has(parsed.hostname) || endpoint.length > 2048) {
+  if (
+    parsed.protocol !== "https:" ||
+    !allowedPushHosts.has(parsed.hostname) ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    (parsed.port !== "" && parsed.port !== "443") ||
+    endpoint.length < 20 ||
+    endpoint.length > 2048
+  ) {
     return respond({ error: "This browser push provider is not supported." }, 400, origin);
   }
   const keys = sub.keys as Record<string, unknown> | undefined;
   const p256dh = typeof keys?.p256dh === "string" ? keys.p256dh : "";
   const authKey = typeof keys?.auth === "string" ? keys.auth : "";
-  if (p256dh.length < 20 || p256dh.length > 256 || authKey.length < 8 || authKey.length > 256) {
+  const base64UrlKey = /^[A-Za-z0-9_-]+$/;
+  if (
+    p256dh.length < 20 || p256dh.length > 256 || !base64UrlKey.test(p256dh) ||
+    authKey.length < 8 || authKey.length > 256 || !base64UrlKey.test(authKey)
+  ) {
     return respond({ error: "The browser returned an invalid push subscription." }, 400, origin);
   }
 
@@ -84,15 +107,60 @@ Deno.serve(async (req: Request) => {
     return respond({ error: "This device subscription is already linked to another account. Disconnect it there first." }, 409, origin);
   }
 
+  if (!existing) {
+    const { count, error: countError } = await admin.from("amora_push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", authData.user.id);
+    if (countError) return respond({ error: "Could not check this account's device limit." }, 500, origin);
+    if ((count ?? 0) >= 20) {
+      return respond({ error: "This account already has the maximum number of registered devices. Remove an old device first." }, 429, origin);
+    }
+  }
+
   const expiration = typeof sub.expirationTime === "number" && Number.isFinite(sub.expirationTime)
     ? Math.trunc(sub.expirationTime) : null;
   const userAgent = (req.headers.get("user-agent") || "").slice(0, 512);
-  const { error: saveError } = await admin.from("amora_push_subscriptions").upsert({
+  const subscriptionRow = {
     user_id: authData.user.id, endpoint, p256dh, auth_key: authKey,
     expiration_time: expiration, user_agent: userAgent,
     updated_at: new Date().toISOString(), last_seen_at: new Date().toISOString()
-  }, { onConflict: "endpoint" });
-  if (saveError) return respond({ error: "Could not securely save this device subscription." }, 500, origin);
+  };
+
+  // Avoid an upsert race that could transfer an endpoint between accounts.
+  // Insert is attempted only when no row exists; a unique conflict is re-read
+  // and accepted only when the endpoint still belongs to this authenticated user.
+  if (existing?.user_id === authData.user.id) {
+    const { data: updated, error: updateError } = await admin.from("amora_push_subscriptions")
+      .update(subscriptionRow)
+      .eq("user_id", authData.user.id)
+      .eq("endpoint", endpoint)
+      .select("id")
+      .maybeSingle();
+    if (updateError || !updated) {
+      return respond({ error: "Could not securely update this device subscription." }, 500, origin);
+    }
+  } else {
+    const { error: insertError } = await admin.from("amora_push_subscriptions").insert(subscriptionRow);
+    if (insertError) {
+      const { data: conflict, error: conflictError } = await admin.from("amora_push_subscriptions")
+        .select("user_id")
+        .eq("endpoint", endpoint)
+        .maybeSingle();
+      if (conflictError || !conflict) return respond({ error: "Could not verify this device subscription." }, 500, origin);
+      if (conflict.user_id !== authData.user.id) {
+        return respond({ error: "This device subscription is already linked to another account. Disconnect it there first." }, 409, origin);
+      }
+      const { data: updated, error: updateError } = await admin.from("amora_push_subscriptions")
+        .update(subscriptionRow)
+        .eq("user_id", authData.user.id)
+        .eq("endpoint", endpoint)
+        .select("id")
+        .maybeSingle();
+      if (updateError || !updated) {
+        return respond({ error: "Could not securely update this device subscription." }, 500, origin);
+      }
+    }
+  }
 
   return respond({ ok: true, message: "This device is registered for Amora push alerts." }, 200, origin);
 });
