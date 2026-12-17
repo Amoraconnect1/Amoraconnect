@@ -21,17 +21,25 @@ Deno.serve(async (req) => {
   if (!secret) return new Response("Not configured", { status: 503 });
 
   const rawBody = await req.text();
+  if (rawBody.length > 32768) return new Response("Webhook payload too large", { status: 413 });
   const signature = req.headers.get("x-paystack-signature") || "";
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
   const digest = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody)));
   if (!safeEqual(digest, signature.toLowerCase())) return new Response("Invalid signature", { status: 401 });
 
   try {
-    const event = JSON.parse(rawBody);
-    if (event.event !== "charge.success" && event.event !== "charge.failed") {
+    const parsedEvent: unknown = JSON.parse(rawBody);
+    if (!parsedEvent || typeof parsedEvent !== "object" || Array.isArray(parsedEvent)) {
+      return new Response("Invalid webhook payload", { status: 400 });
+    }
+    const event = parsedEvent as Record<string, unknown>;
+    const eventName = String(event.event || "");
+    const eventData = event.data && typeof event.data === "object" && !Array.isArray(event.data)
+      ? event.data as Record<string, unknown> : {};
+    if (eventName !== "charge.success" && eventName !== "charge.failed") {
       return new Response("Event ignored", { status: 200 });
     }
-    const reference = String(event.data?.reference || "");
+    const reference = String(eventData.reference || "");
     if (!reference) return new Response("Missing reference", { status: 400 });
 
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
