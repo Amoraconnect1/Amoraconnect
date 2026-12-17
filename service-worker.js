@@ -1,12 +1,12 @@
-const CACHE_NAME = "amora-shell-v83";
+const CACHE_NAME = "amora-shell-v84";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=66",
+  "./styles.css?v=67",
   "./premium.css?v=28",
   "./amora-homepage.css",
   "./discover.css?v=3",
-  "./app.js?v=67",
+  "./app.js?v=68",
   "./manifest.webmanifest",
   "./amora-launch.svg",
   "./amora-icon-192.png",
