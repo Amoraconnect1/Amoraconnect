@@ -1323,6 +1323,9 @@ async function loadAdminDashboard(user) {
     await Promise.all([
       loadAdminOverview(),
       loadAdminReports(),
+      loadAdminMoments(),
+      loadAdminMomentComments(),
+      loadAdminContentAudit(),
       loadAdminVerifications(),
       loadAdminRiskFlags(),
       loadAdminSupportTickets(),
@@ -1426,6 +1429,147 @@ async function loadAdminReports() {
   } catch (error) {
     box.textContent = "Member reports are temporarily unavailable.";
     console.warn("Admin reports error:", error);
+  }
+}
+
+async function loadAdminMoments() {
+  const box = document.getElementById("adminMomentsList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_pending_moments");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No Moments are waiting for moderation."; return; }
+    for (const moment of data) {
+      const card = makeAdminCard(moment.display_name || moment.username || "Member Moment",
+        new Date(moment.created_at).toLocaleString() + " · " + moment.media_type);
+      if (moment.caption) {
+        const caption = document.createElement("p");
+        caption.textContent = moment.caption;
+        card.append(caption);
+      }
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("moments")
+        .createSignedUrl(moment.media_path, 90);
+      if (!signedError && signed?.signedUrl) {
+        if (moment.media_type === "video") {
+          const video = document.createElement("video");
+          video.src = signed.signedUrl;
+          video.controls = true;
+          video.playsInline = true;
+          video.className = "admin-verification-image";
+          card.append(video);
+        } else {
+          const image = document.createElement("img");
+          image.src = signed.signedUrl;
+          image.alt = "Pending Moment media";
+          image.className = "admin-verification-image";
+          card.append(image);
+        }
+      }
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Moderation note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["approved","Approve"],["rejected","Reject"]].forEach(([decision,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_moment", {
+              p_moment_id: moment.moment_id,
+              p_decision: decision,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            await Promise.all([loadAdminMoments(),loadAdminContentAudit()]);
+          } catch (error) {
+            showToast(error.message || "Could not moderate Moment.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(note,actions);
+      box.append(card);
+    }
+  } catch (error) {
+    box.textContent = "Moment moderation is temporarily unavailable.";
+    console.warn("Admin Moment queue error:",error);
+  }
+}
+
+async function loadAdminMomentComments() {
+  const box = document.getElementById("adminMomentCommentsList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_pending_moment_comments");
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No Moment comments are waiting for moderation."; return; }
+    data.forEach(comment => {
+      const card = makeAdminCard(comment.display_name || comment.username || "Member comment",
+        "On Moment: " + (comment.moment_caption || "Moment") + " · " + new Date(comment.created_at).toLocaleString());
+      const body = document.createElement("p");
+      body.textContent = comment.content;
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Moderation note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["approved","Approve"],["rejected","Reject"]].forEach(([decision,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_moment_comment", {
+              p_comment_id: comment.comment_id,
+              p_decision: decision,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            await Promise.all([loadAdminMomentComments(),loadAdminContentAudit()]);
+          } catch (error) {
+            showToast(error.message || "Could not moderate Moment comment.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(body,note,actions);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Moment comment moderation is temporarily unavailable.";
+    console.warn("Admin Moment comment queue error:",error);
+  }
+}
+
+async function loadAdminContentAudit() {
+  const box = document.getElementById("adminContentAuditList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_content_moderation_audit", { p_limit: 50 });
+    if (error) throw error;
+    if (!data?.length) { box.textContent = "No content moderation actions recorded."; return; }
+    data.forEach(entry => {
+      const item = document.createElement("p");
+      item.className = "admin-activity-item";
+      item.textContent = entry.content_type + " · " + entry.new_status + " · " +
+        new Date(entry.created_at).toLocaleString() + (entry.review_note ? " · " + entry.review_note : "");
+      box.append(item);
+    });
+  } catch (error) {
+    box.textContent = "Content moderation audit is temporarily unavailable.";
+    console.warn("Admin content audit error:",error);
   }
 }
 
