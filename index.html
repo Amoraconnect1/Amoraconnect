@@ -192,7 +192,10 @@
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
-          <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
+          <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off">
+          <label for="messageAttachment" class="chat-attachment-trigger" title="Attach a photo, video or voice note">＋</label>
+          <input type="file" id="messageAttachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/webm,audio/mp4,audio/m4a,audio/ogg" hidden>
+          <small id="messageAttachmentName" class="message-attachment-name" hidden></small>
           <button type="submit" aria-label="Send message" title="Send message">➤</button>
         </form>
       </div>
@@ -525,6 +528,15 @@
         </form>
         <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="notifications">View</button></div>
       </div>
+    </details>
+
+    <details class="profile-panel amora-settings-group" id="settings-messaging">
+      <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Messaging preferences</h2></summary>
+      <form id="messagePreferencesForm" class="notification-preferences-form">
+        <label class="check"><input id="shareReadReceipts" type="checkbox" checked> Share read receipts with your matches</label>
+        <p class="muted">When disabled, your matches won't see when you've read their messages.</p>
+        <button class="btn primary" type="submit">Save messaging preferences</button>
+      </form>
     </details>
 
     <details class="profile-panel amora-settings-group" id="settings-privacy">
