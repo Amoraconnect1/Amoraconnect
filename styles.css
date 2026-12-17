@@ -1807,3 +1807,13 @@
 .admin-report-results{display:grid;gap:12px}
 .admin-report-results .admin-card,.admin-report-results .admin-item{min-width:0}
 .admin-report-results textarea{width:100%;min-height:70px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit}
+
+.social-report-dialog{width:min(520px,calc(100% - 28px));max-height:90vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #0005}
+.social-report-dialog::backdrop{background:#10101a99;backdrop-filter:blur(3px)}
+.social-report-form{display:grid;gap:14px;padding:22px}
+.social-report-form h2,.social-report-form p{margin:0}
+.social-report-form label{display:grid;gap:7px;font-size:.9rem;font-weight:600}
+.social-report-form select,.social-report-form textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.social-report-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.social-report-button{justify-self:start;font-size:.8rem;padding:7px 12px}
+.social-hub-post-card{display:grid;gap:5px}
