@@ -20,6 +20,8 @@
 
 - The candidate source files are not retained as standalone files on this branch; the migration manifest was checked against the embedded source path/SHA headers (80/80 match).
 - The candidate index scan found 57 distinct signatures, no duplicate definitions across bundles, and one exact overlap with the production catalog: `messages_conversation_created_idx` in bundle 01, safely declared with `IF NOT EXISTS`.
+- A scan of all `CREATE TABLE IF NOT EXISTS public.*` statements found only one collision with an existing production table: `amora_global_settings` in bundle 03. Because production already has that table, the create statement is a no-op; preserve the production eight-key CHECK and `updated_by ON DELETE SET NULL` definition documented above.
+- An index-name collision scan also found only the same exact `messages_conversation_created_idx` overlap; no candidate reuses a production index name with a different definition.
 - This review does not yet prove all FK actions, unique/check constraints, partial/expression indexes, SQL grants, RLS policies, or trigger order are correct. Those require complete catalog reconciliation and the final isolated rehearsal.
 
 ## Final rehearsal assertions to preserve for the last testing phase
