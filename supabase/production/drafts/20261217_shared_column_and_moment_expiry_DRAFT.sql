@@ -70,11 +70,24 @@ alter table public.messages
   add constraint messages_media_path_type_check
   check (
     (message_type in ('text','sticker')
-      and media_path is null and duration_seconds is null)
+      and media_path is null
+      and media_mime_type is null
+      and duration_seconds is null)
     or
-    (message_type in ('image','video','voice')
+    (message_type = 'image'
       and media_path is not null
-      and (duration_seconds is null or duration_seconds between 1 and 120))
+      and media_mime_type like 'image/%'
+      and duration_seconds is null)
+    or
+    (message_type = 'video'
+      and media_path is not null
+      and media_mime_type like 'video/%'
+      and duration_seconds is null)
+    or
+    (message_type = 'voice'
+      and media_path is not null
+      and media_mime_type like 'audio/%'
+      and duration_seconds between 1 and 120)
   );
 
 create index if not exists messages_conversation_created_idx
@@ -205,7 +218,8 @@ commit;
 
 -- REQUIRED ISOLATED-STAGING TESTS:
 -- 1. All pre-existing messages remain valid as text; image/video/voice require
---    media_path; text/sticker forbid media_path and duration; duration is 1..120.
+--    an owned media_path and matching image/video/audio MIME type; text/sticker
+--    forbid media metadata; only voice accepts duration_seconds 1..120.
 -- 2. Moment expiry backfill equals created_at + 24h for all legacy rows.
 -- 3. Expired Moments, likes, comments and media are not readable by members.
 -- 4. New comments/likes on expired Moments are rejected; owner deletion remains.
