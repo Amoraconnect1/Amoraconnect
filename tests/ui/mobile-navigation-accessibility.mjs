@@ -98,8 +98,8 @@ assert.match(momentFeedSource, /from\("moment_comments"\)[\s\S]*?eq\("moment_id"
 
 
 
-const pageIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
-const pageLinks = [...html.matchAll(/\\bdata-page="([^"]+)"/g)].map(match => match[1]);
+const pageIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+const pageLinks = [...html.matchAll(/\bdata-page="([^"]+)"/g)].map(match => match[1]);
 for (const pageId of pageLinks) {
   assert.ok(pageIds.has(pageId), `navigation/action target #${pageId} must exist in the document`);
 }
