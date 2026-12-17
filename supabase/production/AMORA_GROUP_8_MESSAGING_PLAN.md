@@ -1,0 +1,39 @@
+# AmoraConnect Group 8 — Messaging
+
+**Prepared:** 2026-12-17  
+**Status:** Client messaging improvements implemented; voice/video calls and final delivery validation remain open.
+
+## Existing messaging foundation
+
+- Conversations are created from matches and belong to the matched pair.
+- RLS restricts messages and realtime typing/message topics to the two matched participants.
+- Blocking/unmatching removes or disables access.
+- Typing indicators and realtime message refresh are already present.
+- Private chat media bucket and participant-scoped Storage policies are part of the candidate database sequence.
+
+## Client work added
+
+- Added private image, video and audio attachment uploads to `chat-media`, using the path convention `conversation_id/user_id/object`.
+- Enforced the bucket's allowed MIME types and 20 MiB client upload limit.
+- Added signed-URL rendering for private image/video/audio messages.
+- Failed message inserts attempt to remove the unlinked uploaded object; successful message rows retain their media object.
+- Added message read receipts using `mark_amora_conversation_read(conversation_id)`.
+- Added Settings control for `share_read_receipts`; the server RPC respects the member's preference.
+- Added reactions for the four database-allowlisted emojis: ❤️, 😂, 👍 and 😍.
+- Reaction toggles are owner-scoped and refresh the conversation after insert/delete.
+- Added responsive attachment, media and reaction styling.
+
+## Remaining Group 8 work
+
+- Add voice-note recording UX and duration capture (the current client can send supported audio files).
+- Add image/video preview before sending and attachment progress.
+- Add conversation pagination and message history loading.
+- Add message deletion/edit rules if approved by product policy.
+- Add delivery/read status and unread counts to the conversation list.
+- Add safe message search within the active conversation.
+- Review voice/video call signaling UI and ensure no media is relayed through the database.
+- Final multi-account, private Storage, realtime and read-receipt tests remain deferred to the final testing phase.
+
+## Release boundary
+
+No production conversations, messages, reactions, Storage objects, read receipts or message preferences were changed. Client work depends on the candidate messaging schema, private Storage bucket and RLS/realtime policies.
