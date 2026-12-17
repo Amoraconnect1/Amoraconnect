@@ -120,6 +120,49 @@ with check (
   )
 );
 
+-- Read access is also disabled with Moments, while members retain access to
+-- their own content so they can manage or remove it.
+drop policy if exists amora_moments_read_feature_gate on public.moments;
+create policy amora_moments_read_feature_gate
+on public.moments as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('moments_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_moment_comments_read_feature_gate on public.moment_comments;
+create policy amora_moment_comments_read_feature_gate
+on public.moment_comments as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('moments_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_moment_likes_read_feature_gate on public.moment_likes;
+create policy amora_moment_likes_read_feature_gate
+on public.moment_likes as restrictive
+for select to authenticated
+using (
+  public.is_amora_admin()
+  or public.is_amora_feature_enabled('moments_enabled')
+  or user_id=(select auth.uid())
+);
+
+drop policy if exists amora_moments_media_read_feature_gate on storage.objects;
+create policy amora_moments_media_read_feature_gate
+on storage.objects as restrictive
+for select to authenticated
+using (
+  bucket_id <> 'moments'
+  or public.is_amora_admin()
+  or public.is_amora_feature_enabled('moments_enabled')
+  or (storage.foldername(name))[1]=(select auth.uid())::text
+);
+
 -- Keep private media uploads aligned with maintenance and the Moments switch.
 drop policy if exists amora_media_upload_maintenance_gate on storage.objects;
 create policy amora_media_upload_maintenance_gate
