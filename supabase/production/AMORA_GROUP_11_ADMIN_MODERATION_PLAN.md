@@ -1,19 +1,19 @@
 # AmoraConnect Group 11 — Admin and Moderation
 
 **Prepared:** 2026-12-17  
-**Status:** Admin UI shell and core moderation workflows implemented; trusted admin provisioning and final authorization review remain gated.
+**Status:** Core admin, moderation, verification, support and member-lookup client workflows are implemented in the candidate branch; trusted owner provisioning, migration review and final authorization validation remain gated.
 
 ## Admin access model
 
 - Admin visibility is controlled by the server-side `is_amora_admin()` RPC; a hidden client button is not the security boundary.
-- Each admin RPC independently checks `is_amora_admin()` or the narrowly scoped support-staff permission.
+- Each privileged RPC independently checks `is_amora_admin()` or its specific staff scope (`support`, `member_lookup`, `moderation` or `verification`).
 - Verification selfies remain in a private bucket and are exposed to the admin UI only through short-lived signed URLs.
 - Staff permission changes, support replies and moderation actions are audited server-side.
 - The exact production owner/admin Auth user ID still needs to be provisioned through the approved allowlist process before the dashboard becomes available to the owner.
 
 ## Client work added
 
-- Added an Admin navigation entry that is hidden unless `is_amora_admin()` returns true.
+- Added an Admin/Staff navigation entry shown only after `is_amora_admin()` or an explicit staff-scope check succeeds.
 - Added a private admin dashboard with:
   - Payment/platform overview.
   - Member report review: reviewing, resolve, dismiss.
@@ -26,14 +26,11 @@
 
 ## Remaining Group 11 work
 
-- Provision and verify the actual owner/admin identity in the trusted production allowlist; do not hardcode a guessed UUID.
-- Add staff-scoped navigation and separate permission views for support, verification and moderation.
-- Add admin member lookup with privacy-safe fields and explicit reason/audit logging.
-- Add report evidence/context and block/unmatch review tools.
-- Add community, event, Moment and content moderation queues.
-- Add global settings/feature-flag editing with allowlisted fields and confirmation prompts.
-- Add staff permission management and audit views.
-- Add data-retention and appeal workflows.
+- Provision and verify the actual owner/admin identity through the trusted production allowlist; do not hardcode a guessed UUID.
+- Review and safely sequence the admin/staff, moderation, verification, member-lookup and social-content-reporting migrations against a faithful production-shaped database.
+- Add report evidence and block/unmatch review context where the privacy model permits it.
+- Define appeals and data-retention workflows for moderation decisions and reports.
+- Add pagination and durable filters for larger moderation, support, activity and payment queues.
 - Final actor-matrix and privileged-access tests remain deferred to the final testing phase.
 
 ## Release boundary
@@ -52,7 +49,7 @@ No admin identity, staff permission, moderation record, verification request, su
 
 ## Moment content moderation added
 
-- Added owner-only pending Moment and pending comment list RPCs.
+- Added pending Moment and pending comment list RPCs for owner admins and explicitly moderation-scoped staff.
 - Added approve/reject RPCs for Moments and comments with bounded review notes.
 - Added a dedicated content moderation audit table and owner-only audit-list RPC.
 - Added admin-only signed-media read policy for private Moment media.
@@ -64,7 +61,7 @@ No admin identity, staff permission, moderation record, verification request, su
 
 - Added moderation status/reviewer metadata to community posts, events and music shares.
 - New social content defaults to pending; RLS exposes only approved content to other members while authors retain visibility of their own submissions.
-- Added an owner-only pending social-content queue and approve/reject RPC with audit logging.
+- Added a pending social-content queue and approve/reject RPC with audit logging for owner admins and moderation-scoped staff.
 - Added moderation indexes for the three queues and a dashboard review panel.
 
 
@@ -77,8 +74,8 @@ No admin identity, staff permission, moderation record, verification request, su
 
 ## Scoped support workspace
 
-- The Admin navigation now also recognizes support staff with the `support` scope from `get_amora_staff_access()`.
-- Support staff see only the support-ticket section and can reply/update ticket status through the existing support-scoped RPCs.
+- The Admin navigation recognizes scoped staff through `get_amora_staff_access()` and exposes only their assigned workspace panels.
+- Support-only staff see only the support-ticket section and can reply/update ticket status through support-scoped RPCs.
 - Admin-only payment, global settings, staff management, verification, moderation and activity sections remain hidden from support staff; the server RPCs remain the actual authorization boundary.
 
 
