@@ -114,6 +114,17 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // Anonymize moderation records before deleting Auth. This preserves the
+  // report category/status/timestamps without retaining either participant ID,
+  // free-text details, reviewer identity or moderator notes.
+  const { error: reportAnonymizeError } = await admin.rpc("amora_anonymize_member_reports", {
+    p_user_id: user.id
+  });
+  if (reportAnonymizeError) {
+    console.error("Report anonymization failed:", reportAnonymizeError.code || "unknown");
+    return response({ error: "Amora could not safely anonymize moderation history. Your account is still active; please contact support." }, 503, origin);
+  }
+
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
   if (deleteError) {
     return response({ error: "Amora could not complete account deletion. Your account is still active; please contact support." }, 409, origin);
