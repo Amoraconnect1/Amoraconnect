@@ -53,7 +53,7 @@ jobs:
             passwordRecoveryRedirect: app.includes('redirectTo: window.location.origin + window.location.pathname'),
             turnFunctionUsesReservationRpc: turn.includes("reserve_amora_turn_credentials"),
             turnFunctionRequiresJwt: config.includes("[functions.amora-turn-credentials]\nverify_jwt = true"),
-            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=128") && sw.includes("amora-auth-v146")
+            serviceWorkerHasCurrentAsset: sw.includes("app.js?v=129") && sw.includes("amora-auth-v147")
           };
           for (const [name, ok] of Object.entries(checks)) {
             if (!ok) throw new Error(`Prelaunch contract check failed: ${name}`);
