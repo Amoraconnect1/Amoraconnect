@@ -2871,6 +2871,7 @@ async function loadMoments(user) {
       .select("id, user_id, media_path, media_type, caption, created_at")
       .order("created_at", { ascending: false })
       .eq("moderation_status", "approved")
+      .gt("expires_at", new Date().toISOString())
       .limit(30);
 
     if (error) throw error;
@@ -2945,17 +2946,17 @@ if (moment.user_id === user.id) {
     deleteButton.disabled = true;
 
     try {
+      const { error: mediaDeleteError } = await supabase.storage
+        .from("moments")
+        .remove([moment.media_path]);
+      if (mediaDeleteError) throw mediaDeleteError;
+
       const { error } = await supabase
         .from("moments")
         .delete()
         .eq("id", moment.id)
         .eq("user_id", user.id);
-
       if (error) throw error;
-
-      await supabase.storage
-        .from("moments")
-        .remove([moment.media_path]);
 
       showToast("Post deleted.");
       await loadMoments(user);
