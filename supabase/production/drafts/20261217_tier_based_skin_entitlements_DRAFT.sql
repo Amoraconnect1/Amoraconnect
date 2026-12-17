@@ -113,7 +113,12 @@ as $function$
       sel.user_id=(select auth.uid())
       or public.is_amora_admin()
       or (
-        p.is_discoverable=true and p.visibility in ('public','members')
+        not exists (
+          select 1 from public.user_blocks b
+          where (b.blocker_id=sel.user_id and b.blocked_user_id=(select auth.uid()))
+             or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=sel.user_id)
+        )
+        and p.is_discoverable=true and p.visibility in ('public','members')
         and (
           coalesce(p.incognito_enabled,false)=false
           or exists(select 1 from public.profile_likes l where l.from_user_id=sel.user_id and l.to_user_id=(select auth.uid()))
