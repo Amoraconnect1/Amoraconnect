@@ -169,7 +169,7 @@ begin
      and not public.is_amora_staff_scope('moderation') then
     raise exception 'Moderation permission required' using errcode='42501';
   end if;
-  if p_status not in ('reviewing','resolved','dismissed') then
+  if p_status is null or p_status not in ('reviewing','resolved','dismissed') then
     raise exception 'Invalid report status';
   end if;
   if p_review_note is not null and char_length(p_review_note)>500 then
