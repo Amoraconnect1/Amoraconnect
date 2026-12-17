@@ -183,6 +183,18 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
       - name: Apply feature flag and admin helper foundation
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply private support ticket schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261214204652_amora_support_tickets.sql
+      - name: Apply owner support inbox functions
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261214204704_admin_support_centre.sql
+      - name: Apply staff permission registry
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261214204714_admin_staff_permissions.sql
+      - name: Apply support staff scope enforcement
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261215045013_support_staff_scope_enforcement.sql
+      - name: Apply staff permission audit trail
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261214204726_admin_staff_permission_audit.sql
+      - name: Assert staff permission separation and audit
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/staff-permissions.sql
       - name: Apply shared columns and Moment expiry
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_shared_column_and_moment_expiry_DRAFT.sql
       - name: Apply notification compatibility
