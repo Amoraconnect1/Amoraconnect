@@ -824,7 +824,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the prelaunch TURN function source and explicit JWT config, but did not deploy it because the reservation RPC migration is still unvalidated/unapplied.
 - [x] Removed standalone Obsidian KSh 70 checkout from prelaunch UI and initializer source; Obsidian is labeled Premium-included.
 - [x] Kept Obsidian selection temporarily disabled in prelaunch until the development database's legacy paid-skin entitlement guard is replaced by the tier-based migration; this avoids a misleading button that would fail server-side.
-- [x] Refreshed prelaunch PWA cache to `amora-auth-v141` and `app.js?v=124`.
+- [x] Refreshed prelaunch PWA cache to `amora-auth-v142` and `app.js?v=125`.
 - [ ] Apply and validate the tier-based skin migration and TURN reservation migration in isolated staging before enabling Obsidian selection or deploying the secure TURN function.
 
 
@@ -832,3 +832,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Added `.github/workflows/amora-prelaunch-validation.yml` on `amora-prelaunch` to run `node --check app.js`, verify TURN context and Premium skin product-scope invariants, check PWA asset/cache alignment and Deno-type-check the updated TURN/payment/account-deletion Edge Function sources.
 - [ ] Run this workflow after a normal user-triggered push or manual Actions dispatch; connector-created commits did not start Actions runs in this session.
+
+
+### Prelaunch membership entitlement timing — 2026-12-17
+
+- [x] Updated the prelaunch skin membership lookup to require both `current_period_start <= now()` (or NULL) and `current_period_end > now()` (or NULL), matching the server-side entitlement functions.
+- [x] Refreshed the prelaunch asset version to `app.js?v=125` and service-worker cache to `amora-auth-v142`; updated the prelaunch validation workflow assertions.
+- [ ] Run the prelaunch browser/client workflow and validate tier display after the database entitlement migration is applied.
