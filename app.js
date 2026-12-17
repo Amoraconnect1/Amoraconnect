@@ -1421,6 +1421,7 @@ async function loadSocialHub(user) {
 const communityCreateForm = document.getElementById("communityCreateForm");
 communityCreateForm?.addEventListener("submit", async event => {
   event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
   const button = communityCreateForm.querySelector('button[type="submit"]');
   if (button) button.disabled = true;
   try {
@@ -1446,6 +1447,7 @@ communityCreateForm?.addEventListener("submit", async event => {
 const eventCreateForm = document.getElementById("eventCreateForm");
 eventCreateForm?.addEventListener("submit", async event => {
   event.preventDefault();
+  if (!authReady || !supabase) { showToast("Please wait while Amora connects."); return; }
   const button = eventCreateForm.querySelector('button[type="submit"]');
   if (button) button.disabled = true;
   try {
@@ -1454,15 +1456,17 @@ eventCreateForm?.addEventListener("submit", async event => {
     if (!user) throw new Error("Please log in to host an event.");
     const startsAtValue = document.getElementById("eventStartsAt").value;
     const startsAt = startsAtValue ? new Date(startsAtValue) : null;
-    if (!startsAt || Number.isNaN(startsAt.getTime())) throw new Error("Choose a valid event date and time.");
+    if (!startsAt || Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error("Choose a future event date and time.");
     const capacityValue = document.getElementById("eventCapacity").value.trim();
+    const capacity = capacityValue ? Number(capacityValue) : null;
+    if (capacity !== null && (!Number.isInteger(capacity) || capacity < 2 || capacity > 200)) throw new Error("Event capacity must be between 2 and 200.");
     const { error } = await supabase.rpc("create_amora_event", {
       p_title: document.getElementById("eventTitle").value.trim(),
       p_category: document.getElementById("eventCategory").value,
       p_venue: document.getElementById("eventVenue").value.trim(),
       p_starts_at: startsAt.toISOString(),
       p_description: document.getElementById("eventDescription").value.trim(),
-      p_capacity: capacityValue ? Number(capacityValue) : null
+      p_capacity: capacity
     });
     if (error) throw error;
     eventCreateForm.reset();
@@ -1477,6 +1481,7 @@ eventCreateForm?.addEventListener("submit", async event => {
 
 document.querySelectorAll('[data-page="connect"]').forEach(button => {
   button.addEventListener("click", async () => {
+    if (!authReady || !supabase) return;
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user) await loadSocialHub(session.user);
   });
