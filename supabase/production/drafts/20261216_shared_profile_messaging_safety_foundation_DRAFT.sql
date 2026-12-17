@@ -9,7 +9,8 @@
 -- * incognito_enabled=false: preserve existing discoverability until member chooses otherwise.
 -- * message_type='text': preserve all existing messages as text messages.
 -- * is_priority=false: existing likes are ordinary likes.
--- * expires_at=created_at+24h for existing Moments; future rows default to now()+24h.
+-- * expires_at=created_at+24h for existing Moments and for future inserts
+--   without an explicit expiry; a trigger derives it from the row's created_at.
 -- * moderation fields remain nullable until a trusted admin reviews a report.
 --
 -- Before converting this draft into a timestamped production migration:
@@ -59,15 +60,44 @@ update public.moments
 set expires_at = created_at + interval '24 hours'
 where expires_at is null;
 
+-- A column DEFAULT cannot refer to another column. Derive the expiry from
+-- NEW.created_at so imports/backfills with an explicit historical timestamp do
+-- not accidentally receive an expiry 24 hours from the import time.
 alter table public.moments
-  alter column expires_at set default (now() + interval '24 hours'),
+  alter column expires_at drop default,
   alter column expires_at set not null;
+
+create or replace function public.amora_set_moment_expiry()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.expires_at is null then
+      new.expires_at := new.created_at + interval '24 hours';
+    end if;
+  elsif new.created_at is distinct from old.created_at
+        and new.expires_at is not distinct from old.expires_at then
+    new.expires_at := new.created_at + interval '24 hours';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.amora_set_moment_expiry() from public, anon, authenticated, service_role;
+
+drop trigger if exists moments_set_expiry on public.moments;
+create trigger moments_set_expiry
+before insert or update of created_at on public.moments
+for each row execute function public.amora_set_moment_expiry();
 
 alter table public.moments
   drop constraint if exists moments_expiry_after_creation;
 alter table public.moments
   add constraint moments_expiry_after_creation
-  check (expires_at > created_at and expires_at <= created_at + interval '24 hours 1 minute');
+  check (expires_at > created_at and expires_at <= created_at + interval '24 hours');
 
 alter table public.profile_likes
   add column if not exists is_priority boolean not null default false;

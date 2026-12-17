@@ -2,7 +2,7 @@
 // Requires migration 20261216_group_5_payment_attempt_safeguards.sql before deployment.
 // Not deployed. Do not deploy until migration and integration tests pass.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const allowedOrigins = [
   "https://amoraconnect1.github.io",
@@ -37,18 +37,32 @@ Deno.serve(async (req) => {
     const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please log in first." }, 401);
 
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
-    if (!paystackKey) return json({ error: "Payment service is not configured." }, 503);
+    if (!url || !anonKey || !serviceKey || !paystackKey) {
+      return json({ error: "Payment service is not configured." }, 503);
+    }
 
     const userClient = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user?.email) return json({ error: "Your session is invalid. Please log in again." }, 401);
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return json({ error: "Invalid payment request." }, 400);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid payment request." }, 400);
+    }
     const product = String(body.product || "").toLowerCase();
+    if (body.product !== undefined && product && product !== "obsidian-diamond") {
+      return json({ error: "Choose a valid payment product." }, 400);
+    }
     const isSkinPurchase = product === "obsidian-diamond";
     const plan = String(body.plan || "").toLowerCase();
     const selected = isSkinPurchase
@@ -186,7 +200,7 @@ Deno.serve(async (req) => {
       }),
     });
     const result = await response.json();
-    if (!response.ok || !result.status || !result.data?.authorization_url) {
+    if (!response.ok || !result.status || !result.data?.authorization_url || result.data.reference !== reference) {
       if (isSkinPurchase) {
         await admin.from("profile_skin_payment_attempts").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
       }

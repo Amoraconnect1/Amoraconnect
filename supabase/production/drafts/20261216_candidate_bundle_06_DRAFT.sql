@@ -90,6 +90,7 @@ declare
   v_like_used integer;
   v_priority_limit integer;
   v_priority_used integer;
+  v_existing_priority boolean;
 begin
   if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
     raise exception 'Discover is temporarily unavailable.' using errcode='55000';
@@ -104,10 +105,11 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
 
-  if exists (
-    select 1 from public.profile_likes
-    where from_user_id = v_user and to_user_id = p_to_user_id
-  ) then
+  select l.is_priority into v_existing_priority
+  from public.profile_likes l
+  where l.from_user_id = v_user and l.to_user_id = p_to_user_id;
+  if found then
+    if v_existing_priority then return false; end if;
     raise exception 'You have already liked this member.';
   end if;
 
@@ -115,7 +117,6 @@ begin
     select 1 from public.profiles p
     where p.id = p_to_user_id
       and p.is_discoverable = true
-      and coalesce(p.incognito_enabled, false) = false
       and p.visibility in ('public','members')
   ) then
     raise exception 'This profile is not available.';
@@ -127,6 +128,9 @@ begin
        or (b.blocker_id = p_to_user_id and b.blocked_user_id = v_user)
   ) then
     raise exception 'This profile is not available.';
+  end if;
+  if not exists (select 1 from public.get_amora_recommendations() r where r.id = p_to_user_id) then
+    raise exception 'This profile is not available for matching.';
   end if;
 
   v_plan := public.amora_current_membership_plan();
@@ -186,6 +190,7 @@ declare
   v_undo_used integer;
   v_boost_used integer;
   v_boost_until timestamptz;
+  v_has_undoable_pass boolean := false;
   v_today date := (now() at time zone 'utc')::date;
 begin
   if not public.is_amora_app_available() then
@@ -220,6 +225,9 @@ begin
   from public.member_entitlement_usage u
   where u.user_id = v_user and u.action = 'undo_pass' and u.period_start = v_today;
   v_undo_used := coalesce(v_undo_used,0);
+  select exists (
+    select 1 from public.profile_passes p where p.from_user_id = v_user
+  ) into v_has_undoable_pass;
 
   select count(*)::integer into v_boost_used
   from public.amora_profile_boosts b
@@ -240,6 +248,7 @@ begin
     'daily_priority_likes_used', coalesce(v_priority_used,0),
     'daily_undo_limit', v_undo_limit,
     'daily_undo_used', v_undo_used,
+    'has_undoable_pass', v_has_undoable_pass,
     'monthly_boost_limit', v_boost_limit,
     'monthly_boost_used', coalesce(v_boost_used,0),
     'boost_active_until', v_boost_until,
@@ -559,6 +568,13 @@ begin
   where id=p_session_id for update;
   if not found or (v_session.participant_a<>v_user and v_session.participant_b<>v_user) then
     raise exception 'Speed date session not found.';
+  end if;
+  if not public.is_amora_app_available()
+     or not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Speed Dating is temporarily unavailable.' using errcode='55000';
+  end if;
+  if public.are_users_blocked(v_session.participant_a,v_session.participant_b) then
+    raise exception 'This Speed Dating session is no longer available.' using errcode='42501';
   end if;
   if v_session.status not in ('active','awaiting_decision') or now()<v_session.ends_at then
     raise exception 'You can choose Like or Pass after the speed date ends.';
@@ -1122,3 +1138,97 @@ begin
   return jsonb_build_object('status','awaiting_decision');
 end;
 $function$;
+
+
+-- Include Priority Like usage in the member entitlement summary. This override
+-- belongs after is_priority is added to profile_likes in this bundle.
+create or replace function public.get_amora_entitlement_status()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_plan text;
+  v_likes_limit integer;
+  v_super_limit integer;
+  v_priority_limit integer;
+  v_undo_limit integer;
+  v_boost_limit integer;
+  v_likes_used integer;
+  v_super_used integer;
+  v_priority_used integer;
+  v_undo_used integer;
+  v_has_undoable_pass boolean := false;
+  v_boost_used integer;
+  v_boost_until timestamptz;
+  v_today date := (now() at time zone 'utc')::date;
+  v_month date := date_trunc('month', now() at time zone 'utc')::date;
+begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
+  if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Discover is temporarily unavailable.' using errcode='55000';
+  end if;
+  if v_user is null then raise exception 'Please log in to view membership benefits.'; end if;
+  v_plan := public.amora_current_membership_plan();
+  v_likes_limit := case v_plan when 'plus' then 100 when 'vip' then 200 when 'premium' then null else 25 end;
+  v_super_limit := case v_plan when 'plus' then 3 when 'vip' then 5 when 'premium' then 10 else 1 end;
+  v_priority_limit := case v_plan when 'vip' then 3 when 'premium' then 5 else 0 end;
+  v_undo_limit := case v_plan when 'plus' then 5 when 'vip' then 10 when 'premium' then null else 1 end;
+  v_boost_limit := case v_plan when 'vip' then 1 when 'premium' then 4 else 0 end;
+
+  select count(*)::integer into v_likes_used
+  from public.profile_likes l
+  where l.from_user_id = v_user
+    and l.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+  select count(*)::integer into v_super_used
+  from public.profile_super_likes s
+  where s.from_user_id = v_user
+    and s.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+  select count(*)::integer into v_priority_used
+  from public.profile_likes l
+  where l.from_user_id = v_user and l.is_priority = true
+    and l.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+
+  select coalesce(u.used_count,0) into v_undo_used
+  from public.member_entitlement_usage u
+  where u.user_id = v_user and u.action = 'undo_pass' and u.period_start = v_today;
+  v_undo_used := coalesce(v_undo_used,0);
+
+  select exists (
+    select 1 from public.profile_passes p
+    where p.from_user_id = v_user
+  ) into v_has_undoable_pass;
+
+  select count(*)::integer into v_boost_used
+  from public.amora_profile_boosts b
+  where b.user_id = v_user
+    and b.created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc';
+  select max(b.ends_at) into v_boost_until
+  from public.amora_profile_boosts b
+  where b.user_id = v_user and b.ends_at > now();
+
+  return jsonb_build_object(
+    'plan', v_plan,
+    'daily_likes_limit', v_likes_limit,
+    'daily_likes_used', coalesce(v_likes_used,0),
+    'daily_super_likes_limit', v_super_limit,
+    'daily_super_likes_used', coalesce(v_super_used,0),
+    'daily_priority_likes_limit', v_priority_limit,
+    'daily_priority_likes_used', coalesce(v_priority_used,0),
+    'daily_undo_limit', v_undo_limit,
+    'daily_undo_used', coalesce(v_undo_used,0),
+    'has_undoable_pass', v_has_undoable_pass,
+    'monthly_boost_limit', v_boost_limit,
+    'monthly_boost_used', coalesce(v_boost_used,0),
+    'boost_active_until', v_boost_until,
+    'resets_at_utc', (date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'
+  );
+end;
+$function$;
+revoke all on function public.get_amora_entitlement_status() from public, anon, service_role;
+grant execute on function public.get_amora_entitlement_status() to authenticated;

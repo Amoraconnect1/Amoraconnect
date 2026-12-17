@@ -2,7 +2,7 @@
 // Requires migration 20261216_group_5_payment_attempt_safeguards.sql before deployment.
 // Not deployed. Do not deploy until migration and integration tests pass.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const encoder = new TextEncoder();
 function toHex(buffer: ArrayBuffer) {
@@ -52,8 +52,9 @@ Deno.serve(async (req) => {
       return new Response("Provider transaction is not in a terminal state", { status: 503 });
     }
 
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return new Response("Payment service is not configured", { status: 503 });
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     if (isTerminalFailure) {
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
       if (payment.user_id === null) {
         const { data: captured, error: captureError } = await admin.from("membership_payments")
           .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
-          .eq("reference", reference).eq("status", "pending").is("user_id", null)
+          .eq("reference", reference).in("status", ["pending", "failed"]).is("user_id", null)
           .select("id").maybeSingle();
         if (captureError) throw captureError;
         return new Response(captured ? "Payment captured without membership entitlement" : "Already reconciled", { status: 200 });
@@ -175,7 +176,7 @@ Deno.serve(async (req) => {
     if (legacySkin.user_id === null) {
       const { data: capturedLegacy, error: captureLegacyError } = await admin.from("profile_skin_purchases")
         .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
-        .eq("id", legacySkin.id).eq("status", "pending").is("user_id", null)
+        .eq("id", legacySkin.id).in("status", ["pending", "failed"]).is("user_id", null)
         .select("id").maybeSingle();
       if (captureLegacyError) throw captureLegacyError;
       return new Response(capturedLegacy ? "Skin payment captured without entitlement" : "Already reconciled", { status: 200 });

@@ -1,30 +1,29 @@
 -- AmoraConnect production identity-verification foundation.
 -- DRAFT ONLY: depends on the shared-profile foundation adding profiles.is_verified.
 -- Do not execute until production-specific migration order and client cleanup changes are tested.
--- Production currently has no verification_requests, amora_admins or verification-selfies bucket.
--- Dev reference has one provisioned administrator and zero verification requests; do not copy user IDs.
+-- Candidate bundle 01 creates amora_admins, is_amora_admin(), verification_requests,
+-- and the private selfie bucket. This follow-up only adds owner cleanup/admin-read hardening.
+-- Never copy the development administrator UUID.
 
 begin;
 
-create table if not exists public.amora_admins (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
-);
-alter table public.amora_admins enable row level security;
-revoke all on public.amora_admins from public, anon, authenticated;
-
-create or replace function public.is_amora_admin()
-returns boolean
-language sql stable security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from public.amora_admins a
-    where a.user_id = (select auth.uid())
-  );
-$$;
-revoke all on function public.is_amora_admin() from public, anon;
-grant execute on function public.is_amora_admin() to authenticated;
+do $preflight$
+begin
+  if to_regclass('public.amora_admins') is null
+     or to_regprocedure('public.is_amora_admin()') is null
+     or to_regclass('public.verification_requests') is null
+     or to_regclass('storage.objects') is null
+     or to_regclass('storage.buckets') is null then
+    raise exception 'Identity verification follow-up requires the Group 2 bundle 01 foundation';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='is_verified'
+  ) then
+    raise exception 'Identity verification follow-up requires profiles.is_verified';
+  end if;
+end
+$preflight$;
 
 create table if not exists public.verification_requests (
   id uuid primary key default gen_random_uuid(),
@@ -45,7 +44,7 @@ create table if not exists public.verification_requests (
   )
 );
 alter table public.verification_requests enable row level security;
-revoke all on public.verification_requests from public, anon, authenticated;
+revoke all on public.verification_requests from public, anon, authenticated, service_role;
 grant select,insert,delete on public.verification_requests to authenticated;
 -- Intentionally no authenticated UPDATE: only the admin review RPC may set a decision.
 
@@ -121,7 +120,7 @@ begin
     order by v.submitted_at asc;
 end;
 $$;
-revoke all on function public.admin_list_verification_requests() from public,anon;
+revoke all on function public.admin_list_verification_requests() from public,anon,service_role;
 grant execute on function public.admin_list_verification_requests() to authenticated;
 
 create or replace function public.admin_review_verification_request(
@@ -152,7 +151,7 @@ begin
    where id=v_user_id;
 end;
 $$;
-revoke all on function public.admin_review_verification_request(uuid,text,text) from public,anon;
+revoke all on function public.admin_review_verification_request(uuid,text,text) from public,anon,service_role;
 grant execute on function public.admin_review_verification_request(uuid,text,text) to authenticated;
 
 create or replace function public.protect_profile_verified_flag()

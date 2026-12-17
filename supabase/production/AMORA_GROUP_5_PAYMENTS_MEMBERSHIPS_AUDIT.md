@@ -7,7 +7,7 @@
 
 ## Executive status
 
-Group 5 is **partially reviewed, not production-ready**. Production contains the Paystack initialization and webhook functions, and their source-level safeguards are present. However, live-mode/settlement readiness and secret presence are unverified; production payment/subscription tables currently contain no rows; renewal expiry behavior needs correction; the current public terms/pricing copy conflicts with the intended non-refundable paid-membership policy; and admin payment reporting was not found in the release client.
+Group 5 is **partially implemented, not production-ready**. The working branch now contains candidate fixes for early renewal, timestamp-based expiry enforcement, non-refundable copy, deleted-owner late success, immutable skin attempts and an admin-triggered pending-payment reconciler. These changes are not deployed and the latest edits have not been re-tested. Live-mode/settlement readiness and secret presence remain unverified; production payment/subscription tables currently contain no rows; admin payment reporting remains for Group 6.
 
 ## Verified production components
 
@@ -46,23 +46,15 @@ No member/payment records were modified.
 
 ### 1. Renewal currently resets rather than extends the paid period
 
-The current `process_amora_membership_payment` function updates an existing active subscription to:
-- `current_period_start = paid_at`
-- `current_period_end = paid_at + interval '30 days'`
-
-This resets an early renewal to 30 days from the new payment date and does not preserve/extend the unused remainder of the existing paid period. Define the intended renewal rule and prepare a corrected production-specific migration. It must be validated on an isolated production-shaped database before rollout.
+The production baseline `process_amora_membership_payment` reset early renewals to 30 days from the new payment date. The working-branch `20261216_group_5_renewal_expiry_DRAFT.sql` now extends from the later of the existing period start/end/payment timestamp, preserves future-dated periods, and closes expired active rows on successful payment processing. This is a candidate fix only; it remains unexecuted and requires final testing before rollout.
 
 ### 2. No expiry enforcement was found in production catalog/client checks
 
-The production routine inventory contains `process_amora_membership_payment`, profile-skin membership enforcement and membership display helpers, but no obvious membership-expiry routine or scheduled expiry job was identified in the reviewed public routines. The release client reads subscriptions by `status='active'` and does not filter `current_period_end` in the reviewed dashboard/profile-skin queries. A subscription may therefore remain treated as active after its period end unless another verified mechanism changes its status or guards access.
-
-Required: inspect all expiry/cron mechanisms and enforce entitlement against the period end server-side. Test exact boundary behavior (before, at and after expiry), renewal, plan upgrade/downgrade and expired-account fallback.
+The production baseline did not enforce period boundaries consistently. The working branch now filters client entitlement reads by start/end timestamps and the renewal/expiry draft applies the same period checks in the profile-skin trigger and selection RPC. It does not add a scheduled expiry job; access is denied by timestamps, while expired status is closed during the next successful payment processing. Other premium features must be audited for equivalent server-side checks. Final tests must cover exact boundaries, renewal, plan change and expired fallback.
 
 ### 3. Non-refundable policy is not yet disclosed consistently
 
-The current release `index.html` says paid-plan benefits/prices will be confirmed before payments are enabled and that no payment is collected on the preview website. Its Terms section says the final cancellation/refund policy will be shown before paid memberships launch. This does not yet disclose the owner's approved policy that paid membership purchases are non-refundable, including when a member deletes their account.
-
-Required: replace the preview/future-payment copy with accurate launch-state wording only when payment launch is approved, disclose the no-refund rule before checkout, and ensure deletion retains payment audit history without refunding the membership. Do not silently change the live legal/payment copy before review.
+The working-branch `index.html` now discloses that completed paid membership purchases are non-refundable, including after account deletion, while retaining the preview notice that no payment is collected on the preview site. Final legal/payment copy still requires owner review before paid launch.
 
 ### 4. Live Paystack readiness and settlement are unverified
 
@@ -90,7 +82,7 @@ Use disposable test accounts and a non-production Paystack test environment:
 
 Completed: production function/source review, source-level signature and transaction-verification review, price cross-check, read-only schema/RLS/data inventory.
 
-Not completed: live-mode/settlement verification, secret presence verification, runtime payment/webhook tests, renewal fix, expiry enforcement validation, non-refundable terms correction, and admin payment reporting.
+Not completed: live-mode/settlement verification, secret presence verification, runtime payment/webhook/reconciler tests, isolated execution of renewal/expiry and retention drafts, and admin payment reporting.
 
 **Safety:** No production Edge Function was deployed or invoked, no SQL was written, no secrets were read, and no live payment was initiated.
 
@@ -102,6 +94,13 @@ The following changes were committed to the release branch after the initial aud
 - `app.js`: profile-skin membership lookup and member-dashboard membership lookup now load active subscription periods and select only a period whose start is not in the future and whose end is later than the current time. If none qualifies, the UI falls back to Free.
 - `index.html`: the plan-page note and Membership and Payments terms now disclose that completed paid membership purchases are non-refundable, including after account deletion. The preview notice remains: no payment is collected on this preview website and paid benefits must be confirmed before enabling payments.
 - Added `supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql`: renewal processing now anchors the next 30 days to the later of the existing paid-through date and payment timestamp; expired active rows are closed; payment rows are linked to the resulting subscription; the profile-skin database trigger now checks period start/end.
+
+### Additional lifecycle source hardening — 2026-12-17
+
+- `process_amora_membership_payment` now treats `captured_unapplied` as an idempotent no-op, records verified late success for a null owner as `captured_unapplied`, and accepts a provider-verified success from a locally failed row.
+- Early renewal preserves a future-dated paid period and extends from the later of existing period start/end/payment time.
+- Added an admin-only manual Paystack reconciler, capped at 20 rows per table per invocation, which verifies exact references and leaves transient/unknown provider states pending. It is source-only, requires the Group 5 payment safeguards plus Group 3 admin foundation, and is not deployed.
+- The webhook's null-owner path now safely handles both pending and failed rows.
 
 ### What these changes do not prove
 
@@ -200,3 +199,34 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - Disposable PostgreSQL 17.12 migration, payment, report, Storage and duplicate-pending preflight tests plus all Deno checks passed in [CI run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
 - Production remains unchanged: payment-attempt table and admin moderation functions are absent; production Edge Functions remain Paystack initializer v5 and webhook v4. No account deletion function is deployed.
 - Remaining release gates: production admin authorization, UI integration, Paystack provider runtime tests, isolated Supabase Auth/Storage end-to-end deletion, and ordered deployment approval.
+
+
+## Client payment callback follow-up — 2026-12-17
+
+- Fixed the login flow to retain the `data` returned by `signInWithPassword`; the saved-payment-reference path now passes the authenticated user's record to `loadPaymentStatus` instead of referencing an undefined variable.
+- Cleared the active in-memory payment reference together with local storage after the payment-status view has confirmed a terminal successful/failed result, preventing a stale reference from shadowing later payment lookups.
+- Kept pending references available while provider confirmation is outstanding so the member can refresh payment status without initiating another checkout.
+- Updated the app shell to `amora-shell-v78`, `app.js?v=62`, and service-worker registration `?v=50`.
+
+This is a client-side correction only. It does not change Paystack configuration, payment rows, Edge Functions deployed in production, database schema, or live payment state.
+
+## Remaining Group 5 release gates
+
+- Renewal/expiry draft migration still needs isolated production-shaped execution and full boundary/renewal tests.
+- Paystack test-mode runtime, webhook replay and concurrency tests remain outstanding.
+- Safe live-mode, KES settlement destination and secret-presence checks remain unavailable through the current project connection.
+- Admin payment reporting requires a verified admin authorization model and is tracked with the Admin group.
+- Group 5 is not approved for paid production launch.
+
+
+## Admin payment reporting client view — 2026-12-17
+
+- Replaced the raw JSON payment overview with administrator-only summary tiles for all-time and current-month successful KES receipts, successful/pending/failed/refunded counts, and captured-but-unapplied payments.
+- Added a recent payment table with date, member label, plan, KES amount, status and provider reference.
+- Added local status filtering and search by reference, member label or plan.
+- The page loads only after `is_amora_admin()` confirms owner-admin access; support-scoped staff are not sent through the payment overview loader.
+- The candidate `admin_get_payment_overview()` RPC now returns a `captured_unapplied_count` metric to make retained post-deletion captures visible.
+- No payment-row write controls were added. The report exposes no secrets, card data or customer email addresses.
+- Updated shell to `amora-shell-v79`, `app.js?v=63`, `styles.css?v=65`, service-worker registration `?v=51`.
+
+**Release boundary:** This UI depends on the candidate admin/payment RPCs and the verified owner-admin authorization schema. Those objects are not yet in production. Admin payment reporting is implemented in candidate client/source only and is not live.

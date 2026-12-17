@@ -14,15 +14,47 @@ update public.moments
 set expires_at = created_at + interval '24 hours'
 where expires_at is null;
 
+-- Do not use now()+24h as a column default: imported rows with a supplied
+-- historical created_at would receive a fresh 24-hour window from import time.
+update public.moments
+set expires_at = created_at + interval '24 hours'
+where expires_at is null
+   or expires_at <= created_at
+   or expires_at > created_at + interval '24 hours';
+
 alter table public.moments
-  alter column expires_at set default (now() + interval '24 hours'),
+  alter column expires_at drop default,
   alter column expires_at set not null;
+
+create or replace function public.amora_set_moment_expiry()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.expires_at is null then
+      new.expires_at := new.created_at + interval '24 hours';
+    end if;
+  elsif new.created_at is distinct from old.created_at
+        and new.expires_at is not distinct from old.expires_at then
+    new.expires_at := new.created_at + interval '24 hours';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.amora_set_moment_expiry() from public, anon, authenticated, service_role;
+drop trigger if exists moments_set_expiry on public.moments;
+create trigger moments_set_expiry
+before insert or update of created_at on public.moments
+for each row execute function public.amora_set_moment_expiry();
 
 alter table public.moments
   drop constraint if exists moments_expiry_after_creation;
 alter table public.moments
   add constraint moments_expiry_after_creation
-  check (expires_at > created_at and expires_at <= created_at + interval '24 hours 1 minute');
+  check (expires_at > created_at and expires_at <= created_at + interval '24 hours');
 
 drop policy if exists "Members can view approved moments or their own" on public.moments;
 create policy "Members can view active approved moments or own active moments"
@@ -641,8 +673,8 @@ create table if not exists public.profile_super_likes (
   from_user_id uuid not null references auth.users(id) on delete cascade,
   to_user_id uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
-  constraint profile_super_likes_unique_pair unique (from_user_id, to_user_id),
-  constraint profile_super_likes_not_self check (from_user_id <> to_user_id)
+  constraint profile_super_likes_not_self check (from_user_id <> to_user_id),
+  constraint profile_super_likes_once unique (from_user_id,to_user_id)
 );
 create index if not exists profile_super_likes_from_created_idx
   on public.profile_super_likes (from_user_id, created_at desc);
@@ -738,6 +770,8 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.enforce_profile_skin_membership() from public, anon, authenticated, service_role;
+
 
 create or replace function public.get_amora_entitlement_status()
 returns jsonb
@@ -1076,6 +1110,15 @@ revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) 
 grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
 
 
+-- The deleted-account payment path records provider-confirmed charges as
+-- captured_unapplied. Expand the production status allowlist in this bundle so
+-- the RPC and webhook can use that state without depending on a later group bundle.
+alter table public.membership_payments
+  drop constraint if exists membership_payments_status_check;
+alter table public.membership_payments
+  add constraint membership_payments_status_check
+  check (status in ('pending','successful','failed','refunded','captured_unapplied'));
+
 -- Process a verified Paystack membership payment atomically. The row lock and
 -- conditional status transition make repeated or concurrent webhooks idempotent.
 create or replace function public.process_amora_membership_payment(
@@ -1100,7 +1143,7 @@ begin
   for update;
 
   if not found then raise exception 'Payment reference not found'; end if;
-  if v_payment.status = 'successful' then return false; end if;
+  if v_payment.status in ('successful','captured_unapplied') then return false; end if;
   if v_payment.status <> 'pending' then raise exception 'Payment is not pending'; end if;
   v_expected_amount := case v_payment.plan
     when 'plus' then 299
@@ -1110,6 +1153,24 @@ begin
   end;
   if v_payment.currency <> 'KES' or v_payment.amount_kes <> v_expected_amount then
     raise exception 'Payment amount or currency does not match the membership plan';
+  end if;
+
+  -- Account deletion may null the owner link while a provider callback is delayed.
+  -- Record the verified charge as captured but unapplied; never create an entitlement
+  -- or subscription for an account that no longer exists. The Group 5 payment
+  -- safeguards migration must install the captured_unapplied status allowlist first.
+  if v_payment.user_id is null then
+    update public.membership_payments
+       set status = 'captured_unapplied',
+           paid_at = v_paid_at
+     where id = v_payment.id
+       and status = 'pending'
+       and user_id is null;
+
+    if not found then
+      raise exception 'Deleted-account payment was already reconciled';
+    end if;
+    return true;
   end if;
 
   select s.id into v_subscription_id
@@ -1166,23 +1227,9 @@ commit;
 
 -- SOURCE: supabase/migrations/20261214204606_account_deletion_audit.sql
 -- SHA: 726f351f573d448a3c3e9381382cdafde39b2c70
--- Preserve payment audit references when a member deletes their Amora account.
--- Personal account linkage is removed; transaction reference, amount, provider and status remain.
-
-alter table public.membership_payments
-  alter column user_id drop not null;
-
-alter table public.membership_payments
-  drop constraint if exists membership_payments_user_id_fkey;
-
-alter table public.membership_payments
-  add constraint membership_payments_user_id_fkey
-  foreign key (user_id)
-  references auth.users(id)
-  on delete set null;
-
-comment on column public.membership_payments.user_id is
-  'Nullable so payment audit rows can be retained without identifying a deleted member.';
+-- The production-specific account-retention draft is applied before this bundle.
+-- It owns the nullable user_id / ON DELETE SET NULL payment FK and report anonymization.
+-- Keep only the service-role Storage inventory RPC from this source migration here.
 
 -- This narrowly scoped RPC exposes only storage object paths owned by the requested user.
 -- It is executable only by the service_role key used inside trusted server-side functions.
@@ -1436,6 +1483,28 @@ commit;
 -- before applying the complete migration set anywhere else.
 
 begin;
+
+-- Production currently requires every notification to reference a match and
+-- restricts type to 'new_match'. Social-event notifications intentionally use
+-- their own nullable event FK, so make the match link optional and expand the
+-- type allowlist before installing any of those event producers.
+alter table public.notifications
+  alter column match_id drop not null;
+
+alter table public.notifications
+  drop constraint if exists notifications_type_check;
+alter table public.notifications
+  add constraint notifications_type_check
+  check (type in (
+    'new_match',
+    'new_message',
+    'moment_like',
+    'moment_comment',
+    'community_post',
+    'event_rsvp',
+    'event_cancelled',
+    'music_share'
+  ));
 
 alter table public.notifications
   add column if not exists moment_id uuid references public.moments(id) on delete set null;
@@ -1748,6 +1817,35 @@ alter table public.notifications
 create unique index if not exists notifications_user_music_share_type_uidx
   on public.notifications(user_id, music_share_id, type)
   where music_share_id is not null;
+
+-- Require each notification to reference exactly the event family represented
+-- by its type. This prevents malformed rows with a null or unrelated parent.
+alter table public.notifications
+  drop constraint if exists notifications_event_reference_check;
+alter table public.notifications
+  add constraint notifications_event_reference_check
+  check (
+    (type in ('new_match','new_message')
+      and match_id is not null
+      and moment_id is null and community_id is null
+      and event_id is null and music_share_id is null)
+    or
+    (type in ('moment_like','moment_comment')
+      and match_id is null and moment_id is not null
+      and community_id is null and event_id is null and music_share_id is null)
+    or
+    (type = 'community_post'
+      and match_id is null and moment_id is null and community_id is not null
+      and event_id is null and music_share_id is null)
+    or
+    (type in ('event_rsvp','event_cancelled')
+      and match_id is null and moment_id is null and community_id is null
+      and event_id is not null and music_share_id is null)
+    or
+    (type = 'music_share'
+      and match_id is null and moment_id is null and community_id is null
+      and event_id is null and music_share_id is not null)
+  );
 
 -- Preserve every existing notification preference gate and add the
 -- dedicated Music Discovery preference.

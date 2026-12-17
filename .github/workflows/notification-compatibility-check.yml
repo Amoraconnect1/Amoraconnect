@@ -1,0 +1,58 @@
+name: Notification Compatibility Draft Check
+
+on:
+  push:
+    branches: [amora/remaining-work-2026-12-16]
+    paths:
+      - 'supabase/production/drafts/20261216_notification_type_constraint_compatibility_DRAFT.sql'
+      - 'supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql'
+      - 'tests/sql/notification-compatibility/**'
+      - '.github/workflows/notification-compatibility-check.yml'
+  pull_request:
+    paths:
+      - 'supabase/production/drafts/20261216_notification_type_constraint_compatibility_DRAFT.sql'
+      - 'supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql'
+      - 'tests/sql/notification-compatibility/**'
+      - '.github/workflows/notification-compatibility-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notification-compatibility:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_notification_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_notification_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build notification fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d amora_notification_test -v ON_ERROR_STOP=1 -f tests/sql/notification-compatibility/bootstrap.sql
+      - name: Apply notification compatibility drafts
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d amora_notification_test -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
+          psql -h localhost -U postgres -d amora_notification_test -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notification_type_constraint_compatibility_DRAFT.sql
+      - name: Verify event type and nullable match contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d amora_notification_test -v ON_ERROR_STOP=1 -f tests/sql/notification-compatibility/assertions.sql

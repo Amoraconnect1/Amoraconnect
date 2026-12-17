@@ -1,0 +1,6573 @@
+{
+  "captured_at": "2026-12-16",
+  "purpose": "Read-only schema comparison for release planning. No row values or secrets included.",
+  "projects": {
+    "production": "jxhisqoyacqxpgcadsom",
+    "development": "lirnvuitsjiwpumaugev"
+  },
+  "production": {
+    "tables": [
+      {
+        "name": "public.profiles",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "username",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "username ~ '^[a-z0-9_]{3,20}$'::text"
+          },
+          {
+            "name": "display_name",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(display_name) >= 1 AND char_length(display_name) <= 40"
+          },
+          {
+            "name": "bio",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(bio) <= 300"
+          },
+          {
+            "name": "avatar_url",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "country",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "visibility",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'members'::text",
+            "check": "visibility = ANY (ARRAY['public'::text, 'members'::text, 'private'::text])"
+          },
+          {
+            "name": "is_discoverable",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profiles_id_fkey",
+            "source_table": "public.profiles",
+            "source_columns": [
+              "id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.private_user_details",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "date_of_birth",
+            "data_type": "date",
+            "format": "date",
+            "options": [
+              "updatable"
+            ],
+            "check": "date_of_birth <= (CURRENT_DATE - '18 years'::interval)::date"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "private_user_details_user_id_fkey",
+            "source_table": "public.private_user_details",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.membership_subscriptions",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "plan",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "plan = ANY (ARRAY['plus'::text, 'vip'::text, 'premium'::text])"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'active'::text, 'expired'::text, 'cancelled'::text])"
+          },
+          {
+            "name": "current_period_start",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "current_period_end",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "membership_payments_subscription_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "subscription_id"
+            ],
+            "target_table": "public.membership_subscriptions",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "membership_subscriptions_user_id_fkey",
+            "source_table": "public.membership_subscriptions",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.membership_payments",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "subscription_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "plan",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "plan = ANY (ARRAY['plus'::text, 'vip'::text, 'premium'::text])"
+          },
+          {
+            "name": "amount_kes",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "check": "amount_kes = ANY (ARRAY[299, 499, 799])"
+          },
+          {
+            "name": "currency",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'KES'::text",
+            "check": "currency = 'KES'::text"
+          },
+          {
+            "name": "provider",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'paystack'::text",
+            "check": "provider = 'paystack'::text"
+          },
+          {
+            "name": "reference",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text, 'refunded'::text])"
+          },
+          {
+            "name": "paid_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "membership_payments_user_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "membership_payments_subscription_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "subscription_id"
+            ],
+            "target_table": "public.membership_subscriptions",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_skin_selections",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "skin_id",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "skin_id ~ '^[a-z0-9-]{2,60}$'::text"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_skin_selections_user_id_fkey",
+            "source_table": "public.profile_skin_selections",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moments",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "media_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "media_type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "media_type = ANY (ARRAY['image'::text, 'video'::text])"
+          },
+          {
+            "name": "caption",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(caption) <= 500"
+          },
+          {
+            "name": "moderation_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "moderation_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_comments_moment_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moments_user_id_fkey",
+            "source_table": "public.moments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_likes_moment_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moment_likes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "moment_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "moment_id",
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_likes_user_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_likes_moment_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moment_comments",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "moment_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "content",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(btrim(content)) >= 1 AND char_length(btrim(content)) <= 500"
+          },
+          {
+            "name": "moderation_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "moderation_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_comments_moment_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_comments_user_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_likes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "from_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "to_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_likes_to_user_id_fkey",
+            "source_table": "public.profile_likes",
+            "source_columns": [
+              "to_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "profile_likes_from_user_id_fkey",
+            "source_table": "public.profile_likes",
+            "source_columns": [
+              "from_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.matches",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_a",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_b",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "matches_user_a_fkey",
+            "source_table": "public.matches",
+            "source_columns": [
+              "user_a"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "matches_user_b_fkey",
+            "source_table": "public.matches",
+            "source_columns": [
+              "user_b"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_match_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "conversations_match_id_fkey",
+            "source_table": "public.conversations",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.notifications",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "type = 'new_match'::text"
+          },
+          {
+            "name": "title",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "body",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "match_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "read_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "notifications_match_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_user_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.conversations",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "match_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "messages_conversation_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "conversation_id"
+            ],
+            "target_table": "public.conversations",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "conversations_match_id_fkey",
+            "source_table": "public.conversations",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.messages",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "conversation_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "sender_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "body",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(btrim(body)) >= 1 AND char_length(btrim(body)) <= 5000"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "messages_sender_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "sender_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "messages_conversation_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "conversation_id"
+            ],
+            "target_table": "public.conversations",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_passes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "from_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "to_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_passes_to_user_id_fkey",
+            "source_table": "public.profile_passes",
+            "source_columns": [
+              "to_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "profile_passes_from_user_id_fkey",
+            "source_table": "public.profile_passes",
+            "source_columns": [
+              "from_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_reports",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "reporter_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "reported_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "reason",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "reason = ANY (ARRAY['fake_profile'::text, 'harassment'::text, 'inappropriate_content'::text, 'spam'::text, 'underage'::text, 'scam'::text, 'other'::text])"
+          },
+          {
+            "name": "details",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(details) <= 1000"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "reviewed_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_reports_reporter_id_fkey",
+            "source_table": "public.member_reports",
+            "source_columns": [
+              "reporter_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "member_reports_reported_user_id_fkey",
+            "source_table": "public.member_reports",
+            "source_columns": [
+              "reported_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.user_blocks",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "blocker_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "blocked_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "blocker_id",
+          "blocked_user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "user_blocks_blocker_id_fkey",
+            "source_table": "public.user_blocks",
+            "source_columns": [
+              "blocker_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "user_blocks_blocked_user_id_fkey",
+            "source_table": "public.user_blocks",
+            "source_columns": [
+              "blocked_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_skin_purchases",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "skin_id",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "skin_id = 'obsidian-diamond'::text"
+          },
+          {
+            "name": "amount_kes",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "70",
+            "check": "amount_kes = 70"
+          },
+          {
+            "name": "currency",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'KES'::text",
+            "check": "currency = 'KES'::text"
+          },
+          {
+            "name": "provider",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'paystack'::text",
+            "check": "provider = 'paystack'::text"
+          },
+          {
+            "name": "reference",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text])"
+          },
+          {
+            "name": "paid_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_skin_purchases_user_id_fkey",
+            "source_table": "public.profile_skin_purchases",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_global_settings",
+        "rls_enabled": true,
+        "rows": 8,
+        "columns": [
+          {
+            "name": "setting_key",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "setting_key = ANY (ARRAY['discover_enabled'::text, 'moments_enabled'::text, 'communities_enabled'::text, 'group_dates_enabled'::text, 'events_enabled'::text, 'music_enabled'::text, 'premium_memberships_enabled'::text, 'maintenance_mode'::text])"
+          },
+          {
+            "name": "setting_value",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "updated_by",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "setting_key"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_global_settings_updated_by_fkey",
+            "source_table": "public.amora_global_settings",
+            "source_columns": [
+              "updated_by"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "migrations": [
+      {
+        "version": "20261212074634",
+        "name": "create_amora_membership_payments"
+      },
+      {
+        "version": "20261212104228",
+        "name": "grant_membership_payment_access_to_service_role"
+      },
+      {
+        "version": "20261212113419",
+        "name": "create_profile_avatar_storage"
+      },
+      {
+        "version": "20261212133408",
+        "name": "create_profile_skin_selections"
+      },
+      {
+        "version": "20261212145143",
+        "name": "create_amora_moments_and_private_storage"
+      },
+      {
+        "version": "20261212161209",
+        "name": "create_amora_moment_likes_and_comments"
+      },
+      {
+        "version": "20261212181606",
+        "name": "profile_likes_and_mutual_matches"
+      },
+      {
+        "version": "20261212183433",
+        "name": "add_match_notifications"
+      },
+      {
+        "version": "20261213051742",
+        "name": "enable_messages_realtime"
+      },
+      {
+        "version": "20261213053631",
+        "name": "enable_amora_online_presence_channels"
+      },
+      {
+        "version": "20261213060908",
+        "name": "add_missing_foreign_key_indexes"
+      },
+      {
+        "version": "20261213093847",
+        "name": "update_profile_skin_membership_names"
+      },
+      {
+        "version": "20261213162544",
+        "name": "add_member_safety_reports_and_blocks"
+      },
+      {
+        "version": "20261213165130",
+        "name": "enforce_blocks_on_private_messages"
+      },
+      {
+        "version": "20261213182702",
+        "name": "grant_user_blocks_table_access"
+      },
+      {
+        "version": "20261215075013",
+        "name": "production_paystack_atomic_processing_prerequisites"
+      },
+      {
+        "version": "20261215081640",
+        "name": "visible_profile_membership_labels"
+      },
+      {
+        "version": "20261215205605",
+        "name": "tighten_member_privacy_rpc_permissions"
+      }
+    ]
+  },
+  "development": {
+    "tables": [
+      {
+        "name": "public.private_user_details",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "date_of_birth",
+            "data_type": "date",
+            "format": "date",
+            "options": [
+              "updatable"
+            ],
+            "check": "date_of_birth <= (CURRENT_DATE - '18 years'::interval)::date"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "private_user_details_user_id_fkey",
+            "source_table": "public.private_user_details",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profiles",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "username",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "username ~ '^[a-z0-9_]{3,20}$'::text"
+          },
+          {
+            "name": "display_name",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(display_name) >= 1 AND char_length(display_name) <= 40"
+          },
+          {
+            "name": "bio",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(bio) <= 300"
+          },
+          {
+            "name": "avatar_url",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "country",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "visibility",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'members'::text",
+            "check": "visibility = ANY (ARRAY['public'::text, 'members'::text, 'private'::text])"
+          },
+          {
+            "name": "is_discoverable",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "is_verified",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          },
+          {
+            "name": "incognito_enabled",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profiles_id_fkey",
+            "source_table": "public.profiles",
+            "source_columns": [
+              "id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.membership_subscriptions",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "plan",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "plan = ANY (ARRAY['plus'::text, 'vip'::text, 'premium'::text])"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'active'::text, 'expired'::text, 'cancelled'::text])"
+          },
+          {
+            "name": "current_period_start",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "current_period_end",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "membership_subscriptions_user_id_fkey",
+            "source_table": "public.membership_subscriptions",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "membership_payments_subscription_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "subscription_id"
+            ],
+            "target_table": "public.membership_subscriptions",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.membership_payments",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "comment": "Nullable so payment audit rows can be retained without identifying a deleted member."
+          },
+          {
+            "name": "subscription_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "plan",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "plan = ANY (ARRAY['plus'::text, 'vip'::text, 'premium'::text])"
+          },
+          {
+            "name": "amount_kes",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "check": "amount_kes = ANY (ARRAY[299, 499, 799])"
+          },
+          {
+            "name": "currency",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'KES'::text",
+            "check": "currency = 'KES'::text"
+          },
+          {
+            "name": "provider",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'paystack'::text",
+            "check": "provider = 'paystack'::text"
+          },
+          {
+            "name": "reference",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text, 'refunded'::text])"
+          },
+          {
+            "name": "paid_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "membership_payments_subscription_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "subscription_id"
+            ],
+            "target_table": "public.membership_subscriptions",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "membership_payments_user_id_fkey",
+            "source_table": "public.membership_payments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_skin_selections",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "skin_id",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "skin_id ~ '^[a-z0-9-]{2,60}$'::text"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_skin_selections_user_id_fkey",
+            "source_table": "public.profile_skin_selections",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moment_likes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "moment_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "moment_id",
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_likes_moment_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_likes_user_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moment_comments",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "moment_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "content",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(btrim(content)) >= 1 AND char_length(btrim(content)) <= 500"
+          },
+          {
+            "name": "moderation_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "moderation_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_comments_user_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_comments_moment_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.moments",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "media_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "media_type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "media_type = ANY (ARRAY['image'::text, 'video'::text])"
+          },
+          {
+            "name": "caption",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(caption) <= 500"
+          },
+          {
+            "name": "moderation_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "moderation_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "expires_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "(now() + '24:00:00'::interval)"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "moment_comments_moment_id_fkey",
+            "source_table": "public.moment_comments",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moments_user_id_fkey",
+            "source_table": "public.moments",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_moment_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "moment_likes_moment_id_fkey",
+            "source_table": "public.moment_likes",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_likes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "from_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "to_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "is_priority",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_likes_from_user_id_fkey",
+            "source_table": "public.profile_likes",
+            "source_columns": [
+              "from_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "profile_likes_to_user_id_fkey",
+            "source_table": "public.profile_likes",
+            "source_columns": [
+              "to_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.matches",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_a",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_b",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "matches_user_a_fkey",
+            "source_table": "public.matches",
+            "source_columns": [
+              "user_a"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_match_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "conversations_match_id_fkey",
+            "source_table": "public.conversations",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_speed_date_sessions_match_id_fkey",
+            "source_table": "public.amora_speed_date_sessions",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "matches_user_b_fkey",
+            "source_table": "public.matches",
+            "source_columns": [
+              "user_b"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.notifications",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "type = 'new_match'::text"
+          },
+          {
+            "name": "title",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "body",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "match_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "read_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "moment_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "community_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "event_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "music_share_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "notifications_event_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "event_id"
+            ],
+            "target_table": "public.amora_events",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_match_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_user_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_moment_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "moment_id"
+            ],
+            "target_table": "public.moments",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_community_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_music_share_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "music_share_id"
+            ],
+            "target_table": "public.amora_music_shares",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.conversations",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "match_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "conversations_match_id_fkey",
+            "source_table": "public.conversations",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "messages_conversation_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "conversation_id"
+            ],
+            "target_table": "public.conversations",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.messages",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "conversation_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "sender_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "body",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(btrim(body)) >= 1 AND char_length(btrim(body)) <= 5000"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "message_type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'text'::text",
+            "check": "message_type = ANY (ARRAY['text'::text, 'image'::text, 'video'::text, 'voice'::text, 'sticker'::text])"
+          },
+          {
+            "name": "media_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "media_mime_type",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "duration_seconds",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "read_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "message_reactions_message_id_fkey",
+            "source_table": "public.message_reactions",
+            "source_columns": [
+              "message_id"
+            ],
+            "target_table": "public.messages",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "messages_conversation_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "conversation_id"
+            ],
+            "target_table": "public.conversations",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "messages_sender_id_fkey",
+            "source_table": "public.messages",
+            "source_columns": [
+              "sender_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_reports",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "reporter_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "reported_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "reason",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "reason = ANY (ARRAY['fake_profile'::text, 'harassment'::text, 'inappropriate_content'::text, 'spam'::text, 'underage'::text, 'scam'::text, 'other'::text])"
+          },
+          {
+            "name": "details",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(details) <= 1000"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'reviewing'::text, 'resolved'::text, 'dismissed'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "reviewed_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "reviewed_by",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "review_note",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "review_note IS NULL OR char_length(review_note) <= 500"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_reports_reporter_id_fkey",
+            "source_table": "public.member_reports",
+            "source_columns": [
+              "reporter_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "member_reports_reported_user_id_fkey",
+            "source_table": "public.member_reports",
+            "source_columns": [
+              "reported_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "member_reports_reviewed_by_fkey",
+            "source_table": "public.member_reports",
+            "source_columns": [
+              "reviewed_by"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.user_blocks",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "blocker_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "blocked_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "blocker_id",
+          "blocked_user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "user_blocks_blocker_id_fkey",
+            "source_table": "public.user_blocks",
+            "source_columns": [
+              "blocker_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "user_blocks_blocked_user_id_fkey",
+            "source_table": "public.user_blocks",
+            "source_columns": [
+              "blocked_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_passes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "from_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "to_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_passes_from_user_id_fkey",
+            "source_table": "public.profile_passes",
+            "source_columns": [
+              "from_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "profile_passes_to_user_id_fkey",
+            "source_table": "public.profile_passes",
+            "source_columns": [
+              "to_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_skin_purchases",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "skin_id",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "skin_id = 'obsidian-diamond'::text"
+          },
+          {
+            "name": "amount_kes",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "70",
+            "check": "amount_kes = 70"
+          },
+          {
+            "name": "currency",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'KES'::text",
+            "check": "currency = 'KES'::text"
+          },
+          {
+            "name": "provider",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'paystack'::text",
+            "check": "provider = 'paystack'::text"
+          },
+          {
+            "name": "reference",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'successful'::text, 'failed'::text])"
+          },
+          {
+            "name": "paid_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_skin_purchases_user_id_fkey",
+            "source_table": "public.profile_skin_purchases",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.verification_requests",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "selfie_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'pending'::text",
+            "check": "status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])"
+          },
+          {
+            "name": "submitted_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "reviewed_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "reviewer_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "review_note",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "verification_requests_reviewer_id_fkey",
+            "source_table": "public.verification_requests",
+            "source_columns": [
+              "reviewer_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "verification_requests_user_id_fkey",
+            "source_table": "public.verification_requests",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_admins",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_admins_user_id_fkey",
+            "source_table": "public.amora_admins",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_risk_flags",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "member_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "signal_code",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "signal_code = ANY (ARRAY['underage_report'::text, 'multiple_independent_reports'::text])"
+          },
+          {
+            "name": "severity",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "severity = ANY (ARRAY['medium'::text, 'high'::text])"
+          },
+          {
+            "name": "report_count",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "1",
+            "check": "report_count > 0"
+          },
+          {
+            "name": "signal_summary",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'open'::text",
+            "check": "status = ANY (ARRAY['open'::text, 'reviewed'::text, 'action_required'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "reviewed_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "reviewer_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "review_note",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_risk_flags_reviewer_id_fkey",
+            "source_table": "public.amora_risk_flags",
+            "source_columns": [
+              "reviewer_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_risk_flags_member_id_fkey",
+            "source_table": "public.amora_risk_flags",
+            "source_columns": [
+              "member_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_match_profiles",
+        "rls_enabled": true,
+        "rows": 1,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "relationship_intention",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "relationship_intention = ANY (ARRAY['serious'::text, 'casual'::text, 'both'::text])"
+          },
+          {
+            "name": "preferred_intentions",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "ARRAY['serious'::text, 'casual'::text]",
+            "check": "preferred_intentions <@ ARRAY['serious'::text, 'casual'::text]"
+          },
+          {
+            "name": "interests",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::text[]",
+            "check": "cardinality(interests) <= 12"
+          },
+          {
+            "name": "lifestyle_tags",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::text[]",
+            "check": "cardinality(lifestyle_tags) <= 8"
+          },
+          {
+            "name": "personality_answers",
+            "data_type": "jsonb",
+            "format": "jsonb",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::jsonb",
+            "check": "jsonb_typeof(personality_answers) = 'object'::text"
+          },
+          {
+            "name": "gender",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "gender = ANY (ARRAY['male'::text, 'female'::text, 'nonbinary'::text])"
+          },
+          {
+            "name": "birth_date",
+            "data_type": "date",
+            "format": "date",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "birth_date IS NULL OR birth_date <= (CURRENT_DATE - '18 years'::interval)"
+          },
+          {
+            "name": "preferred_genders",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "ARRAY['male'::text, 'female'::text, 'nonbinary'::text]",
+            "check": "preferred_genders <@ ARRAY['male'::text, 'female'::text, 'nonbinary'::text]"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "preferred_min_age",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "18",
+            "check": "preferred_min_age >= 18 AND preferred_min_age <= 99"
+          },
+          {
+            "name": "preferred_max_age",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "99",
+            "check": "preferred_max_age >= 18 AND preferred_max_age <= 99"
+          },
+          {
+            "name": "preferred_max_distance_km",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "preferred_max_distance_km IS NULL OR preferred_max_distance_km >= 1 AND preferred_max_distance_km <= 5000"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_match_profiles_user_id_fkey",
+            "source_table": "public.member_match_profiles",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.profile_super_likes",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "from_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "to_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "profile_super_likes_to_user_id_fkey",
+            "source_table": "public.profile_super_likes",
+            "source_columns": [
+              "to_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "profile_super_likes_from_user_id_fkey",
+            "source_table": "public.profile_super_likes",
+            "source_columns": [
+              "from_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_discovery_locations",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "latitude",
+            "data_type": "double precision",
+            "format": "float8",
+            "options": [
+              "updatable"
+            ],
+            "check": "latitude >= '-90'::integer::double precision AND latitude <= 90::double precision"
+          },
+          {
+            "name": "longitude",
+            "data_type": "double precision",
+            "format": "float8",
+            "options": [
+              "updatable"
+            ],
+            "check": "longitude >= '-180'::integer::double precision AND longitude <= 180::double precision"
+          },
+          {
+            "name": "share_approximate",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_discovery_locations_user_id_fkey",
+            "source_table": "public.member_discovery_locations",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.message_reactions",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "message_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "emoji",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "emoji = ANY (ARRAY['❤️'::text, '😂'::text, '👍'::text, '😍'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "message_reactions_user_id_fkey",
+            "source_table": "public.message_reactions",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "message_reactions_message_id_fkey",
+            "source_table": "public.message_reactions",
+            "source_columns": [
+              "message_id"
+            ],
+            "target_table": "public.messages",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_message_preferences",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "share_read_receipts",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_message_preferences_user_id_fkey",
+            "source_table": "public.member_message_preferences",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_profile_public_details",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "favorite_music",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "education",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "occupation",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "languages",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::text[]",
+            "check": "cardinality(languages) <= 10"
+          },
+          {
+            "name": "prompt_one",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "prompt_one_answer",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(prompt_one_answer) <= 180"
+          },
+          {
+            "name": "prompt_two",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "prompt_two_answer",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(prompt_two_answer) <= 180"
+          },
+          {
+            "name": "voice_intro_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_profile_public_details_user_id_fkey",
+            "source_table": "public.member_profile_public_details",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_profile_gallery",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "storage_path",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ]
+          },
+          {
+            "name": "public_url",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "caption",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text"
+          },
+          {
+            "name": "position",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "0",
+            "check": "\"position\" >= 0 AND \"position\" <= 5"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_profile_gallery_user_id_fkey",
+            "source_table": "public.member_profile_gallery",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_safety_settings",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "emergency_contact_name",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(emergency_contact_name) >= 1 AND char_length(emergency_contact_name) <= 80"
+          },
+          {
+            "name": "emergency_contact_phone",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "emergency_contact_phone ~ '^\\+[1-9][0-9]{7,14}$'::text"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_safety_settings_user_id_fkey",
+            "source_table": "public.member_safety_settings",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_date_plans",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "person_name",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "person_name IS NULL OR char_length(person_name) <= 80"
+          },
+          {
+            "name": "venue",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(venue) >= 1 AND char_length(venue) <= 160"
+          },
+          {
+            "name": "starts_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "checkin_due_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'active'::text",
+            "check": "status = ANY (ARRAY['active'::text, 'checked_in'::text, 'closed'::text])"
+          },
+          {
+            "name": "checked_in_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_date_plans_user_id_fkey",
+            "source_table": "public.member_date_plans",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_group_dates",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "host_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "title",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM title)) >= 2 AND char_length(TRIM(BOTH FROM title)) <= 80"
+          },
+          {
+            "name": "venue",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM venue)) >= 2 AND char_length(TRIM(BOTH FROM venue)) <= 160"
+          },
+          {
+            "name": "starts_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "description",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "''::text",
+            "check": "char_length(description) <= 500"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'planned'::text",
+            "check": "status = ANY (ARRAY['planned'::text, 'cancelled'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_group_dates_host_user_id_fkey",
+            "source_table": "public.amora_group_dates",
+            "source_columns": [
+              "host_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_group_date_members_group_date_id_fkey",
+            "source_table": "public.amora_group_date_members",
+            "source_columns": [
+              "group_date_id"
+            ],
+            "target_table": "public.amora_group_dates",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_group_date_members",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "group_date_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'invited'::text",
+            "check": "status = ANY (ARRAY['invited'::text, 'accepted'::text, 'declined'::text])"
+          },
+          {
+            "name": "responded_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "group_date_id",
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_group_date_members_group_date_id_fkey",
+            "source_table": "public.amora_group_date_members",
+            "source_columns": [
+              "group_date_id"
+            ],
+            "target_table": "public.amora_group_dates",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_group_date_members_user_id_fkey",
+            "source_table": "public.amora_group_date_members",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_communities",
+        "rls_enabled": true,
+        "rows": 8,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "name",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM name)) >= 3 AND char_length(TRIM(BOTH FROM name)) <= 60"
+          },
+          {
+            "name": "slug",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ],
+            "check": "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text"
+          },
+          {
+            "name": "topic",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "topic = ANY (ARRAY['Music'::text, 'Movies & Anime'::text, 'Food & Cooking'::text, 'Travel'::text, 'Fitness & Wellness'::text, 'Books & Learning'::text, 'Gaming'::text, 'Photography & Art'::text, 'Faith & Values'::text, 'Other'::text])"
+          },
+          {
+            "name": "description",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM description)) >= 10 AND char_length(TRIM(BOTH FROM description)) <= 300"
+          },
+          {
+            "name": "created_by",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "is_active",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_communities_created_by_fkey",
+            "source_table": "public.amora_communities",
+            "source_columns": [
+              "created_by"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_community_members_community_id_fkey",
+            "source_table": "public.amora_community_members",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_community_posts_community_id_fkey",
+            "source_table": "public.amora_community_posts",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_community_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_community_members",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "community_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "joined_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "community_id",
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_community_members_community_id_fkey",
+            "source_table": "public.amora_community_members",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_community_members_user_id_fkey",
+            "source_table": "public.amora_community_members",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_community_posts",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "community_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "body",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM body)) >= 1 AND char_length(TRIM(BOTH FROM body)) <= 1000"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_community_posts_community_id_fkey",
+            "source_table": "public.amora_community_posts",
+            "source_columns": [
+              "community_id"
+            ],
+            "target_table": "public.amora_communities",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_community_posts_user_id_fkey",
+            "source_table": "public.amora_community_posts",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_events",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "host_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "title",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM title)) >= 3 AND char_length(TRIM(BOTH FROM title)) <= 80"
+          },
+          {
+            "name": "category",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "category = ANY (ARRAY['Social & Coffee'::text, 'Food & Dining'::text, 'Outdoor & Adventure'::text, 'Sports & Fitness'::text, 'Music & Entertainment'::text, 'Arts & Culture'::text, 'Learning & Networking'::text, 'Other'::text])"
+          },
+          {
+            "name": "venue",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM venue)) >= 3 AND char_length(TRIM(BOTH FROM venue)) <= 180"
+          },
+          {
+            "name": "starts_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "description",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM description)) >= 5 AND char_length(TRIM(BOTH FROM description)) <= 600"
+          },
+          {
+            "name": "capacity",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "capacity IS NULL OR capacity >= 2 AND capacity <= 200"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'planned'::text",
+            "check": "status = ANY (ARRAY['planned'::text, 'cancelled'::text, 'completed'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_event_rsvps_event_id_fkey",
+            "source_table": "public.amora_event_rsvps",
+            "source_columns": [
+              "event_id"
+            ],
+            "target_table": "public.amora_events",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "notifications_event_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "event_id"
+            ],
+            "target_table": "public.amora_events",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_events_host_user_id_fkey",
+            "source_table": "public.amora_events",
+            "source_columns": [
+              "host_user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_event_rsvps",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "event_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'going'::text",
+            "check": "status = ANY (ARRAY['going'::text, 'interested'::text])"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "event_id",
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_event_rsvps_user_id_fkey",
+            "source_table": "public.amora_event_rsvps",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_event_rsvps_event_id_fkey",
+            "source_table": "public.amora_event_rsvps",
+            "source_columns": [
+              "event_id"
+            ],
+            "target_table": "public.amora_events",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_music_shares",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "title",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM title)) >= 1 AND char_length(TRIM(BOTH FROM title)) <= 100"
+          },
+          {
+            "name": "artist",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "char_length(TRIM(BOTH FROM artist)) >= 1 AND char_length(TRIM(BOTH FROM artist)) <= 100"
+          },
+          {
+            "name": "music_url",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "music_url IS NULL OR char_length(music_url) <= 500 AND music_url ~~ 'https://%'::text"
+          },
+          {
+            "name": "note",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "note IS NULL OR char_length(note) <= 240"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "notifications_music_share_id_fkey",
+            "source_table": "public.notifications",
+            "source_columns": [
+              "music_share_id"
+            ],
+            "target_table": "public.amora_music_shares",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_music_shares_user_id_fkey",
+            "source_table": "public.amora_music_shares",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_entitlement_usage",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "action",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "action = 'undo_pass'::text"
+          },
+          {
+            "name": "period_start",
+            "data_type": "date",
+            "format": "date",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "used_count",
+            "data_type": "integer",
+            "format": "int4",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "0",
+            "check": "used_count >= 0"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id",
+          "action",
+          "period_start"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_entitlement_usage_user_id_fkey",
+            "source_table": "public.member_entitlement_usage",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_profile_boosts",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "starts_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "ends_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_profile_boosts_user_id_fkey",
+            "source_table": "public.amora_profile_boosts",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.member_notification_preferences",
+        "rls_enabled": true,
+        "rows": 0,
+        "comment": "Per-member notification category choices. Essential account, security and billing notices are not user-disableable.",
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "likes_matches",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "messages",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "moments",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "community_activity",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "music_discovery",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "product_updates",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "group_notifications",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "quiet_hours_enabled",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "false"
+          },
+          {
+            "name": "quiet_hours_start",
+            "data_type": "time without time zone",
+            "format": "time",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'22:00:00'::time without time zone"
+          },
+          {
+            "name": "quiet_hours_end",
+            "data_type": "time without time zone",
+            "format": "time",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'08:00:00'::time without time zone"
+          },
+          {
+            "name": "quiet_hours_timezone",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'UTC'::text",
+            "check": "length(quiet_hours_timezone) >= 1 AND length(quiet_hours_timezone) <= 64"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "member_notification_preferences_user_id_fkey",
+            "source_table": "public.member_notification_preferences",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_push_subscriptions",
+        "rls_enabled": true,
+        "rows": 0,
+        "comment": "Private Web Push endpoint credentials. Access only through authenticated server-side Edge Functions; never expose subscription keys to clients.",
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "endpoint",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable",
+              "unique"
+            ],
+            "check": "length(endpoint) >= 20 AND length(endpoint) <= 2048"
+          },
+          {
+            "name": "p256dh",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "length(p256dh) >= 20 AND length(p256dh) <= 256"
+          },
+          {
+            "name": "auth_key",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "length(auth_key) >= 8 AND length(auth_key) <= 256"
+          },
+          {
+            "name": "expiration_time",
+            "data_type": "bigint",
+            "format": "int8",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "user_agent",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "user_agent IS NULL OR length(user_agent) <= 512"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "last_seen_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_push_subscriptions_user_id_fkey",
+            "source_table": "public.amora_push_subscriptions",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_support_tickets",
+        "rls_enabled": true,
+        "rows": 0,
+        "comment": "Private support requests. Members can create and read only their own tickets; staff access must use a trusted server-side role.",
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "category",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "category = ANY (ARRAY['technical'::text, 'account'::text, 'membership'::text, 'payment'::text, 'privacy'::text, 'other'::text])"
+          },
+          {
+            "name": "subject",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "length(TRIM(BOTH FROM subject)) >= 4 AND length(TRIM(BOTH FROM subject)) <= 100"
+          },
+          {
+            "name": "message",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "length(TRIM(BOTH FROM message)) >= 15 AND length(TRIM(BOTH FROM message)) <= 3000"
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'open'::text",
+            "check": "status = ANY (ARRAY['open'::text, 'in_progress'::text, 'resolved'::text, 'closed'::text])"
+          },
+          {
+            "name": "staff_reply",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ],
+            "check": "staff_reply IS NULL OR length(staff_reply) <= 3000"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_support_tickets_user_id_fkey",
+            "source_table": "public.amora_support_tickets",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_admin_activity_log_ticket_id_fkey",
+            "source_table": "public.amora_admin_activity_log",
+            "source_columns": [
+              "ticket_id"
+            ],
+            "target_table": "public.amora_support_tickets",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_support_ticket_audit_ticket_id_fkey",
+            "source_table": "public.amora_support_ticket_audit",
+            "source_columns": [
+              "ticket_id"
+            ],
+            "target_table": "public.amora_support_tickets",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_support_ticket_audit",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "ticket_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "actor_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "action",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "action = ANY (ARRAY['reply'::text, 'status_change'::text])"
+          },
+          {
+            "name": "previous_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "new_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_support_ticket_audit_actor_id_fkey",
+            "source_table": "public.amora_support_ticket_audit",
+            "source_columns": [
+              "actor_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_support_ticket_audit_ticket_id_fkey",
+            "source_table": "public.amora_support_ticket_audit",
+            "source_columns": [
+              "ticket_id"
+            ],
+            "target_table": "public.amora_support_tickets",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_admin_activity_log",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "actor_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "action",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "action = ANY (ARRAY['reply'::text, 'status_change'::text])"
+          },
+          {
+            "name": "ticket_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "previous_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "new_status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_admin_activity_log_actor_id_fkey",
+            "source_table": "public.amora_admin_activity_log",
+            "source_columns": [
+              "actor_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_admin_activity_log_ticket_id_fkey",
+            "source_table": "public.amora_admin_activity_log",
+            "source_columns": [
+              "ticket_id"
+            ],
+            "target_table": "public.amora_support_tickets",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_admin_staff_permissions",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "role",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "role = ANY (ARRAY['moderator'::text, 'support'::text, 'trust_safety'::text])"
+          },
+          {
+            "name": "permissions",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::text[]",
+            "check": "permissions <@ ARRAY['support'::text, 'moderation'::text, 'verification'::text, 'member_lookup'::text, 'payments_view'::text, 'health_view'::text]"
+          },
+          {
+            "name": "granted_by",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_admin_staff_permissions_user_id_fkey",
+            "source_table": "public.amora_admin_staff_permissions",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_admin_staff_permissions_granted_by_fkey",
+            "source_table": "public.amora_admin_staff_permissions",
+            "source_columns": [
+              "granted_by"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_global_settings",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "setting_key",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "setting_key = ANY (ARRAY['discover_enabled'::text, 'moments_enabled'::text, 'communities_enabled'::text, 'group_dates_enabled'::text, 'events_enabled'::text, 'music_enabled'::text, 'premium_memberships_enabled'::text, 'maintenance_mode'::text])"
+          },
+          {
+            "name": "setting_value",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "true"
+          },
+          {
+            "name": "updated_by",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "updated_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "setting_key"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_global_settings_updated_by_fkey",
+            "source_table": "public.amora_global_settings",
+            "source_columns": [
+              "updated_by"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_admin_staff_permission_audit",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "target_user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "actor_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "action",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "check": "action = ANY (ARRAY['granted'::text, 'updated'::text, 'revoked'::text])"
+          },
+          {
+            "name": "role",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "permissions",
+            "data_type": "ARRAY",
+            "format": "_text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'{}'::text[]"
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ]
+      },
+      {
+        "name": "public.amora_speed_date_queue",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "user_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "joined_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "expires_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "(now() + '00:05:00'::interval)"
+          }
+        ],
+        "primary_keys": [
+          "user_id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_speed_date_queue_user_id_fkey",
+            "source_table": "public.amora_speed_date_queue",
+            "source_columns": [
+              "user_id"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "public.amora_speed_date_sessions",
+        "rls_enabled": true,
+        "rows": 0,
+        "columns": [
+          {
+            "name": "id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "gen_random_uuid()"
+          },
+          {
+            "name": "participant_a",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "participant_b",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "updatable"
+            ]
+          },
+          {
+            "name": "status",
+            "data_type": "text",
+            "format": "text",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "'active'::text",
+            "check": "status = ANY (ARRAY['active'::text, 'awaiting_decision'::text, 'matched'::text, 'passed'::text, 'expired'::text, 'cancelled'::text])"
+          },
+          {
+            "name": "starts_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          },
+          {
+            "name": "ends_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "(now() + '00:03:00'::interval)"
+          },
+          {
+            "name": "decision_expires_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "participant_a_liked",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "participant_b_liked",
+            "data_type": "boolean",
+            "format": "bool",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "match_id",
+            "data_type": "uuid",
+            "format": "uuid",
+            "options": [
+              "nullable",
+              "updatable"
+            ]
+          },
+          {
+            "name": "created_at",
+            "data_type": "timestamp with time zone",
+            "format": "timestamptz",
+            "options": [
+              "updatable"
+            ],
+            "default_value": "now()"
+          }
+        ],
+        "primary_keys": [
+          "id"
+        ],
+        "foreign_key_constraints": [
+          {
+            "name": "amora_speed_date_sessions_participant_a_fkey",
+            "source_table": "public.amora_speed_date_sessions",
+            "source_columns": [
+              "participant_a"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_speed_date_sessions_match_id_fkey",
+            "source_table": "public.amora_speed_date_sessions",
+            "source_columns": [
+              "match_id"
+            ],
+            "target_table": "public.matches",
+            "target_columns": [
+              "id"
+            ]
+          },
+          {
+            "name": "amora_speed_date_sessions_participant_b_fkey",
+            "source_table": "public.amora_speed_date_sessions",
+            "source_columns": [
+              "participant_b"
+            ],
+            "target_table": "auth.users",
+            "target_columns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "migrations": [
+      {
+        "version": "20261214204248",
+        "name": "amora_core_schema_snapshot"
+      },
+      {
+        "version": "20261214204311",
+        "name": "identity_verification"
+      },
+      {
+        "version": "20261214204316",
+        "name": "identity_verification_admin_review"
+      },
+      {
+        "version": "20261214204321",
+        "name": "lock_verification_member_updates"
+      },
+      {
+        "version": "20261214204326",
+        "name": "phone_and_risk_signals"
+      },
+      {
+        "version": "20261214204333",
+        "name": "compatibility_matching"
+      },
+      {
+        "version": "20261214204415",
+        "name": "advanced_discover"
+      },
+      {
+        "version": "20261214204422",
+        "name": "advanced_messaging"
+      },
+      {
+        "version": "20261214204427",
+        "name": "voice_video_calls"
+      },
+      {
+        "version": "20261214204434",
+        "name": "better_profiles"
+      },
+      {
+        "version": "20261214204439",
+        "name": "safety_tools"
+      },
+      {
+        "version": "20261214204445",
+        "name": "blocked_members_unmatching"
+      },
+      {
+        "version": "20261214204449",
+        "name": "member_report_moderation"
+      },
+      {
+        "version": "20261214204455",
+        "name": "moments_24_hour_stories"
+      },
+      {
+        "version": "20261214204507",
+        "name": "group_dating"
+      },
+      {
+        "version": "20261214204514",
+        "name": "interest_communities"
+      },
+      {
+        "version": "20261214204519",
+        "name": "events_group_meetups"
+      },
+      {
+        "version": "20261214204526",
+        "name": "music_discovery"
+      },
+      {
+        "version": "20261214204600",
+        "name": "membership_entitlements"
+      },
+      {
+        "version": "20261214204606",
+        "name": "account_deletion_audit"
+      },
+      {
+        "version": "20261214204615",
+        "name": "notification_preferences"
+      },
+      {
+        "version": "20261214204621",
+        "name": "notification_event_triggers"
+      },
+      {
+        "version": "20261214204625",
+        "name": "moment_notification_events"
+      },
+      {
+        "version": "20261214204631",
+        "name": "community_event_notification_events"
+      },
+      {
+        "version": "20261214204637",
+        "name": "music_discovery_notification_events"
+      },
+      {
+        "version": "20261214204642",
+        "name": "notification_quiet_hours_and_grouping"
+      },
+      {
+        "version": "20261214204648",
+        "name": "amora_push_subscriptions"
+      },
+      {
+        "version": "20261214204652",
+        "name": "amora_support_tickets"
+      },
+      {
+        "version": "20261214204659",
+        "name": "admin_payment_reporting"
+      },
+      {
+        "version": "20261214204704",
+        "name": "admin_support_centre"
+      },
+      {
+        "version": "20261214204709",
+        "name": "admin_activity_log"
+      },
+      {
+        "version": "20261214204714",
+        "name": "admin_staff_permissions"
+      },
+      {
+        "version": "20261214204721",
+        "name": "global_platform_settings"
+      },
+      {
+        "version": "20261214204726",
+        "name": "admin_staff_permission_audit"
+      },
+      {
+        "version": "20261214204828",
+        "name": "security_and_policy_hardening"
+      },
+      {
+        "version": "20261214204859",
+        "name": "global_table_privilege_hardening"
+      },
+      {
+        "version": "20261215044517",
+        "name": "public_feature_flags_and_maintenance"
+      },
+      {
+        "version": "20261215044703",
+        "name": "service_role_public_settings_execute"
+      },
+      {
+        "version": "20261215044803",
+        "name": "feature_flag_row_level_enforcement"
+      },
+      {
+        "version": "20261215044829",
+        "name": "maintenance_row_level_gate"
+      },
+      {
+        "version": "20261215045013",
+        "name": "support_staff_scope_enforcement"
+      },
+      {
+        "version": "20261215045345",
+        "name": "public_flags_invoker_view"
+      },
+      {
+        "version": "20261215045422",
+        "name": "public_flags_invoker_view_rls"
+      },
+      {
+        "version": "20261215045510",
+        "name": "limit_visible_skin_lookup"
+      },
+      {
+        "version": "20261215045817",
+        "name": "member_rpc_feature_and_maintenance_guards"
+      },
+      {
+        "version": "20261215045838",
+        "name": "guard_feature_read_rpcs"
+      },
+      {
+        "version": "20261215045900",
+        "name": "guard_discover_mutations"
+      },
+      {
+        "version": "20261215045937",
+        "name": "storage_feature_and_maintenance_gates"
+      },
+      {
+        "version": "20261215050528",
+        "name": "owner_premium_preview_entitlements"
+      },
+      {
+        "version": "20261215050548",
+        "name": "group_date_feature_response_guard"
+      },
+      {
+        "version": "20261215061648",
+        "name": "discover_age_distance_preferences"
+      },
+      {
+        "version": "20261215081616",
+        "name": "visible_profile_membership_labels"
+      },
+      {
+        "version": "20261215212822",
+        "name": "add_incognito_profile_privacy"
+      },
+      {
+        "version": "20261215212858",
+        "name": "enforce_incognito_on_profile_maintenance_policy"
+      },
+      {
+        "version": "20261215213029",
+        "name": "tighten_media_storage_policies"
+      },
+      {
+        "version": "20261215213202",
+        "name": "secure_membership_payment_records"
+      },
+      {
+        "version": "20261215213356",
+        "name": "enforce_incognito_across_discovery_endpoints"
+      },
+      {
+        "version": "20261215213416",
+        "name": "remove_broad_feature_and_maintenance_rls_policies"
+      },
+      {
+        "version": "20261215213452",
+        "name": "complete_incognito_rls_visibility_rules"
+      },
+      {
+        "version": "20261215213501",
+        "name": "allow_incognito_profiles_to_liked_members"
+      },
+      {
+        "version": "20261215213506",
+        "name": "keep_initiated_incognito_likes_visible"
+      },
+      {
+        "version": "20261215213519",
+        "name": "require_server_side_like_quota_enforcement"
+      },
+      {
+        "version": "20261215213602",
+        "name": "hide_incognito_profiles_from_boost_ranking"
+      },
+      {
+        "version": "20261215213630",
+        "name": "restrict_member_discovery_helper_rpcs"
+      },
+      {
+        "version": "20261215214101",
+        "name": "add_priority_likes"
+      },
+      {
+        "version": "20261215214357",
+        "name": "add_secure_speed_dating_sessions"
+      },
+      {
+        "version": "20261215214410",
+        "name": "harden_speed_date_session_decisions"
+      },
+      {
+        "version": "20261215214428",
+        "name": "allow_early_speed_date_decisions"
+      },
+      {
+        "version": "20261215214559",
+        "name": "require_speed_date_preference_profiles"
+      },
+      {
+        "version": "20261215214633",
+        "name": "add_finish_speed_date_rpc"
+      },
+      {
+        "version": "20261215214655",
+        "name": "require_finished_speed_date_before_choice"
+      },
+      {
+        "version": "20261215214727",
+        "name": "bind_speed_date_signals_to_session_members"
+      },
+      {
+        "version": "20261215214740",
+        "name": "enforce_speed_date_decision_deadline"
+      },
+      {
+        "version": "20261215214907",
+        "name": "add_astrology_compatibility_lookup"
+      },
+      {
+        "version": "20261215215104",
+        "name": "limit_astrology_to_visible_adult_profiles"
+      },
+      {
+        "version": "20261215215141",
+        "name": "remove_duplicate_match_notifications_trigger"
+      },
+      {
+        "version": "20261215215206",
+        "name": "cancel_speed_dates_after_member_block"
+      },
+      {
+        "version": "20261216063554",
+        "name": "add_missing_foreign_key_indexes"
+      },
+      {
+        "version": "20261216063710",
+        "name": "consolidate_member_profile_and_payment_policies"
+      },
+      {
+        "version": "20261216072844",
+        "name": "prevent_duplicate_username_signup_failures"
+      },
+      {
+        "version": "20261216072912",
+        "name": "correct_signup_date_validation_regex"
+      }
+    ]
+  }
+}

@@ -7,6 +7,33 @@
 
 begin;
 
+do $preflight$
+begin
+  if to_regclass('public.member_reports') is null
+     or to_regclass('public.user_blocks') is null
+     or to_regclass('public.matches') is null
+     or to_regclass('public.profile_likes') is null
+     or to_regclass('public.profile_super_likes') is null
+     or to_regclass('public.moments') is null
+     or to_regclass('public.moment_likes') is null
+     or to_regclass('public.amora_speed_date_sessions') is null then
+    raise exception 'Safety/blocking migration preflight failed: a required table is missing';
+  end if;
+  if to_regprocedure('public.is_amora_admin()') is null then
+    raise exception 'Safety/blocking migration preflight failed: trusted admin helper is missing';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='reviewed_by'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='review_note'
+  ) then
+    raise exception 'Safety/blocking migration preflight failed: report review columns are missing';
+  end if;
+end
+$preflight$;
+
 -- Member report admin queue. Reporter-facing RLS stays private; admins read through RPC.
 create or replace function public.admin_list_member_reports()
 returns table(
@@ -37,7 +64,7 @@ begin
   order by r.created_at asc;
 end;
 $$;
-revoke all on function public.admin_list_member_reports() from public,anon;
+revoke all on function public.admin_list_member_reports() from public,anon,service_role;
 grant execute on function public.admin_list_member_reports() to authenticated;
 
 create or replace function public.admin_review_member_report(
@@ -64,7 +91,7 @@ begin
   if not found then raise exception 'Pending report not found'; end if;
 end;
 $$;
-revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon;
+revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon,service_role;
 grant execute on function public.admin_review_member_report(uuid,text,text) to authenticated;
 
 -- Restrict report-table grants to the intended member workflow.
@@ -83,6 +110,23 @@ begin
   delete from public.profile_likes l
   where (l.from_user_id=new.blocker_id and l.to_user_id=new.blocked_user_id)
      or (l.from_user_id=new.blocked_user_id and l.to_user_id=new.blocker_id);
+  delete from public.profile_super_likes s
+  where (s.from_user_id=new.blocker_id and s.to_user_id=new.blocked_user_id)
+     or (s.from_user_id=new.blocked_user_id and s.to_user_id=new.blocker_id);
+  delete from public.moment_likes ml
+  using public.moments m
+  where ml.moment_id=m.id
+    and (
+      (ml.user_id=new.blocker_id and m.user_id=new.blocked_user_id)
+      or (ml.user_id=new.blocked_user_id and m.user_id=new.blocker_id)
+    );
+  update public.amora_speed_date_sessions s
+  set status='cancelled',
+      ends_at=least(s.ends_at,now()),
+      decision_expires_at=now()
+  where ((s.participant_a=new.blocker_id and s.participant_b=new.blocked_user_id)
+      or (s.participant_a=new.blocked_user_id and s.participant_b=new.blocker_id))
+    and s.status in ('active','awaiting_decision');
   delete from public.matches m
   where (m.user_a=new.blocker_id and m.user_b=new.blocked_user_id)
      or (m.user_a=new.blocked_user_id and m.user_b=new.blocker_id);
@@ -93,7 +137,7 @@ drop trigger if exists user_blocks_remove_existing_match on public.user_blocks;
 create trigger user_blocks_remove_existing_match
 after insert on public.user_blocks
 for each row execute function public.remove_match_after_block();
-revoke all on function public.remove_match_after_block() from public, anon, authenticated;
+revoke all on function public.remove_match_after_block() from public, anon, authenticated, service_role;
 
 create or replace function public.unmatch_amora_member(p_match_id uuid)
 returns boolean
@@ -120,6 +164,15 @@ begin
     from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
   ));
 
+  delete from public.profile_super_likes s
+  where (s.from_user_id = current_user_id and s.to_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  )) or (s.to_user_id = current_user_id and s.from_user_id in (
+    select case when m.user_a = current_user_id then m.user_b else m.user_a end
+    from public.matches m where m.id = p_match_id and current_user_id in (m.user_a, m.user_b)
+  ));
+
   delete from public.matches m
   where m.id = p_match_id
     and (m.user_a = current_user_id or m.user_b = current_user_id)
@@ -128,7 +181,7 @@ begin
   return removed_match_id is not null;
 end;
 $$;
-revoke all on function public.unmatch_amora_member(uuid) from public, anon;
+revoke all on function public.unmatch_amora_member(uuid) from public, anon, service_role;
 grant execute on function public.unmatch_amora_member(uuid) to authenticated;
 
 commit;
@@ -138,9 +191,10 @@ commit;
 -- * Confirm a non-reporter cannot read the report; anon cannot access.
 -- * Confirm admin RPC rejects non-admin even though EXECUTE is granted to authenticated.
 -- * Confirm admin can list and update only pending/reviewing reports; review note <=500.
--- * Confirm block insert removes both directional likes and the match atomically.
+-- * Confirm block insert removes both directional profile_likes/profile_super_likes and cross-party moment_likes, cancels active Speed Dating sessions, and removes the match atomically.
 -- * Confirm repeated block insert and self-block are rejected by existing constraints.
--- * Confirm unmatch rejects a match ID not belonging to the caller and removes both likes.
+-- * Confirm unmatch rejects a match ID not belonging to the caller and removes both directional like tables.
+-- * Confirm either-direction blocks hide profiles, Moments, comments, likes, chat messages/media and Realtime topics.
 -- * Review retention: member_reports currently cascades when reporter or reported auth user is deleted.
 --   Decide whether moderation evidence should be retained/anonymized before changing FK behavior.
 -- * Verify function ACLs, SECURITY DEFINER ownership and empty search_path after installation.

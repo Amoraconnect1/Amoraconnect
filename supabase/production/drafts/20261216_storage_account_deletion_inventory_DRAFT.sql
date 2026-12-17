@@ -37,8 +37,13 @@ $preflight$;
 create table if not exists public.account_deletion_locks (
   user_id uuid primary key references auth.users(id) on delete cascade,
   request_id uuid not null unique,
-  requested_at timestamptz not null default now()
+  requested_at timestamptz not null default now(),
+  lease_expires_at timestamptz not null default (now() + interval '30 minutes')
 );
+
+-- Expiring leases recover safely if an Edge Function crashes after locking uploads.
+alter table public.account_deletion_locks
+  add column if not exists lease_expires_at timestamptz not null default (now() + interval '30 minutes');
 alter table public.account_deletion_locks enable row level security;
 revoke all on table public.account_deletion_locks from public, anon, authenticated;
 grant all on table public.account_deletion_locks to service_role;
@@ -58,6 +63,8 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user_id::text, 0));
+  delete from public.account_deletion_locks l
+  where l.user_id = v_user_id and l.lease_expires_at <= now();
   return not exists (
     select 1 from public.account_deletion_locks l where l.user_id = v_user_id
   );
@@ -84,9 +91,13 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
-  insert into public.account_deletion_locks(user_id, request_id)
-  values (p_user_id, p_request_id)
-  on conflict (user_id) do nothing;
+  insert into public.account_deletion_locks(user_id, request_id, requested_at, lease_expires_at)
+  values (p_user_id, p_request_id, now(), now() + interval '30 minutes')
+  on conflict (user_id) do update
+    set request_id = excluded.request_id,
+        requested_at = excluded.requested_at,
+        lease_expires_at = excluded.lease_expires_at
+    where account_deletion_locks.lease_expires_at <= now();
   get diagnostics v_inserted = row_count;
   return v_inserted = 1;
 end;
@@ -94,6 +105,33 @@ $begin_delete$;
 
 revoke all on function public.amora_begin_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.amora_begin_account_deletion(uuid, uuid) to service_role;
+
+create or replace function public.amora_renew_account_deletion(p_user_id uuid, p_request_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $renew_delete$
+begin
+  if pg_catalog.current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_user_id is null or p_request_id is null then
+    raise exception 'user ID and request ID are required';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
+  update public.account_deletion_locks
+     set lease_expires_at = now() + interval '30 minutes'
+   where user_id = p_user_id
+     and request_id = p_request_id
+     and lease_expires_at > now();
+  return found;
+end;
+$renew_delete$;
+
+revoke all on function public.amora_renew_account_deletion(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.amora_renew_account_deletion(uuid, uuid) to service_role;
 
 create or replace function public.amora_cancel_account_deletion(p_user_id uuid, p_request_id uuid)
 returns void

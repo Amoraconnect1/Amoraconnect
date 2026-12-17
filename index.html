@@ -8,7 +8,7 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=74">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
@@ -19,17 +19,19 @@
       <img src="amora-icon-192.png" alt="" class="brand-mark">
       <span>Amora</span>
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-controls="mainNav" aria-expanded="false">☰</button>
     <nav id="mainNav" class="nav">
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
+      <button data-page="connect" class="nav-link">Communities & Events</button>
+      <button data-page="admin" class="nav-link" id="adminNavLink" hidden>Admin</button>
        <button data-page="profile" class="nav-link">My Profile</button>
       <button data-page="dashboard" class="nav-link">Dashboard</button>
       <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
       <button data-page="signup" class="nav-cta">Join Amora</button>
-      <button id="installAppButton" class="nav-link" hidden>
+      <button id="installAppButton" class="nav-link" type="button" hidden>
   Install Amora
       </button>
     </nav>
@@ -135,8 +137,6 @@
   </button>
 </article>
 
-    </article>
-
     <article class="feature-card" id="notificationsCard">
       <h3>Notifications</h3>
       <p id="dashboardNotifications">You're all caught up.</p>
@@ -159,8 +159,10 @@
     <span class="eyebrow">Your activity</span>
     <h1>Notifications</h1>
     <p>Updates and activity for your account.</p>
+    <button class="btn secondary" type="button" id="markAllNotificationsRead">Mark all as read</button>
   </div>
   <div id="notificationsList" class="notifications-list"></div>
+  <button class="btn secondary" type="button" id="loadOlderNotifications" hidden>Load older notifications</button>
 </section>
 <section class="page section-wrap amora-messages-page" id="messages">
   <div class="amora-chat-app" id="amoraChatApp">
@@ -186,14 +188,22 @@
           <div class="chat-header-avatar" id="chatMemberAvatar">♡</div>
           <div class="chat-header-details"><h2 id="chatMemberName">Conversation</h2><p id="chatMemberStatus">Amora member</p></div>
           <div class="chat-header-actions">
+            <input type="search" id="messageSearchHeader" class="chat-message-search" placeholder="Search chat" aria-label="Search messages">
             <button type="button" id="refreshMessagesButton" class="chat-refresh-button" aria-label="Refresh messages" title="Refresh messages">↻</button>
           </div>
         </header>
+        <button type="button" id="loadOlderMessagesButton" class="btn secondary load-older-messages" hidden>Load older messages</button>
         <div id="chatMessages" class="amora-chat-messages"></div>
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
-          <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
+          <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off">
+          <label for="messageAttachment" class="chat-attachment-trigger" title="Attach a photo or video">＋</label>
+          <input type="file" id="messageAttachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/webm,audio/mp4,audio/m4a,audio/ogg" hidden>
+          <button type="button" id="recordVoiceNoteButton" class="chat-attachment-trigger" aria-label="Record voice note" title="Record voice note">🎙</button>
+          <small id="voiceRecordingStatus" class="message-attachment-name" aria-live="polite" hidden></small>
+          <small id="messageAttachmentName" class="message-attachment-name" hidden></small>
+          <div id="messageAttachmentPreview" class="message-attachment-preview" hidden aria-label="Attachment preview"></div>
           <button type="submit" aria-label="Send message" title="Send message">➤</button>
         </form>
       </div>
@@ -205,7 +215,166 @@
     </section>
   </div>
 </section>
-    <section class="page section-wrap" id="skins">
+    <section class="page section-wrap" id="connect">
+  <div class="section-heading">
+    <span class="eyebrow">MEET BEYOND THE MATCH</span>
+    <h1>Communities & Events</h1>
+    <p>Find people who share your interests and meet safely in real life.</p>
+  </div>
+  <div class="social-hub-grid">
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">FIND YOUR PEOPLE</span><h2>Communities</h2><p>Join conversations around shared interests.</p></div></div>
+      <form id="communityCreateForm" class="social-create-form">
+        <h3>Create a community</h3>
+        <label>Community name<input id="communityName" type="text" minlength="3" maxlength="60" required></label>
+        <label>Topic<select id="communityTopic" required>
+          <option value="">Choose a topic</option><option>Music</option><option>Movies & Anime</option><option>Food & Cooking</option><option>Travel</option><option>Fitness & Wellness</option><option>Books & Learning</option><option>Gaming</option><option>Photography & Art</option><option>Faith & Values</option><option>Other</option>
+        </select></label>
+        <label>Description<textarea id="communityDescription" minlength="10" maxlength="300" rows="3" required></textarea></label>
+        <button class="btn primary" type="submit">Create community</button>
+      </form>
+      <div id="communitiesList" class="social-hub-list"><p class="muted">Loading communities…</p></div>
+    </section>
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">MEET IN PERSON</span><h2>Events</h2><p>Discover public meetups hosted by Amora members.</p></div></div>
+      <form id="eventCreateForm" class="social-create-form">
+        <h3>Host an event</h3>
+        <label>Event title<input id="eventTitle" type="text" minlength="3" maxlength="80" required></label>
+        <label>Category<select id="eventCategory" required>
+          <option value="">Choose a category</option><option>Social & Coffee</option><option>Food & Dining</option><option>Outdoor & Adventure</option><option>Sports & Fitness</option><option>Music & Entertainment</option><option>Arts & Culture</option><option>Learning & Networking</option><option>Other</option>
+        </select></label>
+        <label>Public venue or meeting point<input id="eventVenue" type="text" minlength="3" maxlength="180" required></label>
+        <label>Date and time<input id="eventStartsAt" type="datetime-local" required></label>
+        <label>Description<textarea id="eventDescription" minlength="5" maxlength="600" rows="3" required></textarea></label>
+        <label>Capacity (optional)<input id="eventCapacity" type="number" min="2" max="200" placeholder="No limit"></label>
+        <button class="btn primary" type="submit">Create event</button>
+      </form>
+      <div id="eventsList" class="social-hub-list"><p class="muted">Loading events…</p></div>
+    </section>
+  </div>
+  <div class="social-hub-grid social-hub-grid-secondary">
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">MAKE A PLAN</span><h2>Group Dates</h2><p>Invite your matches to a safe group meetup.</p></div></div>
+      <form id="groupDateCreateForm" class="social-create-form">
+        <h3>Plan a group date</h3>
+        <label>Plan title<input id="groupDateTitle" type="text" minlength="2" maxlength="80" required></label>
+        <label>Public venue<input id="groupDateVenue" type="text" minlength="2" maxlength="160" required></label>
+        <label>Date and time<input id="groupDateStartsAt" type="datetime-local" required></label>
+        <label>Description<textarea id="groupDateDescription" maxlength="500" rows="3"></textarea></label>
+        <fieldset><legend>Invite your matches</legend><div id="groupDateInvitees"><p class="muted">Loading your matches…</p></div></fieldset>
+        <button class="btn primary" type="submit">Send group invitations</button>
+      </form>
+      <div id="groupDatesList" class="social-hub-list"><p class="muted">Loading group dates…</p></div>
+    </section>
+    <section class="profile-panel social-hub-panel">
+      <div class="profile-panel-heading"><div><span class="eyebrow">SHARE A SOUNDTRACK</span><h2>Music Discovery</h2><p>Share songs and artists with your matches.</p></div></div>
+      <form id="musicShareCreateForm" class="social-create-form">
+        <h3>Share a song</h3>
+        <label>Song title<input id="musicShareTitle" type="text" minlength="1" maxlength="100" required></label>
+        <label>Artist<input id="musicShareArtist" type="text" minlength="1" maxlength="100" required></label>
+        <label>Music link (optional)<input id="musicShareUrl" type="url" maxlength="500" placeholder="https://…"></label>
+        <label>Note (optional)<textarea id="musicShareNote" maxlength="240" rows="2"></textarea></label>
+        <button class="btn primary" type="submit">Share music</button>
+      </form>
+      <div id="musicSharesList" class="social-hub-list"><p class="muted">Loading music shares…</p></div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="admin">
+  <div class="section-heading">
+    <span class="eyebrow">PRIVATE ADMIN AREA</span>
+    <h1>Amora Admin</h1>
+    <p>Review member safety, identity verification, support and platform activity.</p>
+  </div>
+  <div id="adminAccessMessage" class="profile-panel"><p class="muted">Checking administrator access…</p></div>
+  <div id="adminOverview" class="profile-panel"></div>
+  <section class="profile-panel admin-settings-panel">
+    <h2>Platform settings</h2>
+    <form id="adminSettingsForm" class="admin-settings-form">
+      <label class="check"><input id="adminDiscoverEnabled" type="checkbox"> Discover enabled</label>
+      <label class="check"><input id="adminMomentsEnabled" type="checkbox"> Moments enabled</label>
+      <label class="check"><input id="adminCommunitiesEnabled" type="checkbox"> Communities enabled</label>
+      <label class="check"><input id="adminGroupDatesEnabled" type="checkbox"> Group Dates enabled</label>
+      <label class="check"><input id="adminEventsEnabled" type="checkbox"> Events enabled</label>
+      <label class="check"><input id="adminMusicEnabled" type="checkbox"> Music Discovery enabled</label>
+      <label class="check"><input id="adminPremiumEnabled" type="checkbox"> Paid memberships enabled</label>
+      <label class="check"><input id="adminMaintenanceMode" type="checkbox"> Maintenance mode</label>
+      <button type="submit" class="btn primary">Save platform settings</button>
+    </form>
+  </section>
+  <section class="profile-panel admin-staff-panel">
+    <h2>Staff permissions</h2>
+    <form id="adminStaffForm" class="admin-settings-form">
+      <label>Staff member Auth user UUID<input id="adminStaffUserId" type="text" maxlength="36" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required></label>
+      <label>Role<select id="adminStaffRole"><option value="moderator">Moderator</option><option value="support">Support</option><option value="trust_safety">Trust & Safety</option></select></label>
+      <fieldset><legend>Permission scopes</legend>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="support"> Support</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="moderation"> Moderation</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="verification"> Verification</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="member_lookup"> Member lookup</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="payments_view"> Payments view</label>
+        <label class="check"><input type="checkbox" name="admin_staff_scope" value="health_view"> Health view</label>
+      </fieldset>
+      <button type="submit" class="btn secondary">Grant or update staff access</button>
+    </form>
+    <div id="adminStaffList" class="admin-list"></div>
+    <div id="adminStaffAuditList" class="admin-list"></div>
+  </section>
+  <div class="admin-dashboard-grid">
+    <section class="profile-panel" id="adminMemberLookupPanel">
+      <h2>Member lookup</h2>
+      <p class="muted">Search by username or display name. Only minimal profile and visibility details are shown.</p>
+      <form id="adminMemberLookupForm" class="admin-payment-filters">
+        <input id="adminMemberLookupQuery" type="search" minlength="2" maxlength="50" placeholder="Enter at least 2 characters" aria-label="Search members" required>
+        <input id="adminMemberLookupReason" type="text" minlength="5" maxlength="300" placeholder="Reason for accessing member records" aria-label="Reason for member lookup" required>
+        <button type="submit" class="btn secondary">Search</button>
+      </form>
+      <div id="adminMemberLookupResults" class="admin-list" aria-live="polite"></div>
+    </section>
+    <section class="profile-panel" id="adminMemberLookupAuditPanel">
+      <h2>Member lookup audit</h2>
+      <div id="adminMemberLookupAuditList" class="admin-list"></div>
+    </section>
+    <section class="profile-panel"><h2>Member reports</h2><div id="adminReportsList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Social content reports</h2><div id="adminSocialContentReportsList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Moment moderation</h2><div id="adminMomentsList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Moment comments</h2><div id="adminMomentCommentsList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Content moderation audit</h2><div id="adminContentAuditList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Communities, events and music moderation</h2><div id="adminSocialContentList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Identity verification</h2><div id="adminVerificationList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Risk signals</h2><div id="adminRiskList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Support tickets</h2><div id="adminSupportList" class="admin-list"></div></section>
+    <section class="profile-panel"><h2>Recent activity</h2><div id="adminActivityList" class="admin-list"></div></section>
+  </div>
+</section>
+
+<dialog id="socialContentReportDialog" class="social-report-dialog">
+  <form id="socialContentReportForm" class="social-report-form">
+    <h2>Report content</h2>
+    <p class="muted">Tell our moderation team what concerns you. Reports are private.</p>
+    <label>Reason
+      <select id="socialContentReportReason" required>
+        <option value="harassment">Harassment or bullying</option>
+        <option value="hate_or_abuse">Hate or abusive content</option>
+        <option value="sexual_content">Sexual or inappropriate content</option>
+        <option value="spam_or_scam">Spam or scam</option>
+        <option value="misinformation">Misleading information</option>
+        <option value="unsafe_meetup">Unsafe event or meetup</option>
+        <option value="other">Other concern</option>
+      </select>
+    </label>
+    <label>Additional details (optional)
+      <textarea id="socialContentReportDetails" maxlength="500" rows="3" placeholder="Add helpful context…"></textarea>
+    </label>
+    <div class="social-report-actions">
+      <button type="button" id="cancelSocialContentReport" class="btn secondary">Cancel</button>
+      <button type="submit" class="btn primary">Send report</button>
+    </div>
+  </form>
+</dialog>
+
+<section class="page section-wrap" id="skins">
   <div class="section-heading">
     <span class="eyebrow">Personalise your look</span>
     <h1>Amora Profile Skins</h1>
@@ -313,6 +482,19 @@
     </div>
   </div>
 
+  <div class="profile-panel profile-completion-panel" id="profileCompletionPanel">
+    <div class="profile-completion-heading">
+      <div>
+        <span class="eyebrow">PROFILE COMPLETION</span>
+        <h2>Build a profile people remember</h2>
+      </div>
+      <strong id="profileCompletionPercent" aria-live="polite">0%</strong>
+    </div>
+    <progress id="profileCompletionProgress" class="profile-completion-progress" max="100" value="0" aria-label="Profile completion"></progress>
+    <p id="profileCompletionHint" role="status">Complete a few essentials to help people get to know you.</p>
+    <ul id="profileCompletionChecklist" class="profile-completion-checklist"></ul>
+  </div>
+
   <div class="profile-content-grid">
 
     <div class="profile-main-column">
@@ -389,10 +571,62 @@
               <small>Allow other members to find your profile.</small>
             </span>
           </label>
+          <label class="profile-discover-option">
+            <input type="checkbox" id="profileIncognito">
+            <span>
+              <strong>Incognito mode</strong>
+              <small>Hide your profile from general Discover results. Members you've liked or matched with may still see you.</small>
+            </span>
+          </label>
 
           <button type="submit" class="btn primary full">
             Save Profile
           </button>
+        </form>
+      </div>
+
+      <div class="profile-panel profile-gallery-panel">
+        <div class="profile-panel-heading">
+          <div>
+            <span class="eyebrow">MORE OF YOU</span>
+            <h2>Photo Gallery</h2>
+            <p>Add up to six extra photos to your profile.</p>
+          </div>
+          <span class="profile-panel-icon">▧</span>
+        </div>
+        <form id="profileGalleryForm" class="profile-gallery-form">
+          <label>Choose photos
+            <input id="profileGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          </label>
+          <label>Caption (optional)
+            <input id="profileGalleryCaption" type="text" maxlength="120" placeholder="Add a short caption">
+          </label>
+          <button class="btn secondary" type="submit">Add to gallery</button>
+        </form>
+        <div id="profileGalleryGrid" class="profile-gallery-grid" aria-live="polite">
+          <p class="muted">Your gallery photos will appear here.</p>
+        </div>
+      </div>
+
+      <div class="profile-panel">
+        <div class="profile-panel-heading">
+          <div>
+            <span class="eyebrow">LET THEM KNOW YOU</span>
+            <h2>More About You</h2>
+            <p>Share interests and answers that help people start a conversation.</p>
+          </div>
+          <span class="profile-panel-icon">✧</span>
+        </div>
+        <form id="profileDetailsForm" class="profile-details-form">
+          <label>Favorite music<input id="profileFavoriteMusic" type="text" maxlength="80" placeholder="Artists, genres or songs"></label>
+          <label>Education<input id="profileEducation" type="text" maxlength="100" placeholder="Your education"></label>
+          <label>Occupation<input id="profileOccupation" type="text" maxlength="100" placeholder="What you do"></label>
+          <label>Languages<input id="profileLanguages" type="text" maxlength="180" placeholder="English, Swahili, French"></label>
+          <label>Profile prompt 1<input id="profilePromptOne" type="text" maxlength="80" placeholder="A perfect weekend is…"></label>
+          <label>Your answer<textarea id="profilePromptOneAnswer" maxlength="180" rows="2" placeholder="Share a little more"></textarea></label>
+          <label>Profile prompt 2<input id="profilePromptTwo" type="text" maxlength="80" placeholder="Something I love is…"></label>
+          <label>Your answer<textarea id="profilePromptTwoAnswer" maxlength="180" rows="2" placeholder="Make it personal"></textarea></label>
+          <button class="btn primary" type="submit">Save profile details</button>
         </form>
       </div>
 
@@ -427,6 +661,15 @@
   </div>
 </section>
 
+<dialog id="memberProfileDialog" class="member-profile-dialog" aria-labelledby="memberProfileDialogTitle">
+  <div class="member-profile-dialog-inner">
+    <button type="button" class="member-profile-dialog-close" id="closeMemberProfileDialog" aria-label="Close profile">×</button>
+    <div id="memberProfileDialogContent">
+      <p class="muted">Loading profile…</p>
+    </div>
+  </div>
+</dialog>
+
 <section class="page section-wrap amora-settings-page" id="settings">
   <div class="section-heading">
     <span class="eyebrow">MAKE AMORA YOURS</span>
@@ -445,12 +688,42 @@
     <details class="profile-panel amora-settings-group" id="settings-notifications">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Notifications</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Messages</strong><small>When someone sends you a message.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Likes and matches</strong><small>When someone likes you or you get a match.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Moments activity</strong><small>Likes and comments on your Moments.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
-        <div class="amora-settings-row"><div><strong>Membership and payments</strong><small>Important plan and payment updates.</small></div><span class="amora-settings-status">Always keep essential alerts</span></div>
-        <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="dashboard">View</button></div>
+        <form id="notificationPreferencesForm" class="notification-preferences-form">
+          <label class="check"><input id="notifyLikesMatches" type="checkbox" checked> Likes and matches</label>
+          <label class="check"><input id="notifyMessages" type="checkbox" checked> New messages</label>
+          <label class="check"><input id="notifyMoments" type="checkbox" checked> Moments activity</label>
+          <label class="check"><input id="notifyCommunity" type="checkbox" checked> Communities, events and group dates</label>
+          <label class="check"><input id="notifyMusic" type="checkbox" checked> Music discovery</label>
+          <fieldset>
+            <legend>Quiet hours</legend>
+            <label class="check"><input id="notifyQuietHours" type="checkbox"> Pause non-essential notifications during quiet hours</label>
+            <div class="notification-quiet-hours-grid">
+              <label>Start<input id="notifyQuietStart" type="time" value="22:00"></label>
+              <label>End<input id="notifyQuietEnd" type="time" value="08:00"></label>
+            </div>
+            <label>Timezone<input id="notifyTimezone" type="text" maxlength="64" placeholder="Africa/Nairobi"></label>
+          </fieldset>
+          <p class="muted">Quiet hours silence non-essential browser push alerts. In-app notifications remain available in your inbox.</p>
+          <button class="btn primary" type="submit">Save notification preferences</button>
+        </form>
+        <div class="amora-settings-row" id="pushNotificationControls">
+          <div><strong>Browser push alerts</strong><small id="pushNotificationStatus">Checking this device…</small></div>
+          <div class="amora-settings-actions">
+            <button type="button" class="btn secondary" id="enablePushNotifications">Enable on this device</button>
+            <button type="button" class="btn secondary" id="disablePushNotifications" hidden>Turn off</button>
+          </div>
+        </div>
+        <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="notifications">View</button></div>
       </div>
+    </details>
+
+    <details class="profile-panel amora-settings-group" id="settings-messaging">
+      <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Messaging preferences</h2></summary>
+      <form id="messagePreferencesForm" class="notification-preferences-form">
+        <label class="check"><input id="shareReadReceipts" type="checkbox" checked> Share read receipts with your matches</label>
+        <p class="muted">When disabled, your matches won't see when you've read their messages.</p>
+        <button class="btn primary" type="submit">Save messaging preferences</button>
+      </form>
     </details>
 
     <details class="profile-panel amora-settings-group" id="settings-privacy">
@@ -467,9 +740,22 @@
     <details class="profile-panel amora-settings-group" id="settings-security">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Security</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Change password</strong><small>Update the password used to sign in.</small></div><span class="amora-settings-status">Password tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Change email address</strong><small>Update your account email.</small></div><span class="amora-settings-status">Email tools to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on other devices too.</small></div><span class="amora-settings-status">Session controls to be added</span></div>
+        <div class="amora-settings-row" id="accountSessionStatus">
+          <div><strong>Account and session status</strong><small id="accountSessionStatusText">Sign in to view your account status.</small></div>
+        </div>
+        <form id="changePasswordForm" class="amora-settings-form">
+          <strong>Change password</strong>
+          <label>New password<input name="new_password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label>Confirm new password<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+          <button class="btn secondary" type="submit">Update password</button>
+        </form>
+        <form id="changeEmailForm" class="amora-settings-form">
+          <strong>Change email address</strong>
+          <label>New email address<input name="email" type="email" autocomplete="email" required></label>
+          <button class="btn secondary" type="submit">Update email</button>
+          <small>You'll need to confirm the new address using the email we send.</small>
+        </form>
+        <div class="amora-settings-row"><div><strong>Log out of all sessions</strong><small>Sign out on this device and other devices.</small></div><button class="btn secondary" type="button" id="signOutAllSessionsButton">Log out everywhere</button></div>
       </div>
     </details>
 
@@ -485,10 +771,72 @@
     <details class="profile-panel amora-settings-group" id="settings-dating">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Dating preferences</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Preferred age range</strong><small>Choose the age range you are interested in.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Preferred distance</strong><small>Choose how far away potential matches can be.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Who you want to discover</strong><small>Set your discovery preferences.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Dating intention</strong><small>Serious dating, casual dating or both.</small></div><span class="amora-settings-status">Preference controls to be added</span></div>
+        <form id="datingPreferencesForm" class="dating-preferences-form">
+          <label>My gender
+            <select id="datingGender">
+              <option value="">Prefer not to say</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="nonbinary">Non-binary</option>
+            </select>
+          </label>
+          <label>What I'm looking for
+            <select id="datingIntention">
+              <option value="">Not decided yet</option>
+              <option value="serious">Serious dating</option>
+              <option value="casual">Casual dating</option>
+              <option value="both">Both</option>
+            </select>
+          </label>
+          <fieldset>
+            <legend>Who I'd like to discover</legend>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="male" checked> Men</label>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="female" checked> Women</label>
+            <label class="check"><input type="checkbox" name="preferred_gender" value="nonbinary" checked> Non-binary members</label>
+          </fieldset>
+          <fieldset>
+            <legend>Relationship intentions I'm open to</legend>
+            <label class="check"><input type="checkbox" name="preferred_intention" value="serious" checked> Serious dating</label>
+            <label class="check"><input type="checkbox" name="preferred_intention" value="casual" checked> Casual dating</label>
+          </fieldset>
+          <div class="dating-preferences-grid">
+            <label>Minimum age<input id="datingMinAge" type="number" min="18" max="99" value="18" required></label>
+            <label>Maximum age<input id="datingMaxAge" type="number" min="18" max="99" value="99" required></label>
+          </div>
+          <label>Maximum distance in kilometres (optional)
+            <input id="datingMaxDistance" type="number" min="1" max="5000" placeholder="No distance limit">
+          </label>
+          <label>Interests (comma-separated, up to 12)
+            <input id="datingInterests" type="text" maxlength="400" placeholder="Music, travel, cooking">
+          </label>
+          <label>Lifestyle tags (comma-separated, up to 8)
+            <input id="datingLifestyleTags" type="text" maxlength="300" placeholder="Fitness, outdoors, reading">
+          </label>
+          <fieldset>
+            <legend>Personality and connection style</legend>
+            <label>My ideal weekend
+              <select id="personalityWeekend">
+                <option value="">Choose one</option><option value="relaxing">Relaxing</option><option value="outdoors">Outdoors</option><option value="social">Social plans</option><option value="creative">Creative projects</option>
+              </select>
+            </label>
+            <label>Communication style
+              <select id="personalityCommunication">
+                <option value="">Choose one</option><option value="direct">Direct and clear</option><option value="thoughtful">Thoughtful</option><option value="playful">Playful</option><option value="deep">Deep conversations</option>
+              </select>
+            </label>
+            <label>Favourite first date
+              <select id="personalityFirstDate">
+                <option value="">Choose one</option><option value="coffee">Coffee and conversation</option><option value="adventure">An adventure</option><option value="dinner">Dinner</option><option value="culture">A cultural activity</option>
+              </select>
+            </label>
+            <label>Relationship pace
+              <select id="personalityPace">
+                <option value="">Choose one</option><option value="slow">Take it slow</option><option value="balanced">Balanced</option><option value="spontaneous">Spontaneous</option>
+              </select>
+            </label>
+          </fieldset>
+          <button class="btn primary" type="submit">Save dating preferences</button>
+        </form>
       </div>
     </details>
 
@@ -523,28 +871,34 @@
     <div><h1>Discover People</h1><p>Find amazing people who match your vibe.</p></div>
     <button type="button" class="discover-advanced-button" id="discoverAdvancedToggle">⚑ <span>Advanced Filters</span></button>
   </div>
+  <details class="profile-panel discover-compatibility-guide">
+    <summary><strong>How compatibility works</strong></summary>
+    <p>Compatibility is a guide based on shared interests (40%), personality answers (30%), lifestyle tags (15%) and dating intentions (15%). Age, gender and relationship preferences are used to find eligible people before scoring. Approximate distance is used only when both members choose to share it; exact locations are never shown. A score is not a guarantee of a connection.</p>
+  </details>
+  <p id="discoverEntitlementStatus" class="discover-filter-note" aria-live="polite">Loading your daily action limits…</p>
   <div class="discover-layout">
     <aside class="discover-filter-panel" id="discoverFilters">
       <h2>♧ &nbsp; Gender</h2>
       <label><input type="radio" name="discoverGender" value="any" checked> Any</label>
       <label><input type="radio" name="discoverGender" value="male"> Male</label>
       <label><input type="radio" name="discoverGender" value="female"> Female</label>
-      <label><input type="radio" name="discoverGender" value="other"> Other</label>
-      <h2>▦ &nbsp; Age Range</h2>
-      <div class="discover-age-labels"><span>18</span><span>40+</span></div>
+      <label><input type="radio" name="discoverGender" value="other"> Non-binary</label>
+      <h2>▦ &nbsp; Maximum age</h2>
+      <div class="discover-age-labels"><span>18</span><span id="discoverMaxAgeValue">40+</span></div>
       <input class="discover-range" type="range" min="18" max="40" value="40" aria-label="Maximum age">
-      <h2>♧ &nbsp; Location</h2>
-      <select id="discoverLocation"><option value="">Any Location</option><option>Kenya</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option></select>
+      <h2>♧ &nbsp; Country</h2>
+      <input id="discoverLocation" type="search" placeholder="Any country" aria-label="Filter by country">
       <label class="discover-switch-row"><span><i></i> Online Now</span><input type="checkbox" id="discoverOnlineOnly"></label>
-      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly" disabled title="Verification filter will be enabled when member verification is available"></label>
+      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly"></label>
       <button type="button" class="discover-apply-button" id="discoverApplyFilters">⌕ &nbsp; Apply Filters</button>
-      <p class="discover-filter-note">Some filters become active as members complete these profile details.</p>
+      <p class="discover-filter-note">Filters apply to the recommendations currently loaded. Refresh suggestions to get an updated list.</p>
     </aside>
     <div class="discover-results">
-      <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search people by name, bio or location..."></label>
+      <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search by name, bio, country or shared interest..."></label>
       <div id="discoverStatus" class="discover-status">Loading members...</div>
       <div id="profileGrid" class="profile-grid discover-grid"></div>
-      <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">See More →</button></div>
+      <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverUndoPass" class="btn secondary">↶ Undo last pass</button>
+      <button type="button" id="discoverSeeMore">Refresh suggestions ↻</button></div>
       <div class="discover-suggestion-note">More member cards appear here as you discover people.</div>
     </div>
   </div>
@@ -563,8 +917,23 @@
 <article class="plan-card"><h2>Premium</h2><p class="plan-price">KSh 799 <small>/ month</small></p><p>The most exclusive Amora experience.</p><ul><li>Premium profile indicator</li><li>Premium-only profile skins</li><li>Future Premium features</li></ul><button class="btn secondary full" data-page="signup" data-plan="premium">Choose Premium</button></article>
 
       </div>
-      <p class="fine center">Paid membership purchases are non-refundable, including if you later delete your account. Review the Terms before checkout. Prices and paid benefits will be confirmed before payments are enabled. No payment is collected on this preview website.</p>
+      <p class="fine center">All prices are in Kenyan shillings. Payments, when enabled for your account, are completed through Paystack secure checkout. Paid membership purchases are non-refundable, including if you later delete your account. Review the Terms and the exact amount shown before confirming payment.</p>
+      <p class="center"><button type="button" class="btn secondary" id="viewPaymentHistory">View payment history</button></p>
     </section>
+
+<section class="page auth-wrap" id="payment-status">
+  <div class="auth-card">
+    <span class="eyebrow">Secure payment</span>
+    <h1>Payment status</h1>
+    <p id="paymentStatusMessage" aria-live="polite">We're checking your Paystack payment.</p>
+    <p id="paymentStatusDetails" class="muted"></p>
+    <p class="muted">If a payment remains pending, don't pay again. Keep its reference and contact Amora support for reconciliation.</p>
+    <button type="button" class="btn primary full" id="refreshPaymentStatus">Refresh payment status and history</button>
+    <h2>Payment history</h2>
+    <div id="paymentHistoryList" class="payment-history-list" aria-live="polite"></div>
+    <button type="button" class="btn secondary full" data-page="dashboard">Go to dashboard</button>
+  </div>
+</section>
 
 <section class="page auth-wrap" id="signup">
   <div class="auth-card">
@@ -594,8 +963,21 @@
       <label>Password<input name="password" type="password" placeholder="Your password" required></label>
       <button class="btn primary full" type="submit">Continue</button>
       <button class="btn secondary full" type="button" id="resendConfirmationButton">Resend confirmation email</button>
+      <button class="btn secondary full" type="button" id="forgotPasswordButton">Forgot password?</button>
     </form>
     <p class="muted center">New to Amora? <a href="#" data-page="signup">Create an account</a></p>
+  </div>
+</section>
+<section class="page auth-wrap" id="reset-password">
+  <div class="auth-card">
+    <span class="eyebrow">Secure your account</span>
+    <h1>Set a new password</h1>
+    <p>Choose a new password for your Amora account.</p>
+    <form id="passwordRecoveryForm">
+      <label>New password<input name="new_password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Confirm new password<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn primary full" type="submit">Update password</button>
+    </form>
   </div>
 </section>
 <section class="page section-wrap" id="terms">
@@ -638,6 +1020,7 @@
   </p>
 
   <div id="momentsFeed" class="moments-feed"></div>
+  <button class="btn secondary" type="button" id="loadOlderMomentsButton" hidden>Load older Moments</button>
 
   <nav class="moments-mobile-nav" aria-label="Amora navigation">
     <button type="button" data-page="home">⌂<span>Home</span></button>
@@ -659,6 +1042,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=93"></script>
 </body>
                                                                                                 </html>

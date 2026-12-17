@@ -59,17 +59,20 @@ No schema or data was changed by these queries.
 ### `manage-push-subscription`
 - Requires a verified signed-in user and binds all writes/deletes to the authenticated user's ID.
 - Validates supported HTTPS push endpoint hosts and subscription key sizes.
-- Prevents a device endpoint already assigned to another account from being silently reassigned.
+- The development v8 source used a lookup-then-upsert sequence with a race: two accounts could both pass the lookup and the later upsert could reassign the endpoint.
+- **Source remediation committed (not deployed):** `supabase/functions/manage-push-subscription/index.ts` now calls a service-role-only atomic `save_amora_push_subscription()` RPC. Its `INSERT ... ON CONFLICT ... DO UPDATE WHERE user_id = excluded.user_id` prevents cross-account reassignment even under concurrent requests. It also rejects expired browser subscriptions and pins Supabase JS to `2.120.0`.
+- New SQL draft `20261217_push_subscription_atomic_save_DRAFT.sql` adds the atomic RPC after the Group 2 push table exists. `supabase/config.toml` explicitly keeps JWT verification enabled.
 - **Production blocker:** `amora_push_subscriptions` is absent. Its production schema, unique endpoint constraint, owner RLS policies and grants must be installed and tested before deployment.
-- Required tests: anonymous request, invalid JWT, unsupported endpoint, malformed keys, endpoint owned by another account, own save, own remove and cross-user deletion denial.
+- Required tests: anonymous request, invalid JWT, unsupported endpoint, malformed keys, two-account concurrent endpoint claim, same-owner refresh, own remove and cross-user deletion denial.
 
 ### `amora-turn-credentials`
 - Requires a verified signed-in user; keeps TURN API key material server-side and returns short-lived ICE server credentials.
 - Requires `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`; uses Cloudflare's TURN credential endpoint.
 - Handles missing configuration and upstream failure without returning provider secrets.
-- No direct application database dependency was identified in the reviewed source.
-- **Production blockers:** confirm the two TURN secrets exist without reading or exposing their values; verify Cloudflare account/key configuration and run authorized/unauthorized/upstream-failure tests.
-- Additional hardening review: endpoint currently issues credentials to any authenticated member and does not itself validate an active call, match/participant relationship, feature switch or per-user rate limit. Decide and enforce the intended call authorization/rate-limiting boundary before public production exposure. Review CORS behavior for disallowed origins as part of that hardening.
+- The original development v2 endpoint authenticated any signed-in member but did not validate an active call, match participation, block state or request rate.
+- **Source remediation committed (not deployed):** `supabase/functions/amora-turn-credentials/index.ts` now requires a valid `conversationId`, validates the JWT with `auth.getUser()`, calls the service-role-only `authorize_amora_turn_credentials(uuid,uuid)` RPC, rejects non-participants/blocked pairs/maintenance, limits each member to 10 credential requests per five minutes, and requests one-hour TURN credentials. `supabase/config.toml` explicitly keeps gateway JWT verification enabled.
+- New SQL draft `20261217_turn_credential_authorization_DRAFT.sql` creates a private rate-limit ledger and a service-role-only authorization RPC. It validates the conversation-to-match participant relationship and two-way blocks before consuming quota.
+- **Remaining blockers:** the new SQL draft is not applied or rehearsed; confirm TURN secrets exist without reading/exposing values; verify Cloudflare account/key configuration; and integrate a client call UI that sends the conversation ID. The current repository frontend has no call-credential invocation, so the new endpoint source is not yet wired into a user-facing call flow.
 
 ## 4. Secret inventory to verify (names only)
 
@@ -90,7 +93,8 @@ The available connected Supabase tools do not expose a safe secret-presence inve
 - [x] Record required secret names without reading secret values.
 - [ ] Install and validate required production database migrations on an isolated production-shaped test database.
 - [ ] Verify production secrets are present (names/status only; never expose values).
-- [ ] Resolve TURN call authorization and rate-limiting requirements.
+- [x] Design and commit TURN call authorization and rate-limiting source/SQL draft.
+- [ ] Rehearse the TURN authorization migration and integrate the client call flow.
 - [ ] Run successful and unauthorized function requests against disposable test fixtures.
 - [ ] Test push webhook replay and delivery failure behavior.
 - [ ] Deploy each function to production only after its own prerequisites pass.

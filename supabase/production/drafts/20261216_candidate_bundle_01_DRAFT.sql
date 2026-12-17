@@ -82,21 +82,37 @@ create table if not exists public.amora_admins (
   created_at timestamptz not null default now()
 );
 alter table public.amora_admins enable row level security;
-revoke all on public.amora_admins from anon, authenticated;
+revoke all on public.amora_admins from public, anon, authenticated, service_role;
 
-create or replace function public.is_amora_admin()
+-- Keep the table lookup inside the non-exposed schema. The public RPC is an
+-- invoker wrapper, so the Data API never exposes a public SECURITY DEFINER
+-- administrator predicate.
+create or replace function private.is_amora_admin()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.amora_admins a
     where a.user_id = (select auth.uid())
   );
-$$;
-revoke all on function public.is_amora_admin() from public, anon;
+$;
+revoke all on function private.is_amora_admin() from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.is_amora_admin() to authenticated;
+
+create or replace function public.is_amora_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select private.is_amora_admin();
+$;
+revoke all on function public.is_amora_admin() from public, anon, service_role;
 grant execute on function public.is_amora_admin() to authenticated;
 
 create or replace function public.admin_list_verification_requests()
@@ -367,6 +383,75 @@ create table if not exists public.member_match_profiles (
   constraint member_match_gender_preferences_valid check (preferred_genders <@ array['male','female','nonbinary']::text[]),
   constraint member_match_birthdate_adult check (birth_date is null or birth_date <= current_date - interval '18 years')
 );
+
+-- The authoritative DOB is private_user_details.date_of_birth. Keep the
+-- recommendation helper's duplicate birth_date synchronized and prevent members
+-- from spoofing their age through the editable match-preferences row.
+create or replace function private.sync_member_match_profile_birth_date()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $sync_birth_date$
+begin
+  insert into public.member_match_profiles(user_id, birth_date)
+  values (new.user_id, new.date_of_birth)
+  on conflict (user_id) do update
+    set birth_date = excluded.birth_date,
+        updated_at = now();
+  return new;
+end;
+$sync_birth_date$;
+
+drop trigger if exists sync_member_match_profile_birth_date on public.private_user_details;
+create trigger sync_member_match_profile_birth_date
+after insert or update of date_of_birth on public.private_user_details
+for each row execute function private.sync_member_match_profile_birth_date();
+
+revoke all on function private.sync_member_match_profile_birth_date() from public, anon, authenticated, service_role;
+
+create or replace function public.protect_member_match_profile_birth_date()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $protect_birth_date$
+declare
+  v_birth_date date;
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+  if new.user_id <> (select auth.uid()) then
+    raise exception 'You can only update your own dating preferences.' using errcode='42501';
+  end if;
+
+  select d.date_of_birth into v_birth_date
+  from public.private_user_details d
+  where d.user_id = (select auth.uid());
+
+  if v_birth_date is null then
+    raise exception 'Your verified date of birth is required before saving dating preferences.';
+  end if;
+  new.birth_date := v_birth_date;
+  return new;
+end;
+$protect_birth_date$;
+
+drop trigger if exists protect_member_match_profile_birth_date on public.member_match_profiles;
+create trigger protect_member_match_profile_birth_date
+before insert or update of user_id, birth_date on public.member_match_profiles
+for each row execute function public.protect_member_match_profile_birth_date();
+
+revoke all on function public.protect_member_match_profile_birth_date() from public, anon, authenticated, service_role;
+
+-- Backfill existing accounts without changing their private DOB.
+insert into public.member_match_profiles(user_id, birth_date)
+select d.user_id, d.date_of_birth
+from public.private_user_details d
+on conflict (user_id) do update
+  set birth_date = excluded.birth_date,
+      updated_at = now();
 
 alter table public.member_match_profiles enable row level security;
 revoke all on public.member_match_profiles from anon, authenticated;
@@ -737,6 +822,19 @@ alter table public.messages add constraint messages_media_path_type_check
       and (duration_seconds is null or duration_seconds between 1 and 120))
   );
 
+-- Production's legacy messages_body_check requires a non-empty body for every
+-- row. The current client deliberately sends body='' for attachment-only
+-- image/video/voice messages, so preserve the 5000-character ceiling while
+-- requiring non-empty text only for text messages.
+alter table public.messages
+  drop constraint if exists messages_body_check;
+alter table public.messages
+  add constraint messages_body_check
+  check (
+    char_length(btrim(body)) <= 5000
+    and (message_type <> 'text' or char_length(btrim(body)) >= 1)
+  );
+
 create table if not exists public.member_message_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   share_read_receipts boolean not null default true,
@@ -919,7 +1017,7 @@ create table if not exists public.member_profile_gallery (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references auth.users(id) on delete cascade,
  storage_path text not null unique,
- public_url text not null,
+ public_url text,
  caption text not null default '',
  position integer not null default 0 check(position between 0 and 5),
  created_at timestamptz not null default now()
@@ -937,8 +1035,8 @@ drop policy if exists "Members delete own gallery photos" on public.member_profi
 create policy "Members delete own gallery photos" on public.member_profile_gallery for delete to authenticated using(user_id=(select auth.uid()));
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('profile-media','profile-media',true,10485760,array['image/jpeg','image/png','image/webp','audio/webm','audio/ogg','audio/mpeg','audio/mp4'])
-on conflict(id) do update set public=true,file_size_limit=10485760,allowed_mime_types=excluded.allowed_mime_types;
+values('profile-media','profile-media',false,10485760,array['image/jpeg','image/png','image/webp','audio/webm','audio/ogg','audio/mpeg','audio/mp4'])
+on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "Amora profile media upload own folder" on storage.objects;
 create policy "Amora profile media upload own folder" on storage.objects for insert to authenticated
 with check(bucket_id='profile-media' and (storage.foldername(name))[1]=(select auth.uid())::text);

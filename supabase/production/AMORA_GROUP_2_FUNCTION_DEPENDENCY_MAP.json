@@ -1,0 +1,1328 @@
+{
+  "schema_version": 1,
+  "prepared_on": "2026-12-17",
+  "status": "static_source_reference_map_not_runtime_proof",
+  "source_bundles": [
+    "20261216_candidate_bundle_01_DRAFT.sql",
+    "20261216_candidate_bundle_02_DRAFT.sql",
+    "20261216_candidate_bundle_03_DRAFT.sql",
+    "20261216_candidate_bundle_04_DRAFT.sql",
+    "20261216_candidate_bundle_05_DRAFT.sql",
+    "20261216_candidate_bundle_06_DRAFT.sql",
+    "20261216_candidate_bundle_07_DRAFT.sql"
+  ],
+  "definition_occurrences": 162,
+  "unique_signatures": 92,
+  "functions": [
+    {
+      "signature": "private.amora_notification_allowed(p_user_id uuid, p_type text)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204642_notification_quiet_hours_and_grouping.sql",
+      "qualified_references": [
+        "public.member_notification_preferences",
+        "private.amora_notification_quiet_hours"
+      ],
+      "called_functions": [
+        "private.amora_notification_quiet_hours"
+      ]
+    },
+    {
+      "signature": "private.amora_notification_quiet_hours(p_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204642_notification_quiet_hours_and_grouping.sql",
+      "qualified_references": [
+        "public.member_notification_preferences"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "private.create_match_notifications()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204621_notification_event_triggers.sql",
+      "qualified_references": [
+        "public.notifications",
+        "private.amora_notification_allowed"
+      ],
+      "called_functions": [
+        "public.notifications",
+        "private.amora_notification_allowed"
+      ]
+    },
+    {
+      "signature": "private.create_message_notification()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204621_notification_event_triggers.sql",
+      "qualified_references": [
+        "public.conversations",
+        "public.matches",
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ],
+      "called_functions": [
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ]
+    },
+    {
+      "signature": "private.handle_new_amora_user()",
+      "source_file": "20261216_candidate_bundle_07_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261216072912_correct_signup_date_validation_regex.sql",
+      "qualified_references": [
+        "public.profiles",
+        "public.private_user_details"
+      ],
+      "called_functions": [
+        "public.profiles",
+        "public.private_user_details"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_community_post()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "qualified_references": [
+        "public.notifications",
+        "public.amora_community_members",
+        "public.amora_communities",
+        "private.amora_notification_allowed"
+      ],
+      "called_functions": [
+        "public.notifications",
+        "private.amora_notification_allowed"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_event_cancelled()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "qualified_references": [
+        "public.notifications",
+        "public.amora_event_rsvps",
+        "private.amora_notification_allowed"
+      ],
+      "called_functions": [
+        "public.notifications",
+        "private.amora_notification_allowed"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_event_rsvp()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204631_community_event_notification_events.sql",
+      "qualified_references": [
+        "public.amora_events",
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ],
+      "called_functions": [
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_moment_comment()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204625_moment_notification_events.sql",
+      "qualified_references": [
+        "public.moments",
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ],
+      "called_functions": [
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_moment_like()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204625_moment_notification_events.sql",
+      "qualified_references": [
+        "public.moments",
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ],
+      "called_functions": [
+        "private.amora_notification_allowed",
+        "public.notifications"
+      ]
+    },
+    {
+      "signature": "private.notify_amora_music_share()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204637_music_discovery_notification_events.sql",
+      "qualified_references": [
+        "public.profiles",
+        "public.notifications",
+        "public.matches",
+        "private.amora_notification_allowed",
+        "public.user_blocks"
+      ],
+      "called_functions": [
+        "public.notifications",
+        "private.amora_notification_allowed"
+      ]
+    },
+    {
+      "signature": "public.activate_amora_profile_boost()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_profile_boosts",
+        "public.amora_current_membership_plan"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.amora_profile_boosts"
+      ]
+    },
+    {
+      "signature": "public.admin_get_global_settings()",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204721_global_platform_settings.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_global_settings"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_get_payment_overview()",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204659_admin_payment_reporting.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.membership_payments",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_activity_log(p_limit integer default 50)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204709_admin_activity_log.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_admin_activity_log"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_member_reports()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204449_member_report_moderation.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.member_reports",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_risk_flags()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_risk_flags",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_staff_permission_audit(p_limit integer default 50)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_admin_staff_permission_audit"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_staff_permissions()",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_admin_staff_permissions"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_list_support_tickets(p_status text default 'all')",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_staff_scope",
+        "public.amora_support_tickets",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_staff_scope"
+      ]
+    },
+    {
+      "signature": "public.admin_list_verification_requests()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.verification_requests",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_reply_support_ticket(p_ticket_id uuid, p_reply text, p_status text default 'in_progress')",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204704_admin_support_centre.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_support_tickets",
+        "public.amora_support_ticket_audit"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.amora_support_ticket_audit"
+      ]
+    },
+    {
+      "signature": "public.admin_reply_support_ticket(p_ticket_id uuid,p_reply text,p_status text default 'in_progress')",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_staff_scope",
+        "public.amora_support_tickets",
+        "public.amora_support_ticket_audit"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_staff_scope",
+        "public.amora_support_ticket_audit"
+      ]
+    },
+    {
+      "signature": "public.admin_review_member_report(p_report_id uuid, p_status text, p_review_note text default null)",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204449_member_report_moderation.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.member_reports"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_review_risk_flag(p_flag_id uuid, p_decision text, p_review_note text default null)",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_risk_flags"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_review_verification_request(p_request_id uuid, p_decision text, p_review_note text default null)",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.verification_requests",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_revoke_staff_permissions(p_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_admin_staff_permissions"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.admin_set_global_settings(p_settings jsonb)",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215044517_public_feature_flags_and_maintenance.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_global_settings"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.amora_global_settings"
+      ]
+    },
+    {
+      "signature": "public.admin_set_staff_permissions(p_user_id uuid,p_role text,p_permissions text[])",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204714_admin_staff_permissions.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.amora_admin_staff_permissions"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.amora_admin_staff_permissions"
+      ]
+    },
+    {
+      "signature": "public.amora_current_membership_plan()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.membership_subscriptions"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.amora_list_owned_storage_objects(p_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204606_account_deletion_audit.sql",
+      "qualified_references": [],
+      "called_functions": []
+    },
+    {
+      "signature": "public.amora_set_moment_expiry()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204455_moments_24_hour_stories.sql",
+      "qualified_references": [],
+      "called_functions": []
+    },
+    {
+      "signature": "public.cancel_amora_event(p_event_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_events"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    },
+    {
+      "signature": "public.cancel_amora_group_date(p_group_date_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_group_dates"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    },
+    {
+      "signature": "public.capture_amora_report_risk_signal()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204326_phone_and_risk_signals.sql",
+      "qualified_references": [
+        "public.member_reports",
+        "public.amora_risk_flags"
+      ],
+      "called_functions": [
+        "public.amora_risk_flags"
+      ]
+    },
+    {
+      "signature": "public.capture_amora_staff_permission_change()",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204726_admin_staff_permission_audit.sql",
+      "qualified_references": [
+        "public.amora_admin_staff_permission_audit"
+      ],
+      "called_functions": [
+        "public.amora_admin_staff_permission_audit"
+      ]
+    },
+    {
+      "signature": "public.capture_amora_support_admin_activity()",
+      "source_file": "20261216_candidate_bundle_03_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204709_admin_activity_log.sql",
+      "qualified_references": [
+        "public.amora_admin_activity_log"
+      ],
+      "called_functions": [
+        "public.amora_admin_activity_log"
+      ]
+    },
+    {
+      "signature": "public.create_amora_community_post(p_community_id uuid, p_body text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_community_members",
+        "public.amora_community_posts"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_community_posts"
+      ]
+    },
+    {
+      "signature": "public.create_amora_community_post(p_community_id uuid,p_body text)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "qualified_references": [
+        "public.amora_community_members",
+        "public.amora_community_posts"
+      ],
+      "called_functions": [
+        "public.amora_community_posts"
+      ]
+    },
+    {
+      "signature": "public.create_amora_community(p_name text, p_topic text, p_description text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_communities",
+        "public.amora_community_members"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_communities",
+        "public.amora_community_members"
+      ]
+    },
+    {
+      "signature": "public.create_amora_community(p_name text,p_topic text,p_description text)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204514_interest_communities.sql",
+      "qualified_references": [
+        "public.amora_communities",
+        "public.amora_community_members"
+      ],
+      "called_functions": [
+        "public.amora_communities",
+        "public.amora_community_members"
+      ]
+    },
+    {
+      "signature": "public.create_amora_event(p_title text, p_category text, p_venue text, p_starts_at timestamp with time zone, p_description text, p_capacity integer DEFAULT NULL::integer)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_events",
+        "public.amora_event_rsvps"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_events",
+        "public.amora_event_rsvps"
+      ]
+    },
+    {
+      "signature": "public.create_amora_event(p_title text, p_category text, p_venue text, p_starts_at timestamptz, p_description text, p_capacity integer default null)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204519_events_group_meetups.sql",
+      "qualified_references": [
+        "public.amora_events",
+        "public.amora_event_rsvps"
+      ],
+      "called_functions": [
+        "public.amora_events",
+        "public.amora_event_rsvps"
+      ]
+    },
+    {
+      "signature": "public.create_amora_group_date(p_title text, p_venue text, p_starts_at timestamp with time zone, p_description text, p_invitee_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.matches",
+        "public.user_blocks",
+        "public.amora_group_dates",
+        "public.amora_group_date_members"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_group_dates",
+        "public.amora_group_date_members"
+      ]
+    },
+    {
+      "signature": "public.create_amora_group_date(p_title text, p_venue text, p_starts_at timestamptz, p_description text, p_invitee_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204507_group_dating.sql",
+      "qualified_references": [
+        "public.matches",
+        "public.user_blocks",
+        "public.amora_group_dates",
+        "public.amora_group_date_members"
+      ],
+      "called_functions": [
+        "public.amora_group_dates",
+        "public.amora_group_date_members"
+      ]
+    },
+    {
+      "signature": "public.create_amora_music_share(p_title text, p_artist text, p_music_url text DEFAULT NULL::text, p_note text DEFAULT NULL::text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_music_shares"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_music_shares"
+      ]
+    },
+    {
+      "signature": "public.create_amora_music_share(p_title text,p_artist text,p_music_url text default null,p_note text default null)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204526_music_discovery.sql",
+      "qualified_references": [
+        "public.amora_music_shares"
+      ],
+      "called_functions": [
+        "public.amora_music_shares"
+      ]
+    },
+    {
+      "signature": "public.delete_amora_music_share(p_share_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_music_shares"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    },
+    {
+      "signature": "public.enforce_profile_skin_membership()",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "qualified_references": [
+        "public.profile_skin_purchases",
+        "public.membership_subscriptions"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.finish_amora_speed_date(p_session_id uuid)",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214633_add_finish_speed_date_rpc.sql",
+      "qualified_references": [
+        "public.amora_speed_date_sessions"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.get_amora_astrology_compatibility(p_user_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_07_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215215104_limit_astrology_to_visible_adult_profiles.sql",
+      "qualified_references": [
+        "public.member_match_profiles",
+        "public.private_user_details",
+        "public.profiles",
+        "public.user_blocks"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.get_amora_boosted_profile_ids()",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213630_restrict_member_discovery_helper_rpcs.sql",
+      "qualified_references": [
+        "public.amora_profile_boosts",
+        "public.profiles",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.user_blocks",
+        "public.profile_likes",
+        "public.profile_passes"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_community_member_counts(p_community_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+      "qualified_references": [
+        "public.amora_community_members",
+        "public.amora_communities",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_entitlement_status()",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214101_add_priority_likes.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.profile_likes",
+        "public.profile_super_likes",
+        "public.member_entitlement_usage",
+        "public.amora_profile_boosts"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan"
+      ]
+    },
+    {
+      "signature": "public.get_amora_event_rsvp_counts(p_event_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+      "qualified_references": [
+        "public.amora_event_rsvps",
+        "public.amora_events",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_group_date_roster(p_group_date_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_group_date_members",
+        "public.profiles"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_likes_received_priority()",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214101_add_priority_likes.sql",
+      "qualified_references": [
+        "public.profile_likes",
+        "public.profiles",
+        "public.profile_super_likes",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.user_blocks"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_likes_received()",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213506_keep_initiated_incognito_likes_visible.sql",
+      "qualified_references": [
+        "public.profile_likes",
+        "public.profiles",
+        "public.profile_super_likes",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.user_blocks"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_nearby(p_radius_km integer default 50)",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213356_enforce_incognito_across_discovery_endpoints.sql",
+      "qualified_references": [
+        "public.member_discovery_locations",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.profiles",
+        "public.user_blocks",
+        "public.profile_likes",
+        "public.profile_passes"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_nearby(p_radius_km integer DEFAULT 50)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+      "qualified_references": [
+        "public.member_discovery_locations",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.profiles",
+        "public.user_blocks",
+        "public.profile_likes",
+        "public.profile_passes"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_public_settings()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045422_public_flags_invoker_view_rls.sql",
+      "qualified_references": [
+        "public.amora_public_feature_flags"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.get_amora_recommendations()",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215061648_discover_age_distance_preferences.sql",
+      "qualified_references": [
+        "public.member_match_profiles",
+        "public.member_discovery_locations",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.profiles",
+        "public.profile_likes",
+        "public.profile_passes",
+        "public.user_blocks"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.get_amora_speed_date_status()",
+      "source_file": "20261216_candidate_bundle_07_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215215206_cancel_speed_dates_after_member_block.sql",
+      "qualified_references": [
+        "public.amora_speed_date_sessions",
+        "public.user_blocks",
+        "public.profiles",
+        "public.amora_speed_date_queue"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.get_amora_staff_access()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "qualified_references": [
+        "public.amora_admin_staff_permissions"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.get_amora_visible_profile_memberships(p_user_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213452_complete_incognito_rls_visibility_rules.sql",
+      "qualified_references": [
+        "public.membership_subscriptions",
+        "public.profiles",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.profile_likes",
+        "public.matches"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213452_complete_incognito_rls_visibility_rules.sql",
+      "qualified_references": [
+        "public.membership_subscriptions",
+        "public.profile_skin_selections",
+        "public.profiles",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.profile_likes",
+        "public.matches",
+        "public.profile_skin_purchases"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.is_amora_admin()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "qualified_references": [
+        "public.amora_admins"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.is_amora_app_available()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215044829_maintenance_row_level_gate.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.is_amora_feature_enabled(p_feature text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215044829_maintenance_row_level_gate.sql",
+      "qualified_references": [
+        "public.amora_global_settings"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.is_amora_staff_scope(p_scope text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045013_support_staff_scope_enforcement.sql",
+      "qualified_references": [
+        "public.amora_admin_staff_permissions"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.is_amora_username_available(p_username text)",
+      "source_file": "20261216_candidate_bundle_07_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261216072844_prevent_duplicate_username_signup_failures.sql",
+      "qualified_references": [
+        "public.profiles"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.join_amora_community(p_community_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_communities",
+        "public.amora_community_members"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_community_members"
+      ]
+    },
+    {
+      "signature": "public.join_amora_speed_date_queue()",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214559_require_speed_date_preference_profiles.sql",
+      "qualified_references": [
+        "public.amora_speed_date_sessions",
+        "public.is_amora_app_available",
+        "public.is_amora_feature_enabled",
+        "public.profiles",
+        "public.private_user_details",
+        "public.member_match_profiles",
+        "public.amora_speed_date_queue",
+        "public.get_amora_recommendations",
+        "public.user_blocks"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_feature_enabled",
+        "public.get_amora_recommendations",
+        "public.amora_speed_date_sessions",
+        "public.amora_speed_date_queue"
+      ]
+    },
+    {
+      "signature": "public.leave_amora_community(p_community_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_community_members"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    },
+    {
+      "signature": "public.leave_amora_event(p_event_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.amora_events",
+        "public.amora_event_rsvps"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    },
+    {
+      "signature": "public.leave_amora_speed_date()",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214357_add_secure_speed_dating_sessions.sql",
+      "qualified_references": [
+        "public.amora_speed_date_queue",
+        "public.amora_speed_date_sessions"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.mark_amora_conversation_read(p_conversation_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.conversations",
+        "public.matches",
+        "public.are_users_blocked",
+        "public.member_message_preferences",
+        "public.messages"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.are_users_blocked"
+      ]
+    },
+    {
+      "signature": "public.process_amora_membership_payment(p_reference text, p_paid_at timestamptz)",
+      "source_file": "20261216_candidate_bundle_02_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204600_membership_entitlements.sql",
+      "qualified_references": [
+        "public.membership_payments",
+        "public.membership_subscriptions"
+      ],
+      "called_functions": [
+        "public.membership_subscriptions"
+      ]
+    },
+    {
+      "signature": "public.protect_profile_verified_flag()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204316_identity_verification_admin_review.sql",
+      "qualified_references": [
+        "public.is_amora_admin"
+      ],
+      "called_functions": [
+        "public.is_amora_admin"
+      ]
+    },
+    {
+      "signature": "public.remove_match_after_block()",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204445_blocked_members_unmatching.sql",
+      "qualified_references": [
+        "public.profile_likes",
+        "public.matches"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.respond_amora_group_date(p_group_date_id uuid, p_response text)",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050548_group_date_feature_response_guard.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_group_date_members",
+        "public.amora_group_dates"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled"
+      ]
+    },
+    {
+      "signature": "public.respond_amora_speed_date(p_session_id uuid,p_like boolean)",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214740_enforce_speed_date_decision_deadline.sql",
+      "qualified_references": [
+        "public.amora_speed_date_sessions",
+        "public.user_blocks",
+        "public.matches",
+        "public.conversations"
+      ],
+      "called_functions": [
+        "public.matches",
+        "public.conversations"
+      ]
+    },
+    {
+      "signature": "public.rsvp_amora_event(p_event_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.amora_events",
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.user_blocks",
+        "public.amora_event_rsvps"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.amora_event_rsvps"
+      ]
+    },
+    {
+      "signature": "public.save_amora_discovery_location(p_latitude double precision, p_longitude double precision, p_share_approximate boolean default false)",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "qualified_references": [
+        "public.member_discovery_locations"
+      ],
+      "called_functions": [
+        "public.member_discovery_locations"
+      ]
+    },
+    {
+      "signature": "public.save_amora_discovery_location(p_latitude double precision, p_longitude double precision, p_share_approximate boolean DEFAULT false)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.member_discovery_locations"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.member_discovery_locations"
+      ]
+    },
+    {
+      "signature": "public.select_amora_profile_skin(p_skin_id text)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215050528_owner_premium_preview_entitlements.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.profile_skin_purchases",
+        "public.amora_current_membership_plan",
+        "public.profile_skin_selections"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available",
+        "public.is_amora_admin",
+        "public.amora_current_membership_plan",
+        "public.profile_skin_selections"
+      ]
+    },
+    {
+      "signature": "public.send_amora_like(p_to_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.profile_likes",
+        "public.profiles",
+        "public.user_blocks",
+        "public.amora_current_membership_plan"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.profile_likes"
+      ]
+    },
+    {
+      "signature": "public.send_amora_priority_like(p_to_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_06_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215214101_add_priority_likes.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.profile_likes",
+        "public.profiles",
+        "public.user_blocks",
+        "public.amora_current_membership_plan"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.profile_likes"
+      ]
+    },
+    {
+      "signature": "public.send_amora_super_like(p_to_user_id uuid)",
+      "source_file": "20261216_candidate_bundle_05_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215213356_enforce_incognito_across_discovery_endpoints.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.profile_super_likes",
+        "public.profile_likes",
+        "public.profiles",
+        "public.user_blocks",
+        "public.amora_current_membership_plan"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.profile_super_likes",
+        "public.profile_likes"
+      ]
+    },
+    {
+      "signature": "public.set_amora_nearby_sharing(p_share boolean)",
+      "source_file": "20261216_candidate_bundle_01_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261214204415_advanced_discover.sql",
+      "qualified_references": [
+        "public.member_discovery_locations"
+      ],
+      "called_functions": []
+    },
+    {
+      "signature": "public.undo_last_amora_pass()",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045900_guard_discover_mutations.sql",
+      "qualified_references": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.member_entitlement_usage",
+        "public.profile_passes"
+      ],
+      "called_functions": [
+        "public.is_amora_admin",
+        "public.is_amora_feature_enabled",
+        "public.is_amora_app_available",
+        "public.amora_current_membership_plan",
+        "public.member_entitlement_usage"
+      ]
+    },
+    {
+      "signature": "public.unmatch_amora_member(p_match_id uuid)",
+      "source_file": "20261216_candidate_bundle_04_DRAFT.sql",
+      "source_migration": "supabase/migrations/20261215045817_member_rpc_feature_and_maintenance_guards.sql",
+      "qualified_references": [
+        "public.is_amora_app_available",
+        "public.profile_likes",
+        "public.matches"
+      ],
+      "called_functions": [
+        "public.is_amora_app_available"
+      ]
+    }
+  ],
+  "notes": [
+    "Only CREATE FUNCTION statements are parsed; the last definition for a signature in bundle order is retained.",
+    "Qualified references are lexical matches in function bodies, not a validated dependency graph. They may include relation, type, schema object, or helper references.",
+    "Review dynamic SQL, function security, search_path, authorization, EXECUTE ACLs, and exact dependencies before migration generation."
+  ]
+}

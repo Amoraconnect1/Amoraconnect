@@ -1,6 +1,6 @@
 # AmoraConnect — Group 5 Payment and Membership Test Plan
 
-**Status:** Candidate SQL migration and static Edge Function checks pass in disposable CI. Paystack provider runtime tests, account-deletion retention and production release gates remain open.  
+**Status:** Earlier candidate SQL/static Edge Function CI checks passed. Additional 2026-12-17 changes (late-success handling, future-period renewal, admin reconciliation worker and runtime hardening) have not yet been re-tested; all final tests remain deferred to the final testing phase. Paystack provider runtime tests, account-deletion retention and production release gates remain open.  
 **Date:** 2026-12-16  
 **Scope:** Paystack initialization, webhook verification, membership subscription RPC, paid skins, expiry, and account-deletion retention.
 
@@ -29,9 +29,10 @@
 | I-07 | Obsidian Diamond | KES 7000 minor units; one pending purchase per user/skin |
 | I-08 | Existing successful Obsidian purchase | HTTP 409; no second purchase |
 | I-09 | Existing pending Obsidian purchase | HTTP 409; no second checkout |
-| I-10 | Paystack initialize non-success / malformed response | HTTP 502 and pending row marked failed |
+| I-10 | Paystack initialize returns a valid non-success/missing authorization response | HTTP 502; attempt marked failed |
+| I-10a | Paystack initialize times out or returns malformed/untrusted JSON | Controlled server error; attempt remains pending for Paystack reconciliation (never assume failure) |
 | I-11 | Missing Paystack secret | HTTP 503; no provider call |
-| I-12 | Unexpected Origin | HTTP 403; pending attempt marked failed |
+| I-12 | Unexpected Origin | HTTP 403 before checkout creation; no payment attempt row |
 
 ## Test matrix — webhook and database processing
 
@@ -54,6 +55,15 @@
 | W-15 | Database error mid-processing | Payment and subscription changes roll back atomically |
 | W-16 | Valid Obsidian purchase | Purchase becomes successful exactly once |
 | W-17 | Duplicate Obsidian callback | No duplicate purchase or entitlement mutation |
+| W-18 | Verified membership charge arrives after account deletion (`user_id IS NULL`) | Payment becomes `captured_unapplied`; no subscription or entitlement is created |
+| W-19 | Duplicate callback or direct RPC replay for `captured_unapplied` | Idempotent no-op; status remains `captured_unapplied`; no subscription is created |
+
+| W-20 | Verified success arrives after an earlier verified failed event for the same reference | Failed row is promoted to successful exactly once; no duplicate subscription |
+| W-21 | Direct membership RPC replay for `captured_unapplied` | Returns idempotent false/no-op; never creates a subscription |
+| W-22 | Admin reconciliation scans old pending membership/skin attempts | Verifies exact Paystack references; only terminal provider states change local status |
+| W-23 | Reconciliation sees provider pending/timeout/malformed reference | Leaves attempt pending and records transient/manual-review count |
+| W-24 | Reconciliation sees deleted owner with verified success | Marks captured_unapplied; no membership or skin entitlement |
+| W-25 | Non-admin invokes reconciler | HTTP 403; no Paystack verification calls or database changes |
 
 ## Test matrix — membership periods and skins
 

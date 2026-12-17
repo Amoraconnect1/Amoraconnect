@@ -107,6 +107,8 @@ with me as (
   from public.member_match_profiles m
   join public.private_user_details d on d.user_id=m.user_id
   where m.user_id=(select auth.uid())
+    and public.is_amora_app_available()
+    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))
     and m.birth_date is not null
     and d.date_of_birth <= (current_date - interval '18 years')::date
 ), candidates as (
@@ -182,6 +184,10 @@ declare
   v_has_session boolean := false;
 begin
   if v_user is null then raise exception 'Please sign in first.'; end if;
+  if not public.is_amora_app_available()
+     or not public.is_amora_feature_enabled('discover_enabled') then
+    return jsonb_build_object('state','unavailable');
+  end if;
 
   update public.amora_speed_date_sessions s
   set status='cancelled',decision_expires_at=null
@@ -312,6 +318,11 @@ using (
         where (m.user_a = profiles.id and m.user_b = (select auth.uid()))
            or (m.user_b = profiles.id and m.user_a = (select auth.uid()))
       )
+    )
+    and not exists (
+      select 1 from public.user_blocks b
+      where (b.blocker_id=profiles.id and b.blocked_user_id=(select auth.uid()))
+         or (b.blocker_id=(select auth.uid()) and b.blocked_user_id=profiles.id)
     )
   )
 );
@@ -471,3 +482,474 @@ begin
   return new;
 end;
 $function$;
+
+-- This trigger-only SECURITY DEFINER function must never be callable as a client RPC.
+alter function private.handle_new_amora_user() set search_path = '';
+revoke all on function private.handle_new_amora_user() from public, anon, authenticated, service_role;
+
+
+-- Owner-only Moment and comment moderation queue.
+begin;
+alter table public.moments
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+alter table public.moment_comments
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+
+create table if not exists public.amora_admin_content_moderation_audit (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  content_type text not null check (content_type in ('moment','moment_comment')),
+  content_id uuid not null,
+  previous_status text not null,
+  new_status text not null check (new_status in ('approved','rejected')),
+  review_note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists amora_risk_flags_member_id_idx
+  on public.amora_risk_flags(member_id);
+create index if not exists amora_admin_content_moderation_audit_actor_id_idx
+  on public.amora_admin_content_moderation_audit(actor_id);
+create index if not exists amora_admin_content_moderation_audit_created_idx
+  on public.amora_admin_content_moderation_audit(created_at desc);
+alter table public.amora_admin_content_moderation_audit enable row level security;
+revoke all on public.amora_admin_content_moderation_audit from public, anon, authenticated;
+grant all on public.amora_admin_content_moderation_audit to service_role;
+
+create or replace function public.admin_list_pending_moments()
+returns table(moment_id uuid,user_id uuid,username text,display_name text,media_path text,media_type text,caption text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_moments$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+  select m.id,m.user_id,p.username,p.display_name,m.media_path,m.media_type,m.caption,m.created_at
+  from public.moments m
+  left join public.profiles p on p.id=m.user_id
+  where m.moderation_status='pending'
+  order by m.created_at asc
+  limit 100;
+end;
+$admin_moments$;
+
+create or replace function public.admin_review_moment(p_moment_id uuid,p_decision text,p_review_note text default null)
+returns void
+language plpgsql security definer set search_path = ''
+as $review_moment$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+  update public.moments
+     set moderation_status=p_decision,moderated_by=(select auth.uid()),moderated_at=now(),
+         moderation_note=nullif(trim(p_review_note),'')
+   where id=p_moment_id and moderation_status='pending'
+   returning 'pending' into v_previous;
+  if not found then raise exception 'Pending Moment not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),'moment',p_moment_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_moment$;
+
+create or replace function public.admin_list_pending_moment_comments()
+returns table(comment_id uuid,moment_id uuid,user_id uuid,username text,display_name text,content text,moment_caption text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_moment_comments$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+  select c.id,c.moment_id,c.user_id,p.username,p.display_name,c.content,m.caption,c.created_at
+  from public.moment_comments c
+  join public.moments m on m.id=c.moment_id
+  left join public.profiles p on p.id=c.user_id
+  where c.moderation_status='pending' and m.moderation_status='approved'
+  order by c.created_at asc
+  limit 100;
+end;
+$admin_moment_comments$;
+
+create or replace function public.admin_review_moment_comment(p_comment_id uuid,p_decision text,p_review_note text default null)
+returns void
+language plpgsql security definer set search_path = ''
+as $review_moment_comment$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+  update public.moment_comments
+     set moderation_status=p_decision,moderated_by=(select auth.uid()),moderated_at=now(),
+         moderation_note=nullif(trim(p_review_note),'')
+   where id=p_comment_id and moderation_status='pending'
+   returning 'pending' into v_previous;
+  if not found then raise exception 'Pending Moment comment not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),'moment_comment',p_comment_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_moment_comment$;
+
+create or replace function public.admin_list_content_moderation_audit(p_limit integer default 50)
+returns table(id uuid,actor_id uuid,content_type text,content_id uuid,previous_status text,new_status text,review_note text,created_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $admin_content_audit$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_limit is null or p_limit<1 or p_limit>100 then raise exception 'Limit must be between 1 and 100'; end if;
+  return query select a.id,a.actor_id,a.content_type,a.content_id,a.previous_status,a.new_status,a.review_note,a.created_at
+  from public.amora_admin_content_moderation_audit a
+  order by a.created_at desc limit p_limit;
+end;
+$admin_content_audit$;
+
+revoke all on function public.admin_list_pending_moments() from public,anon,authenticated,service_role;
+revoke all on function public.admin_review_moment(uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.admin_list_pending_moment_comments() from public,anon,authenticated,service_role;
+revoke all on function public.admin_review_moment_comment(uuid,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.admin_list_content_moderation_audit(integer) from public,anon,authenticated,service_role;
+grant execute on function public.admin_list_pending_moments() to authenticated;
+grant execute on function public.admin_review_moment(uuid,text,text) to authenticated;
+grant execute on function public.admin_list_pending_moment_comments() to authenticated;
+grant execute on function public.admin_review_moment_comment(uuid,text,text) to authenticated;
+grant execute on function public.admin_list_content_moderation_audit(integer) to authenticated;
+
+drop policy if exists "Amora admins can review private Moment media" on storage.objects;
+create policy "Amora admins can review private Moment media"
+on storage.objects for select to authenticated
+using (
+  bucket_id='moments'
+  and public.is_amora_admin()
+  and exists(select 1 from public.moments m where m.media_path=objects.name)
+);
+
+-- Extend moderation to member-created social content.
+alter table public.amora_community_posts
+  add column if not exists moderation_status text not null default 'pending'
+    check (moderation_status in ('pending','approved','rejected')),
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+alter table public.amora_events
+  add column if not exists moderation_status text not null default 'pending'
+    check (moderation_status in ('pending','approved','rejected')),
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+alter table public.amora_music_shares
+  add column if not exists moderation_status text not null default 'pending'
+    check (moderation_status in ('pending','approved','rejected')),
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+
+create index if not exists amora_community_posts_moderation_created_idx
+  on public.amora_community_posts(moderation_status,created_at);
+create index if not exists amora_events_moderation_created_idx
+  on public.amora_events(moderation_status,created_at);
+create index if not exists amora_music_shares_moderation_created_idx
+  on public.amora_music_shares(moderation_status,created_at);
+
+alter table public.amora_admin_content_moderation_audit
+  drop constraint if exists amora_admin_content_moderation_audit_content_type_check;
+alter table public.amora_admin_content_moderation_audit
+  add constraint amora_admin_content_moderation_audit_content_type_check
+  check (content_type in ('moment','moment_comment','community_post','event','music_share'));
+
+drop policy if exists "Community members can view posts" on public.amora_community_posts;
+create policy "Community members can view approved or own posts"
+on public.amora_community_posts for select to authenticated
+using (
+  (moderation_status='approved' or user_id=(select auth.uid()))
+  and exists(select 1 from public.amora_community_members m
+    where m.community_id=amora_community_posts.community_id and m.user_id=(select auth.uid()))
+);
+
+drop policy if exists "Authenticated members can view upcoming events" on public.amora_events;
+create policy "Members can view approved upcoming events or own events"
+on public.amora_events for select to authenticated
+using (
+  status='planned' and starts_at>now()
+  and (moderation_status='approved' or host_user_id=(select auth.uid()))
+);
+
+drop policy if exists "Members view music shares" on public.amora_music_shares;
+create policy "Members view approved or own music shares"
+on public.amora_music_shares for select to authenticated
+using (
+  (moderation_status='approved' or user_id=(select auth.uid()))
+  and (
+    user_id=(select auth.uid())
+    or exists(select 1 from public.profiles p where p.id=user_id and p.is_discoverable=true and p.visibility in ('public','members'))
+  )
+);
+
+create or replace function public.admin_list_pending_social_content()
+returns table(content_type text,content_id uuid,owner_id uuid,username text,display_name text,title text,body text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $admin_social_queue$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+    select 'community_post'::text,p.id,p.user_id,u.username,u.display_name,
+      'Community post'::text,p.body,p.created_at
+    from public.amora_community_posts p
+    left join public.profiles u on u.id=p.user_id
+    where p.moderation_status='pending'
+    union all
+    select 'event'::text,e.id,e.host_user_id,u.username,u.display_name,
+      e.title,e.description,e.created_at
+    from public.amora_events e
+    left join public.profiles u on u.id=e.host_user_id
+    where e.moderation_status='pending'
+    union all
+    select 'music_share'::text,m.id,m.user_id,u.username,u.display_name,
+      m.title,concat(m.artist,case when m.note is null then '' else ' — '||m.note end),m.created_at
+    from public.amora_music_shares m
+    left join public.profiles u on u.id=m.user_id
+    where m.moderation_status='pending'
+    order by created_at asc
+    limit 150;
+end;
+$admin_social_queue$;
+
+create or replace function public.admin_review_social_content(
+  p_content_type text,p_content_id uuid,p_decision text,p_review_note text default null
+)
+returns void
+language plpgsql security definer set search_path=''
+as $review_social_content$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+
+  if p_content_type='community_post' then
+    update public.amora_community_posts set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  elsif p_content_type='event' then
+    update public.amora_events set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  elsif p_content_type='music_share' then
+    update public.amora_music_shares set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  else
+    raise exception 'Unsupported social content type';
+  end if;
+
+  if not found then raise exception 'Pending social content not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),p_content_type,p_content_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_social_content$;
+
+revoke all on function public.admin_list_pending_social_content() from public,anon,authenticated,service_role;
+revoke all on function public.admin_review_social_content(text,uuid,text,text) from public,anon,authenticated,service_role;
+grant execute on function public.admin_list_pending_social_content() to authenticated;
+grant execute on function public.admin_review_social_content(text,uuid,text,text) to authenticated;
+
+
+-- New communities also require moderation before being discoverable/joinable.
+alter table public.amora_communities
+  add column if not exists moderation_status text not null default 'pending'
+    check (moderation_status in ('pending','approved','rejected')),
+  add column if not exists moderated_by uuid references auth.users(id) on delete set null,
+  add column if not exists moderated_at timestamptz,
+  add column if not exists moderation_note text;
+create index if not exists amora_communities_moderation_created_idx
+  on public.amora_communities(moderation_status,created_at);
+
+alter table public.amora_admin_content_moderation_audit
+  drop constraint if exists amora_admin_content_moderation_audit_content_type_check;
+alter table public.amora_admin_content_moderation_audit
+  add constraint amora_admin_content_moderation_audit_content_type_check
+  check (content_type in ('moment','moment_comment','community','community_post','event','music_share'));
+
+drop policy if exists "Members can view active communities" on public.amora_communities;
+create policy "Members can view approved or own communities"
+on public.amora_communities for select to authenticated
+using (
+  is_active=true
+  and (moderation_status='approved' or created_by=(select auth.uid()))
+);
+
+create or replace function public.join_amora_community(p_community_id uuid)
+returns void
+language plpgsql security definer set search_path=''
+as $join_community$
+declare v_user uuid := (select auth.uid()); v_allowed boolean;
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  select (c.is_active and (c.moderation_status='approved' or (c.moderation_status='pending' and c.created_by=v_user)))
+    into v_allowed
+  from public.amora_communities c where c.id=p_community_id;
+  if coalesce(v_allowed,false) is not true then
+    raise exception 'This community is not available to join.';
+  end if;
+  insert into public.amora_community_members(community_id,user_id)
+  values(p_community_id,v_user) on conflict do nothing;
+end;
+$join_community$;
+
+create or replace function public.admin_list_pending_social_content()
+returns table(content_type text,content_id uuid,owner_id uuid,username text,display_name text,title text,body text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $admin_social_queue$
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  return query
+    select 'community'::text,c.id,c.created_by,u.username,u.display_name,
+      c.name,c.description,c.created_at
+    from public.amora_communities c
+    left join public.profiles u on u.id=c.created_by
+    where c.moderation_status='pending'
+    union all
+    select 'community_post'::text,p.id,p.user_id,u.username,u.display_name,
+      'Community post'::text,p.body,p.created_at
+    from public.amora_community_posts p
+    left join public.profiles u on u.id=p.user_id
+    where p.moderation_status='pending'
+    union all
+    select 'event'::text,e.id,e.host_user_id,u.username,u.display_name,
+      e.title,e.description,e.created_at
+    from public.amora_events e
+    left join public.profiles u on u.id=e.host_user_id
+    where e.moderation_status='pending'
+    union all
+    select 'music_share'::text,m.id,m.user_id,u.username,u.display_name,
+      m.title,concat(m.artist,case when m.note is null then '' else ' — '||m.note end),m.created_at
+    from public.amora_music_shares m
+    left join public.profiles u on u.id=m.user_id
+    where m.moderation_status='pending'
+    order by created_at asc
+    limit 150;
+end;
+$admin_social_queue$;
+
+create or replace function public.admin_review_social_content(
+  p_content_type text,p_content_id uuid,p_decision text,p_review_note text default null
+)
+returns void
+language plpgsql security definer set search_path=''
+as $review_social_content$
+declare v_previous text;
+begin
+  if not public.is_amora_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if p_decision not in ('approved','rejected') then raise exception 'Decision must be approved or rejected'; end if;
+  if p_review_note is not null and length(p_review_note)>500 then raise exception 'Review note is too long'; end if;
+
+  if p_content_type='community' then
+    update public.amora_communities set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  elsif p_content_type='community_post' then
+    update public.amora_community_posts set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  elsif p_content_type='event' then
+    update public.amora_events set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  elsif p_content_type='music_share' then
+    update public.amora_music_shares set moderation_status=p_decision,moderated_by=(select auth.uid()),
+      moderated_at=now(),moderation_note=nullif(trim(p_review_note),'')
+    where id=p_content_id and moderation_status='pending' returning 'pending' into v_previous;
+  else
+    raise exception 'Unsupported social content type';
+  end if;
+
+  if not found then raise exception 'Pending social content not found'; end if;
+  insert into public.amora_admin_content_moderation_audit(actor_id,content_type,content_id,previous_status,new_status,review_note)
+  values((select auth.uid()),p_content_type,p_content_id,v_previous,p_decision,nullif(trim(p_review_note),''));
+end;
+$review_social_content$;
+
+
+-- RPCs must enforce moderation even when called directly with guessed IDs.
+create or replace function public.rsvp_amora_event(p_event_id uuid)
+returns void
+language plpgsql security definer set search_path=''
+as $rsvp_approved_event$
+declare
+  v_user uuid := (select auth.uid());
+  v_event public.amora_events%rowtype;
+  v_blocked boolean;
+  v_existing text;
+  v_going integer;
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  select * into v_event from public.amora_events
+  where id=p_event_id for update;
+  if not found or v_event.status<>'planned' or v_event.starts_at<=now()
+     or v_event.moderation_status<>'approved' then
+    raise exception 'This event is not available for RSVP.';
+  end if;
+
+  if v_event.host_user_id<>v_user then
+    select exists(
+      select 1 from public.user_blocks b
+      where (b.blocker_id=v_user and b.blocked_user_id=v_event.host_user_id)
+         or (b.blocker_id=v_event.host_user_id and b.blocked_user_id=v_user)
+    ) into v_blocked;
+    if v_blocked then raise exception 'You cannot join this event.'; end if;
+  end if;
+
+  select status into v_existing from public.amora_event_rsvps
+  where event_id=p_event_id and user_id=v_user;
+  if v_existing='going' then return; end if;
+
+  select count(*)::integer into v_going from public.amora_event_rsvps
+  where event_id=p_event_id and status='going';
+  if v_event.capacity is not null and v_going>=v_event.capacity then raise exception 'This event is full.'; end if;
+
+  insert into public.amora_event_rsvps(event_id,user_id,status)
+  values(p_event_id,v_user,'going')
+  on conflict(event_id,user_id) do update set status='going',updated_at=now();
+end;
+$rsvp_approved_event$;
+
+create or replace function public.get_amora_event_rsvp_counts(p_event_ids uuid[])
+returns table(event_id uuid,going_count bigint)
+language sql stable security definer set search_path=''
+as $event_rsvp_counts$
+  select r.event_id,count(*)::bigint
+  from public.amora_event_rsvps r
+  join public.amora_events e on e.id=r.event_id
+  where (select auth.uid()) is not null
+    and r.status='going'
+    and e.status='planned'
+    and e.starts_at>now()
+    and e.moderation_status='approved'
+    and r.event_id=any(coalesce(p_event_ids,'{}'::uuid[]))
+  group by r.event_id;
+$event_rsvp_counts$;
+
+create or replace function public.create_amora_community_post(p_community_id uuid,p_body text)
+returns uuid
+language plpgsql security definer set search_path=''
+as $create_approved_community_post$
+declare v_id uuid; v_user uuid := (select auth.uid());
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  if char_length(trim(coalesce(p_body,''))) not between 1 and 1000 then raise exception 'Post must be 1–1000 characters.'; end if;
+  if not exists(
+    select 1 from public.amora_communities c
+    where c.id=p_community_id and c.is_active
+      and (c.moderation_status='approved' or (c.moderation_status='pending' and c.created_by=v_user))
+  ) then raise exception 'This community is not available for posting.'; end if;
+  if not exists(select 1 from public.amora_community_members m where m.community_id=p_community_id and m.user_id=v_user) then
+    raise exception 'Join this community before posting.';
+  end if;
+  insert into public.amora_community_posts(community_id,user_id,body)
+  values(p_community_id,v_user,trim(p_body)) returning id into v_id;
+  return v_id;
+end;
+$create_approved_community_post$;
+
+commit;

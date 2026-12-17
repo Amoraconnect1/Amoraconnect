@@ -111,6 +111,16 @@ The following candidate changes are present on `production-release-2026-12-16`; 
 **Validation:** Deno checks and the disposable PostgreSQL 17.12 migration/assertion job passed in [GitHub Actions run 49808857998](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49808857998). Production remains unchanged. Paystack test-mode runtime tests, membership-payment deletion retention, pending-payment reconciliation, and final deployment sequencing remain open.
 
 
+## Admin-triggered pending-payment reconciliation — 2026-12-17
+
+- Added `supabase/functions/reconcile-pending-payments/index.ts` as a manual, admin-only reconciliation worker. It validates the caller with Supabase Auth and `is_amora_admin()`, then verifies old pending Paystack references directly with Paystack.
+- It scans at most 20 old pending membership payments, 20 immutable Obsidian attempts and 20 legacy Obsidian summary rows per invocation; it does not trust client callback state or local age alone.
+- Only provider-confirmed `success`, `failed` or `abandoned` states are applied. Pending/timeout/unknown states remain pending. Amount/currency/customer mismatches are returned as manual-review references and do not grant entitlements.
+- Deleted-owner successes are recorded as `captured_unapplied`; the worker never recreates an account or grants a subscription/skin to a deleted owner.
+- `supabase/config.toml` keeps gateway JWT verification enabled for this endpoint. The function is source-only and has not been deployed; admin dashboard integration and runtime tests remain open.
+- The renewal/expiry draft now makes `process_amora_membership_payment()` idempotent for `captured_unapplied`, handles null owners without entitlement, accepts a Paystack-verified late success from a locally failed row, and preserves future-dated paid periods when extending renewals.
+- The webhook's deleted-owner capture path now handles both pending and failed local states.
+
 ## Account-deletion payment integration — 2026-12-16
 
 - Membership and legacy skin payment audit rows are staged to survive Auth deletion with a null user link; their provider references, plan/skin, amount, currency, status and timestamps remain.

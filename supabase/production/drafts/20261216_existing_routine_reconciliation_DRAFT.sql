@@ -21,6 +21,14 @@ begin
   ) then
     raise exception 'amora_global_settings is missing allowlisted settings columns';
   end if;
+  if not exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='amora_global_settings'
+      and c.relkind in ('r','p') and c.relrowsecurity
+  ) then
+    raise exception 'amora_global_settings must have RLS enabled before exposing allowlisted flags';
+  end if;
   if to_regprocedure('public.are_users_blocked(uuid,uuid)') is null then
     raise exception 'Expected production public.are_users_blocked(uuid,uuid)';
   end if;
@@ -40,6 +48,12 @@ security definer
 set search_path = ''
 as $function$
 begin
+  if user_one is null or user_two is null then
+    raise exception 'Two member IDs are required.' using errcode = '22023';
+  end if;
+  if user_one = user_two then
+    return false;
+  end if;
   if (select auth.uid()) is null
      or ((select auth.uid()) <> user_one and (select auth.uid()) <> user_two) then
     raise exception 'You may only check block status involving your own account.' using errcode = '42501';
@@ -54,7 +68,7 @@ $function$;
 
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
-revoke all on function private.are_users_blocked(uuid,uuid) from public, anon;
+revoke all on function private.are_users_blocked(uuid,uuid) from public, anon, service_role;
 grant execute on function private.are_users_blocked(uuid,uuid) to authenticated;
 
 -- Preserve the public RPC signature but make it an invoker wrapper. The
@@ -68,14 +82,17 @@ set search_path = ''
 as $function$
   select private.are_users_blocked(user_one,user_two);
 $function$;
-revoke all on function public.are_users_blocked(uuid,uuid) from public, anon;
+revoke all on function public.are_users_blocked(uuid,uuid) from public, anon, service_role;
 grant execute on function public.are_users_blocked(uuid,uuid) to authenticated;
 
 -- Public settings must expose only the eight approved booleans through an
 -- invoker-secure view and an allowlist RLS policy, never a SECURITY DEFINER
 -- read of the entire settings table.
+-- Expose only the allowlisted settings columns to API roles. The settings
+-- write path remains server/admin controlled through the existing RPC.
+revoke all on table public.amora_global_settings from public, anon, authenticated, service_role;
 grant select (setting_key,setting_value)
-  on public.amora_global_settings to anon, authenticated;
+  on public.amora_global_settings to anon, authenticated, service_role;
 
 drop policy if exists amora_maintenance_gate on public.amora_global_settings;
 drop policy if exists amora_public_settings_read on public.amora_global_settings;

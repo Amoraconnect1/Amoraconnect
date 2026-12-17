@@ -94,3 +94,26 @@
 
 :root[data-amora-theme="light"] .amora-settings-content .profile-panel{background:#fff;color:#241a30;border-color:#e5dbea}
 :root[data-amora-theme="light"] .amora-settings-content .profile-panel p{color:#6d6278}
+
+
+/* Keep Discover profile cards readable on very narrow phones */
+@media (max-width: 380px) {
+  .discover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discover-grid .discover-featured-card {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .discover-grid .discover-featured-card .avatar-skin-wrap {
+    height: 220px;
+    min-height: 220px;
+  }
+
+  .discover-grid .profile-card .avatar-skin-wrap {
+    height: 210px;
+  }
+}
