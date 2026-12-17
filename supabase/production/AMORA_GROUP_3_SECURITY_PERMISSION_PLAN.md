@@ -105,6 +105,19 @@ The shared RLS draft now reapplies the five matched-call/typing/message-update R
 - The profile media bucket may be public-read by design, but writes and deletes must remain owner-controlled.
 - Account deletion must remove private media safely while preserving the approved anonymized report and payment audit records.
 
+## Recommended Group 3 draft application order (after Group 2 bundle 07)
+
+1. `20261216_public_table_acl_default_privilege_hardening_DRAFT.sql` (run as postgres; before any further public objects are created).
+2. `20261217_api_role_privilege_hardening_DRAFT.sql` (current table ACLs and RPC-only write paths).
+3. `20261216_existing_routine_reconciliation_DRAFT.sql` (private block helper, invoker wrappers and allowlisted public settings view/policy).
+4. `20261216_identity_verification_private_storage_admin_DRAFT.sql` (reuses bundle 01 admin/verification foundation).
+5. `20261216_shared_rls_policy_reconciliation_DRAFT.sql` (requires app/feature helpers from bundle 04 and `are_users_blocked` from step 3).
+6. `20261216_safety_moderation_blocking_DRAFT.sql` (requires all social/Moment/Speed Dating tables from Group 2).
+7. `20261217_turn_credential_authorization_DRAFT.sql` (requires conversations/matches/blocks and app-availability helper).
+8. `20261217_push_subscription_atomic_save_DRAFT.sql` (requires bundle 03 push subscription table and unique endpoint index).
+
+This is a candidate rehearsal order, not authorization to apply. Run the complete sequence only in the disposable PostgreSQL rehearsal during the final testing phase, then obtain explicit release approval before production.
+
 ## Final security test matrix (deferred; do not run until the final testing phase)
 
 1. **Role ACL matrix:** anon/authenticated/service_role cannot TRUNCATE, TRIGGER, REFERENCES or MAINTAIN Amora tables; anon has no direct public-table access; service_role has only allowlisted column SELECT on global settings.
