@@ -606,6 +606,9 @@ async function verifyMembershipPayment() {
       cleanUrl.searchParams.delete("trxref");
 
       window.history.replaceState({}, "", cleanUrl);
+      await refreshAmoraEntitlements(session.user);
+      await loadProfileSkins(session.user);
+      await loadMyProfile(session.user);
 
       return;
     }
