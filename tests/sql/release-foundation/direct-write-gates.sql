@@ -281,7 +281,7 @@ RESET request.jwt.claim.sub;
 UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='maintenance_mode';
 
 -- Turning off Moments blocks Moments writes and media but not messaging.
-UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='moments_enabled';
+UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key IN ('moments_enabled','music_enabled');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
@@ -336,6 +336,11 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.moment_likes WHERE user_id='00000000-0000-0000-0000-000000000002';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members likes'; END IF;
 
+  SELECT count(*) INTO v_count FROM public.amora_music_shares WHERE user_id='00000000-0000-0000-0000-000000000002';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Music-off must hide other members music shares'; END IF;
+  SELECT count(*) INTO v_count FROM public.amora_music_shares WHERE user_id=auth.uid();
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Members should retain access to their own music shares while Music is off'; END IF;
+
   SELECT count(*) INTO v_count FROM storage.objects
   WHERE bucket_id='moments' AND name like '00000000-0000-0000-0000-000000000002/%';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Moments-off must hide other members Moment media'; END IF;
@@ -350,7 +355,7 @@ $moments_off$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
-UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='moments_enabled';
+UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key IN ('moments_enabled','music_enabled');
 
 -- Turning off Discover blocks public discovery reads, while preserving existing matches
 -- and active Speed Date sessions.
