@@ -115,6 +115,52 @@ $visible_membership$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='discover_enabled';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $shared_skin_context$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  )
+  WHERE skin_id='obsidian-diamond';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'Shared community/group date/event member should retain visible skin when Discover is off';
+  END IF;
+END
+$shared_skin_context$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=false
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $shared_skin_disabled$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_skin_selections(
+    ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Disabled shared features must not expose member skin data';
+  END IF;
+END
+$shared_skin_disabled$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=true
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
+UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='discover_enabled';
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=true WHERE id='00000000-0000-0000-0000-000000000004';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
