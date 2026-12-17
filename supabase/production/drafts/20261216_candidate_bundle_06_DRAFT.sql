@@ -1166,6 +1166,12 @@ declare
   v_today date := (now() at time zone 'utc')::date;
   v_month date := date_trunc('month', now() at time zone 'utc')::date;
 begin
+  if not public.is_amora_app_available() then
+    raise exception 'Amora is temporarily under maintenance.' using errcode='55000';
+  end if;
+  if not public.is_amora_admin() and not public.is_amora_feature_enabled('discover_enabled') then
+    raise exception 'Discover is temporarily unavailable.' using errcode='55000';
+  end if;
   if v_user is null then raise exception 'Please log in to view membership benefits.'; end if;
   v_plan := public.amora_current_membership_plan();
   v_likes_limit := case v_plan when 'plus' then 100 when 'vip' then 200 when 'premium' then null else 25 end;
