@@ -753,3 +753,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Replaced the release candidate with the exact active development v9 `delete-account` source and verified byte-for-byte equality.
 - [ ] Add and test the missing production owned-Storage inventory RPC, payment/report retention migration and NULL-safe webhook behavior before deploying account deletion.
 - [ ] Decide whether to add a coordinated upload-lock protocol; current v9 function does not lock concurrent uploads during deletion.
+
+
+### Owned Storage inventory RPC draft — 2026-12-17
+
+- [x] Confirmed production `storage.objects` contains both `owner_id text` and `owner uuid` columns required by the source inventory RPC.
+- [x] Added `drafts/20261217_owned_storage_inventory_DRAFT.sql` with service-role-only EXECUTE and an explicit test matrix for owner/owner_id legacy objects and pagination.
+- [ ] Validate on isolated staging before deploying `delete-account`; production account deletion remains blocked until the RPC and retention behavior pass.
