@@ -70,4 +70,68 @@ $function$;
 revoke all on function public.admin_list_member_reports_page(text,text,integer,integer) from public,anon;
 grant execute on function public.admin_list_member_reports_page(text,text,integer,integer) to authenticated;
 
+
+-- Support workspace pagination is available to owner admins and support-scoped staff only.
+create or replace function public.admin_list_support_tickets_page(
+  p_status text default 'all',
+  p_search text default '',
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_limit integer := greatest(1,least(coalesce(p_limit,25),50));
+  v_offset integer := greatest(0,coalesce(p_offset,0));
+  v_search text := left(trim(coalesce(p_search,'')),120);
+  v_result jsonb;
+begin
+  if not public.is_amora_admin() and not public.is_amora_staff_scope('support') then
+    raise exception 'Support permission required' using errcode = '42501';
+  end if;
+  if p_status not in ('all','open','in_progress','resolved','closed') then
+    raise exception 'Invalid support status filter' using errcode = '22023';
+  end if;
+
+  with filtered as (
+    select t.id as ticket_id,t.user_id as member_id,t.category,t.subject,t.message,
+           t.status as ticket_status,t.staff_reply,t.created_at,t.updated_at,
+           p.username as member_username,p.display_name as member_display_name
+    from public.amora_support_tickets t
+    left join public.profiles p on p.id=t.user_id
+    where (p_status='all' or t.status=p_status)
+      and (
+        v_search=''
+        or t.subject ilike '%'||v_search||'%'
+        or t.message ilike '%'||v_search||'%'
+        or t.category ilike '%'||v_search||'%'
+        or coalesce(p.username,'') ilike '%'||v_search||'%'
+        or coalesce(p.display_name,'') ilike '%'||v_search||'%'
+      )
+  )
+  select jsonb_build_object(
+    'total_count',(select count(*) from filtered),
+    'tickets',coalesce((
+      select jsonb_agg(to_jsonb(page) order by
+        case when page.ticket_status in ('open','in_progress') then 0 else 1 end,
+        page.created_at desc,page.ticket_id desc)
+      from (
+        select * from filtered
+        order by case when ticket_status in ('open','in_progress') then 0 else 1 end,
+                 created_at desc,ticket_id desc
+        limit v_limit offset v_offset
+      ) page
+    ),'[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.admin_list_support_tickets_page(text,text,integer,integer) from public,anon;
+grant execute on function public.admin_list_support_tickets_page(text,text,integer,integer) to authenticated;
+
 commit;
