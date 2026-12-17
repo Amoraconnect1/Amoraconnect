@@ -394,6 +394,52 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Shared social contexts continue to expose member cards while Discover is off.
+DELETE FROM public.amora_speed_date_sessions
+WHERE id='74000000-0000-0000-0000-000000000001';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $shared_contexts$
+DECLARE
+  v_count integer;
+  v_plan text;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Shared community/group date/event members should remain visible when Discover is off'; END IF;
+  SELECT plan INTO v_plan
+  FROM public.get_amora_visible_profile_memberships(ARRAY['00000000-0000-0000-0000-000000000004'::uuid]);
+  IF v_plan IS DISTINCT FROM 'premium' THEN RAISE EXCEPTION 'Shared social context should preserve visible membership labels'; END IF;
+END
+$shared_contexts$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+UPDATE public.amora_global_settings SET setting_value=false
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $shared_contexts_off$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.profiles WHERE id='00000000-0000-0000-0000-000000000004';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Disabled shared features must not keep unrelated member profiles visible'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.get_amora_visible_profile_memberships(ARRAY['00000000-0000-0000-0000-000000000004'::uuid]);
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Disabled shared features must not expose membership labels'; END IF;
+END
+$shared_contexts_off$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=true
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled');
+
+INSERT INTO public.amora_speed_date_sessions(id,participant_a,participant_b,status,starts_at,ends_at)
+VALUES ('74000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004','active',now()-interval '1 minute',now()+interval '10 minutes');
+
 -- A block overrides both the active Speed Date exception and Discover visibility.
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
 VALUES ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001');
