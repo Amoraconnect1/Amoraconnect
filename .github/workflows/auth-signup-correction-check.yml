@@ -1,0 +1,54 @@
+name: Auth Signup Correction Draft Check
+
+on:
+  push:
+    branches: [amora/remaining-work-2026-12-16]
+    paths:
+      - 'supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql'
+      - 'tests/sql/auth-signup/**'
+      - '.github/workflows/auth-signup-correction-check.yml'
+  pull_request:
+    paths:
+      - 'supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql'
+      - 'tests/sql/auth-signup/**'
+      - '.github/workflows/auth-signup-correction-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auth-signup-correction:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amora_auth_signup_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amora_auth_signup_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable Auth fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d amora_auth_signup_test -v ON_ERROR_STOP=1 -f tests/sql/auth-signup/bootstrap.sql
+      - name: Apply Auth signup correction draft
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d amora_auth_signup_test -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_auth_signup_trigger_correction_DRAFT.sql
+      - name: Verify adult DOB, calendar validity, username conflicts and atomicity
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d amora_auth_signup_test -v ON_ERROR_STOP=1 -f tests/sql/auth-signup/assertions.sql
