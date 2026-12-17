@@ -13,7 +13,9 @@ begin
      or to_regclass('public.user_blocks') is null
      or to_regclass('public.matches') is null
      or to_regclass('public.profile_likes') is null
-     or to_regclass('public.profile_super_likes') is null then
+     or to_regclass('public.profile_super_likes') is null
+     or to_regclass('public.moments') is null
+     or to_regclass('public.moment_likes') is null then
     raise exception 'Safety/blocking migration preflight failed: a required table is missing';
   end if;
   if to_regprocedure('public.is_amora_admin()') is null then
@@ -110,6 +112,13 @@ begin
   delete from public.profile_super_likes s
   where (s.from_user_id=new.blocker_id and s.to_user_id=new.blocked_user_id)
      or (s.from_user_id=new.blocked_user_id and s.to_user_id=new.blocker_id);
+  delete from public.moment_likes ml
+  using public.moments m
+  where ml.moment_id=m.id
+    and (
+      (ml.user_id=new.blocker_id and m.user_id=new.blocked_user_id)
+      or (ml.user_id=new.blocked_user_id and m.user_id=new.blocker_id)
+    );
   delete from public.matches m
   where (m.user_a=new.blocker_id and m.user_b=new.blocked_user_id)
      or (m.user_a=new.blocked_user_id and m.user_b=new.blocker_id);
@@ -174,7 +183,7 @@ commit;
 -- * Confirm a non-reporter cannot read the report; anon cannot access.
 -- * Confirm admin RPC rejects non-admin even though EXECUTE is granted to authenticated.
 -- * Confirm admin can list and update only pending/reviewing reports; review note <=500.
--- * Confirm block insert removes both directional profile_likes and profile_super_likes rows plus the match atomically.
+-- * Confirm block insert removes both directional profile_likes/profile_super_likes and cross-party moment_likes, plus the match atomically.
 -- * Confirm repeated block insert and self-block are rejected by existing constraints.
 -- * Confirm unmatch rejects a match ID not belonging to the caller and removes both directional like tables.
 -- * Review retention: member_reports currently cascades when reporter or reported auth user is deleted.
