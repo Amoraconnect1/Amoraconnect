@@ -2365,6 +2365,7 @@ card.append(actions);
         .from("moment_comments")
         .select("id, user_id, content, created_at")
         .eq("moment_id", moment.id)
+        .eq("moderation_status", "approved")
         .order("created_at", { ascending: true });
 
       if (commentsError) throw commentsError;
