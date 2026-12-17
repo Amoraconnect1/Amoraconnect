@@ -1532,7 +1532,7 @@ async function loadAdminReports() {
     search.setAttribute("aria-label", "Search member reports");
     const status = document.createElement("select");
     status.setAttribute("aria-label", "Filter reports by status");
-    [["all","All statuses"],["pending","Pending"],["reviewing","Reviewing"],["resolved","Resolved"],["dismissed","Dismissed"]].forEach(([value,label]) => {
+    [["all","All open reports"],["pending","Pending"],["reviewing","Reviewing"]].forEach(([value,label]) => {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
