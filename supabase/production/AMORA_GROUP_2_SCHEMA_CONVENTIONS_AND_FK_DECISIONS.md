@@ -80,6 +80,26 @@ These conventions are evidenced by the existing production catalog and reviewed 
 
 **Status:** Production/client/source incompatibility identified and corrected in the DRAFT migration. Verify every producer, unique conflict target, and RLS read path in isolated rehearsal.
 
+### ADR-DB-007 — Paid skin purchase audit retention
+
+**Observed difference:** Production currently makes profile_skin_purchases.user_id NOT NULL with ON DELETE CASCADE. The legacy skin purchase summary contains a unique (user_id, skin_id) key and a unique provider reference; Group 5 adds a separate immutable attempt ledger.
+
+**Decision:** Preserve the legacy purchase summary after account deletion by making user_id nullable and changing the Auth FK to ON DELETE SET NULL. Keep the provider reference, skin identifier, amount, currency, provider, status and timestamps. Do not preserve the deleted member's profile or entitlement; the profile-skin entitlement check must still require a live owner.
+
+**Migration impact:** 20261216_account_deletion_payment_retention_DRAFT.sql performs the nullable SET NULL change after the Group 5 payment-safeguards and report-moderation foundations. Reconcile this with bundle 02 and the payment-safeguards draft so the status/FK DDL is applied once in a deterministic order.
+
+**Status:** Product retention intent is recorded in the account-deletion draft; exact migration ordering and deleted-account entitlement behavior require isolated rehearsal.
+
+### ADR-DB-008 — Member report anonymization
+
+**Observed difference:** Production member_reports.reporter_id and reported_user_id are NOT NULL and both Auth FKs cascade. The table has free-text details and, after bundle 01, reviewer notes.
+
+**Decision:** Retain safety trend/audit fields (reason, status, created/reviewed timestamps) but unlink both member identities and clear free-text details/review notes before Auth deletion. Make both participant references nullable with ON DELETE SET NULL. Do not retain usernames, email, phone, profile snapshots or reversible identifiers.
+
+**Migration impact:** 20261216_account_deletion_payment_retention_DRAFT.sql adds a BEFORE DELETE Auth trigger to anonymize reports, after the report review columns and trusted admin foundation exist. Admin queues must tolerate null reporter/reported IDs and label the record as anonymized.
+
+**Status:** Product retention policy is documented in the draft; verify trigger ordering, anonymized queue behavior and FK semantics in the final isolated rehearsal.
+
 ### ADR-DB-005 — Feature-owned member rows
 
 **Decision rule:** Use `ON DELETE CASCADE` only for data whose lifecycle is strictly subordinate to the member and which is safe to erase (for example, ephemeral queue rows or private preferences). Use `SET NULL` where a durable audit/financial record must survive while personal linkage is removed. Use `RESTRICT` only where deleting the parent would violate an explicit business invariant.
