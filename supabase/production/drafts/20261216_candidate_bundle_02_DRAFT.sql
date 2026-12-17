@@ -770,6 +770,8 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.enforce_profile_skin_membership() from public, anon, authenticated, service_role;
+
 
 create or replace function public.get_amora_entitlement_status()
 returns jsonb
