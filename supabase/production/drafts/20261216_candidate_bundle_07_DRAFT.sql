@@ -862,4 +862,86 @@ begin
 end;
 $review_social_content$;
 
+
+-- RPCs must enforce moderation even when called directly with guessed IDs.
+create or replace function public.rsvp_amora_event(p_event_id uuid)
+returns void
+language plpgsql security definer set search_path=''
+as $rsvp_approved_event$
+declare
+  v_user uuid := (select auth.uid());
+  v_event public.amora_events%rowtype;
+  v_blocked boolean;
+  v_existing text;
+  v_going integer;
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  select * into v_event from public.amora_events
+  where id=p_event_id for update;
+  if not found or v_event.status<>'planned' or v_event.starts_at<=now()
+     or v_event.moderation_status<>'approved' then
+    raise exception 'This event is not available for RSVP.';
+  end if;
+
+  if v_event.host_user_id<>v_user then
+    select exists(
+      select 1 from public.user_blocks b
+      where (b.blocker_id=v_user and b.blocked_user_id=v_event.host_user_id)
+         or (b.blocker_id=v_event.host_user_id and b.blocked_user_id=v_user)
+    ) into v_blocked;
+    if v_blocked then raise exception 'You cannot join this event.'; end if;
+  end if;
+
+  select status into v_existing from public.amora_event_rsvps
+  where event_id=p_event_id and user_id=v_user;
+  if v_existing='going' then return; end if;
+
+  select count(*)::integer into v_going from public.amora_event_rsvps
+  where event_id=p_event_id and status='going';
+  if v_event.capacity is not null and v_going>=v_event.capacity then raise exception 'This event is full.'; end if;
+
+  insert into public.amora_event_rsvps(event_id,user_id,status)
+  values(p_event_id,v_user,'going')
+  on conflict(event_id,user_id) do update set status='going',updated_at=now();
+end;
+$rsvp_approved_event$;
+
+create or replace function public.get_amora_event_rsvp_counts(p_event_ids uuid[])
+returns table(event_id uuid,going_count bigint)
+language sql stable security definer set search_path=''
+as $event_rsvp_counts$
+  select r.event_id,count(*)::bigint
+  from public.amora_event_rsvps r
+  join public.amora_events e on e.id=r.event_id
+  where (select auth.uid()) is not null
+    and r.status='going'
+    and e.status='planned'
+    and e.starts_at>now()
+    and e.moderation_status='approved'
+    and r.event_id=any(coalesce(p_event_ids,'{}'::uuid[]))
+  group by r.event_id;
+$event_rsvp_counts$;
+
+create or replace function public.create_amora_community_post(p_community_id uuid,p_body text)
+returns uuid
+language plpgsql security definer set search_path=''
+as $create_approved_community_post$
+declare v_id uuid; v_user uuid := (select auth.uid());
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  if char_length(trim(coalesce(p_body,''))) not between 1 and 1000 then raise exception 'Post must be 1–1000 characters.'; end if;
+  if not exists(
+    select 1 from public.amora_communities c
+    where c.id=p_community_id and c.is_active
+      and (c.moderation_status='approved' or (c.moderation_status='pending' and c.created_by=v_user))
+  ) then raise exception 'This community is not available for posting.'; end if;
+  if not exists(select 1 from public.amora_community_members m where m.community_id=p_community_id and m.user_id=v_user) then
+    raise exception 'Join this community before posting.';
+  end if;
+  insert into public.amora_community_posts(community_id,user_id,body)
+  values(p_community_id,v_user,trim(p_body)) returning id into v_id;
+  return v_id;
+end;
+$create_approved_community_post$;
+
 commit;
