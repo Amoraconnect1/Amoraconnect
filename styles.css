@@ -1765,3 +1765,13 @@
 .admin-json-summary{max-height:260px;overflow:auto;padding:12px;border-radius:10px;background:var(--card);font-size:.76rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .admin-activity-item{padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
 @media(max-width:760px){.admin-dashboard-grid{grid-template-columns:1fr}}
+
+
+.admin-settings-form{display:grid;gap:11px;margin:14px 0}
+.admin-settings-form .check{display:flex;align-items:center;gap:9px;color:var(--text);font-size:.88rem}
+.admin-settings-form .check input{width:18px;height:18px;flex:0 0 auto}
+.admin-settings-form label:not(.check){display:grid;gap:6px;color:var(--muted);font-size:.86rem}
+.admin-settings-form input[type="text"],.admin-settings-form select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.admin-settings-form fieldset{display:grid;gap:9px;margin:0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.admin-settings-form legend{padding:0 6px;font-weight:700}
+.admin-settings-form .btn{justify-self:start}
