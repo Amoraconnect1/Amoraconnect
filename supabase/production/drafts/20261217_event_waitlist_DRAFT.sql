@@ -116,6 +116,19 @@ begin
       update public.amora_event_rsvps
       set status='going',updated_at=now()
       where event_id=p_event_id and user_id=v_next_user and status='waitlisted';
+
+      if found and private.amora_notification_allowed(v_next_user,'event_rsvp') then
+        insert into public.notifications(user_id,type,title,body,event_id)
+        values(
+          v_next_user,
+          'event_rsvp',
+          'A place opened for you',
+          'You have been moved from the waitlist to the guest list for "' || left(v_event.title,70) || '".',
+          p_event_id
+        )
+        on conflict (user_id,event_id,type) where event_id is not null
+        do update set title=excluded.title,body=excluded.body,created_at=now(),read_at=null;
+      end if;
     end if;
   end if;
 end;
