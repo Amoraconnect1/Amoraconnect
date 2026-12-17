@@ -59,6 +59,11 @@
 - The activity panel now loads 25 entries per page and supports Previous/Next and search without exposing activity history to scoped staff.
 - The shared candidate migration `20261217_admin_member_report_pagination_DRAFT.sql` now contains member-report, support-ticket and admin-activity pagination RPCs; sequence after the admin/staff foundation and corresponding source tables.
 
+## Privacy-safe report review context — 2026-12-17
+
+- The paginated member-report RPC now includes only two relationship-context booleans: whether the reporter and reported member have a recorded match, and whether a block exists in either direction.
+- The moderation UI shows these as review context without exposing message contents, private profile details or exact location data. Access remains owner-admin/moderation-scope only.
+
 ## Release boundary
 
 No admin identity, staff permission, moderation record, verification request, support ticket, global setting or production account was changed. The dashboard remains inaccessible until the server-side admin allowlist is correctly provisioned.
