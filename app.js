@@ -4429,6 +4429,159 @@ async function loadNotificationPreferences(user) {
   }
 }
 
+async function openNotificationTarget(notification, user) {
+  if (!notification || !user) return;
+  const type = notification.type;
+
+  if (type === "new_match" || type === "new_message") {
+    if (!notification.match_id) {
+      navigate("messages");
+      showToast("This conversation link is no longer available.");
+      return;
+    }
+    navigate("messages");
+    await loadMatchedConversations(user);
+
+    const { data: match, error: matchError } = await supabase
+      .from("matches")
+      .select("id,user_a,user_b")
+      .eq("id", notification.match_id)
+      .maybeSingle();
+    if (matchError) throw matchError;
+    if (!match) {
+      showToast("This match is no longer available.");
+      return;
+    }
+
+    const otherUserId = match.user_a === user.id ? match.user_b : match.user_a;
+    const { data: blocked, error: blockError } = await supabase.rpc("are_users_blocked", {
+      user_one: user.id,
+      user_two: otherUserId
+    });
+    if (blockError) throw blockError;
+    if (blocked) {
+      showToast("This conversation is unavailable.");
+      return;
+    }
+
+    let { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("match_id", match.id)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation) {
+      await loadMatchedConversations(user);
+      const retry = await supabase.from("conversations").select("id").eq("match_id", match.id).maybeSingle();
+      if (retry.error) throw retry.error;
+      conversation = retry.data;
+    }
+    if (!conversation) {
+      showToast("The conversation is not available yet.");
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("display_name,username,avatar_url")
+      .eq("id", otherUserId)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const memberName = profile?.display_name || profile?.username || "Amora member";
+    await openConversation(conversation.id, memberName, user, profile?.avatar_url || "");
+    return;
+  }
+
+  if (type === "moment_like" || type === "moment_comment") {
+    navigate("moments");
+    await loadMoments(user);
+    const target = [...document.querySelectorAll("[data-moment-id]")]
+      .find(element => element.dataset.momentId === notification.moment_id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    else showToast("That Moment is no longer available.");
+    return;
+  }
+
+  if (type === "community_post") {
+    navigate("connect");
+    await loadSocialHub(user);
+    const target = [...document.querySelectorAll("[data-community-id]")]
+      .find(element => element.dataset.communityId === notification.community_id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    else showToast("That community is no longer available.");
+    return;
+  }
+
+  if (type === "event_rsvp" || type === "event_cancelled") {
+    navigate("connect");
+    await loadSocialHub(user);
+    const target = [...document.querySelectorAll("[data-event-id]")]
+      .find(element => element.dataset.eventId === notification.event_id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    else showToast("That event is no longer available.");
+    return;
+  }
+
+  if (type === "music_share") {
+    navigate("connect");
+    await loadSocialHub(user);
+    const target = [...document.querySelectorAll("[data-music-share-id]")]
+      .find(element => element.dataset.musicShareId === notification.music_share_id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    else showToast("That music share is no longer available.");
+    return;
+  }
+
+  navigate("notifications");
+  showToast("This notification does not have a destination yet.");
+}
+
+async function handleNotificationDeepLink(user) {
+  if (!user || !supabase) return false;
+  const currentUrl = new URL(window.location.href);
+  const notificationId = currentUrl.searchParams.get("amoraNotificationId");
+  const fallbackPage = currentUrl.searchParams.get("amoraPage");
+  if (!notificationId) {
+    if (["messages","moments","connect","notifications"].includes(fallbackPage)) navigate(fallbackPage);
+    return false;
+  }
+
+  currentUrl.searchParams.delete("amoraNotificationId");
+  currentUrl.searchParams.delete("amoraPage");
+  window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(notificationId)) {
+    navigate("notifications");
+    showToast("This notification link is invalid.");
+    return false;
+  }
+
+  const { data: notification, error } = await supabase
+    .from("notifications")
+    .select("id,user_id,type,title,body,created_at,read_at,match_id,moment_id,community_id,event_id,music_share_id")
+    .eq("id", notificationId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!notification) {
+    navigate("notifications");
+    showToast("This notification is no longer available.");
+    return false;
+  }
+
+  if (!notification.read_at) {
+    const { error: readError } = await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notification.id)
+      .eq("user_id", user.id);
+    if (!readError) await loadMemberDashboard(user);
+  }
+
+  await openNotificationTarget(notification, user);
+  return true;
+}
+
 async function loadNotifications(user) {
   const list = document.getElementById("notificationsList");
 
@@ -4438,7 +4591,7 @@ async function loadNotifications(user) {
 
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, type, title, body, created_at, read_at")
+    .select("id,type,title,body,created_at,read_at,match_id,moment_id,community_id,event_id,music_share_id")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(20);
@@ -4470,6 +4623,34 @@ async function loadNotifications(user) {
     ).toLocaleString();
 
     item.append(title, body, date);
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "btn primary";
+    openButton.textContent = "Open";
+    openButton.addEventListener("click", async () => {
+      openButton.disabled = true;
+      try {
+        if (!notification.read_at) {
+          const { error: readError } = await supabase
+            .from("notifications")
+            .update({ read_at: new Date().toISOString() })
+            .eq("id", notification.id)
+            .eq("user_id", user.id);
+          if (readError) throw readError;
+          notification.read_at = new Date().toISOString();
+          item.classList.remove("is-unread");
+          item.classList.add("is-read");
+          await loadMemberDashboard(user);
+        }
+        await openNotificationTarget(notification, user);
+      } catch (error) {
+        showToast(error.message || "Could not open this notification.");
+      } finally {
+        openButton.disabled = false;
+      }
+    });
+    item.append(openButton);
 
     if (!notification.read_at) {
       const button = document.createElement("button");
