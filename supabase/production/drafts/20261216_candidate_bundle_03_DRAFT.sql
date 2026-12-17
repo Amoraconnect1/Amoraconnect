@@ -243,7 +243,7 @@ begin;
 create table if not exists public.amora_support_ticket_audit (
   id uuid primary key default gen_random_uuid(),
   ticket_id uuid not null references public.amora_support_tickets(id) on delete cascade,
-  actor_id uuid not null references auth.users(id),
+  actor_id uuid not null references auth.users(id) on delete restrict,
   action text not null check (action in ('reply','status_change')),
   previous_status text,
   new_status text,
