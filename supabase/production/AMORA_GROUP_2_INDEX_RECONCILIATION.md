@@ -28,7 +28,7 @@
 
 ## Limitations / remaining checks
 
-1. This static parser does not prove semantic equivalence for expression indexes, operator classes, collations, INCLUDE columns, NULLS ordering, or complex partial predicates.
+1. Static constraint inventories now cover all 18 captured public production tables and 32 candidate new table definitions. This index parser still does not prove semantic equivalence for expression indexes, operator classes, collations, INCLUDE columns, NULLS ordering, or complex partial predicates.
 2. The production snapshot contains 20 table objects, while the candidate set creates/extends additional tables; indexes on newly created tables have no production counterpart by definition.
 3. FK-supporting index scan completed: a structural leading-column scan covered 77 captured/source FK definitions against 156 production/candidate indexes and found no FK lacking a non-partial supporting index after adding amora_risk_flags_member_id_idx and amora_admin_content_moderation_audit_actor_id_idx to bundle 07. The scan treats PK/UNIQUE constraints as indexes; it is static and does not replace PostgreSQL catalog validation.
 4. One prefix overlap remains for query-plan review: candidate profile_likes_priority_inbox_idx (to_user_id, is_priority DESC, created_at DESC) begins with the production profile_likes_to_user_id_idx (to_user_id). The older index is retained because other queries may order only by created_at; do not drop it without query-plan evidence.
