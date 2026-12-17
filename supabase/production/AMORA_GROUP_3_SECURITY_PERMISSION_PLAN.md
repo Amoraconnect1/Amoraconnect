@@ -65,7 +65,7 @@ The Group 3 identity-verification follow-up now preflights and reuses this share
 
 The shared RLS draft now also applies the app-availability and Discover gates to the direct `profile_passes` INSERT contract. Direct `profile_likes` INSERT and DELETE are both revoked; the only like creation path is the quota/block/visibility-aware RPC, and deletion is handled by block/unmatch workflows.
 
-The shared RLS draft now reapplies the five matched-call/typing/message-update Realtime policies with `public.is_amora_app_available()` in addition to participant and two-way-block checks. This closes the gap where an existing Realtime topic could continue during maintenance even though public-table access was gated.
+The shared RLS draft now reapplies the five matched-call/typing/message-update Realtime policies with `public.is_amora_app_available()` in addition to participant and two-way-block checks. This closes the gap where an existing Realtime topic could continue during maintenance even though public-table access was gated. It also redefines Speed Dating session reads and Realtime signals to enforce Discover/maintenance state and the participant-scoped two-way-block helper. The block trigger cancels active/awaiting Speed Dating sessions, while the status/decision RPCs now enforce app availability, Discover state and block state.
 
 ## Edge-function security follow-ups
 
