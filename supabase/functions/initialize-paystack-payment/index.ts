@@ -49,12 +49,13 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const product = String(body.product || "").toLowerCase();
-    const isSkinPurchase = product === "obsidian-diamond";
+    if (product) {
+      return json({ error: "One-time paid skin purchases are paused. Obsidian Diamond is included with Premium membership." }, 410);
+    }
+    const isSkinPurchase = false;
     const plan = String(body.plan || "").toLowerCase();
-    const selected = isSkinPurchase
-      ? { amountKes: 70, amountKobo: 7000 }
-      : plans[plan as keyof typeof plans];
-    if (!selected) return json({ error: "Choose a valid membership plan or skin." }, 400);
+    const selected = plans[plan as keyof typeof plans];
+    if (!selected) return json({ error: "Choose a valid membership plan." }, 400);
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: platformSettings, error: settingsError } = await admin.rpc("get_amora_public_settings");
