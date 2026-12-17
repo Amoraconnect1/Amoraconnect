@@ -71,9 +71,9 @@ const dashboardLoader = app.slice(
   app.indexOf("async function loadMemberDashboard"),
   app.indexOf("// AMORA PRIVATE MESSAGING")
 );
-assert.match(dashboardLoader, /if \(profileStatus\) \{[\\s\\S]*?\\n    \}\\s*\\n\\s*const matchesElement/,
+assert.match(dashboardLoader, /if \(profileStatus\) \{[\s\S]*?\n    \}\s*\n\s*const matchesElement/,
   "match and notification counts must load independently of the optional profile-status element");
-assert.match(dashboardLoader, /const matchesElement[\\s\\S]*?from\("matches"\)[\\s\\S]*?const notificationElement[\\s\\S]*?from\("notifications"\)/,
+assert.match(dashboardLoader, /const matchesElement[\s\S]*?from\("matches"\)[\s\S]*?const notificationElement[\s\S]*?from\("notifications"\)/,
   "dashboard must query both match totals and unread notifications");
 assert.match(html, /data-page="discover"/);
 assert.match(html, /data-page="messages"/);
