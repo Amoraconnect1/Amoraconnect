@@ -34,3 +34,10 @@
 ## Release boundary
 
 No production Moments, communities, events, group dates, music shares or member records were changed. The new UI requires the ordered candidate schema, RLS and RPC migrations before release.
+
+
+## Social content moderation gate
+
+- Community posts, events and music shares now enter moderation as pending.
+- Their authors can see their own pending content; other members only see approved content under RLS.
+- The social hub continues to use RPCs for create/join/RSVP/share actions.
