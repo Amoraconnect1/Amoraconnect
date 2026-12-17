@@ -34,6 +34,14 @@ alter table public.notifications
     'music_share'
   ]::text[]));
 
+-- Match-linked notifications must keep their match reference even though
+-- event-linked notification types now allow match_id to be NULL.
+alter table public.notifications
+  drop constraint if exists notifications_match_link_check;
+alter table public.notifications
+  add constraint notifications_match_link_check
+  check (type not in ('new_match','new_message') or match_id is not null);
+
 commit;
 
 -- Index compatibility check completed 2026-12-16:
