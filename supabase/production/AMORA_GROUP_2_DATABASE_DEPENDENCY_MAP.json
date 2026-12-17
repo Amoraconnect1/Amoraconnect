@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AmoraConnect production reconciliation dependency map",
+  "prepared_on": "2026-12-17",
+  "status": "design_inventory_not_executable",
+  "source_evidence": [
+    "supabase/production/AMORA_GROUP_1_DATABASE_INVENTORY.md",
+    "supabase/production/AMORA_GROUP_2_DATABASE_ARCHITECTURE.md",
+    "supabase/production/evidence/PRODUCTION_CATALOG_SNAPSHOT_2026-12-16.json"
+  ],
+  "guardrails": {
+    "production_writes_performed": false,
+    "apply_development_migrations_wholesale": false,
+    "staging_required_before_release": true,
+    "unknown_dependencies_must_be_reviewed_not_assumed": true
+  },
+  "migration_layers": [
+    {
+      "id": "L0",
+      "name": "existing production baseline",
+      "purpose": "Preserve production's independent 18-migration history and existing foundation objects.",
+      "depends_on": []
+    },
+    {
+      "id": "L1",
+      "name": "shared-table extensions",
+      "purpose": "Add only reviewed missing fields and compatible constraints to existing shared tables.",
+      "depends_on": [
+        "L0"
+      ]
+    },
+    {
+      "id": "L2",
+      "name": "feature-owned tables",
+      "purpose": "Create feature tables in dependency clusters, after their referenced foundation tables exist.",
+      "depends_on": [
+        "L0"
+      ]
+    },
+    {
+      "id": "L3",
+      "name": "cross-feature foreign keys and constraints",
+      "purpose": "Add event-specific notification links and other cross-domain references after target tables exist.",
+      "depends_on": [
+        "L1",
+        "L2"
+      ]
+    },
+    {
+      "id": "L4",
+      "name": "private helpers and public RPCs",
+      "purpose": "Install reviewed function definitions with fixed search_path, authorization, signatures and explicit execute grants.",
+      "depends_on": [
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "L5",
+      "name": "RLS and SQL grants",
+      "purpose": "Apply final row policies and least-privilege table/column grants after all referenced helpers exist.",
+      "depends_on": [
+        "L4"
+      ]
+    },
+    {
+      "id": "L6",
+      "name": "triggers and event fan-out",
+      "purpose": "Attach reviewed triggers only after target tables, constraints and helper routines exist.",
+      "depends_on": [
+        "L3",
+        "L4",
+        "L5"
+      ]
+    },
+    {
+      "id": "L7",
+      "name": "storage and realtime",
+      "purpose": "Create bucket/object policies and realtime topic policies using reviewed ownership/privacy rules.",
+      "depends_on": [
+        "L0",
+        "L4",
+        "L5"
+      ]
+    },
+    {
+      "id": "L8",
+      "name": "client contract alignment",
+      "purpose": "Map every static and dynamic client table/RPC/storage/edge-function dependency to a compatible object or feature gate.",
+      "depends_on": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "L7"
+      ]
+    }
+  ],
+  "table_nodes": [
+    {
+      "name": "amora_admin_activity_log",
+      "source": "20261214204709_admin_activity_log.sql",
+      "domain": "admin_audit",
+      "depends_on": [
+        "auth.users",
+        "amora_admins"
+      ],
+      "review": "verify actor FK and append-only policy"
+    },
+    {
+      "name": "amora_admin_staff_permission_audit",
+      "source": "20261214204726_admin_staff_permission_audit.sql",
+      "domain": "admin_audit",
+      "depends_on": [
+        "auth.users",
+        "amora_admin_staff_permissions"
+      ],
+      "review": "verify audit actor and target relationships"
+    },
+    {
+      "name": "amora_admin_staff_permissions",
+      "source": "20261214204714_admin_staff_permissions.sql",
+      "domain": "admin_access",
+      "depends_on": [
+        "auth.users",
+        "amora_admins"
+      ],
+      "review": "verify permission scope and unique key"
+    },
+    {
+      "name": "amora_admins",
+      "source": "20261214204316_identity_verification_admin_review.sql",
+      "domain": "admin_access",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "trusted owner identity and allowlist provisioning remain unresolved"
+    },
+    {
+      "name": "amora_communities",
+      "source": "20261214204514_interest_communities.sql",
+      "domain": "communities",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "inspect owner FK, visibility and membership lifecycle"
+    },
+    {
+      "name": "amora_community_members",
+      "source": "20261214204514_interest_communities.sql",
+      "domain": "communities",
+      "depends_on": [
+        "amora_communities",
+        "auth.users"
+      ],
+      "review": "inspect unique community/member pair"
+    },
+    {
+      "name": "amora_community_posts",
+      "source": "20261214204514_interest_communities.sql",
+      "domain": "communities",
+      "depends_on": [
+        "amora_communities",
+        "auth.users"
+      ],
+      "review": "inspect author membership and moderation constraints"
+    },
+    {
+      "name": "amora_event_rsvps",
+      "source": "20261214204519_events_group_meetups.sql",
+      "domain": "events",
+      "depends_on": [
+        "amora_events",
+        "auth.users"
+      ],
+      "review": "inspect unique event/member pair and RSVP state"
+    },
+    {
+      "name": "amora_events",
+      "source": "20261214204519_events_group_meetups.sql",
+      "domain": "events",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "inspect creator and cancellation semantics"
+    },
+    {
+      "name": "amora_group_date_members",
+      "source": "20261214204507_group_dating.sql",
+      "domain": "group_dating",
+      "depends_on": [
+        "amora_group_dates",
+        "auth.users"
+      ],
+      "review": "inspect unique date/member pair and response state"
+    },
+    {
+      "name": "amora_group_dates",
+      "source": "20261214204507_group_dating.sql",
+      "domain": "group_dating",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "inspect creator, capacity and status invariants"
+    },
+    {
+      "name": "amora_music_shares",
+      "source": "20261214204526_music_discovery.sql",
+      "domain": "music_sharing",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "inspect content validation and owner access"
+    },
+    {
+      "name": "amora_profile_boosts",
+      "source": "20261214204600_membership_entitlements.sql",
+      "domain": "entitlements",
+      "depends_on": [
+        "auth.users",
+        "membership_subscriptions",
+        "member_entitlement_usage"
+      ],
+      "review": "verify idempotent activation and expiry semantics"
+    },
+    {
+      "name": "amora_push_subscriptions",
+      "source": "20261214204648_amora_push_subscriptions.sql",
+      "domain": "push",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "keep endpoint/key material private; enforce owner-only access"
+    },
+    {
+      "name": "amora_risk_flags",
+      "source": "20261214204326_phone_and_risk_signals.sql",
+      "domain": "safety",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "privileged-only read/write and audit trail"
+    },
+    {
+      "name": "amora_speed_date_queue",
+      "source": "20261215214357_add_secure_speed_dating_sessions.sql",
+      "domain": "speed_dating",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "verify one active queue entry per member and session coordination"
+    },
+    {
+      "name": "amora_speed_date_sessions",
+      "source": "20261215214357_add_secure_speed_dating_sessions.sql",
+      "domain": "speed_dating",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "verify participant uniqueness and state transitions"
+    },
+    {
+      "name": "amora_support_ticket_audit",
+      "source": "20261214204704_admin_support_centre.sql",
+      "domain": "support",
+      "depends_on": [
+        "amora_support_tickets",
+        "auth.users"
+      ],
+      "review": "append-only staff audit and actor identity"
+    },
+    {
+      "name": "amora_support_tickets",
+      "source": "20261214204652_amora_support_tickets.sql",
+      "domain": "support",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "member ownership and staff-only review"
+    },
+    {
+      "name": "member_date_plans",
+      "source": "20261214204439_safety_tools.sql",
+      "domain": "safety",
+      "depends_on": [
+        "auth.users",
+        "matches"
+      ],
+      "review": "validate participant membership and private visibility"
+    },
+    {
+      "name": "member_discovery_locations",
+      "source": "20261214204415_advanced_discover.sql",
+      "domain": "discovery",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "location privacy, precision minimization and owner controls"
+    },
+    {
+      "name": "member_entitlement_usage",
+      "source": "20261214204600_membership_entitlements.sql",
+      "domain": "entitlements",
+      "depends_on": [
+        "auth.users",
+        "membership_subscriptions"
+      ],
+      "review": "atomic quota consumption and reset windows"
+    },
+    {
+      "name": "member_match_profiles",
+      "source": "20261214204333_compatibility_matching.sql",
+      "domain": "matching",
+      "depends_on": [
+        "auth.users",
+        "profiles"
+      ],
+      "review": "one-to-one ownership and recommendation privacy"
+    },
+    {
+      "name": "member_message_preferences",
+      "source": "20261214204422_advanced_messaging.sql",
+      "domain": "messaging",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "owner-only preference access"
+    },
+    {
+      "name": "member_notification_preferences",
+      "source": "20261214204615_notification_preferences.sql",
+      "domain": "notifications",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "owner-only preferences and quiet-hour semantics"
+    },
+    {
+      "name": "member_profile_gallery",
+      "source": "20261214204434_better_profiles.sql",
+      "domain": "profiles",
+      "depends_on": [
+        "auth.users",
+        "profiles"
+      ],
+      "review": "media object ownership and visibility rules"
+    },
+    {
+      "name": "member_profile_public_details",
+      "source": "20261214204434_better_profiles.sql",
+      "domain": "profiles",
+      "depends_on": [
+        "auth.users",
+        "profiles"
+      ],
+      "review": "public projection must exclude private identity fields"
+    },
+    {
+      "name": "member_safety_settings",
+      "source": "20261214204439_safety_tools.sql",
+      "domain": "safety",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "owner-only settings; server enforcement for safety controls"
+    },
+    {
+      "name": "message_reactions",
+      "source": "20261214204422_advanced_messaging.sql",
+      "domain": "messaging",
+      "depends_on": [
+        "messages",
+        "conversations",
+        "auth.users"
+      ],
+      "review": "participant validation and unique actor/message/reaction key"
+    },
+    {
+      "name": "profile_super_likes",
+      "source": "20261214204415_advanced_discover.sql",
+      "domain": "discovery",
+      "depends_on": [
+        "auth.users",
+        "profiles"
+      ],
+      "review": "quota/entitlement RPC path and duplicate prevention"
+    },
+    {
+      "name": "verification_requests",
+      "source": "20261214204311_identity_verification.sql",
+      "domain": "verification",
+      "depends_on": [
+        "auth.users"
+      ],
+      "review": "private selfie object reference; admin-only review"
+    }
+  ],
+  "shared_table_deltas": [
+    {
+      "table": "profiles",
+      "columns": [
+        "is_verified",
+        "incognito_enabled"
+      ],
+      "layer": "L1"
+    },
+    {
+      "table": "messages",
+      "columns": [
+        "message_type",
+        "media_path",
+        "media_mime_type",
+        "duration_seconds",
+        "read_at"
+      ],
+      "layer": "L1"
+    },
+    {
+      "table": "moments",
+      "columns": [
+        "expires_at"
+      ],
+      "layer": "L1"
+    },
+    {
+      "table": "notifications",
+      "columns": [
+        "moment_id",
+        "community_id",
+        "event_id",
+        "music_share_id"
+      ],
+      "layer": "L1/L3",
+      "note": "Referenced social tables must exist before their foreign keys are added."
+    },
+    {
+      "table": "profile_likes",
+      "columns": [
+        "is_priority"
+      ],
+      "layer": "L1",
+      "note": "Boolean column alone does not implement entitlement/quota enforcement."
+    },
+    {
+      "table": "member_reports",
+      "columns": [
+        "reviewed_by",
+        "review_note"
+      ],
+      "layer": "L1"
+    }
+  ],
+  "storage_dependencies": [
+    {
+      "bucket": "chat-media",
+      "source": "20261214204422_advanced_messaging.sql",
+      "visibility": "private",
+      "depends_on": [
+        "auth.users",
+        "conversations",
+        "messages"
+      ],
+      "status": "absent_in_production"
+    },
+    {
+      "bucket": "profile-media",
+      "source": "20261214204434_better_profiles.sql",
+      "visibility": "public_bucket_with_owner_policy_review",
+      "depends_on": [
+        "auth.users",
+        "member_profile_gallery"
+      ],
+      "status": "absent_in_production"
+    },
+    {
+      "bucket": "verification-selfies",
+      "source": "20261214204311_identity_verification.sql",
+      "visibility": "private",
+      "depends_on": [
+        "auth.users",
+        "verification_requests"
+      ],
+      "status": "absent_in_production"
+    }
+  ],
+  "known_foreign_key_decisions": [
+    {
+      "object": "amora_global_settings.updated_by",
+      "production": "ON DELETE SET NULL",
+      "development": "ON DELETE RESTRICT",
+      "decision": "retain production SET NULL unless a documented product requirement proves the setting row must block admin deletion",
+      "status": "proposed"
+    },
+    {
+      "object": "membership_payments.user_id",
+      "production": "ON DELETE CASCADE",
+      "development": "ON DELETE SET NULL",
+      "decision": "use ON DELETE SET NULL to preserve payment audit records after account deletion, consistent with approved retention behavior",
+      "status": "approved_product_rule_pending_migration",
+      "migration": "20261216_account_deletion_payment_retention_DRAFT.sql"
+    }
+  ],
+  "unresolved_review_items": [
+    "Validate exact FK targets, column types and delete actions against source migration definitions before SQL generation.",
+    "Validate every unique/check constraint and index, including partial indexes.",
+    "Validate exact function signatures, SECURITY DEFINER status, search_path and EXECUTE grants.",
+    "Validate RLS USING and WITH CHECK predicates table by table.",
+    "Validate Storage object policies, upload cleanup and account-deletion cleanup.",
+    "Validate Realtime topic policies for voice/video call signaling.",
+    "Resolve production admin owner identity before enabling admin RPCs.",
+    "Do not treat this graph as a runnable migration or as a staging execution proof."
+  ]
+}
