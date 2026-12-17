@@ -1990,8 +1990,14 @@ async function loadSocialHub(user) {
     if (communityResult.error) throw communityResult.error;
     if (membershipResult.error) throw membershipResult.error;
 
-    const joinedIds = new Set((membershipResult.data || []).map(row => row.community_id));
     const communities = communityResult.data || [];
+    const communityIds = communities.map(item => item.id);
+    const memberCountsResult = communityIds.length
+      ? await supabase.rpc("get_amora_community_member_counts", { p_community_ids: communityIds })
+      : { data: [], error: null };
+    if (memberCountsResult.error) throw memberCountsResult.error;
+    const joinedIds = new Set((membershipResult.data || []).map(row => row.community_id));
+    const memberCounts = new Map((memberCountsResult.data || []).map(item => [item.community_id, Number(item.member_count)]));
     if (!communities.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
@@ -2009,29 +2015,31 @@ async function loadSocialHub(user) {
       topic.textContent = community.topic;
       const description = document.createElement("p");
       description.textContent = community.description;
-      card.append(heading, topic, description);
+      const memberCount = document.createElement("small");
+      const totalMembers = memberCounts.get(community.id) || 0;
+      memberCount.textContent = totalMembers + (totalMembers === 1 ? " member" : " members");
+      card.append(heading, topic, description, memberCount);
 
       const joined = joinedIds.has(community.id);
-      const joinButton = document.createElement("button");
-      joinButton.type = "button";
-      joinButton.className = "btn secondary";
-      joinButton.textContent = joined ? "Joined" : "Join community";
-      joinButton.disabled = joined;
-      if (!joined) {
-        joinButton.addEventListener("click", async () => {
-          joinButton.disabled = true;
-          try {
-            const { error } = await supabase.rpc("join_amora_community", { p_community_id: community.id });
-            if (error) throw error;
-            showToast("You joined " + community.name + ".");
-            await loadSocialHub(user);
-          } catch (error) {
-            showToast(error.message || "Could not join this community.");
-            joinButton.disabled = false;
-          }
-        });
-      }
-      card.append(joinButton);
+      const membershipButton = document.createElement("button");
+      membershipButton.type = "button";
+      membershipButton.className = "btn secondary";
+      membershipButton.textContent = joined ? "Leave community" : "Join community";
+      membershipButton.addEventListener("click", async () => {
+        membershipButton.disabled = true;
+        try {
+          const { error } = await supabase.rpc(joined ? "leave_amora_community" : "join_amora_community", {
+            p_community_id: community.id
+          });
+          if (error) throw error;
+          showToast(joined ? "You left " + community.name + "." : "You joined " + community.name + ".");
+          await loadSocialHub(user);
+        } catch (error) {
+          showToast(error.message || "Could not update your membership.");
+          membershipButton.disabled = false;
+        }
+      });
+      card.append(membershipButton);
 
       if (joined) {
         const postsHeading = document.createElement("h4");
@@ -2150,27 +2158,49 @@ async function loadSocialHub(user) {
       card.append(title, category, details, description, count);
 
       const myStatus = myRsvps.get(eventItem.id);
+      const isHost = eventItem.host_user_id === user.id;
       const rsvpButton = document.createElement("button");
       rsvpButton.type = "button";
       rsvpButton.className = "btn secondary";
-      rsvpButton.textContent = eventItem.host_user_id === user.id ? "You're hosting" :
-        myStatus === "going" ? "You're going" : "I'm going";
-      rsvpButton.disabled = eventItem.host_user_id === user.id || myStatus === "going";
-      if (!rsvpButton.disabled) {
+      rsvpButton.textContent = isHost ? "You're hosting" : myStatus === "going" ? "Leave event" : "I'm going";
+      rsvpButton.disabled = isHost;
+      if (!isHost) {
         rsvpButton.addEventListener("click", async () => {
           rsvpButton.disabled = true;
           try {
-            const { error } = await supabase.rpc("rsvp_amora_event", { p_event_id: eventItem.id });
+            const { error } = await supabase.rpc(myStatus === "going" ? "leave_amora_event" : "rsvp_amora_event", {
+              p_event_id: eventItem.id
+            });
             if (error) throw error;
-            showToast("You're on the guest list.");
+            showToast(myStatus === "going" ? "You left the guest list." : "You're on the guest list.");
             await loadSocialHub(user);
           } catch (error) {
-            showToast(error.message || "Could not RSVP to this event.");
+            showToast(error.message || "Could not update your RSVP.");
             rsvpButton.disabled = false;
           }
         });
       }
       card.append(rsvpButton);
+      if (isHost) {
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "btn danger";
+        cancelButton.textContent = "Cancel event";
+        cancelButton.addEventListener("click", async () => {
+          if (!window.confirm("Cancel this event? Members will no longer see it in upcoming events.")) return;
+          cancelButton.disabled = true;
+          try {
+            const { error } = await supabase.rpc("cancel_amora_event", { p_event_id: eventItem.id });
+            if (error) throw error;
+            showToast("Event cancelled.");
+            await loadSocialHub(user);
+          } catch (error) {
+            showToast(error.message || "Could not cancel this event.");
+            cancelButton.disabled = false;
+          }
+        });
+        card.append(cancelButton);
+      }
       eventsList.append(card);
     });
   } catch (error) {
