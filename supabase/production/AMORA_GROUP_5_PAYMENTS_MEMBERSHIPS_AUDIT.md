@@ -200,3 +200,10 @@ The source snapshot establishes a reviewable baseline. It does not fix the ident
 - Disposable PostgreSQL 17.12 migration, payment, report, Storage and duplicate-pending preflight tests plus all Deno checks passed in [CI run 49810993362](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/49810993362).
 - Production remains unchanged: payment-attempt table and admin moderation functions are absent; production Edge Functions remain Paystack initializer v5 and webhook v4. No account deletion function is deployed.
 - Remaining release gates: production admin authorization, UI integration, Paystack provider runtime tests, isolated Supabase Auth/Storage end-to-end deletion, and ordered deployment approval.
+
+## Premium skin checkout removal — 2026-12-17
+
+- Removed the unreachable standalone Obsidian KSh 70 purchase branch from the release Paystack initializer. It now creates membership payment attempts only; non-empty `product` requests are rejected with HTTP 410 and the Premium-included explanation.
+- Legacy webhook reconciliation remains in place for any already-created historical skin payment references; no new standalone skin checkout can be initiated by the initializer.
+- Release validation run 60 passed the membership-only initializer assertion, Deno type-checks, payment-attempt SQL assertions, account-deletion retention checks and the other release foundation jobs.
+- No provider transactions, production deployments, secret reads or live database changes were performed. Paystack live-mode/settlement verification and isolated provider runtime tests remain open.
