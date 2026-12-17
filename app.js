@@ -1796,14 +1796,14 @@ async function loadAdminOverview() {
     box.append(summaryGrid);
 
     const paymentsHeading = document.createElement("h3");
-    paymentsHeading.textContent = "Recent membership payments";
+    paymentsHeading.textContent = "Membership payment history";
     const filterRow = document.createElement("div");
     filterRow.className = "admin-payment-filters";
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.id = "adminPaymentSearch";
     searchInput.placeholder = "Search reference, member or plan";
-    searchInput.setAttribute("aria-label", "Search recent payments");
+    searchInput.setAttribute("aria-label", "Search payments");
     const statusFilter = document.createElement("select");
     statusFilter.id = "adminPaymentStatusFilter";
     statusFilter.setAttribute("aria-label", "Filter payments by status");
@@ -1833,48 +1833,111 @@ async function loadAdminOverview() {
     table.append(thead,tbody);
     tableWrap.append(table);
 
-    const recentPayments = Array.isArray(paymentData.recent_payments) ? paymentData.recent_payments : [];
-    const renderPaymentRows = () => {
-      tbody.replaceChildren();
-      const query = searchInput.value.trim().toLowerCase();
-      const selectedStatus = statusFilter.value;
-      const filtered = recentPayments.filter(payment => {
-        const matchesStatus = selectedStatus === "all" || payment.status === selectedStatus;
-        const searchable = [payment.reference,payment.plan,payment.username,payment.display_name].join(" ").toLowerCase();
-        return matchesStatus && searchable.includes(query);
+    const pagination = document.createElement("div");
+    pagination.className = "admin-payment-pagination";
+    const previousButton = document.createElement("button");
+    previousButton.type = "button";
+    previousButton.className = "btn secondary";
+    previousButton.textContent = "Previous";
+    const pageStatus = document.createElement("small");
+    pageStatus.setAttribute("aria-live","polite");
+    const nextButton = document.createElement("button");
+    nextButton.type = "button";
+    nextButton.className = "btn secondary";
+    nextButton.textContent = "Next";
+    pagination.append(previousButton,pageStatus,nextButton);
+
+    let paymentPage = 0;
+    let paymentTotal = 0;
+    let paymentRequestId = 0;
+    let paymentSearchTimer = null;
+    const paymentPageSize = 25;
+
+    async function loadPaymentRows() {
+      const requestId = ++paymentRequestId;
+      previousButton.disabled = true;
+      nextButton.disabled = true;
+      pageStatus.textContent = "Loading payments…";
+      const { data: result, error: listError } = await supabase.rpc("admin_list_membership_payments", {
+        p_status: statusFilter.value,
+        p_search: searchInput.value.trim(),
+        p_limit: paymentPageSize,
+        p_offset: paymentPage * paymentPageSize
       });
-      if (!filtered.length) {
+      if (requestId !== paymentRequestId) return;
+      if (listError) {
+        tbody.replaceChildren();
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "Payment history is temporarily unavailable.";
+        row.append(cell);
+        tbody.append(row);
+        pageStatus.textContent = "Could not load payment history.";
+        console.warn("Admin payment history error:", listError);
+        return;
+      }
+
+      const payments = Array.isArray(result?.payments) ? result.payments : [];
+      paymentTotal = Number(result?.total_count || 0);
+      tbody.replaceChildren();
+      if (!payments.length) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.colSpan = 6;
         cell.textContent = "No payments match these filters.";
         row.append(cell);
         tbody.append(row);
-        return;
-      }
-      filtered.forEach(payment => {
-        const row = document.createElement("tr");
-        const cells = [
-          payment.created_at ? new Date(payment.created_at).toLocaleString() : "—",
-          payment.display_name || payment.username || "Deleted member",
-          String(payment.plan || "—").toUpperCase(),
-          "KSh " + Number(payment.amount_kes || 0).toLocaleString(),
-          String(payment.status || "unknown").replaceAll("_"," "),
-          payment.reference || "—"
-        ];
-        cells.forEach((value,index) => {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          if (index === 5) cell.className = "admin-payment-reference";
-          row.append(cell);
+      } else {
+        payments.forEach(payment => {
+          const row = document.createElement("tr");
+          const cells = [
+            payment.created_at ? new Date(payment.created_at).toLocaleString() : "—",
+            payment.member_label || "Deleted member",
+            String(payment.plan || "—").toUpperCase(),
+            "KSh " + Number(payment.amount_kes || 0).toLocaleString(),
+            String(payment.status || "unknown").replaceAll("_"," "),
+            payment.reference || "—"
+          ];
+          cells.forEach((value,index) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            if (index === 5) cell.className = "admin-payment-reference";
+            row.append(cell);
+          });
+          tbody.append(row);
         });
-        tbody.append(row);
-      });
-    };
-    searchInput.addEventListener("input",renderPaymentRows);
-    statusFilter.addEventListener("change",renderPaymentRows);
-    renderPaymentRows();
-    box.append(paymentsHeading,filterRow,tableWrap);
+      }
+      const first = paymentTotal ? paymentPage * paymentPageSize + 1 : 0;
+      const last = Math.min((paymentPage + 1) * paymentPageSize, paymentTotal);
+      pageStatus.textContent = paymentTotal ? `Showing ${first}–${last} of ${paymentTotal}` : "No payments";
+      previousButton.disabled = paymentPage === 0;
+      nextButton.disabled = (paymentPage + 1) * paymentPageSize >= paymentTotal;
+    }
+
+    previousButton.addEventListener("click", async () => {
+      if (paymentPage <= 0) return;
+      paymentPage--;
+      await loadPaymentRows();
+    });
+    nextButton.addEventListener("click", async () => {
+      if ((paymentPage + 1) * paymentPageSize >= paymentTotal) return;
+      paymentPage++;
+      await loadPaymentRows();
+    });
+    searchInput.addEventListener("input", () => {
+      if (paymentSearchTimer) clearTimeout(paymentSearchTimer);
+      paymentSearchTimer = setTimeout(() => {
+        paymentPage = 0;
+        loadPaymentRows();
+      }, 300);
+    });
+    statusFilter.addEventListener("change", () => {
+      paymentPage = 0;
+      loadPaymentRows();
+    });
+    box.append(paymentsHeading,filterRow,tableWrap,pagination);
+    await loadPaymentRows();
 
     const values = settings.data || {};
     const settingInputs = {
