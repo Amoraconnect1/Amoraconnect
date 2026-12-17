@@ -1341,7 +1341,7 @@ async function loadAdminDashboard(user) {
       if (adminTitle) adminTitle.textContent = "Amora Admin";
       accessMessage.textContent = "Administrator access verified.";
       await Promise.all([
-        loadAdminOverview(),loadAdminReports(),loadAdminMoments(),loadAdminMomentComments(),
+        loadAdminOverview(),loadAdminReports(),loadAdminSocialContentReports(),loadAdminMoments(),loadAdminMomentComments(),
         loadAdminContentAudit(),loadAdminSocialContent(),loadAdminVerifications(),
         loadAdminRiskFlags(),loadAdminSupportTickets(),loadAdminActivity(),loadAdminStaffPermissions()
       ]);
@@ -1361,7 +1361,7 @@ async function loadAdminDashboard(user) {
       if (canSupport) visiblePanelIds.push("adminSupportList");
       if (canLookupMembers) visiblePanelIds.push("adminMemberLookupResults");
       if (canModerate) visiblePanelIds.push(
-        "adminReportsList","adminMomentsList","adminMomentCommentsList",
+        "adminReportsList","adminSocialContentReportsList","adminMomentsList","adminMomentCommentsList",
         "adminContentAuditList","adminSocialContentList","adminRiskList"
       );
       if (canVerify) visiblePanelIds.push("adminVerificationList");
@@ -1387,7 +1387,7 @@ async function loadAdminDashboard(user) {
         if (memberLookupPanel) memberLookupPanel.hidden = false;
       }
       if (canModerate) tasks.push(
-        loadAdminReports(),loadAdminMoments(),loadAdminMomentComments(),
+        loadAdminReports(),loadAdminSocialContentReports(),loadAdminMoments(),loadAdminMomentComments(),
         loadAdminContentAudit(),loadAdminSocialContent(),loadAdminRiskFlags()
       );
       if (canVerify) tasks.push(loadAdminVerifications());
@@ -1695,6 +1695,66 @@ async function loadAdminReports() {
   } catch (error) {
     box.textContent = "Member reports are temporarily unavailable.";
     console.warn("Admin reports error:", error);
+  }
+}
+
+async function loadAdminSocialContentReports() {
+  const box = document.getElementById("adminSocialContentReportsList");
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const { data, error } = await supabase.rpc("admin_list_social_content_reports");
+    if (error) throw error;
+    if (!data?.length) {
+      box.textContent = "No social content reports are waiting for review.";
+      return;
+    }
+    data.forEach(report => {
+      const subject = report.subject_label || report.subject_type.replaceAll("_"," ") + " · " + report.subject_id;
+      const card = makeAdminCard(subject,
+        report.subject_type.replaceAll("_"," ") +
+        " · Reported by: " + (report.reporter_display_name || report.reporter_username || "Anonymized member") +
+        " · Content owner: " + (report.reported_display_name || report.reported_username || "Unknown or deleted") +
+        " · Reason: " + report.reason + " · Status: " + report.status);
+      if (report.details) {
+        const details = document.createElement("p");
+        details.textContent = report.details;
+        card.append(details);
+      }
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.placeholder = "Internal moderation note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+      [["reviewing","Mark reviewing"],["resolved","Resolve"],["dismissed","Dismiss"]].forEach(([status,label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error: reviewError } = await supabase.rpc("admin_review_social_content_report", {
+              p_report_id: report.report_id,
+              p_status: status,
+              p_review_note: note.value.trim() || null
+            });
+            if (reviewError) throw reviewError;
+            showToast("Content report updated.");
+            await loadAdminSocialContentReports();
+          } catch (error) {
+            showToast(error.message || "Could not update this content report.");
+            button.disabled = false;
+          }
+        });
+        actions.append(button);
+      });
+      card.append(note,actions);
+      box.append(card);
+    });
+  } catch (error) {
+    box.textContent = "Social content reports are temporarily unavailable.";
+    console.warn("Social content reports error:", error);
   }
 }
 
