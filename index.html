@@ -872,22 +872,22 @@
       <label><input type="radio" name="discoverGender" value="any" checked> Any</label>
       <label><input type="radio" name="discoverGender" value="male"> Male</label>
       <label><input type="radio" name="discoverGender" value="female"> Female</label>
-      <label><input type="radio" name="discoverGender" value="other"> Other</label>
-      <h2>▦ &nbsp; Age Range</h2>
-      <div class="discover-age-labels"><span>18</span><span>40+</span></div>
+      <label><input type="radio" name="discoverGender" value="other"> Non-binary</label>
+      <h2>▦ &nbsp; Maximum age</h2>
+      <div class="discover-age-labels"><span>18</span><span id="discoverMaxAgeValue">40+</span></div>
       <input class="discover-range" type="range" min="18" max="40" value="40" aria-label="Maximum age">
-      <h2>♧ &nbsp; Location</h2>
-      <select id="discoverLocation"><option value="">Any Location</option><option>Kenya</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option></select>
+      <h2>♧ &nbsp; Country</h2>
+      <input id="discoverLocation" type="search" placeholder="Any country" aria-label="Filter by country">
       <label class="discover-switch-row"><span><i></i> Online Now</span><input type="checkbox" id="discoverOnlineOnly"></label>
-      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly" disabled title="Verification filter will be enabled when member verification is available"></label>
+      <label class="discover-switch-row"><span>✓ &nbsp; Verified Only</span><input type="checkbox" id="discoverVerifiedOnly"></label>
       <button type="button" class="discover-apply-button" id="discoverApplyFilters">⌕ &nbsp; Apply Filters</button>
-      <p class="discover-filter-note">Some filters become active as members complete these profile details.</p>
+      <p class="discover-filter-note">Filters apply to the recommendations currently loaded. Refresh suggestions to get an updated list.</p>
     </aside>
     <div class="discover-results">
       <label class="discover-search" for="discoverSearch"><span>⌕</span><input type="search" id="discoverSearch" placeholder="Search people by name, bio or location..."></label>
       <div id="discoverStatus" class="discover-status">Loading members...</div>
       <div id="profileGrid" class="profile-grid discover-grid"></div>
-      <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">See More →</button></div>
+      <div class="discover-suggestions-heading"><h2>♟ &nbsp; People You Might Like</h2><button type="button" id="discoverSeeMore">Refresh suggestions ↻</button></div>
       <div class="discover-suggestion-note">More member cards appear here as you discover people.</div>
     </div>
   </div>
