@@ -1828,3 +1828,7 @@
 .profile-completion-checklist { display:flex; flex-wrap:wrap; gap:.45rem .9rem; list-style:none; margin:.75rem 0 0; padding:0; }
 .profile-completion-checklist li { font-size:.82rem; color:var(--text-muted, #8e879c); }
 .profile-completion-checklist li.complete { color:var(--accent, #d879b4); font-weight:650; }
+
+
+/* Conversation unread badges */
+.conversation-unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:999px;background:var(--pink,#e85a9c);color:#fff;font-size:.7rem;font-weight:800;line-height:1;white-space:nowrap;}
