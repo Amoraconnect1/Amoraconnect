@@ -33,6 +33,7 @@ jobs:
           const html = readFileSync("index.html", "utf8");
           const sw = readFileSync("service-worker.js", "utf8");
           const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
+          const paystackWebhook = readFileSync("supabase/functions/paystack-webhook/index.ts", "utf8");
           const turn = readFileSync("supabase/functions/amora-turn-credentials/index.ts", "utf8");
           const config = readFileSync("supabase/config.toml", "utf8");
           const checks = {
