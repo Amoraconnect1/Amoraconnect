@@ -5104,11 +5104,16 @@ async function startAuth() {
     updateAmoraAccess(session?.user || null);
     const recoveryLink = window.location.hash.includes("type=recovery")
       || new URLSearchParams(window.location.search).get("type") === "recovery";
-    if (recoveryLink && session?.user) {
+    if (recoveryLink) {
       const requestForm = document.getElementById("amoraPasswordResetRequestForm");
       const recoveryForm = document.getElementById("amoraPasswordRecoveryForm");
-      if (requestForm) requestForm.hidden = true;
-      if (recoveryForm) recoveryForm.hidden = false;
+      if (session?.user) {
+        if (requestForm) requestForm.hidden = true;
+        if (recoveryForm) recoveryForm.hidden = false;
+      } else {
+        const status = document.getElementById("amoraPasswordResetRequestStatus");
+        if (status) status.textContent = "This reset link is invalid or expired. Request a new link below.";
+      }
     }
     let savedPage = "home";
     try {
@@ -5119,7 +5124,7 @@ async function startAuth() {
     const memberPublicPages = ["home", "login", "signup", "password-recovery"];
     const pushPages = ["notifications", "discover", "messages", "moments", "communities", "events", "music-discovery"];
     const requestedPushPage = new URLSearchParams(window.location.search).get("amoraPushPage");
-    const pageToRestore = recoveryLink && session?.user
+    const pageToRestore = recoveryLink
       ? "password-recovery"
       : session?.user
         ? (pushPages.includes(requestedPushPage) ? requestedPushPage : (memberPublicPages.includes(savedPage) ? "discover" : savedPage))
