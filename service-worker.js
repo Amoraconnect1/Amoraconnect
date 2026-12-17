@@ -74,3 +74,72 @@ self.addEventListener("fetch", event => {
     return fetch(request);
   })());
 });
+
+
+// Browser Push delivery and notification deep-link routing.
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+
+  const pushData = payload && typeof payload.data === "object" && payload.data
+    ? payload.data
+    : {};
+  const notificationId = typeof pushData.notificationId === "string"
+    ? pushData.notificationId
+    : (typeof payload.notificationId === "string" ? payload.notificationId : null);
+  const page = typeof pushData.page === "string"
+    ? pushData.page
+    : (typeof payload.page === "string" ? payload.page : "notifications");
+
+  const options = {
+    body: typeof payload.body === "string" && payload.body
+      ? payload.body
+      : "You have a new notification. Open Amora to see what's new.",
+    icon: new URL("./amora-icon-192.png", APP_SCOPE).href,
+    badge: new URL("./amora-icon-192.png", APP_SCOPE).href,
+    tag: typeof payload.tag === "string" && payload.tag
+      ? payload.tag
+      : (notificationId ? "amora-" + notificationId : "amora-notification"),
+    renotify: false,
+    data: { page, notificationId }
+  };
+
+  event.waitUntil(self.registration.showNotification(
+    typeof payload.title === "string" && payload.title ? payload.title : "Amora update",
+    options
+  ));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const targetUrl = new URL("./", APP_SCOPE);
+  if (typeof data.page === "string") targetUrl.searchParams.set("amoraPage", data.page);
+  if (typeof data.notificationId === "string") {
+    targetUrl.searchParams.set("amoraNotificationId", data.notificationId);
+  }
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const scopeUrl = new URL(APP_SCOPE);
+    const existing = windows.find(client => {
+      try {
+        const clientUrl = new URL(client.url);
+        return clientUrl.origin === scopeUrl.origin && clientUrl.pathname.startsWith(scopeUrl.pathname);
+      } catch {
+        return false;
+      }
+    });
+
+    if (existing) {
+      if ("navigate" in existing) await existing.navigate(targetUrl.href);
+      await existing.focus();
+      return;
+    }
+    await self.clients.openWindow(targetUrl.href);
+  })());
+});
