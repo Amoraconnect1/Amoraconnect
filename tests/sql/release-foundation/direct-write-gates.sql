@@ -138,6 +138,8 @@ SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
 INSERT INTO public.matches(id,user_a,user_b)
 VALUES ('72000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006');
+INSERT INTO public.conversations(id,match_id)
+VALUES ('73000000-0000-0000-0000-000000000004','72000000-0000-0000-0000-000000000004');
 INSERT INTO public.messages(conversation_id,sender_id,body)
 VALUES ('71000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000005','Admin maintenance message');
 INSERT INTO public.moments(user_id,moderation_status,media_path)
