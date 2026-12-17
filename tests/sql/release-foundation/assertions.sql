@@ -2,7 +2,8 @@
 
 -- Seed one admin in this disposable fixture only.
 INSERT INTO public.amora_admins(user_id)
-VALUES ('00000000-0000-0000-0000-000000000005');
+VALUES ('00000000-0000-0000-0000-000000000005')
+ON CONFLICT (user_id) DO NOTHING;
 
 -- Public settings view is invoker-safe and exposes only the allowlisted fields.
 SET ROLE anon;
