@@ -1,0 +1,2 @@
+[functions.amora-turn-credentials]
+verify_jwt = true
