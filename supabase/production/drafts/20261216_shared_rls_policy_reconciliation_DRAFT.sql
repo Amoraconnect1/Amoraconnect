@@ -20,6 +20,9 @@ begin
      or to_regclass('public.profile_skin_purchases') is null then
     raise exception 'One or more shared tables are missing';
   end if;
+  if to_regclass('public.amora_speed_date_sessions') is null then
+    raise exception 'Speed Dating session table is missing';
+  end if;
   if to_regclass('realtime.messages') is null then
     raise exception 'Realtime messages relation is missing';
   end if;
@@ -260,6 +263,52 @@ using (
       and m.expires_at>now()
       and not public.are_users_blocked(m.user_id,(select auth.uid()))
       and not public.are_users_blocked(moment_likes.user_id,(select auth.uid()))
+  )
+);
+
+-- Speed Dating sessions and ephemeral signaling must stop across a two-way
+-- block and when Discover/maintenance gates are disabled.
+drop policy if exists "Speed date participants can read their sessions" on public.amora_speed_date_sessions;
+create policy "Speed date participants can read their sessions"
+on public.amora_speed_date_sessions for select to authenticated
+using (
+  ((select auth.uid()) = participant_a or (select auth.uid()) = participant_b)
+  and public.is_amora_app_available()
+  and public.is_amora_feature_enabled('discover_enabled')
+  and not public.are_users_blocked(participant_a,participant_b)
+);
+
+drop policy if exists "Speed date participants can receive call signals" on realtime.messages;
+create policy "Speed date participants can receive call signals"
+on realtime.messages for select to authenticated
+using (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'amora-speed-date'
+  and public.is_amora_app_available()
+  and public.is_amora_feature_enabled('discover_enabled')
+  and exists (
+    select 1 from public.amora_speed_date_sessions s
+    where s.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = s.participant_a or (select auth.uid()) = s.participant_b)
+      and s.status = 'active'
+      and not public.are_users_blocked(s.participant_a,s.participant_b)
+  )
+);
+
+drop policy if exists "Speed date participants can send call signals" on realtime.messages;
+create policy "Speed date participants can send call signals"
+on realtime.messages for insert to authenticated
+with check (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'amora-speed-date'
+  and public.is_amora_app_available()
+  and public.is_amora_feature_enabled('discover_enabled')
+  and exists (
+    select 1 from public.amora_speed_date_sessions s
+    where s.id::text = split_part(realtime.topic(), ':', 2)
+      and ((select auth.uid()) = s.participant_a or (select auth.uid()) = s.participant_b)
+      and s.status = 'active'
+      and not public.are_users_blocked(s.participant_a,s.participant_b)
   )
 );
 
