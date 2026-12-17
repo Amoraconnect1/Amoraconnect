@@ -778,7 +778,7 @@ as $join_community$
 declare v_user uuid := (select auth.uid()); v_allowed boolean;
 begin
   if v_user is null then raise exception 'Sign in first.'; end if;
-  select (c.is_active and (c.moderation_status='approved' or c.created_by=v_user))
+  select (c.is_active and (c.moderation_status='approved' or (c.moderation_status='pending' and c.created_by=v_user)))
     into v_allowed
   from public.amora_communities c where c.id=p_community_id;
   if coalesce(v_allowed,false) is not true then
