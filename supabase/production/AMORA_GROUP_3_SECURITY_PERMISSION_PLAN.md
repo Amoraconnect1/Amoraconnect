@@ -152,7 +152,7 @@ Commits:
 
 ## Profile metadata RPC privacy hardening completed
 
-A focused review of the final profile metadata lookups found that the membership-tier and profile-skin implementations need elevated reads to bypass subscription-table RLS, but should not expose SECURITY DEFINER RPCs in the public schema. Candidate bundle 05 now keeps the visibility checks in private SECURITY DEFINER helpers and exposes only SECURITY INVOKER public wrappers. The helpers reproduce the visibility rules inside the function itself:
+A focused review of the final profile metadata lookups found that the membership-tier and profile-skin implementations need elevated reads to bypass subscription-table RLS, but should not expose SECURITY DEFINER RPCs in the public schema. Candidate bundle 05 now keeps the visibility checks in private SECURITY DEFINER helpers and exposes only SECURITY INVOKER public wrappers. Both helpers also cap caller-supplied UUID batches at 100 to prevent unbounded profile metadata scans. The helpers reproduce the visibility rules inside the function itself:
 - require app availability and Discover enabled for other members;
 - require discoverable profiles with public/member visibility;
 - respect incognito mode while preserving the existing liked-by/matched-member exceptions;
