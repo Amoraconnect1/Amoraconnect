@@ -816,3 +816,13 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added `supabase/config.toml` with explicit JWT verification matching the live function inventory: manual-auth Paystack initializer/webhook and secret-auth push sender are gateway JWT-disabled; account deletion, push subscription management and TURN credentials require JWT verification.
 - [x] Omitted a project ref so deployment cannot silently link to production from this release repository.
 - [ ] Verify the config with the installed Supabase CLI and deploy only to isolated staging after prerequisites and secrets are validated.
+
+
+### Prelaunch client alignment — 2026-12-17
+
+- [x] Updated `amora-prelaunch` client to send TURN context type, context ID and partner ID for matched conversations and active Speed Date sessions; the release candidate Edge Function validates these fields against the database.
+- [x] Updated the prelaunch TURN function source and explicit JWT config, but did not deploy it because the reservation RPC migration is still unvalidated/unapplied.
+- [x] Removed standalone Obsidian KSh 70 checkout from prelaunch UI and initializer source; Obsidian is labeled Premium-included.
+- [x] Kept Obsidian selection temporarily disabled in prelaunch until the development database's legacy paid-skin entitlement guard is replaced by the tier-based migration; this avoids a misleading button that would fail server-side.
+- [x] Refreshed prelaunch PWA cache to `amora-auth-v141` and `app.js?v=124`.
+- [ ] Apply and validate the tier-based skin migration and TURN reservation migration in isolated staging before enabling Obsidian selection or deploying the secure TURN function.
