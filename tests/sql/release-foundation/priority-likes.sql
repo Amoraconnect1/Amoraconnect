@@ -40,14 +40,14 @@ RESET request.jwt.claim.sub;
 -- VIP receives exactly three Priority Likes per UTC day.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000001');
-SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000002');
 SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000004');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000005');
+SELECT public.send_amora_priority_like('00000000-0000-0000-0000-000000000006');
 DO $vip_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000005');
+    PERFORM public.send_amora_priority_like('00000000-0000-0000-0000-000000000007');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
