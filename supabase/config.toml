@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.manage-push-subscription]
 verify_jwt = true
+
+[functions.reconcile-pending-payments]
+verify_jwt = true
