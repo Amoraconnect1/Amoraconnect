@@ -509,7 +509,8 @@ using (
   id=(select auth.uid())
   or public.is_amora_admin()
   or (
-    not public.are_users_blocked(id,(select auth.uid()))
+    public.is_amora_app_available()
+    and not public.are_users_blocked(id,(select auth.uid()))
     and (
       (
         public.is_amora_feature_enabled('discover_enabled')
