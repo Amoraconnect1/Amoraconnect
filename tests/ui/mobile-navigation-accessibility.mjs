@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, app, css] = await Promise.all([
+  readFile("index.html", "utf8"),
+  readFile("app.js", "utf8"),
+  readFile("styles.css", "utf8")
+]);
+
+assert.match(html, /id="menuToggle"[^>]*aria-controls="mainNav"[^>]*aria-expanded="false"/,
+  "mobile menu trigger must identify its controlled navigation and initial state");
+assert.match(html, /id="menuToggle"[^>]*type="button"/,
+  "mobile menu trigger must not submit a surrounding form");
+
+assert.match(app, /function setMainMenuOpen\(open, restoreFocus = false\)/,
+  "menu state changes must be centralized");
+assert.match(app, /event\.key === "Escape"[\s\S]*?setMainMenuOpen\(false, true\)/,
+  "Escape must close the open menu and restore focus to its trigger");
+assert.match(app, /document\.addEventListener\("pointerdown"[\s\S]*?nav\.contains\(event\.target\)[\s\S]*?setMainMenuOpen\(false\)/,
+  "outside pointer interaction must close the menu without closing on inside taps");
+assert.match(app, /firstLink\?\.focus\(\)/,
+  "opening the menu must move keyboard focus into navigation");
+assert.match(app, /aria-label", open \? "Close navigation" : "Open navigation"/,
+  "menu trigger label must reflect expanded state");
+assert.match(app, /else control\.removeAttribute\("aria-current"\)/,
+  "inactive quick-navigation controls must not claim current-page status");
+
+assert.match(css, /\.nav button:focus-visible[\s\S]*?outline: 2px solid/,
+  "navigation controls must have visible keyboard focus");
+assert.match(css, /@media \(prefers-reduced-motion: reduce\)/,
+  "reduced-motion preferences must be respected");
+assert.match(css, /@media \(hover: none\) and \(pointer: coarse\)[\s\S]*?min-height: 44px/,
+  "touch navigation targets must be at least 44px tall");
+
+console.log("Mobile navigation accessibility checks passed.");
