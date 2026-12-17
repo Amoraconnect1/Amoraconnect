@@ -35,9 +35,13 @@ const self = {
   addEventListener(name, callback) { listeners.set(name, callback); },
   async skipWaiting() { this.skipWaitingCalled = true; }
 };
+const network = { online: true };
 const context = {
   self, caches: cacheApi, URL, Response,
-  fetch: async () => new Response("network"),
+  fetch: async () => {
+    if (!network.online) throw new Error("offline");
+    return new Response("network");
+  },
   console
 };
 vm.runInNewContext(source, context);
@@ -69,13 +73,13 @@ listeners.get("fetch")({
   request: { method: "GET", url: scope + "discover", mode: "navigate" },
   respondWith(promise) { navigationPromise = promise; }
 });
-context.fetch = async () => { throw new Error("offline"); };
+network.online = false;
 assert.ok(navigationPromise, "same-origin navigation must be handled");
 navigationResponse = await navigationPromise;
 assert.equal(await navigationResponse.text(), "cached:./index.html",
   "offline navigation must return the cached app shell");
 
-context.fetch = async () => new Response("fresh navigation");
+network.online = true;
 let onlineNavigation;
 listeners.get("fetch")({
   request: { method: "GET", url: scope + "messages", mode: "navigate" },
