@@ -18,7 +18,10 @@ begin
      or to_regclass('public.membership_payments') is null
      or to_regclass('public.membership_subscriptions') is null
      or to_regclass('public.profile_skin_purchases') is null
-     or to_regclass('public.notifications') is null then
+     or to_regclass('public.notifications') is null
+     or to_regclass('public.member_profile_gallery') is null
+     or to_regclass('public.member_profile_public_details') is null
+     or to_regclass('storage.objects') is null then
     raise exception 'One or more shared tables are missing';
   end if;
   if to_regclass('public.amora_speed_date_sessions') is null then
@@ -112,6 +115,53 @@ using (
 with check (
   public.is_amora_app_available()
   and (id=(select auth.uid()) or public.is_amora_admin())
+);
+
+-- Profile gallery rows may reference only objects in the member's own
+-- private profile-media folder. Public URLs are derived by the app from the
+-- authenticated Storage API, never supplied by a member.
+drop policy if exists "Members add own gallery photos" on public.member_profile_gallery;
+create policy "Members add own gallery photos"
+on public.member_profile_gallery for insert to authenticated
+with check (
+  user_id=(select auth.uid())
+  and split_part(storage_path,'/',1)=(select auth.uid())::text
+  and position('/' in storage_path)>0
+  and public_url is null
+);
+
+-- Private profile-media objects are readable by their owner and by members
+-- who can see that profile row. The profiles RLS policy carries incognito,
+-- discoverability, maintenance and two-way-block rules into Storage access.
+drop policy if exists "Amora profile media read visible profiles" on storage.objects;
+create policy "Amora profile media read visible profiles"
+on storage.objects for select to authenticated
+using (
+  bucket_id='profile-media'
+  and (
+    (storage.foldername(name))[1]=(select auth.uid())::text
+    or exists (
+      select 1 from public.profiles p
+      where p.id::text=(storage.foldername(name))[1]
+    )
+  )
+);
+
+-- Voice-intro object paths must also belong to the profile owner.
+drop policy if exists "Members insert own public profile details" on public.member_profile_public_details;
+create policy "Members insert own public profile details"
+on public.member_profile_public_details for insert to authenticated
+with check (
+  user_id=(select auth.uid())
+  and (voice_intro_path is null or split_part(voice_intro_path,'/',1)=(select auth.uid())::text)
+);
+drop policy if exists "Members update own public profile details" on public.member_profile_public_details;
+create policy "Members update own public profile details"
+on public.member_profile_public_details for update to authenticated
+using (user_id=(select auth.uid()))
+with check (
+  user_id=(select auth.uid())
+  and (voice_intro_path is null or split_part(voice_intro_path,'/',1)=(select auth.uid())::text)
 );
 
 -- Like writes are RPC-only so daily quota, incognito, block and entitlement
