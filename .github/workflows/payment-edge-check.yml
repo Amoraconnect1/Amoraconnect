@@ -136,6 +136,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/bootstrap.sql
       - name: Apply shared profile and messaging foundation
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_shared_profile_messaging_safety_foundation_DRAFT.sql
+      - name: Apply Group 2 bundle 01 identity and admin foundation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_candidate_bundle_01_DRAFT.sql
       - name: Apply identity verification and admin authorization foundation
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_identity_verification_private_storage_admin_DRAFT.sql
       - name: Apply report moderation and blocking foundation
