@@ -997,3 +997,11 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] GitHub Actions run `50216044414` passed all three jobs: Deno Edge Function type-check, feature/privacy/skin/TURN PostgreSQL fixture tests, and payment/account-deletion/Storage PostgreSQL fixture tests.
 - [x] Isolated Super Like quota actors, restored the Premium membership fixture after skin-expiry assertions, and aligned Priority Like blocked-pair test actor IDs.
 - [ ] Do not treat this as a production-shaped staging pass: the CI fixture does not yet recreate the complete live production schema, Supabase-managed Auth/Storage behavior, all live ACLs, or the full migration sequence.
+
+
+### Group 2 — no-cost production schema export prepared (2026-12-18)
+
+- [x] Added a manual-only, confirmation-gated GitHub Actions workflow for a schema-only production export; it has no push/PR trigger and uses read-only CLI dump plus catalog-only metadata queries.
+- [x] Added a metadata SQL file covering API grants/default ACLs, RLS/function metadata, Storage buckets/policies, Realtime publication and migration history.
+- [ ] Owner action: add `AMORA_PRODUCTION_DB_URL` as a GitHub Actions secret using the Supabase Session Pooler URL, then manually run the workflow with the confirmation input. No URL/password has been read or stored in source.
+- [ ] Restore the schema into a local Supabase stack and prove the production baseline, then apply/test candidate migrations there. The workflow is not yet run and Group 2 remains open.
