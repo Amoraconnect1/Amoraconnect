@@ -1007,3 +1007,14 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Restore the schema into a local Supabase stack and prove the production baseline, then apply/test candidate migrations there. The workflow is not yet run and Group 2 remains open.
 
 - [ ] Before release client rollout, set `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` to false while their production tables/RPCs are absent; re-enable only after the full feature dependencies pass staging. Current live values are true; no flag changes were made in this remediation.
+
+
+### 2026-12-18 follow-up audit and CI confirmation
+
+- [x] Rechecked live production API-role ACLs read-only: unnecessary REFERENCES/TRIGGER/TRUNCATE remain on member_reports, profile_passes, profile_skin_purchases and user_blocks; authenticated direct INSERT/DELETE remain on profile_likes; authenticated direct INSERT/UPDATE remain on profile_skin_selections. No live grants were changed.
+- [x] Compared production and development definitions of are_users_blocked(uuid,uuid) and get_amora_visible_profile_memberships(uuid[]). Both are authenticated-only with empty search_path. Production membership-visibility function lacks development's maintenance gate and incognito exceptions; actor-test cases and the exact discrepancy are recorded in AMORA_20261218_SECURITY_DEFINER_ACTOR_TEST_GAP.md. No live functions were changed.
+- [x] Corrected shared RLS draft to revoke authenticated DELETE as well as INSERT on profile_likes. The current client has no unlike action, and deletion can replenish the row-count-based daily quota. Verified the amended draft content after commit.
+- [x] Latest branch head 9bb365c02057adc7137ee92f84c63ec223ceac03 passed GitHub Actions run 50216921879 (run #251): all three jobs succeeded — Deno/client checks, feature/privacy/skin/TURN PostgreSQL fixture, and payment/retention/Storage PostgreSQL fixture.
+- [ ] Run the manual production schema-only export after the owner adds AMORA_PRODUCTION_DB_URL as a GitHub Actions secret and dispatches the workflow. The workflow file is currently on the draft PR branch; it must be available on the repository's default branch for GitHub's manual workflow dispatch. Do not merge the PR merely to unlock this; use an owner-approved safe workflow publication path.
+- [ ] Restore the schema-only export into a local Supabase stack and validate the production baseline, migration order, grants, RLS actor matrix, Storage and Realtime behavior. Disposable CI success is not a full production-shaped staging pass.
+- [ ] Continue withholding production DDL, Edge Function deployments, feature-flag changes and PR merge until the staging path, test gates and owner approval are complete.
