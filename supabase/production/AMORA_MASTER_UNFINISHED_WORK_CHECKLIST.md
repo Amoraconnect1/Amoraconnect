@@ -1003,7 +1003,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Added a manual-only, confirmation-gated GitHub Actions workflow for a schema-only production export; it has no push/PR trigger and uses read-only CLI dump plus catalog-only metadata queries.
 - [x] Added a metadata SQL file covering API grants/default ACLs, RLS/function metadata, Storage buckets/policies, Realtime publication and migration history.
-- [ ] Owner action: add `AMORA_PRODUCTION_DB_URL` as a GitHub Actions secret using the Supabase Session Pooler URL, then manually run the workflow with the confirmation input. No URL/password has been read or stored in source.
+- [x] Owner confirmed `AMORA_PRODUCTION_DB_URL` is configured as a GitHub Actions secret. The export workflow was separated into PR #6 targeting `main`; it is not merged and has not been run.
 - [ ] Restore the schema into a local Supabase stack and prove the production baseline, then apply/test candidate migrations there. The workflow is not yet run and Group 2 remains open.
 
 - [ ] Before release client rollout, set `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` to false while their production tables/RPCs are absent; re-enable only after the full feature dependencies pass staging. Current live values are true; no flag changes were made in this remediation.
@@ -1021,3 +1021,14 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 
 - [x] Latest branch head 9bb365c02057adc7137ee92f84c63ec223ceac03 passed run #251 (50216921879); all three jobs and their assertions completed successfully.
 - [x] Confirmed repository default branch is `main`. Split the read-only export workflow and metadata SQL into separate draft PR #6 targeting `main`, because GitHub manual workflow dispatch requires the workflow to be present on the default branch. Closed superseded draft PR #5 (wrong base). PR #6 is not merged and no workflow has run.
+
+
+### 2026-12-18 encrypted export workflow hardening
+
+- [x] Added age encryption before artifact upload because the repository is public; plaintext schema and metadata files are removed from the runner before artifact upload.
+- [x] Added required public recipient repository variable `AMORA_EXPORT_AGE_RECIPIENT`; private identity remains local/offline and is never stored in GitHub.
+- [x] Moved PostgreSQL client and age installation ahead of the first production database connection, so tool-install failures occur before DB access.
+- [x] Re-fetched the workflow and confirmed its three direct GitHub Actions dependencies remain pinned to full commit SHAs; pin review reports zero unresolved references.
+- [x] Updated the Security Definer actor-test report to reflect that the database URL secret is already configured and to document the remaining PR #6 review/merge and age-recipient-variable prerequisites.
+- [ ] Owner review and merge of PR #6; add `AMORA_EXPORT_AGE_RECIPIENT`; manually dispatch the confirmation-gated export; decrypt locally; restore into local Supabase and run the production-shaped migration/actor test matrix.
+- [ ] Production release remains blocked on faithful baseline validation, security actor tests, ACL/RLS/Storage reconciliation and owner-approved release sequencing. No further production DDL or Edge Function deployment.
