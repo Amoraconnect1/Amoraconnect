@@ -1,5 +1,5 @@
 -- AmoraConnect production compatibility preflight.
--- READ ONLY: safe to run against production or staging.
+-- READ ONLY: safe to run against production or an isolated staging database.
 -- This script does not create, alter, delete, grant, or update anything.
 -- Run it before designing/applying any production-specific migration.
 
@@ -88,7 +88,8 @@ where c.conrelid='public.notifications'::regclass
   and (c.contype='c' or c.contype='f')
 order by c.conname;
 
--- Client RPC dependency presence (signatures still require contract testing).
+-- Client RPC dependency presence. Scope lookup to public so a same-named
+-- private/extension routine cannot create a false PRESENT result.
 with required(function_name) as (
  values
  ('is_amora_username_available'),('get_amora_entitlement_status'),
@@ -100,12 +101,13 @@ with required(function_name) as (
  ('get_amora_public_settings'),('get_amora_visible_profile_memberships')
 )
 select r.function_name,
-       case when p.proname is null then 'MISSING' else 'PRESENT' end as status,
-       coalesce(string_agg(pg_get_function_identity_arguments(p.oid),'; '),'') as signatures
+       case when count(p.oid)=0 then 'MISSING' else 'PRESENT' end as status,
+       coalesce(string_agg(pg_get_function_identity_arguments(p.oid),'; ' order by pg_get_function_identity_arguments(p.oid)),'') as signatures
 from required r
-left join pg_proc p on p.proname=r.function_name
-left join pg_namespace n on n.oid=p.pronamespace and n.nspname='public'
-group by r.function_name,p.proname
+left join pg_proc p
+  on p.proname=r.function_name
+ and p.pronamespace='public'::regnamespace
+group by r.function_name
 order by r.function_name;
 
 -- Role grants on exposed public tables. Review these alongside RLS predicates.
