@@ -990,3 +990,10 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 **Process deviation requiring explicit attention:** These two narrow migrations were applied directly to production before the isolated production-shaped staging gate was available, contrary to the migration build plan's normal rule. Their catalog/RPC checks passed, but staging validation has not. No further production DDL or Edge Function deployment should proceed until an isolated production-baseline test path and release approval exist.
 
 **Working branch:** `production-release-super-like-fixture-fix`. The two applied migration files and a detailed remediation record are included on this branch. GitHub Actions validation is being used to correct the existing disposable Super Like quota fixture collision; the production client and database have not been released as a full-feature deployment.
+
+
+### 2026-12-18 disposable CI regression result
+
+- [x] GitHub Actions run `50216044414` passed all three jobs: Deno Edge Function type-check, feature/privacy/skin/TURN PostgreSQL fixture tests, and payment/account-deletion/Storage PostgreSQL fixture tests.
+- [x] Isolated Super Like quota actors, restored the Premium membership fixture after skin-expiry assertions, and aligned Priority Like blocked-pair test actor IDs.
+- [ ] Do not treat this as a production-shaped staging pass: the CI fixture does not yet recreate the complete live production schema, Supabase-managed Auth/Storage behavior, all live ACLs, or the full migration sequence.
