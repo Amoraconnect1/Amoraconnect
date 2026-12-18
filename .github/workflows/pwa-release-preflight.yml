@@ -1,0 +1,39 @@
+name: Amora PWA Release Preflight
+
+on:
+  push:
+    branches:
+      - amora/release-prep-2026-12-18
+    paths:
+      - "app.js"
+      - "index.html"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "tests/pwa/**"
+      - ".github/workflows/pwa-release-preflight.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app.js"
+      - "index.html"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "tests/pwa/**"
+      - ".github/workflows/pwa-release-preflight.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pwa-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate PWA manifest, precache contract and install flow
+        run: node tests/pwa/pwa-contract-check.mjs
+      - name: Exercise service worker lifecycle and offline navigation
+        run: node tests/pwa/service-worker-runtime-check.mjs
