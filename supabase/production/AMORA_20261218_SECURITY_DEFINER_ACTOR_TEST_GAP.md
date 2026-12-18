@@ -57,6 +57,6 @@ The existing ACL hardening and shared-RLS drafts address portions of these findi
 
 ## Environment and release boundary
 
-The connected Supabase project currently reports only its default production branch; no isolated staging branch exists. The organization is on the Free plan, and the prior branch-creation attempt was blocked by the plan restriction. The no-cost schema-only GitHub Actions export remains the next feasible baseline route, pending the owner adding the `AMORA_PRODUCTION_DB_URL` GitHub Actions secret and manually running the confirmation-gated workflow.
+The connected Supabase project currently reports only its default production branch; no isolated staging branch exists. The organization is on the Free plan, and the prior branch-creation attempt was blocked by the plan restriction. The owner has confirmed that the `AMORA_PRODUCTION_DB_URL` GitHub Actions secret is configured. The no-cost schema-only GitHub Actions export is now gated on owner review/merge of PR #6 and adding the public age recipient as the `AMORA_EXPORT_AGE_RECIPIENT` repository Actions variable. The workflow is manual-only and confirmation-gated; the encrypted artifact must be decrypted locally with the private age key, which must never be uploaded to GitHub or shared in chat.
 
 **No production DDL, data writes, Edge Function deployments, or release merges were performed for this audit.**
