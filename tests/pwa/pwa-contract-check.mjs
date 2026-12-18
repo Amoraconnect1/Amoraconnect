@@ -24,7 +24,7 @@ for (const asset of ["./index.html", ...referencedAssets]) {
 }
 assert.equal(referencedAssets.filter(asset => asset.startsWith("./app.js")).length, 1,
   "HTML must reference exactly one application script");
-assert.ok(fileSet.includes("./app.js?v=41"), "precache must use the current app.js version");
+assert.ok(fileSet.has("./app.js?v=41"), "precache must use the current app.js version");
 assert.match(app, /\.register\(["']\.\/service-worker\.js\?v=28["']\)/,
   "client must register the current versioned service worker");
 assert.match(worker, /const CACHE_NAME = "amora-auth-v56"/,
