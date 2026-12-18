@@ -266,4 +266,9 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Restore the synthetic Premium actor for the following Priority Like suite.
+UPDATE public.membership_subscriptions
+SET current_period_end=now()+interval '30 days'
+WHERE user_id='00000000-0000-0000-0000-000000000004';
+
 SELECT 'tier-based skin entitlement assertions passed' AS result;
