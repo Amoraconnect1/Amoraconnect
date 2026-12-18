@@ -118,7 +118,7 @@ assert.match(app, /discoverAdvancedToggle\?\.addEventListener\("click"[\s\S]*?di
   "Advanced Filters control must take the visitor to the filter panel");
 assert.match(app, /getElementById\("discoverSeeMore"\)\?\.addEventListener\("click", async \(\) => \{[\s\S]*?supabase\.auth\.getUser\(\)[\s\S]*?await loadDiscover\(user\)[\s\S]*?button\.disabled = false/,
   "Refresh suggestions control must authenticate and load the next Discover result set");
-assert.match(html, /id="discoverVerifiedOnly"[^>]*type="checkbox"/,
+assert.match(html, /<input[^>]*type="checkbox"[^>]*id="discoverVerifiedOnly"/,
   "Discover must expose the implemented verification filter");
 assert.match(app, /card\.dataset\.verified = profile\.is_verified \? "true" : "false"/,
   "Discover cards must derive verification state from the server-returned profile flag");
