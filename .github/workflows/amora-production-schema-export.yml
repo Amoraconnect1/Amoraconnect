@@ -1,0 +1,114 @@
+name: Amora production schema-only export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_read_only_export:
+        description: Confirm this run will only dump schema/catalog metadata (no member or payment data)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amora-production-schema-only-export
+  cancel-in-progress: false
+
+jobs:
+  export-production-schema:
+    if: inputs.confirm_read_only_export == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: v3.stable
+
+      - name: Install PostgreSQL client and age encryption tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client age
+
+      - name: Require database URL secret and encryption recipient
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+          AMORA_EXPORT_AGE_RECIPIENT: ${{ vars.AMORA_EXPORT_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          if [[ -z "$AMORA_PRODUCTION_DB_URL" ]]; then
+            echo "::error::Add AMORA_PRODUCTION_DB_URL as a GitHub Actions secret before running this workflow."
+            exit 1
+          fi
+          if [[ -z "$AMORA_EXPORT_AGE_RECIPIENT" ]]; then
+            echo "::error::Add AMORA_EXPORT_AGE_RECIPIENT as a repository Actions variable (age public recipient key)."
+            exit 1
+          fi
+
+      - name: Export production public schema only
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump \
+            --remote="$AMORA_PRODUCTION_DB_URL" \
+            --schema public \
+            --file /tmp/amora-production-public-schema.sql
+
+          test -s /tmp/amora-production-public-schema.sql
+          if grep -Eq '^(COPY |INSERT INTO )' /tmp/amora-production-public-schema.sql; then
+            echo "::error::The export unexpectedly contains row data; refusing to upload it."
+            exit 1
+          fi
+
+      - name: Export non-row catalog metadata
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$AMORA_PRODUCTION_DB_URL" \
+            -X -v ON_ERROR_STOP=1 -At \
+            -f supabase/production/PRODUCTION_CATALOG_METADATA_READ_ONLY.sql \
+            > /tmp/amora-production-catalog-metadata.json
+          test -s /tmp/amora-production-catalog-metadata.json
+
+      - name: Encrypt schema-only evidence for owner
+        env:
+          AMORA_EXPORT_AGE_RECIPIENT: ${{ vars.AMORA_EXPORT_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$AMORA_EXPORT_AGE_RECIPIENT" ]]; then
+            echo "::error::Add AMORA_EXPORT_AGE_RECIPIENT as a repository Actions variable (age public recipient key)."
+            exit 1
+          fi
+
+          tar -czf /tmp/amora-production-schema-export.tar.gz \
+            -C /tmp \
+            amora-production-public-schema.sql \
+            amora-production-catalog-metadata.json
+          age --recipient "$AMORA_EXPORT_AGE_RECIPIENT" \
+            --output /tmp/amora-production-schema-export.tar.gz.age \
+            /tmp/amora-production-schema-export.tar.gz
+
+          test -s /tmp/amora-production-schema-export.tar.gz.age
+          rm -f /tmp/amora-production-schema-export.tar.gz \
+            /tmp/amora-production-public-schema.sql \
+            /tmp/amora-production-catalog-metadata.json
+
+      - name: Upload encrypted schema-only evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: amora-production-schema-only-encrypted-${{ github.run_id }}
+          path: /tmp/amora-production-schema-export.tar.gz.age
+          retention-days: 1
+          if-no-files-found: error
