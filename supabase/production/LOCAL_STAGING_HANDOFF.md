@@ -43,13 +43,33 @@ supabase start
 supabase status
 ```
 
-Use a dedicated local project directory or a disposable clone. Do not point local CLI commands at production. Restore the schema dump into the local database using the local connection string shown by `supabase status`. Prefer the SQL editor/psql client and inspect the dump first. If the dump contains Supabase-managed objects that conflict with the local stack, restore only the `public` schema objects and follow the CLI's local bootstrap requirements; record every excluded object.
+Use a dedicated local project directory or a disposable clone. Do not point local CLI commands at production. Inspect the dump first. Copy the local database URL shown by `supabase status` and restore only after the hostname guard below passes. The default local Supabase database normally listens on `127.0.0.1`; do not use a hosted URL here.
+
+```sh
+# Set this manually from the local `supabase status` output.
+LOCAL_DB_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+
+case "$LOCAL_DB_URL" in
+  postgresql://*@127.0.0.1:*/*|postgresql://*@localhost:*/*) ;;
+  *) echo "Refusing restore: database URL is not loopback/local" >&2; exit 1 ;;
+esac
+
+psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \\
+  -f ./amora-production-public-schema.sql
+```
+
+Run this only against a fresh disposable local database. If the dump contains Supabase-managed objects that conflict with the local stack, stop at the first error; do not blindly edit or skip statements. Inspect the failing object, determine whether it belongs in the local baseline, and record any explicitly excluded object before continuing. Never substitute a production or shared-development URL.
 
 The export is a production baseline, not a complete hosted Supabase clone. Auth users, Storage object bytes, secrets, Edge Function deployments, network settings and external payment provider state are intentionally absent. Recreate only synthetic actors and test objects locally.
 
 ## Validation sequence
 
-1. Run `supabase/production/PREFLIGHT_READ_ONLY.sql` against the restored local baseline and save its output.
+1. Run `supabase/production/PREFLIGHT_READ_ONLY.sql` against the restored local baseline and save its output:
+   ```sh
+   psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \\
+     -f supabase/production/PREFLIGHT_READ_ONLY.sql \\
+     | tee amora-staging-preflight-baseline.txt
+   ```
 2. Compare the baseline catalog against the inventory and metadata export. Confirm expected production counts before applying any draft.
 3. Build the migration chain from the documented dependency map. Apply one migration wave at a time in a disposable local database.
 4. After each wave, rerun the preflight and capture before/after catalog deltas.
