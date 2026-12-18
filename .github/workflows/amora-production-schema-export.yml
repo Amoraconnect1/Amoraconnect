@@ -21,8 +21,6 @@ jobs:
     if: inputs.confirm_read_only_export == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
     steps:
       - name: Check out release source
         uses: actions/checkout@v5
@@ -33,6 +31,8 @@ jobs:
           version: latest
 
       - name: Require the protected database URL secret
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
         shell: bash
         run: |
           if [[ -z "$AMORA_PRODUCTION_DB_URL" ]]; then
@@ -41,6 +41,8 @@ jobs:
           fi
 
       - name: Export production public schema only
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
         shell: bash
         run: |
           set -euo pipefail
@@ -61,6 +63,8 @@ jobs:
           sudo apt-get install -y postgresql-client
 
       - name: Export non-row catalog metadata
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
         shell: bash
         run: |
           set -euo pipefail
