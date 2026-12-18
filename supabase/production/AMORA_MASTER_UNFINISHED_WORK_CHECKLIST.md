@@ -979,7 +979,7 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Applied production migration `20261218031020_align_public_feature_flags_invoker_view`: added the security-invoker `amora_public_feature_flags` view, restricted anon/authenticated to the two public setting columns and eight allowlisted keys, and routed the public settings RPC through the view.
 - [x] Verified anonymous public settings RPC and view reads; verified anon/authenticated cannot read `updated_by` or `updated_at`; verified the RPC is SECURITY INVOKER and the view has `security_invoker=true`.
 - [x] Supabase advisors no longer report the public-settings SECURITY DEFINER warning, missing RLS policy on `amora_global_settings`, message RLS initplan warnings, or the two unindexed FK warnings.
-- [ ] Enable leaked-password protection in Supabase Auth settings; current connected Supabase toolset has no Auth security-setting update action.
+- [ ] Leaked-password protection is disabled; Supabase documents it as Pro plan and above, while the organization is Free. Owner must decide whether to upgrade; no plan change was made.
 - [ ] Complete actor-level tests for the two remaining authenticated SECURITY DEFINER functions (`are_users_blocked` and `get_amora_visible_profile_memberships`).
 - [ ] Observe the five unused-index warnings under real workload before considering any removal; two indexes were just added to support foreign keys and may naturally remain unused in a fresh/low-traffic database.
 - [ ] Finish Storage owner/non-owner/matched actor tests and the complete production-vs-development dependency contract.
