@@ -112,12 +112,12 @@ assert.match(app, /event\.target\.closest\("\[data-page\]"\)[\s\S]*?navigate\(co
   "all page navigation actions must use the shared delegated navigation handler");
 assert.match(app, /document\.querySelectorAll\("\[data-moment-filter\]"\)[\s\S]*?card\.hidden = !matches/,
   "Moments All, Photos, Videos and My Moments filters must update visible cards");
-assert.match(app, /discoverApplyFilters\?\.addEventListener\("click"[\s\S]*?card\.hidden = !\(locationMatch && onlineMatch\)/,
-  "supported Discover location and online filters must update visible member cards");
+assert.match(app, /function applyDiscoverFilters\(\)[\s\S]*?card\.hidden = !\(genderMatch && ageMatch && countryMatch && onlineMatch && verifiedMatch && searchMatch\)[\s\S]*?discoverApplyFilters\?\.addEventListener\("click", applyDiscoverFilters\)/,
+  "Discover filters must apply the current gender, age, location, online, verification and search criteria to cards");
 assert.match(app, /discoverAdvancedToggle\?\.addEventListener\("click"[\s\S]*?discoverFilters.*?scrollIntoView/,
   "Advanced Filters control must take the visitor to the filter panel");
-assert.match(app, /getElementById\("discoverSeeMore"\)\?\.addEventListener\("click"[\s\S]*?profileGrid.*?scrollIntoView/,
-  "See More control must take the visitor to Discover results");
+assert.match(app, /getElementById\("discoverSeeMore"\)\?\.addEventListener\("click", async \(\) => \{[\s\S]*?supabase\.auth\.getUser\(\)[\s\S]*?await loadDiscover\(user\)[\s\S]*?button\.disabled = false/,
+  "Refresh suggestions control must authenticate and load the next Discover result set");
 assert.match(html, /id="discoverVerifiedOnly"[^>]*disabled/,
   "verification filter must remain visibly unavailable until verified profile data is supported");
 
