@@ -32,6 +32,11 @@ jobs:
         with:
           version: v3.stable
 
+      - name: Install PostgreSQL client and age encryption tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client age
+
       - name: Require database URL secret and encryption recipient
         env:
           AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
@@ -63,11 +68,6 @@ jobs:
             echo "::error::The export unexpectedly contains row data; refusing to upload it."
             exit 1
           fi
-
-      - name: Install PostgreSQL client and age encryption tool
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client age
 
       - name: Export non-row catalog metadata
         env:
