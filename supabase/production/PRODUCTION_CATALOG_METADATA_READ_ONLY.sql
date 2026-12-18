@@ -43,6 +43,38 @@ select jsonb_pretty(jsonb_build_object(
     from pg_policies
     where schemaname='public'
   ),
+  'public_api_role_table_grants', (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'table', table_name,
+      'grantee', grantee,
+      'privilege', privilege_type
+    ) order by table_name, grantee, privilege_type), '[]'::jsonb)
+    from information_schema.role_table_grants
+    where table_schema='public'
+      and grantee in ('anon','authenticated','service_role')
+  ),
+  'public_api_role_column_grants', (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'table', table_name,
+      'column', column_name,
+      'grantee', grantee,
+      'privilege', privilege_type
+    ) order by table_name, column_name, grantee, privilege_type), '[]'::jsonb)
+    from information_schema.column_privileges
+    where table_schema='public'
+      and grantee in ('anon','authenticated','service_role')
+  ),
+  'default_privileges', (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'owner', pg_get_userbyid(d.defaclrole),
+      'schema', coalesce(n.nspname, '<global>'),
+      'object_type', d.defaclobjtype,
+      'acl', d.defaclacl::text
+    ) order by pg_get_userbyid(d.defaclrole), coalesce(n.nspname, '<global>'), d.defaclobjtype), '[]'::jsonb)
+    from pg_default_acl d
+    left join pg_namespace n on n.oid=d.defaclnamespace
+    where d.defaclnamespace=0 or n.nspname='public'
+  ),
   'storage_buckets', (
     select coalesce(jsonb_agg(jsonb_build_object(
       'id', id,
