@@ -45,6 +45,14 @@ const context = {
   console
 };
 vm.runInNewContext(source, context);
+const cacheName = source.match(/const CACHE_NAME = "([^"]+)"/)?.[1];
+const shellMatch = source.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
+const shellAssets = shellMatch
+  ? [...shellMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1])
+  : [];
+const appScript = shellAssets.find(asset => asset.startsWith("./app.js?v="));
+assert.ok(cacheName && cacheName.startsWith("amora-shell-"), "worker must declare an Amora shell cache");
+assert.ok(appScript, "worker must precache a versioned app.js asset");
 
 async function dispatchLifecycle(name) {
   let pending;
@@ -55,8 +63,8 @@ async function dispatchLifecycle(name) {
 
 await dispatchLifecycle("install");
 assert.equal(self.skipWaitingCalled, true, "install must activate the new worker promptly");
-assert.ok(stores.get("amora-shell-v57").has(new URL("./index.html", scope).href), "install must cache the app entry point");
-assert.ok(stores.get("amora-shell-v57").has(new URL("./app.js?v=41", scope).href), "install must cache the current application script");
+assert.ok(stores.get(cacheName).has(new URL("./index.html", scope).href), "install must cache the app entry point");
+assert.ok(stores.get(cacheName).has(new URL(appScript, scope).href), "install must cache the current application script");
 
 stores.set("amora-shell-old", new Map());
 stores.set("amora-auth-old", new Map());
