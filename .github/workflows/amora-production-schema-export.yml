@@ -59,10 +59,10 @@ jobs:
             exit 1
           fi
 
-      - name: Install PostgreSQL client for catalog-only metadata
+      - name: Install PostgreSQL client and age encryption tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client age
 
       - name: Export non-row catalog metadata
         env:
@@ -76,12 +76,34 @@ jobs:
             > /tmp/amora-production-catalog-metadata.json
           test -s /tmp/amora-production-catalog-metadata.json
 
-      - name: Upload schema-only evidence
+      - name: Encrypt schema-only evidence for owner
+        env:
+          AMORA_EXPORT_AGE_RECIPIENT: ${{ secrets.AMORA_EXPORT_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$AMORA_EXPORT_AGE_RECIPIENT" ]]; then
+            echo "::error::Add AMORA_EXPORT_AGE_RECIPIENT (an age public recipient key) as a GitHub Actions secret."
+            exit 1
+          fi
+
+          tar -czf /tmp/amora-production-schema-export.tar.gz \
+            -C /tmp \
+            amora-production-public-schema.sql \
+            amora-production-catalog-metadata.json
+          age --recipient "$AMORA_EXPORT_AGE_RECIPIENT" \
+            --output /tmp/amora-production-schema-export.tar.gz.age \
+            /tmp/amora-production-schema-export.tar.gz
+
+          test -s /tmp/amora-production-schema-export.tar.gz.age
+          rm -f /tmp/amora-production-schema-export.tar.gz \
+            /tmp/amora-production-public-schema.sql \
+            /tmp/amora-production-catalog-metadata.json
+
+      - name: Upload encrypted schema-only evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: amora-production-schema-only-${{ github.run_id }}
-          path: |
-            /tmp/amora-production-public-schema.sql
-            /tmp/amora-production-catalog-metadata.json
+          name: amora-production-schema-only-encrypted-${{ github.run_id }}
+          path: /tmp/amora-production-schema-export.tar.gz.age
           retention-days: 1
           if-no-files-found: error
