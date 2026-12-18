@@ -33,6 +33,8 @@ The matching migration files are stored under `supabase/migrations/` with the ex
 
 ## Remaining findings
 
+- The live public settings RPC returns `communities_enabled=true`, `events_enabled=true`, `group_dates_enabled=true` and `music_enabled=true`, while the corresponding production tables/RPCs are absent. These features must remain disabled until their full schema, RPC, policy, notification, Storage and client contracts are staged and verified. No feature flags were changed in this remediation.
+
 - Auth leaked-password protection remains disabled. Supabase documents this feature as Pro plan and above; the connected organization is on the Free plan. It cannot be enabled on the current plan, and no plan upgrade was made. Owner decision required if this control is mandatory for launch.
 - `are_users_blocked(uuid,uuid)` and `get_amora_visible_profile_memberships(uuid[])` remain SECURITY DEFINER functions callable by authenticated members. Their intended authorization behavior and empty search_path were reviewed; retain them only with the documented participant/visibility contract and required actor-level tests.
 - Five unused-index notices remain. The two new FK indexes are expected to show as unused until workloads exercise those relationships; do not remove them based on the advisor alone.
