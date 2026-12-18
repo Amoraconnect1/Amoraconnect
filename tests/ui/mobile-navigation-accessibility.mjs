@@ -84,9 +84,15 @@ assert.match(html, /<strong>All notifications<\/strong>[\s\S]*?data-page="notifi
 assert.match(app, /viewNotificationsButton\?\.addEventListener\("click"[\s\S]*?navigate\("notifications"\)[\s\S]*?loadNotifications\(session\.user\)/,
   "dashboard notification action must authenticate, navigate and load the current member notifications");
 
-const momentFeed = app.slice(app.indexOf("async function loadMoments(user)"), app.indexOf("// AMORA MOMENTS - FILE NAME AND FEED FILTERS"));
+const momentFeedStart = app.indexOf("async function loadMoments(");
+const momentFeedEnd = app.indexOf("// AMORA MOMENTS - FILE NAME AND FEED FILTERS", momentFeedStart);
+assert.ok(momentFeedStart >= 0 && momentFeedEnd > momentFeedStart,
+  "member Moments loader must remain identifiable for moderation regression checks");
+const momentFeed = app.slice(momentFeedStart, momentFeedEnd);
 assert.match(momentFeed, /from\("moments"\)[\s\S]*?eq\("moderation_status", "approved"\)/,
   "member Moments feed must not display posts awaiting moderation");
+assert.match(momentFeed, /gt\("expires_at", new Date\(\)\.toISOString\(\)\)/,
+  "member Moments feed must exclude expired posts");
 const likedHighlights = app.slice(app.indexOf("const likedIds ="), app.indexOf("function loadMatchedConversations"));
 assert.match(likedHighlights, /from\("moments"\)[\s\S]*?eq\("moderation_status", "approved"\)/,
   "Discover highlights must not expose Moments awaiting moderation");
