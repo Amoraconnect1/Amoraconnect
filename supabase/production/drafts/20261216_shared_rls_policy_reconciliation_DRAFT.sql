@@ -110,6 +110,10 @@ with check (
 -- checks cannot be bypassed by direct PostgREST inserts.
 drop policy if exists "Members can like another profile once" on public.profile_likes;
 revoke insert on public.profile_likes from anon, authenticated;
+-- The release client has no unlike action. Deleting a like would reduce the
+-- row-count quota used by send_amora_like(), allowing quota replenishment.
+-- Keep like history immutable until a separate usage ledger is implemented.
+revoke delete on public.profile_likes from anon, authenticated;
 
 -- Skin selection is RPC-only; retain member SELECT but remove direct writes.
 revoke insert, update, delete on public.profile_skin_selections from anon, authenticated;

@@ -122,9 +122,9 @@ RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=false
 WHERE id='00000000-0000-0000-0000-000000000019';
 
--- Reuse the block pair established by the Super Like privacy test above.
+-- Reuse the isolated blocked actor established by the Super Like privacy test above.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000027',false);
 DO $blocked_target$
 DECLARE v_denied boolean := false;
 BEGIN

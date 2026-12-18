@@ -42,3 +42,16 @@ The schema-only export route also needs a controlled, read-only production conne
 - Do not apply migrations to production or development as a substitute for staging.
 - Continue using the already-passing disposable CI fixtures for the narrow tests they actually cover.
 - Group 2 remains open until the production-baseline test environment is reproducible and the complete migration/data-preservation test matrix passes.
+
+
+## 2026-12-18 no-cost schema export workflow prepared
+
+- [x] Added `.github/workflows/amora-production-schema-export.yml`, a manual-only GitHub Actions workflow with a required boolean confirmation input and read-only contents permission.
+- [x] The workflow uses Supabase CLI `db dump --remote=...` with `--schema public`; Supabase documents the default dump as schema-only (no row data or custom roles) and excludes Supabase-managed schemas.
+- [x] Added `PRODUCTION_CATALOG_METADATA_READ_ONLY.sql` to capture public RLS/function metadata, API table/column grants, default ACLs, Storage bucket settings/policies, Realtime publication tables and migration history without exporting member rows or Storage objects.
+- [x] The workflow refuses to upload if the schema dump contains COPY/INSERT row-data statements and retains the artifact for one day only.
+- [ ] Owner must add the database connection string as the GitHub Actions secret `AMORA_PRODUCTION_DB_URL`; use the Supabase Session Pooler connection string because GitHub-hosted runners are IPv4-only and direct database connections may be IPv6-only.
+- [ ] Manually run the workflow with `confirm_read_only_export=true`, inspect the schema-only artifact and metadata, then build the disposable local Supabase baseline. The workflow has not been run because the secret has not been supplied.
+- [ ] Verify the exported schema restore on local Supabase and compare roles/default ACLs/Storage/Realtime metadata before calling it production-shaped.
+
+**Boundary:** This workflow only performs schema/catalog reads. It does not dump member/payment rows, does not create a Supabase branch/project, does not run migrations against production, and does not deploy anything. Supabase CLI documentation: https://supabase.com/docs/reference/cli/global-flags and https://supabase.com/docs/guides/deployment/ci/backups.

@@ -81,3 +81,15 @@ There is no isolated production-shaped database available. The existing developm
 - A no-cost CI/local Supabase alternative may be evaluated, but it must reconstruct the actual production schema baseline and run the complete ordered migration and actor/data-integrity tests. A generic PostgreSQL smoke test is not sufficient.
 
 **Status:** cost approval complete; staging creation blocked by Supabase plan requirement; migration execution and production-data-preservation verification remain NOT RUN.
+
+
+## 7. Disposable CI fixture validation — 2026-12-18
+
+- [x] GitHub Actions run `50216044414` on commit `dc46d8619b3f01f925d999da1d5f4443f717b84f` completed successfully across all three jobs:
+  - Deno type-check for the release Edge Functions.
+  - Disposable PostgreSQL feature/privacy/skin/TURN checks.
+  - Disposable PostgreSQL payment/account-deletion/Storage checks.
+- [x] Corrected cross-suite fixture contamination: Super Like quota tests now use dedicated synthetic actors; the skin-expiry suite restores the Premium fixture before Priority Like tests; Priority Like blocked-pair tests use the same isolated actor/block row.
+- [x] No production member rows, payment records, Storage objects or secrets were copied or used by these jobs.
+
+**Boundary:** These are feature-specific disposable PostgreSQL 17.12 tests. They do not reconstruct the complete live production schema, Supabase Auth/Storage behavior, all production ACLs or the complete migration chain. They are useful regression evidence, not a production-shaped staging pass and not approval to apply the remaining migration bundles.

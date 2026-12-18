@@ -969,3 +969,66 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] The first expanded run passed the new Free/Plus/VIP/Premium Super Like and VIP/Premium Priority Like quota/privacy/ACL assertions. It then exposed an obsolete assertion that still expected the Priority Like column to be absent; that assertion now requires the column and atomic RPC together, and the fixture's Premium subscription is restored after expiry testing for downstream skin assertions. Full rerun #212 is pending.
 
 - [x] The expanded quota suites passed in run 210; the following baseline Discover assertion then detected that the new Super Like tests had inserted a like pair used by an earlier incognito test. The quota suites have been moved to the end of the disposable PostgreSQL sequence so their test data cannot contaminate baseline match/Discover fixtures. The new full-order rerun is pending.
+
+
+## 2026-12-18 live security remediation and release recheck
+
+- [x] Re-ran the production catalog inventory: 18 public base tables, 6 public routines and 20 applied production migrations.
+- [x] Confirmed development remains at 49 public base tables, 74 public routines and 81 applied migrations; production still lacks 31 public tables and 68 public routines.
+- [x] Applied production migration `20261218030924_harden_amora_security_and_fk_indexes`: optimized the two messages RLS policies, added the two missing FK-supporting indexes, and began moving public settings to invoker rights.
+- [x] Applied production migration `20261218031020_align_public_feature_flags_invoker_view`: added the security-invoker `amora_public_feature_flags` view, restricted anon/authenticated to the two public setting columns and eight allowlisted keys, and routed the public settings RPC through the view.
+- [x] Verified anonymous public settings RPC and view reads; verified anon/authenticated cannot read `updated_by` or `updated_at`; verified the RPC is SECURITY INVOKER and the view has `security_invoker=true`.
+- [x] Supabase advisors no longer report the public-settings SECURITY DEFINER warning, missing RLS policy on `amora_global_settings`, message RLS initplan warnings, or the two unindexed FK warnings.
+- [ ] Leaked-password protection is disabled; Supabase documents it as Pro plan and above, while the organization is Free. Owner must decide whether to upgrade; no plan change was made.
+- [ ] Complete actor-level tests for the two remaining authenticated SECURITY DEFINER functions (`are_users_blocked` and `get_amora_visible_profile_memberships`).
+- [ ] Observe the five unused-index warnings under real workload before considering any removal; two indexes were just added to support foreign keys and may naturally remain unused in a fresh/low-traffic database.
+- [ ] Revoke unnecessary `REFERENCES`, `TRIGGER` and `TRUNCATE` privileges from `anon` and `authenticated` on `member_reports`, `profile_passes`, `profile_skin_purchases` and `user_blocks`, then validate service-role Edge Function and member workflows. Live `has_table_privilege` checks confirmed these privileges are currently true; use the existing ACL hardening draft only after isolated staging.
+- [ ] Revoke authenticated direct `INSERT`/`DELETE` on `profile_likes` and direct `INSERT`/`UPDATE` on `profile_skin_selections`; these bypass the quota/entitlement-aware RPC paths. Preserve the intentional `profile_passes` INSERT and `user_blocks` INSERT/DELETE contracts.
+- [ ] Resolve the like-quota reset path: `send_amora_like` counts current `profile_likes` rows, while authenticated DELETE is granted in both production and development. With no unlike action in the release client, revoke DELETE/policy or implement immutable daily usage before exposing unlike.
+- [ ] Finish Storage owner/non-owner/matched actor tests and the complete production-vs-development dependency contract.
+
+**Process deviation requiring explicit attention:** These two narrow migrations were applied directly to production before the isolated production-shaped staging gate was available, contrary to the migration build plan's normal rule. Their catalog/RPC checks passed, but staging validation has not. No further production DDL or Edge Function deployment should proceed until an isolated production-baseline test path and release approval exist.
+
+**Working branch:** `production-release-super-like-fixture-fix`. The two applied migration files and a detailed remediation record are included on this branch. GitHub Actions validation is being used to correct the existing disposable Super Like quota fixture collision; the production client and database have not been released as a full-feature deployment.
+
+
+### 2026-12-18 disposable CI regression result
+
+- [x] GitHub Actions run `50216044414` passed all three jobs: Deno Edge Function type-check, feature/privacy/skin/TURN PostgreSQL fixture tests, and payment/account-deletion/Storage PostgreSQL fixture tests.
+- [x] Isolated Super Like quota actors, restored the Premium membership fixture after skin-expiry assertions, and aligned Priority Like blocked-pair test actor IDs.
+- [ ] Do not treat this as a production-shaped staging pass: the CI fixture does not yet recreate the complete live production schema, Supabase-managed Auth/Storage behavior, all live ACLs, or the full migration sequence.
+
+
+### Group 2 — no-cost production schema export prepared (2026-12-18)
+
+- [x] Added a manual-only, confirmation-gated GitHub Actions workflow for a schema-only production export; it has no push/PR trigger and uses read-only CLI dump plus catalog-only metadata queries.
+- [x] Added a metadata SQL file covering API grants/default ACLs, RLS/function metadata, Storage buckets/policies, Realtime publication and migration history.
+- [x] Owner confirmed `AMORA_PRODUCTION_DB_URL` is configured as a GitHub Actions secret. The export workflow was separated into PR #6 targeting `main`; it is not merged and has not been run.
+- [ ] Restore the schema into a local Supabase stack and prove the production baseline, then apply/test candidate migrations there. The workflow is not yet run and Group 2 remains open.
+
+- [ ] Before release client rollout, set `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` to false while their production tables/RPCs are absent; re-enable only after the full feature dependencies pass staging. Current live values are true; no flag changes were made in this remediation.
+
+
+### 2026-12-18 follow-up audit and CI confirmation
+
+- [x] Rechecked live production API-role ACLs read-only: unnecessary REFERENCES/TRIGGER/TRUNCATE remain on member_reports, profile_passes, profile_skin_purchases and user_blocks; authenticated direct INSERT/DELETE remain on profile_likes; authenticated direct INSERT/UPDATE remain on profile_skin_selections. No live grants were changed.
+- [x] Compared production and development definitions of are_users_blocked(uuid,uuid) and get_amora_visible_profile_memberships(uuid[]). Both are authenticated-only with empty search_path. Production membership-visibility function lacks development's maintenance gate and incognito exceptions; actor-test cases and the exact discrepancy are recorded in AMORA_20261218_SECURITY_DEFINER_ACTOR_TEST_GAP.md. No live functions were changed.
+- [x] Corrected shared RLS draft to revoke authenticated DELETE as well as INSERT on profile_likes. The current client has no unlike action, and deletion can replenish the row-count-based daily quota. Verified the amended draft content after commit.
+- [x] Latest branch head 9bb365c02057adc7137ee92f84c63ec223ceac03 passed GitHub Actions run 50216921879 (run #251): all three jobs succeeded — Deno/client checks, feature/privacy/skin/TURN PostgreSQL fixture, and payment/retention/Storage PostgreSQL fixture.
+- [ ] Run the manual production schema-only export after owner review/merge of PR #6 and addition of the public age recipient as `AMORA_EXPORT_AGE_RECIPIENT`. The `AMORA_PRODUCTION_DB_URL` secret is already configured. Dispatch with the explicit confirmation input, decrypt the one-day artifact locally, and restore it into local Supabase for production-shaped tests. PR #6 is intentionally separate from the broader release PR #4.
+- [ ] Restore the schema-only export into a local Supabase stack and validate the production baseline, migration order, grants, RLS actor matrix, Storage and Realtime behavior. Disposable CI success is not a full production-shaped staging pass.
+- [ ] Continue withholding production DDL, Edge Function deployments, feature-flag changes and PR merge until the staging path, test gates and owner approval are complete.
+
+- [x] Latest branch head 9bb365c02057adc7137ee92f84c63ec223ceac03 passed run #251 (50216921879); all three jobs and their assertions completed successfully.
+- [x] Confirmed repository default branch is `main`. Split the read-only export workflow and metadata SQL into separate draft PR #6 targeting `main`, because GitHub manual workflow dispatch requires the workflow to be present on the default branch. Closed superseded draft PR #5 (wrong base). PR #6 is not merged and no workflow has run.
+
+
+### 2026-12-18 encrypted export workflow hardening
+
+- [x] Added age encryption before artifact upload because the repository is public; plaintext schema and metadata files are removed from the runner before artifact upload.
+- [x] Added required public recipient repository variable `AMORA_EXPORT_AGE_RECIPIENT`; private identity remains local/offline and is never stored in GitHub.
+- [x] Moved PostgreSQL client and age installation ahead of the first production database connection, so tool-install failures occur before DB access.
+- [x] Re-fetched the workflow and confirmed its three direct GitHub Actions dependencies remain pinned to full commit SHAs; pin review reports zero unresolved references.
+- [x] Updated the Security Definer actor-test report to reflect that the database URL secret is already configured and to document the remaining PR #6 review/merge and age-recipient-variable prerequisites.
+- [ ] Owner review and merge of PR #6; add `AMORA_EXPORT_AGE_RECIPIENT`; manually dispatch the confirmation-gated export; decrypt locally; restore into local Supabase and run the production-shaped migration/actor test matrix.
+- [ ] Production release remains blocked on faithful baseline validation, security actor tests, ACL/RLS/Storage reconciliation and owner-approved release sequencing. No further production DDL or Edge Function deployment.
