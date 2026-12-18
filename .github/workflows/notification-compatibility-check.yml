@@ -1,3 +1,4 @@
+# Release-gate rerun on current feature head (2026-12-18); no workflow behavior change.
 name: Notification Compatibility Draft Check
 
 on:

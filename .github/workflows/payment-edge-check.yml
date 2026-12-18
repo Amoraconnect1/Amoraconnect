@@ -1,3 +1,4 @@
+# Release-gate rerun on current feature head (2026-12-18); no workflow behavior change.
 name: Payment Edge and Database Validation
 # Validate the payment Edge Functions and the draft migration on disposable PostgreSQL.
 on:
