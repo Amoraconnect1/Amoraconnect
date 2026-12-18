@@ -14,20 +14,23 @@ assert.ok(shellMatch, "service worker must declare an explicit app shell");
 const shell = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
 const shellSet = new Set(shell);
 
-for (const asset of [
-  "./index.html",
-  "./styles.css?v=51",
-  "./premium.css?v=28",
-  "./amora-homepage.css",
-  "./discover.css?v=3",
-  "./app.js?v=41",
-  "./manifest.webmanifest"
-]) {
-  assert.ok(shellSet.has(asset), `app shell must precache ${asset}`);
+const referencedLocalAssets = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
+  .map(match => match[1])
+  .filter(asset => /\\.(?:css|js|webmanifest)(?:\\?|$)/.test(asset) && !/^(?:https?:)?\\/\\//.test(asset))
+  .map(asset => asset.startsWith("./") ? asset : `./${asset}`);
+for (const asset of ["./index.html", ...referencedLocalAssets]) {
+  assert.ok(shellSet.has(asset), `app shell must precache current HTML asset ${asset}`);
 }
+assert.equal(referencedLocalAssets.filter(asset => asset.startsWith("./app.js")).length, 1,
+  "HTML must reference exactly one application script");
 
-assert.match(app, /register\("\.\/service-worker\.js\?v=29"\)/,
-  "client registration URL must be versioned to trigger the updated worker");
+assert.match(app, /\\.register\\(["']\\.\\/service-worker\\.js\\?v=\\d+["']\\)/,
+  "client must register a versioned service worker URL");
+const cacheNameMatch = worker.match(/const CACHE_NAME = "([^"]+)"/);
+assert.ok(cacheNameMatch && cacheNameMatch[1].startsWith("amora-shell-"),
+  "cache name must use the Amora shell namespace");
+assert.equal(shell.filter(asset => asset.startsWith("./app.js?v=")).length, 1,
+  "service worker must precache exactly one versioned application script");
 assert.match(worker, /amora-shell-v57/,
   "cache name must change when the app shell changes");
 assert.doesNotMatch(worker, /app\.js\?v=39/,
