@@ -1005,3 +1005,5 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Added a metadata SQL file covering API grants/default ACLs, RLS/function metadata, Storage buckets/policies, Realtime publication and migration history.
 - [ ] Owner action: add `AMORA_PRODUCTION_DB_URL` as a GitHub Actions secret using the Supabase Session Pooler URL, then manually run the workflow with the confirmation input. No URL/password has been read or stored in source.
 - [ ] Restore the schema into a local Supabase stack and prove the production baseline, then apply/test candidate migrations there. The workflow is not yet run and Group 2 remains open.
+
+- [ ] Before release client rollout, set `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` to false while their production tables/RPCs are absent; re-enable only after the full feature dependencies pass staging. Current live values are true; no flag changes were made in this remediation.
