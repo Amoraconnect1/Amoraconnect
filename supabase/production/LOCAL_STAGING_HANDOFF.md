@@ -66,6 +66,7 @@ The export is a production baseline, not a complete hosted Supabase clone. Auth 
 
 1. Run `supabase/production/PREFLIGHT_READ_ONLY.sql` against the restored local baseline and save its output:
    ```sh
+   set -o pipefail
    psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \\
      -f supabase/production/PREFLIGHT_READ_ONLY.sql \\
      | tee amora-staging-preflight-baseline.txt
