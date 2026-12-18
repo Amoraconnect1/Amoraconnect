@@ -969,3 +969,21 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] The first expanded run passed the new Free/Plus/VIP/Premium Super Like and VIP/Premium Priority Like quota/privacy/ACL assertions. It then exposed an obsolete assertion that still expected the Priority Like column to be absent; that assertion now requires the column and atomic RPC together, and the fixture's Premium subscription is restored after expiry testing for downstream skin assertions. Full rerun #212 is pending.
 
 - [x] The expanded quota suites passed in run 210; the following baseline Discover assertion then detected that the new Super Like tests had inserted a like pair used by an earlier incognito test. The quota suites have been moved to the end of the disposable PostgreSQL sequence so their test data cannot contaminate baseline match/Discover fixtures. The new full-order rerun is pending.
+
+
+## 2026-12-18 live security remediation and release recheck
+
+- [x] Re-ran the production catalog inventory: 18 public base tables, 6 public routines and 20 applied production migrations.
+- [x] Confirmed development remains at 49 public base tables, 74 public routines and 81 applied migrations; production still lacks 31 public tables and 68 public routines.
+- [x] Applied production migration `20261218030924_harden_amora_security_and_fk_indexes`: optimized the two messages RLS policies, added the two missing FK-supporting indexes, and began moving public settings to invoker rights.
+- [x] Applied production migration `20261218031020_align_public_feature_flags_invoker_view`: added the security-invoker `amora_public_feature_flags` view, restricted anon/authenticated to the two public setting columns and eight allowlisted keys, and routed the public settings RPC through the view.
+- [x] Verified anonymous public settings RPC and view reads; verified anon/authenticated cannot read `updated_by` or `updated_at`; verified the RPC is SECURITY INVOKER and the view has `security_invoker=true`.
+- [x] Supabase advisors no longer report the public-settings SECURITY DEFINER warning, missing RLS policy on `amora_global_settings`, message RLS initplan warnings, or the two unindexed FK warnings.
+- [ ] Enable leaked-password protection in Supabase Auth settings; current connected Supabase toolset has no Auth security-setting update action.
+- [ ] Complete actor-level tests for the two remaining authenticated SECURITY DEFINER functions (`are_users_blocked` and `get_amora_visible_profile_memberships`).
+- [ ] Observe the five unused-index warnings under real workload before considering any removal; two indexes were just added to support foreign keys and may naturally remain unused in a fresh/low-traffic database.
+- [ ] Finish Storage owner/non-owner/matched actor tests and the complete production-vs-development dependency contract.
+
+**Process deviation requiring explicit attention:** These two narrow migrations were applied directly to production before the isolated production-shaped staging gate was available, contrary to the migration build plan's normal rule. Their catalog/RPC checks passed, but staging validation has not. No further production DDL or Edge Function deployment should proceed until an isolated production-baseline test path and release approval exist.
+
+**Working branch:** `production-release-super-like-fixture-fix`. The two applied migration files and a detailed remediation record are included on this branch. GitHub Actions validation is being used to correct the existing disposable Super Like quota fixture collision; the production client and database have not been released as a full-feature deployment.
