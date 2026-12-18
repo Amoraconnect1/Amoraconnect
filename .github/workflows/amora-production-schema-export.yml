@@ -1,0 +1,85 @@
+name: Amora production schema-only export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_read_only_export:
+        description: Confirm this run will only dump schema/catalog metadata (no member or payment data)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amora-production-schema-only-export
+  cancel-in-progress: false
+
+jobs:
+  export-production-schema:
+    if: inputs.confirm_read_only_export == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v5
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Require the protected database URL secret
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+        shell: bash
+        run: |
+          if [[ -z "$AMORA_PRODUCTION_DB_URL" ]]; then
+            echo "::error::Add AMORA_PRODUCTION_DB_URL as a GitHub Actions secret before running this workflow."
+            exit 1
+          fi
+
+      - name: Export production public schema only
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump \
+            --remote="$AMORA_PRODUCTION_DB_URL" \
+            --schema public \
+            --file /tmp/amora-production-public-schema.sql
+
+          test -s /tmp/amora-production-public-schema.sql
+          if grep -Eq '^(COPY |INSERT INTO )' /tmp/amora-production-public-schema.sql; then
+            echo "::error::The export unexpectedly contains row data; refusing to upload it."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL client for catalog-only metadata
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Export non-row catalog metadata
+        env:
+          AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$AMORA_PRODUCTION_DB_URL" \
+            -X -v ON_ERROR_STOP=1 -At \
+            -f supabase/production/PRODUCTION_CATALOG_METADATA_READ_ONLY.sql \
+            > /tmp/amora-production-catalog-metadata.json
+          test -s /tmp/amora-production-catalog-metadata.json
+
+      - name: Upload schema-only evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: amora-production-schema-only-${{ github.run_id }}
+          path: |
+            /tmp/amora-production-public-schema.sql
+            /tmp/amora-production-catalog-metadata.json
+          retention-days: 1
+          if-no-files-found: error
