@@ -81,12 +81,13 @@ select 'membership_empty_array_empty_result' as test,
        count(*) as observed_rows
 from public.get_amora_visible_profile_memberships(array[]::uuid[]);
 
--- A nonparticipant must not infer a block between two other members.
+-- The ordinary actor is not a participant in this pair and must not infer
+-- whether the owner blocked the peer. The expected safe response is FALSE.
 select 'nonparticipant_cannot_probe_block_pair' as test,
        case when public.are_users_blocked(:'owner_id'::uuid, :'blocked_peer_id'::uuid) = false
             then 'PASS' else 'FAIL' end as result;
 
--- Participant should receive the correct block result for the seeded pair.
+-- Switch caller identity to the seeded participant.
 select set_config('request.jwt.claim.sub', :'owner_id', true);
 select set_config('request.jwt.claims',
   json_build_object('sub', :'owner_id', 'role', 'authenticated')::text, true);
@@ -95,13 +96,14 @@ select 'block_participant_sees_block' as test,
        case when public.are_users_blocked(:'owner_id'::uuid, :'blocked_peer_id'::uuid) = true
             then 'PASS' else 'FAIL' end as result;
 
--- Same-user/null arguments must be safe and must not raise an exception.
-select 'block_same_user_safe' as test,
-       case when public.are_users_blocked(:'owner_id'::uuid, :'owner_id'::uuid) in (true,false)
+-- These assertions require a non-NULL boolean result; IN (true,false) alone
+-- would incorrectly fail to distinguish a NULL result only if checked via IS NOT NULL.
+select 'block_same_user_returns_boolean' as test,
+       case when public.are_users_blocked(:'owner_id'::uuid, :'owner_id'::uuid) is not null
             then 'PASS' else 'FAIL' end as result;
 
-select 'block_null_argument_safe' as test,
-       case when public.are_users_blocked(null::uuid, :'owner_id'::uuid) in (true,false)
+select 'block_null_argument_returns_boolean' as test,
+       case when public.are_users_blocked(null::uuid, :'owner_id'::uuid) is not null
             then 'PASS' else 'FAIL' end as result;
 
 rollback;
