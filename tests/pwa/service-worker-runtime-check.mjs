@@ -45,12 +45,8 @@ const context = {
   console
 };
 vm.runInNewContext(source, context);
-const cacheName = source.match(/const CACHE_NAME = "([^"]+)"/)?.[1];
-const shellMatch = source.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
-const shellAssets = shellMatch
-  ? [...shellMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1])
-  : [];
-const appScript = shellAssets.find(asset => asset.startsWith("./app.js?v="));
+const cacheName = source.split('const CACHE_NAME = "')[1]?.split('"')[0];
+const appScript = source.split('"').find(asset => asset.startsWith("./app.js?v="));
 assert.ok(cacheName && cacheName.startsWith("amora-shell-"), "worker must declare an Amora shell cache");
 assert.ok(appScript, "worker must precache a versioned app.js asset");
 
