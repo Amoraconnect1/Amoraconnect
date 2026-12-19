@@ -59,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           supabase db dump \
-            --remote="$AMORA_PRODUCTION_DB_URL" \
+            --db-url="$AMORA_PRODUCTION_DB_URL" \
             --schema public \
             --file /tmp/amora-production-public-schema.sql
 
