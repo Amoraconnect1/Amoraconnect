@@ -40,7 +40,7 @@ jobs:
       - name: Require database URL secret and encryption recipient
         env:
           AMORA_PRODUCTION_DB_URL: ${{ secrets.AMORA_PRODUCTION_DB_URL }}
-          AMORA_EXPORT_AGE_RECIPIENT: ${{ vars.AMORA_EXPORT_AGE_RECIPIENT }}
+          AMORA_EXPORT_AGE_RECIPIENT: age1sx77j76pv3mhwa86duml4v4p0q8qpkqufmy7u75phf255r0pt5vs83k3jx
         shell: bash
         run: |
           if [[ -z "$AMORA_PRODUCTION_DB_URL" ]]; then
@@ -83,7 +83,7 @@ jobs:
 
       - name: Encrypt schema-only evidence for owner
         env:
-          AMORA_EXPORT_AGE_RECIPIENT: ${{ vars.AMORA_EXPORT_AGE_RECIPIENT }}
+          AMORA_EXPORT_AGE_RECIPIENT: age1sx77j76pv3mhwa86duml4v4p0q8qpkqufmy7u75phf255r0pt5vs83k3jx
         shell: bash
         run: |
           set -euo pipefail
