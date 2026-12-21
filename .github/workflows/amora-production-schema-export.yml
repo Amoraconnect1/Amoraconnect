@@ -63,14 +63,20 @@ jobs:
           from urllib.parse import urlsplit, parse_qs, unquote
           from pathlib import Path
 
-          import re
-
           raw = os.environ["AMORA_PRODUCTION_DB_URL"].strip().lstrip("\ufeff")
-          # Accept a bare URI or a full Supabase psql command.
-          match = re.search(r"(?:postgres|postgresql)://\S+", raw)
-          if not match:
-              raise SystemExit("No PostgreSQL URI found. Save the Supabase URI itself or the psql command containing it.")
-          raw = match.group(0).rstrip(");,").strip()
+          # Locate the URI without regex; the secret itself is never printed.
+          starts = [p for p in (raw.find("postgresql://"), raw.find("postgres://")) if p >= 0]
+          if not starts:
+              raise SystemExit(
+                  "No PostgreSQL URI scheme found in the saved secret. "
+                  f"Safe diagnostics: length={len(raw)}, "
+                  f"starts_with_postgres={raw.startswith(('postgres://', 'postgresql://'))}, "
+                  f"contains_postgres_word={'postgres' in raw.lower()}, "
+                  f"looks_like_psql_command={raw.lstrip().startswith('psql ')}. "
+                  "The secret value was not printed."
+              )
+          start = min(starts)
+          raw = raw[start:].split()[0].rstrip(");,").strip()
           parsed = urlsplit(raw)
           if parsed.scheme not in ("postgres", "postgresql"):
               raise SystemExit("Database secret must use postgres:// or postgresql://.")
