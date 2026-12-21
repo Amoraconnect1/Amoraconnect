@@ -58,10 +58,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db dump \
-            --db-url="$AMORA_PRODUCTION_DB_URL" \
-            --schema public \
-            --file /tmp/amora-production-public-schema.sql
+          pg_dump "$AMORA_PRODUCTION_DB_URL" \
+            --schema-only \
+            --no-owner \
+            --no-privileges \
+            --schema=public \
+            --file=/tmp/amora-production-public-schema.sql
 
           test -s /tmp/amora-production-public-schema.sql
           if grep -Eq '^(COPY |INSERT INTO )' /tmp/amora-production-public-schema.sql; then
