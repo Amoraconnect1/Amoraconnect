@@ -67,7 +67,7 @@ jobs:
 
           raw = os.environ["AMORA_PRODUCTION_DB_URL"].strip().lstrip("\\ufeff")
           # Accept a bare URI or a full Supabase psql command.
-          match = re.search(r"(?:postgres|postgresql)://[^\\s'\\\"]+", raw)
+          match = re.search(r"(?:postgres|postgresql)://\\S+", raw)
           if not match:
               raise SystemExit("No PostgreSQL URI found. Save the Supabase URI itself or the psql command containing it.")
           raw = match.group(0).rstrip(");,").strip()
