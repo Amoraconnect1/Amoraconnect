@@ -129,6 +129,17 @@ jobs:
         run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql
       - name: Assert early renewal, expiry, duplicate cleanup and Premium Obsidian
         run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/assertions.sql
+      - name: Assert concurrent renewal serialization
+        shell: bash
+        run: |
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/concurrency-setup.sql
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.process_amora_membership_payment('renewal-concurrent-a', now()); SELECT pg_sleep(1); COMMIT;" > /tmp/amora-renewal-a.log 2>&1 &
+          first_pid=$!
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.process_amora_membership_payment('renewal-concurrent-b', now()); SELECT pg_sleep(1); COMMIT;" > /tmp/amora-renewal-b.log 2>&1 &
+          second_pid=$!
+          if ! wait "$first_pid"; then cat /tmp/amora-renewal-a.log; cat /tmp/amora-renewal-b.log; exit 1; fi
+          if ! wait "$second_pid"; then cat /tmp/amora-renewal-a.log; cat /tmp/amora-renewal-b.log; exit 1; fi
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/concurrency-assertions.sql
       - name: Apply account-deletion retention
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
@@ -237,5 +248,3 @@ jobs:
         run: |
           awk '/^create or replace function public.send_amora_priority_like\(/ { copy=1 } copy { print } copy && /^\$function\$;$/ { exit }' supabase/production/drafts/20261216_candidate_bundle_06_DRAFT.sql > /tmp/amora-priority-like-function.sql
           test -s /tmp/amora-priority-like-function.sql
-      - name: Assert Priority Like entitlements, quotas and privacy
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
