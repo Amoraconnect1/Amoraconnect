@@ -293,3 +293,24 @@ A SQL fixture delimiter issue was corrected in `tests/sql/payment-renewal/bootst
 1. Continue payment hardening with explicit concurrency/replay tests and a protected recovery/reconciliation design for ambiguous Paystack initialization. Do not clear pending rows based only on age.
 2. Continue the production actor/RLS matrix for `get_amora_visible_profile_memberships` and `are_users_blocked`, using production-compatible fixtures and preserving the existing nonparticipant false-return contract unless client compatibility is deliberately changed.
 3. Resume restore-based production-shaped staging only after the owner-controlled encrypted schema export and local restore steps are completed. No migration wave is approved before that baseline exists.
+
+
+## Additional disposable validation evidence — 2026-12-22 (run #312)
+
+GitHub Actions run [50983849160](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/50983849160) completed with overall **success** on commit `24e729e125d5866e363158416dc963765a5e59c7`. All three jobs passed:
+
+- Payment, retention and Storage: payment constraints/idempotency; renewal preserving unused time; plan change to Premium; subscription_id linkage; duplicate-active cleanup; exact expiry and expired-subscription behavior; Premium-included and grandfathered Obsidian; concurrent processing of two distinct payment references for one member serialized to one active subscription; account-deletion payment retention/report anonymization; Storage inventory/upload lock; duplicate-pending preflight rejection; notification compatibility.
+- Feature, privacy, skin and TURN: admin/staff permission separation and audit; feature and maintenance gates; tier-based skin entitlements; TURN authorization/rate limits; Super Like quotas/privacy; Priority Like entitlements/quotas/privacy.
+- Browser-client scope/syntax and Deno type-checks for the release Edge Functions.
+
+The concurrency case uses two simultaneous PostgreSQL sessions and passed in the disposable renewal database. This improves the test evidence for the advisory-lock serialization in the renewal RPC.
+
+**Validation boundary:** this remains synthetic disposable-fixture evidence. It is not a restore of the actual production schema, not live Paystack end-to-end testing, and not approval to apply migrations or deploy Edge Functions. Production database, secrets, payment settings and member data were not changed.
+
+## Workflow security hygiene follow-up
+
+A direct dependency-pin review of `.github/workflows/amora-release-validation.yml` found five mutable action references (`actions/checkout@v4`, `actions/setup-node@v4`, and `denoland/setup-deno@v2`). The export workflow already uses full commit SHAs; the release-validation workflow still needs a verified-SHA pinning pass. This is a hardening follow-up, not a result of a failed validation job.
+
+## Current next gate
+
+The payment fixture slice is now passing, including concurrent renewal serialization. The next production-readiness gate is still the encrypted schema-only export and isolated local restore. The export workflow is merged on `main`, but its latest attempt did not establish a database connection and the secret-format investigation remains paused. Do not retry by repeatedly replacing the secret. Resume by inspecting the current workflow/parser and safe diagnostics, then complete owner-side local decryption/restore with the private age key kept local. Until that restored baseline exists, migration ordering and production compatibility remain unverified and all production changes stay blocked.
