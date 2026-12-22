@@ -46,7 +46,7 @@ The Supabase organization is on a plan where the earlier staging-branch attempt 
 
 - No production DDL, Edge Function deployment, production migration or feature-flag activation was performed as part of this phase.
 - No production rows, Auth users, Storage object bytes or payment records were exported by the checks above.
-- Feature flags `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` remain OFF.
+- Latest live read-only check found `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` are all TRUE despite missing dedicated tables/RPCs in the production inventory; this is a release blocker. No flags were changed.
 - Production still has two SECURITY DEFINER warnings requiring actor-context review, and Auth leaked-password protection remains disabled due the current plan limitation.
 - The actor matrix and preflight are test assets; they are not staging evidence until executed against the restored isolated database.
 
