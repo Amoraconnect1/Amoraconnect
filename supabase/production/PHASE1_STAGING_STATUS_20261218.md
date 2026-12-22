@@ -1,4 +1,4 @@
-# Phase 1 — staging foundation status (2026-12-18)
+# Phase 1 — staging foundation status (updated 2026-12-22)
 
 ## Current verified environment
 
@@ -22,19 +22,17 @@ These counts confirm a substantial schema delta. They are catalog counts, not pr
 
 **NOT READY — no production-shaped staging database exists yet.**
 
-The no-cost preparation is in the repository. The corrected read-only preflight SQL was executed against both connected databases without a SQL error. The encrypted production schema export has not been run, decrypted or restored. The local restore path has not yet been verified end-to-end.
+The no-cost preparation is in the repository. The corrected read-only preflight SQL was executed against both connected databases without a SQL error. PR #6 has since been merged and the encrypted schema-only export workflow is available on `main`. The export is currently paused: the latest run stopped in local URI-format parsing before making a database connection. GitHub's safe diagnostic reported a 103-character secret value, `starts_with_postgres=false`, `contains_postgres_word=true`, and `looks_like_psql_command=false`; the secret itself was not printed. The workflow has not exported schema or catalog metadata. The local restore path has not yet been verified end-to-end.
 
 The Supabase organization is on a plan where the earlier staging-branch attempt was unavailable. Do not retry paid branch/project creation without disclosing the actual cost and obtaining explicit approval.
 
 ## Owner-only blockers
 
-1. Generate an `age` key pair on a trusted local machine; keep the private key offline.
-2. Add only the public `age1...` recipient as the GitHub Actions variable `AMORA_EXPORT_AGE_RECIPIENT`.
-3. Review and merge PR #6, which contains the manual, confirmation-gated, schema-only, encrypted export workflow.
-4. Manually run that workflow with its confirmation input enabled.
-5. Download the encrypted artifact and decrypt it locally.
-6. Restore the inspected schema-only dump into a fresh disposable local Supabase stack; never restore over production or the shared development project.
-7. Share the resulting non-secret validation output or report the restore errors. Never share the private age key or database URL.
+1. Resume the GitHub secret-scope/format investigation later. Do not ask the owner to keep replacing the same secret or rerunning the workflow before that review.
+2. Once the workflow safely connects and uploads the encrypted schema-only artifact, download it to a trusted local machine.
+3. Decrypt the artifact using the owner's local age private identity; never upload or share that key.
+4. Restore the inspected schema-only dump into a fresh disposable local Supabase stack; never restore over production or the shared development project.
+5. Share only non-secret validation output or restore errors. Never share the private age key or database URL.
 
 ## Work completed in this phase
 
@@ -46,7 +44,7 @@ The Supabase organization is on a plan where the earlier staging-branch attempt 
 
 ## Safety and release gates
 
-- No production DDL, Edge Function deployment, release merge or feature-flag activation was performed as part of this phase.
+- No production DDL, Edge Function deployment, production migration or feature-flag activation was performed as part of this phase.
 - No production rows, Auth users, Storage object bytes or payment records were exported by the checks above.
 - Feature flags `communities_enabled`, `events_enabled`, `group_dates_enabled` and `music_enabled` remain OFF.
 - Production still has two SECURITY DEFINER warnings requiring actor-context review, and Auth leaked-password protection remains disabled due the current plan limitation.
