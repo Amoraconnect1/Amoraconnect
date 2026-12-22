@@ -274,3 +274,22 @@ Added a separate disposable PostgreSQL fixture and assertions under `tests/sql/p
 The renewal draft now expires other active rows after selecting the canonical subscription, avoiding a second active entitlement left behind by historical duplicates.
 
 The current PR head includes these additions, but GitHub has not returned a workflow run for the latest head yet. The earlier full pass (#286) does not validate these newer files or code changes. Concurrency and full Paystack end-to-end behavior remain outstanding test cases.
+
+
+## Payment and retention validation update — run #303 (2026-12-22)
+
+GitHub Actions run #303 (`50983222863`) completed successfully on commit `0d647e0ce6b8f449bc10ff68019145ad785fd4ad`. All three jobs passed:
+
+- Disposable PostgreSQL payment, account-deletion retention and Storage checks. The run applied the payment safeguards, built the separate renewal/Premium fixture, applied the renewal/expiry draft, passed early-renewal and exact-expiry assertions, normalized duplicate active subscriptions, verified Premium and grandfathered Obsidian behavior, applied account-deletion retention, verified payment/report anonymization, checked Storage inventory/upload lock lifecycle, and passed notification compatibility checks.
+- Disposable PostgreSQL feature, privacy, skin and TURN checks, including staff permission separation/audit, feature and maintenance gates, tier-based skins, TURN authorization/rate limits, Super Like quotas/privacy and Priority Like entitlements/quotas/privacy.
+- Release browser-client syntax/product-scope checks and Deno Edge Function type-checks.
+
+A SQL fixture delimiter issue was corrected in `tests/sql/payment-renewal/bootstrap.sql` before this run. The renewal fixture and all three CI jobs now pass.
+
+**Scope limits remain:** this is disposable PostgreSQL fixture evidence only. It is not a restored production-schema baseline, live Paystack end-to-end testing, concurrent webhook/checkout stress testing, or production approval. The production-shaped staging database remains unavailable until the encrypted schema-only export is safely completed, decrypted locally by the owner, and restored into an isolated local stack. The export workflow remains paused. Do not apply these drafts or deploy candidate Edge Functions to production.
+
+## Next work after payment fixture pass
+
+1. Continue payment hardening with explicit concurrency/replay tests and a protected recovery/reconciliation design for ambiguous Paystack initialization. Do not clear pending rows based only on age.
+2. Continue the production actor/RLS matrix for `get_amora_visible_profile_memberships` and `are_users_blocked`, using production-compatible fixtures and preserving the existing nonparticipant false-return contract unless client compatibility is deliberately changed.
+3. Resume restore-based production-shaped staging only after the owner-controlled encrypted schema export and local restore steps are completed. No migration wave is approved before that baseline exists.
