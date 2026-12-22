@@ -96,7 +96,8 @@ begin
 end;
 $function$;
 
--- Trigger-side entitlement enforcement also supports the paid Obsidian Diamond skin.
+-- Trigger-side entitlement enforcement includes Obsidian Diamond with Premium;
+-- retain successful legacy purchases as grandfathered ownership.
 create or replace function public.enforce_profile_skin_membership()
 returns trigger
 language plpgsql
@@ -109,6 +110,18 @@ declare
   required_rank integer;
   owns_obsidian boolean := false;
 begin
+  select ms.plan
+    into active_plan
+  from public.membership_subscriptions as ms
+  where ms.user_id = new.user_id
+    and ms.status = 'active'
+    and (ms.current_period_start is null or ms.current_period_start <= now())
+    and (ms.current_period_end is null or ms.current_period_end > now())
+  order by ms.current_period_end desc nulls first, ms.created_at desc
+  limit 1;
+
+  active_plan := coalesce(active_plan, 'free');
+
   if new.skin_id = 'obsidian-diamond' then
     select exists (
       select 1
@@ -118,21 +131,10 @@ begin
         and p.status = 'successful'
     ) into owns_obsidian;
 
-    if not owns_obsidian then
-      raise exception 'This profile skin requires a completed purchase.';
+    if active_plan <> 'premium' and not owns_obsidian then
+      raise exception 'Obsidian Diamond requires Premium membership or a grandfathered completed purchase.';
     end if;
   else
-    select ms.plan
-      into active_plan
-    from public.membership_subscriptions as ms
-    where ms.user_id = new.user_id
-      and ms.status = 'active'
-      and (ms.current_period_start is null or ms.current_period_start <= now())
-      and (ms.current_period_end is null or ms.current_period_end > now())
-    order by ms.current_period_end desc nulls first, ms.created_at desc
-    limit 1;
-
-    active_plan := coalesce(active_plan, 'free');
 
     required_plan := case
       when new.skin_id in (
@@ -197,8 +199,20 @@ begin
     raise exception 'Please log in first.' using errcode = '42501';
   end if;
 
+  select ms.plan
+    into v_plan
+  from public.membership_subscriptions ms
+  where ms.user_id = v_user_id
+    and ms.status = 'active'
+    and (ms.current_period_start is null or ms.current_period_start <= now())
+    and (ms.current_period_end is null or ms.current_period_end > now())
+  order by ms.current_period_end desc nulls first, ms.created_at desc
+  limit 1;
+
+  v_plan := coalesce(v_plan, 'free');
+
   if p_skin_id = 'obsidian-diamond' then
-    select exists (
+    select v_plan = 'premium' or exists (
       select 1
       from public.profile_skin_purchases p
       where p.user_id = v_user_id
@@ -206,17 +220,6 @@ begin
         and p.status = 'successful'
     ) into v_allowed;
   else
-    select ms.plan
-      into v_plan
-    from public.membership_subscriptions ms
-    where ms.user_id = v_user_id
-      and ms.status = 'active'
-      and (ms.current_period_start is null or ms.current_period_start <= now())
-      and (ms.current_period_end is null or ms.current_period_end > now())
-    order by ms.current_period_end desc nulls first, ms.created_at desc
-    limit 1;
-
-    v_plan := coalesce(v_plan, 'free');
     v_allowed := case
       when p_skin_id in (
         'classic-crown','modern-edge','star-glow','cherry-blossom','golden-star','ice-crystal'
@@ -279,11 +282,14 @@ as $function$
     and pr.is_discoverable = true
     and pr.visibility = any(array['public','members']::text[])
     and (
-      (sel.skin_id = 'obsidian-diamond' and exists (
-        select 1 from public.profile_skin_purchases purchase
-        where purchase.user_id = sel.user_id
-          and purchase.skin_id = 'obsidian-diamond'
-          and purchase.status = 'successful'
+      (sel.skin_id = 'obsidian-diamond' and (
+        ap.plan = 'premium'
+        or exists (
+          select 1 from public.profile_skin_purchases purchase
+          where purchase.user_id = sel.user_id
+            and purchase.skin_id = 'obsidian-diamond'
+            and purchase.status = 'successful'
+        )
       ))
       or
       (sel.skin_id in (
@@ -314,6 +320,6 @@ grant execute on function public.get_amora_visible_profile_skins(uuid[]) to auth
 -- 1. Confirm function owner and EXECUTE ACL for process_amora_membership_payment remain postgres/service_role only.
 -- 2. Confirm the existing BEFORE INSERT/UPDATE trigger remains attached to profile_skin_selections.
 -- 3. Confirm select_amora_profile_skin is SECURITY DEFINER, has an empty search_path, and is executable only by authenticated.
--- 4. Test free/plus/vip/premium/obsidian selection matrix, including expired/future periods and exact period-end boundary.
+-- 4. Test free/plus/vip/premium skin matrix, including Premium-included Obsidian and grandfathered legacy purchase, including expired/future periods and exact period-end boundary.
 -- 5. Test early renewal, expiry, plan change, duplicate/replayed references, two concurrent references for one user, and rollback atomicity.
 -- 6. Verify every listed skin ID against release UI assets and DB constraints before applying anywhere.
