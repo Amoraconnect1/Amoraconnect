@@ -241,3 +241,21 @@ No production database, payment record, secret, Paystack setting or live Edge Fu
 GitHub Actions run #283 (`50980416203`) on commit `627a7f0ba03cc71e7a910c0e852b29bece74e4d6` completed the disposable PostgreSQL payment, account-retention and Storage job successfully. The corrected migration applied; assertions passed for membership pending uniqueness, removal of the paused standalone-skin ledger/RPC, captured_unapplied status, account-deletion anonymization, and Storage retention checks. The Deno type-check job also passed on that commit. The separate feature/privacy PostgreSQL job was still in progress at the time of this update.
 
 Important scope: run #283 predates the subsequent initializer change that reconciles an existing pending checkout against Paystack before allowing a retry, and predates the added static assertion for that behavior. Those latest Edge Function/workflow changes still need a fresh Deno/static validation run. This CI job is disposable fixture evidence, not a restored production schema or live Paystack runtime test.
+
+
+## Payment hardening follow-up — full CI pass and additional source corrections (2026-12-22)
+
+Run #286 (`50980616584`) completed successfully with all three jobs passing:
+- Disposable PostgreSQL payment, account-deletion retention and Storage checks.
+- Disposable PostgreSQL feature, privacy, skin and TURN checks.
+- Deno type-check for release Edge Functions.
+
+The passing run validated the payment-safeguards and retention fixture migrations, their SQL assertions, the feature/privacy fixture suite, and Edge Function typing as they existed at that commit. It is not a live Paystack transaction test and is not a restored production schema validation.
+
+A subsequent source review identified and corrected two additional candidate issues after run #286:
+1. If Paystack's initialization endpoint returns a malformed/ambiguous error response, the initializer now verifies that exact reference and only marks it failed if Paystack confirms a terminal `failed` or `abandoned` state. Unknown/success/verification failure stays pending for reconciliation. This prevents a local/provider transport error from freeing the pending slot while a charge may exist.
+2. The Group 5 renewal/expiry draft now permits Obsidian Diamond through active Premium membership and preserves successful historical standalone purchases as grandfathered ownership. The trigger, selection RPC and public-visible-skin query use the same rule.
+
+Static workflow assertions were added for both corrections. These latest edits have not yet passed a new CI run. The renewal/expiry draft also still needs its own dedicated disposable SQL fixture covering early renewal, exact expiry, duplicate active rows, plan changes, concurrency and Obsidian entitlement transitions. Do not treat run #286 as validation of these later changes.
+
+No production database, payment record, secret, Paystack configuration or deployed Edge Function was changed.
