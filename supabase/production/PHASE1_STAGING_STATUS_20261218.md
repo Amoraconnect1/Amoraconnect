@@ -145,3 +145,7 @@ The currently deployed production `paystack-webhook` v5 verifies HMAC and querie
 4. Verify the currently deployed Vercel client against production's actual function list; development-only functions and branch code are not production capabilities.
 
 No production Edge Function, secret, database object, payment configuration or data was modified by this audit.
+
+### Client branch alignment clarification
+
+The currently deployed `main` `app.js` contains calls to `initialize-paystack-payment` but no calls to `delete-account`, `manage-push-subscription`, `send-push-notification`, or `amora-turn-credentials`. The separate `amora-prelaunch` branch contains callsites for `delete-account`, `manage-push-subscription`, and `amora-turn-credentials`, but the production project does not yet have those functions. Therefore these are dependencies of the prelaunch feature branch, not evidence that the currently deployed main client is already broken by missing endpoints. Do not merge/deploy the prelaunch client until those function dependencies are provisioned and verified.
