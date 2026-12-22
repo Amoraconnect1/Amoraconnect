@@ -234,3 +234,10 @@ The candidate webhook verifies the exact provider reference and provider-side te
 - Pending-checkout recovery remains open: ambiguous Paystack initialization cannot be marked failed without provider verification; no reconciliation worker is present. A protected operator recovery path and provider-verified retry/reconciliation tests are still required.
 
 No production database, payment record, secret, Paystack setting or live Edge Function was changed.
+
+
+### Payment fixture validation update — run #283 (2026-12-22)
+
+GitHub Actions run #283 (`50980416203`) on commit `627a7f0ba03cc71e7a910c0e852b29bece74e4d6` completed the disposable PostgreSQL payment, account-retention and Storage job successfully. The corrected migration applied; assertions passed for membership pending uniqueness, removal of the paused standalone-skin ledger/RPC, captured_unapplied status, account-deletion anonymization, and Storage retention checks. The Deno type-check job also passed on that commit. The separate feature/privacy PostgreSQL job was still in progress at the time of this update.
+
+Important scope: run #283 predates the subsequent initializer change that reconciles an existing pending checkout against Paystack before allowing a retry, and predates the added static assertion for that behavior. Those latest Edge Function/workflow changes still need a fresh Deno/static validation run. This CI job is disposable fixture evidence, not a restored production schema or live Paystack runtime test.
