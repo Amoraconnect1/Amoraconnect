@@ -223,3 +223,14 @@ A second operational gap remains: the initializer creates a pending membership r
 The candidate webhook verifies the exact provider reference and provider-side terminal state, checks amount/currency and matches the Paystack customer email to the account before granting membership. The membership RPC remains the transactional entitlement gate. These are positive source-review findings, not runtime proof.
 
 **Required correction before staging approval:** align the migration and webhook with the paused standalone-skin product decision; preserve only historical legacy-reference reconciliation; define and test recovery for ambiguous Paystack initialization; then rerun the payment fixture suite. No production migration, function, payment record, secret or Paystack setting was changed.
+
+
+## Payment remediation follow-up — corrected skin scope and validation result (2026-12-22)
+
+- Removed the proposed standalone Obsidian payment-attempt table and RPC from the Group 5 migration draft. Obsidian remains Premium-included; no new KSh 70 skin checkout is supported.
+- Removed the webhook's new standalone skin-attempt processing path. The webhook retains exact-reference handling only for historical rows already present in profile_skin_purchases.
+- Replaced payment SQL assertions that expected the paused ledger/RPC with assertions for their absence, membership one-pending protection, captured_unapplied status, and legacy service-role reconciliation access.
+- Validation run #280 (`50980231072`) passed the feature/privacy PostgreSQL job and Deno type-check. Its payment job failed at the old assertion file because it still expected profile_skin_payment_attempts and process_amora_skin_payment(). The test was corrected in later commits; no new run has yet validated that correction. Do not mark the payment fixture as passed.
+- Pending-checkout recovery remains open: ambiguous Paystack initialization cannot be marked failed without provider verification; no reconciliation worker is present. A protected operator recovery path and provider-verified retry/reconciliation tests are still required.
+
+No production database, payment record, secret, Paystack setting or live Edge Function was changed.
