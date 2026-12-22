@@ -170,3 +170,40 @@ The current `profile_skin_purchases.user_id` foreign key is `ON DELETE CASCADE`,
 The Group 5 payment safeguards draft introduces immutable skin payment attempts and a transactional skin-payment RPC, and updates payment status checks. The account-deletion retention draft depends on that payment foundation plus a report-moderation foundation and trusted admin/report RPCs. Its preflight expects the current CASCADE foreign keys and then changes payment/skin ownership links to nullable `ON DELETE SET NULL`. Therefore the safe order is: reviewed report/admin foundation and Group 5 payment safeguards in an isolated baseline; then account-deletion retention draft; then deploy the corresponding account deletion, initializer and webhook functions only after end-to-end fixture validation. The exact dependency chain and any overlapping constraint changes still need review against a restored baseline.
 
 No production rows, constraints, indexes, functions, Edge Functions, secrets or payment configuration were changed by these checks.
+
+## Payment-specific remediation review — current live RPC and migration sequence (2026-12-22)
+
+### Live membership entitlement RPC
+
+A read-only `pg_get_functiondef` inspection of production `public.process_amora_membership_payment(text,timestamptz)` confirms it is SECURITY DEFINER with an empty search_path, and validates the expected KES amount for Plus/VIP/Premium. However, the live implementation currently:
+
+- Rejects every payment status other than `pending` (except idempotent `successful`).
+- Extends/replaces an active subscription from `paid_at` to `paid_at + 30 days`, which can discard unused time on early renewal.
+- Does not set `membership_payments.subscription_id` when it processes the payment.
+- Does not expire stale active subscriptions before selecting the current active subscription.
+
+The repository draft `20261216_group_5_renewal_expiry_DRAFT.sql` addresses the early-renewal anchor, expires ended subscriptions, and writes the subscription_id link. It is not applied. The production function should not be replaced until the migration is validated against current subscription rows, uniqueness constraints, triggers, and all caller contracts.
+
+### Payment migration dependency review
+
+The Group 5 payment safeguards draft and renewal/expiry draft are separate and both are required for the proposed payment behavior. The account-deletion retention draft additionally depends on the shared profile/report moderation columns and trusted admin/report RPC foundation. The safety moderation draft provides admin report RPCs but depends on `is_amora_admin()`; the identity/admin foundation provides that helper. The shared profile foundation adds `member_reports.reviewed_by` and `review_note`.
+
+Required isolated-staging order for the payment slice:
+
+1. Production baseline restore and exact schema/catalog comparison (blocked until schema export is available).
+2. Shared profile/report metadata foundation; trusted admin helper/identity foundation; report moderation foundation. Resolve duplicate `admin_list_member_reports()` definitions between safety moderation and account-deletion retention so the latter is the final intended signature and handles anonymized NULL participant IDs.
+3. Group 5 payment-attempt safeguards plus Group 5 renewal/expiry behavior, reviewed together for overlapping function/constraint definitions.
+4. Account-deletion payment/report retention migration; verify its preflight assumptions and confirm all three payment FKs/columns behave as intended after deletion.
+5. Deploy candidate payment initializer and webhook only after end-to-end fixture validation, with explicit production approval.
+
+### Additional staging test requirements
+
+- Fresh checkout, duplicate checkout race, duplicate webhook delivery, success replay, failure replay, delayed callback after account deletion, wrong amount/currency/email, unknown reference, Paystack verification timeout, and concurrent success/failure webhook calls.
+- Early renewal with unused time remaining, exact expiry boundary, expired subscription, plan upgrade/downgrade, multiple active rows in dirty fixture data, two concurrent distinct references, and transaction rollback on entitlement failure.
+- Obsidian legacy in-flight payment, new attempt reference uniqueness, failed attempt followed by retry, duplicate success, deleted account, existing successful purchase, and no duplicate entitlement.
+- Verify membership payment `subscription_id` linkage and preserve existing live Paystack references/records.
+- Confirm payment RPC owner, SECURITY DEFINER, fixed search_path and execute grants remain least-privilege.
+
+### Current decision
+
+This audit has identified real payment correctness improvements, but the live payment function is still in place. The database catalog and function definitions were queried read-only. No migration, payment function, payment record, subscription, secret or Paystack setting was modified. Do not execute any draft on production. Next safe action is obtaining the schema-only export and restoring an isolated production-shaped database so the complete payment slice can be reconciled and tested before any release decision.
