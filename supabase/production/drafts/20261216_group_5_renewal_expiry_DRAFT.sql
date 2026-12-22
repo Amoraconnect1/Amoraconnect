@@ -67,6 +67,15 @@ begin
   for update;
 
   if v_subscription_id is not null then
+    -- Normalize historical duplicate active rows: keep the selected canonical
+    -- subscription and expire every other active row for this member.
+    update public.membership_subscriptions s
+    set status = 'expired',
+        updated_at = now()
+    where s.user_id = v_payment.user_id
+      and s.status = 'active'
+      and s.id <> v_subscription_id;
+
     -- Early renewal adds 30 days after the later of the existing end or payment time.
     v_period_anchor := greatest(coalesce(v_existing_period_end, v_paid_at), v_paid_at);
     update public.membership_subscriptions
