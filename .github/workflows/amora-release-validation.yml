@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - name: Check release browser client syntax and product scope
@@ -73,7 +73,7 @@ jobs:
           console.log("Release client product-scope and cache checks passed.");
           NODE
       - name: Set up Deno
-        uses: denoland/setup-deno@v2
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
       - name: Type-check Edge Functions
@@ -110,7 +110,7 @@ jobs:
       PGDATABASE: amora_payment_test
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -199,7 +199,7 @@ jobs:
       PGDATABASE: amora_release_foundation_test
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
