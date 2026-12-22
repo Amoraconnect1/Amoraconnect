@@ -17,6 +17,9 @@ BEGIN
  IF v_new_end < v_old_end + interval '29 days 23 hours' THEN
    RAISE EXCEPTION 'Early renewal discarded existing time';
  END IF;
+ IF (SELECT plan FROM public.membership_subscriptions WHERE id=v_old_id) <> 'premium' THEN
+   RAISE EXCEPTION 'Plan change to Premium was not applied';
+ END IF;
  SELECT subscription_id INTO v_linked FROM public.membership_payments WHERE reference='renewal-early';
  IF v_linked IS DISTINCT FROM v_old_id THEN RAISE EXCEPTION 'Payment subscription_id link missing'; END IF;
  SELECT count(*) INTO v_active_count FROM public.membership_subscriptions
@@ -48,6 +51,7 @@ FOR EACH ROW EXECUTE FUNCTION public.enforce_profile_skin_membership();
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 INSERT INTO public.profile_skin_selections(user_id,skin_id)
 VALUES ('00000000-0000-0000-0000-000000000001','obsidian-diamond');
+SELECT public.select_amora_profile_skin('obsidian-diamond');
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 DO $$
 BEGIN
@@ -58,10 +62,26 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'Free user unexpectedly selected Obsidian' THEN RAISE; END IF;
  END;
-END $$;
+ BEGIN
+  PERFORM public.select_amora_profile_skin('obsidian-diamond');
+  RAISE EXCEPTION 'Free user unexpectedly selected Obsidian through RPC';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM = 'Free user unexpectedly selected Obsidian through RPC' THEN RAISE; END IF;
+ END;
+END $;
 INSERT INTO public.profile_skin_purchases(user_id,skin_id,status)
 VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond','successful');
 INSERT INTO public.profile_skin_selections(user_id,skin_id)
 VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond');
+SELECT public.select_amora_profile_skin('obsidian-diamond');
+DO $
+BEGIN
+ IF (SELECT count(*) FROM public.get_amora_visible_profile_skins(ARRAY[
+   '00000000-0000-0000-0000-000000000001'::uuid,
+   '00000000-0000-0000-0000-000000000004'::uuid
+ ])) <> 2 THEN
+   RAISE EXCEPTION 'Premium and grandfathered Obsidian selections must be visible';
+ END IF;
+END $;
 
 SELECT 'renewal and Premium Obsidian assertions passed' AS result;
