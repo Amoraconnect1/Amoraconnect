@@ -80,3 +80,32 @@ The same read-only inventory returned 18 public tables and six public routines. 
 **Risk/hold:** the four flags are enabled even though the current production catalog inventory does not show the supporting feature tables or RPCs. Do not treat those features as production-ready. Keep this as a release blocker and review client feature exposure. No flag was changed during this check; no production DDL or data was modified.
 
 The current production security issue check also reports three warnings: leaked-password protection is disabled (Free-plan limitation already documented), and authenticated users can execute two SECURITY DEFINER functions: `public.are_users_blocked(uuid,uuid)` and `public.get_amora_visible_profile_memberships(uuid[])`. Their intended actor-context behavior still needs the isolated staging matrix. No permissions or function definitions were changed during this check.
+
+## SECURITY DEFINER and client-contract deep review (2026-12-22)
+
+Fresh read-only `pg_get_functiondef` checks were run against production and development. No function or permission was changed.
+
+### `get_amora_visible_profile_memberships(uuid[])`
+
+Production currently exposes this as `STABLE SECURITY DEFINER`, `search_path = ''`, executable by authenticated and not anon. Its body filters active subscription periods and public/member visibility, but does **not** check maintenance/app availability, self/admin exceptions, or incognito state/prior-like/match exceptions. The production `profiles` table has `is_discoverable` and `visibility`, but no `incognito_enabled` column. Production also lacks the helper routines `is_amora_app_available()`, `is_amora_admin()` and `is_amora_feature_enabled(text)`.
+
+Development's counterpart includes the maintenance gate, self/admin exceptions and incognito visibility rules. However, that body depends on the missing production helpers and missing `profiles.incognito_enabled`; it cannot safely be copied directly. This confirms a real production privacy gap: a signed-in caller who knows an eligible public/member profile UUID can request its membership label even when that profile is incognito in the intended product model. The exact intended prior-like direction in development is target liked caller; verify that this is the approved business rule before adopting it.
+
+The release client branch `amora-prelaunch` calls this RPC for the Discover profile list and maps returned plan labels to profile cards. Thus this is not merely an unused routine warning.
+
+### `are_users_blocked(uuid,uuid)`
+
+Production exposes a `STABLE SECURITY DEFINER` public wrapper with empty search path. It returns a boolean only when `auth.uid()` is non-null and is one of the two supplied IDs; otherwise it returns false. ACL check: anon cannot execute; authenticated can. Development uses a `STABLE SECURITY INVOKER` public wrapper delegating to `private.are_users_blocked`; the private helper is SECURITY DEFINER, checks the same participant constraint, and raises SQLSTATE 42501 for nonparticipants. Both production and development client code call this RPC with the signed-in user and the other participant/profile. The production wrapper has a narrower, non-disclosing false response for nonparticipants, so changing it to raise an exception is not automatically safer for client compatibility. Retain the current production contract pending actor tests; if migrating to the development wrapper pattern, validate all callsites and RLS policy behavior first.
+
+### Feature-flag/client integration
+
+The `amora-prelaunch` client loads `get_amora_public_settings()`, maps Discover, Moments, Communities, Group Dates, Events, Music Discovery and Plans to flag keys, and checks maintenance mode in `navigate()`. It also initializes every feature flag to TRUE before the RPC returns and catches RPC errors while retaining those defaults. That is a fail-open client behavior: if the settings RPC fails, feature navigation can remain enabled. This client is not the currently deployed main client; it is a separate prelaunch branch. The current production inventory still shows Communities, Events, Group Dates and Music enabled while their dedicated feature tables/RPCs are missing. Do not rely on the client-side gate as backend authorization; each database RPC, table policy, Storage policy and Edge Function must enforce its own feature/maintenance rule.
+
+### Safe next implementation sequence (staging only)
+
+1. Build a production-compatible incognito/visibility contract, including an explicit decision on the prior-like exception, without assuming the missing column/helper already exists.
+2. Add the minimum helper/column dependencies in a disposable production-shaped database and test migration ordering, backfill/default behavior and owner/admin authorization.
+3. Replace or harden the membership RPC only after synthetic actor tests prove: self, owner/admin, ordinary public, members-only, incognito, prior-like, matched, hidden/non-discoverable, expired/future/inactive subscription, null/empty input and maintenance cases.
+4. Test `are_users_blocked` for both participant directions, reversed block rows, nonparticipant, null auth, same-user/null arguments and message/Discover RLS integration. Preserve its current false-on-nonparticipant API contract unless all clients are deliberately updated.
+5. Update the prelaunch client to fail closed while public settings are loading or unavailable, and verify feature pages cannot be opened through direct navigation. Do not deploy this branch until its backend dependencies and UI behavior pass staging.
+6. Correct the production feature flags only through a separately approved, reviewed production change after confirming owner intent. No flag changes were made in this audit.
