@@ -160,12 +160,47 @@ Deno.serve(async (req) => {
         metadata: { user_id: userData.user.id, plan, platform: "Amora" },
       }),
     });
-    const result = await response.json();
-    if (!response.ok || !result.status || !result.data?.authorization_url) {
-      await admin.from("membership_payments").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
-      return json({ error: result.message || "Could not start payment. Please try again." }, 502);
+    let result: Record<string, unknown> = {};
+    try {
+      const parsedResult: unknown = await response.json();
+      if (parsedResult && typeof parsedResult === "object" && !Array.isArray(parsedResult)) {
+        result = parsedResult as Record<string, unknown>;
+      }
+    } catch {
+      // A malformed provider response is ambiguous; verify the exact reference below.
     }
-    return json({ authorization_url: result.data.authorization_url, reference });
+
+    const resultData = result.data && typeof result.data === "object" && !Array.isArray(result.data)
+      ? result.data as Record<string, unknown> : {};
+    if (!response.ok || result.status !== true || typeof resultData.authorization_url !== "string") {
+      // Never free the user's pending slot based only on an initialization HTTP
+      // error. Ask Paystack about this exact reference; only provider-confirmed
+      // terminal failure can release it. Success/unknown remains pending for
+      // the webhook or the next explicit reconciliation attempt.
+      try {
+        const verifyResponse = await fetch(
+          `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+          { headers: { Authorization: `Bearer ${paystackKey}` } },
+        );
+        if (verifyResponse.ok) {
+          const verified = await verifyResponse.json();
+          const verifiedReference = String(verified.data?.reference || "");
+          const providerStatus = String(verified.data?.status || "").toLowerCase();
+          if (verified.status && verifiedReference === reference &&
+              (providerStatus === "failed" || providerStatus === "abandoned")) {
+            await admin.from("membership_payments")
+              .update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
+          }
+        }
+      } catch {
+        // Keep pending: the provider outcome is still ambiguous.
+      }
+      return json({
+        error: "We could not confirm whether checkout started. Your payment is being checked; please wait before trying again.",
+        reference,
+      }, 502);
+    }
+    return json({ authorization_url: resultData.authorization_url, reference });
   } catch (error) {
     console.error("initialize-paystack-payment:", error);
     return json({ error: "Unable to start payment. Please try again." }, 500);
