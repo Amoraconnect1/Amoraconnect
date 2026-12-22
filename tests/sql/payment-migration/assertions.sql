@@ -49,6 +49,9 @@ BEGIN
   END IF;
 
   -- Historical skin payment rows can use captured_unapplied after anonymization.
+  INSERT INTO public.profile_skin_purchases
+    (user_id, skin_id, amount_kes, reference, status)
+  VALUES (v_user, 'obsidian-diamond', 70, 'fixture-legacy-skin-captured', 'pending');
   UPDATE public.profile_skin_purchases
   SET status = 'captured_unapplied'
   WHERE reference = 'fixture-legacy-skin-captured';
