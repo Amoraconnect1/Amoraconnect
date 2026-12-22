@@ -87,19 +87,34 @@ jobs:
           )
           authority = raw[scheme_end:authority_end]
           at = authority.rfind("@")
-          if at >= 0 and authority[at + 1:].startswith("["):
-              close = authority.find("]", at + 2)
-              host = authority[at + 2:close] if close > at else ""
-              if host and "." in host and ":" not in host:
-                  authority = authority[:at + 1] + host + authority[close + 1:]
-                  raw = raw[:scheme_end] + authority + raw[authority_end:]
+          if at >= 0:
+              # Square brackets are reserved URI characters. If they occur in
+              # a database password, encode them in userinfo before urlsplit;
+              # otherwise Python can mistake them for IPv6 host delimiters.
+              userinfo = authority[:at].replace("[", "%5B").replace("]", "%5D")
+              hostport = authority[at + 1:]
+              authority = userinfo + "@" + hostport
+              # Some copied pooler strings also wrap a DNS hostname in
+              # brackets. Keep IPv6 literals bracketed, but unwrap DNS names.
+              if hostport.startswith("["):
+                  close = hostport.find("]")
+                  host = hostport[1:close] if close > 0 else ""
+                  if host and "." in host and ":" not in host:
+                      authority = userinfo + "@" + host + hostport[close + 1:]
+              raw = raw[:scheme_end] + authority + raw[authority_end:]
           try:
               parsed = urlsplit(raw)
           except ValueError:
+              # Diagnostics reveal structure only, never URI characters.
+              netloc = raw[scheme_end:authority_end]
+              before_at, sep, after_at = netloc.rpartition("@")
               raise SystemExit(
-                  "Database URI could not be parsed. Check that the hostname is not "
-                  "wrapped in brackets and that the URI contains no placeholder characters. "
-                  "The secret value was not printed."
+                  "Database URI could not be parsed. Safe diagnostics: "
+                  f"authority_has_userinfo={bool(sep)}, "
+                  f"authority_bracket_balance={netloc.count('[') - netloc.count(']')}, "
+                  f"host_starts_with_bracket={after_at.startswith('[') if sep else netloc.startswith('[')}, "
+                  "secret value was not printed. Check that reserved password characters "
+                  "are URI-encoded and that the host is a valid DNS name or bracketed IPv6 literal."
               ) from None
           if parsed.scheme not in ("postgres", "postgresql"):
               raise SystemExit("Database secret must use postgres:// or postgresql://.")
