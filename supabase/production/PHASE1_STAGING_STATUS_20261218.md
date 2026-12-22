@@ -63,3 +63,20 @@ GitHub Actions run [50978477325](https://github.com/Amoraconnect1/Amoraconnect/a
 - Release browser-client syntax/product-scope check and Deno Edge Function type-check.
 
 These are passing disposable-fixture checks only. They do not prove the production schema has the required objects, do not replace restore-based production-shaped staging, do not exercise live Paystack, and do not authorize production migrations or deployment. The PR remains draft pending the production-shaped baseline and remaining actor/RLS integration tests.
+
+## Fresh production read-only checks (2026-12-22)
+
+A fresh read-only check of production project `jxhisqoyacqxpgcadsom` found an important mismatch that supersedes the earlier note saying these flags remain OFF:
+
+- `communities_enabled=true`
+- `events_enabled=true`
+- `group_dates_enabled=true`
+- `music_enabled=true`
+- `premium_memberships_enabled=true`
+- `maintenance_mode=false`
+
+The same read-only inventory returned 18 public tables and six public routines. The listed tables cover profiles, memberships/payments, skins, moments, likes/matches, notifications, conversations/messages, reports and blocks; no dedicated communities, events, group-dates or music tables appeared in that inventory. The six public routines were `are_users_blocked`, `create_match_after_profile_like`, `enforce_profile_skin_membership`, `get_amora_public_settings`, `get_amora_visible_profile_memberships`, and `process_amora_membership_payment`; no corresponding feature RPCs appeared.
+
+**Risk/hold:** the four flags are enabled even though the current production catalog inventory does not show the supporting feature tables or RPCs. Do not treat those features as production-ready. Keep this as a release blocker and review client feature exposure. No flag was changed during this check; no production DDL or data was modified.
+
+The current production security issue check also reports three warnings: leaked-password protection is disabled (Free-plan limitation already documented), and authenticated users can execute two SECURITY DEFINER functions: `public.are_users_blocked(uuid,uuid)` and `public.get_amora_visible_profile_memberships(uuid[])`. Their intended actor-context behavior still needs the isolated staging matrix. No permissions or function definitions were changed during this check.
