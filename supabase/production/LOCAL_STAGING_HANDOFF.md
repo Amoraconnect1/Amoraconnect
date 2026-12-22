@@ -22,9 +22,9 @@
 3. In GitHub repository Settings → Secrets and variables → Actions → Variables, add:
    - Name: `AMORA_EXPORT_AGE_RECIPIENT`
    - Value: the public recipient printed above.
-4. Review PR #6 before merging. It adds a manual, confirmation-gated, schema-only export workflow. The existing `AMORA_PRODUCTION_DB_URL` secret is already configured; never reveal it.
-5. After PR #6 is merged, open Actions → Amora production schema-only export → Run workflow, and set `confirm_read_only_export` to true.
-6. Download the encrypted artifact to the trusted local machine. Decrypt and extract:
+4. PR #6 has already been merged into `main`; the manual, confirmation-gated, encrypted schema-only export workflow is available in the repository Actions tab. The database URL secret is present, but its format is currently unresolved. Never reveal or paste it.
+5. The export has been attempted several times and is intentionally paused. The latest safe diagnostic reported that GitHub received a 103-character value containing the word `postgres`, but not a value beginning with `postgres://` or `postgresql://`. The workflow stopped before opening a database connection. Do not keep re-running it or repeatedly replacing the secret; resume this investigation later by checking repository-vs-environment secret scope and the exact saved value locally without sharing it.
+6. Only after the URI issue is resolved and a new run produces an encrypted artifact should the owner download it to a trusted local machine. Decrypt and extract:
    ```sh
    age --decrypt --identity amora-export-key.txt \
      --output amora-production-schema-export.tar.gz \
@@ -97,7 +97,8 @@ Staging is not passed until all of the following are evidenced:
 
 ## Current hold points
 
-- PR #6 remains open for owner review; no production export has been run.
-- The public age recipient variable has not yet been added.
-- The local encrypted export/decrypt/restore steps require the owner's machine.
+- PR #6 is merged. The schema-only workflow is present on `main`.
+- The export workflow is paused at safe URI-format detection; it has not connected to production or produced an artifact.
+- The current workflow includes an age recipient value; keep the age private identity local/offline.
+- The local decrypt/restore steps still require the owner's machine.
 - Production DDL, Edge Function deployment and release merge remain blocked pending successful staging and explicit owner approval.
