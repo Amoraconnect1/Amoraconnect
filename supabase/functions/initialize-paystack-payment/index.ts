@@ -78,13 +78,56 @@ Deno.serve(async (req) => {
     const reference = `AMORA-${crypto.randomUUID()}`;
     const { data: pendingPayment, error: pendingPaymentError } = await admin
       .from("membership_payments")
-      .select("id,reference,plan")
+      .select("id,reference,plan,amount_kes,currency,status")
       .eq("user_id", userData.user.id)
       .eq("status", "pending")
       .maybeSingle();
     if (pendingPaymentError) throw pendingPaymentError;
     if (pendingPayment) {
-      return json({ error: "You already have a membership payment awaiting confirmation. Please finish or reconcile it before starting another checkout." }, 409);
+      // Reconcile the exact existing reference before deciding whether another
+      // checkout may be created. Never clear a pending row based only on age or
+      // on a local HTTP/network error.
+      const verifyResponse = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(pendingPayment.reference)}`,
+        { headers: { Authorization: `Bearer ${paystackKey}` } },
+      );
+      if (!verifyResponse.ok) {
+        return json({ error: "Your previous payment is still being checked. Please try again later or contact support if it remains pending." }, 409);
+      }
+      const verified = await verifyResponse.json();
+      if (!verified.status || !verified.data ||
+          String(verified.data.reference || "") !== pendingPayment.reference) {
+        return json({ error: "Your previous payment could not yet be confirmed. Please try again later." }, 409);
+      }
+
+      const providerStatus = String(verified.data.status || "").toLowerCase();
+      if (providerStatus === "failed" || providerStatus === "abandoned") {
+        const { data: released, error: releaseError } = await admin
+          .from("membership_payments")
+          .update({ status: "failed" })
+          .eq("id", pendingPayment.id)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        if (releaseError) throw releaseError;
+        if (!released) {
+          return json({ error: "Your previous payment is already being reconciled. Please try again shortly." }, 409);
+        }
+      } else if (providerStatus === "success") {
+        const expectedKobo = Number(pendingPayment.amount_kes) * 100;
+        if (verified.data.currency !== "KES" || Number(verified.data.amount) !== expectedKobo ||
+            String(verified.data.customer?.email || "").toLowerCase() !== userData.user.email.toLowerCase()) {
+          return json({ error: "The previous payment needs support review before another checkout can start." }, 409);
+        }
+        const { error: processError } = await admin.rpc("process_amora_membership_payment", {
+          p_reference: pendingPayment.reference,
+          p_paid_at: verified.data.paid_at || new Date().toISOString(),
+        });
+        if (processError) throw processError;
+        return json({ error: "Your previous payment was confirmed. Refresh your membership before starting another checkout." }, 409);
+      } else {
+        return json({ error: "You already have a payment awaiting Paystack confirmation. Please finish it before starting another checkout." }, 409);
+      }
     }
 
     const { error: insertError } = await admin.from("membership_payments").insert({
