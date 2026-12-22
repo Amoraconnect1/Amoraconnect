@@ -53,3 +53,13 @@ The Supabase organization is on a plan where the earlier staging-branch attempt 
 ## Exit criteria
 
 Phase 1 can be marked complete only after the owner steps above are done, the dump is restored successfully into an isolated local environment, the preflight baseline matches the recorded production catalog, and the staging actor/security test harness executes without setup or syntax errors. Migration waves begin only after that evidence is captured.
+
+## Additional disposable validation evidence (2026-12-22)
+
+GitHub Actions run [50978477325](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/50978477325) completed with overall **success** on commit `51dd5cbc97ca7e5238f35bea35393fcb239c3db0`. All three jobs passed:
+
+- Disposable PostgreSQL feature/privacy/skin/TURN checks: staff permission separation and audit, feature flags, profile verification, message and Moment expiry behavior, direct-write/read/maintenance gates, tier-based skins, TURN authorization/rate limits, Super Like quotas/privacy, and Priority Like entitlements/quotas/privacy.
+- Disposable PostgreSQL payment/retention/Storage checks: payment constraints and idempotency, anonymous payment retention and report anonymization, Storage inventory/upload gate/lock lifecycle, and notification compatibility.
+- Release browser-client syntax/product-scope check and Deno Edge Function type-check.
+
+These are passing disposable-fixture checks only. They do not prove the production schema has the required objects, do not replace restore-based production-shaped staging, do not exercise live Paystack, and do not authorize production migrations or deployment. The PR remains draft pending the production-shaped baseline and remaining actor/RLS integration tests.
