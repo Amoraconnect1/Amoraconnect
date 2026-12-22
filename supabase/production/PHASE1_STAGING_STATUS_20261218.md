@@ -207,3 +207,19 @@ Required isolated-staging order for the payment slice:
 ### Current decision
 
 This audit has identified real payment correctness improvements, but the live payment function is still in place. The database catalog and function definitions were queried read-only. No migration, payment function, payment record, subscription, secret or Paystack setting was modified. Do not execute any draft on production. Next safe action is obtaining the schema-only export and restoring an isolated production-shaped database so the complete payment slice can be reconciled and tested before any release decision.
+
+
+## Payment candidate compatibility review — Obsidian scope and pending reconciliation (2026-12-22)
+
+A source-level review of the current initializer, webhook and Group 5 payment-attempt migration found a product-scope mismatch that must be resolved before staging sign-off:
+
+- The initializer correctly rejects every new one-time product checkout and states that Obsidian Diamond is included with Premium.
+- The migration still creates the standalone profile_skin_payment_attempts ledger and process_amora_skin_payment() RPC for new KSh 70 Obsidian attempts.
+- The webhook still processes references in that new ledger and can grant a standalone Obsidian purchase entitlement. This is inconsistent with the initializer and the later product decision to pause new standalone skin purchases.
+- The webhook's legacy profile_skin_purchases path is still needed for genuine pre-migration, already-created in-flight references. Keep that narrowly scoped compatibility path; do not re-open new checkout or create fresh standalone skin attempts. Confirm whether any historical references exist before deciding whether the new attempt ledger can be omitted from the migration.
+
+A second operational gap remains: the initializer creates a pending membership row before calling Paystack. If the provider call times out or the function exits before it can mark the row failed, the row can remain pending and the one-pending-per-user guard blocks another checkout. The remediation plan mentions a reconciliation worker, but no worker is included in this candidate. Until a protected reconciliation mechanism exists, the member needs a safe manual/admin recovery path; never clear pending rows based only on age.
+
+The candidate webhook verifies the exact provider reference and provider-side terminal state, checks amount/currency and matches the Paystack customer email to the account before granting membership. The membership RPC remains the transactional entitlement gate. These are positive source-review findings, not runtime proof.
+
+**Required correction before staging approval:** align the migration and webhook with the paused standalone-skin product decision; preserve only historical legacy-reference reconciliation; define and test recovery for ambiguous Paystack initialization; then rerun the payment fixture suite. No production migration, function, payment record, secret or Paystack setting was changed.
