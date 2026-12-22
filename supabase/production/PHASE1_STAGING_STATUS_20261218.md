@@ -149,3 +149,24 @@ No production Edge Function, secret, database object, payment configuration or d
 ### Client branch alignment clarification
 
 The currently deployed `main` `app.js` contains calls to `initialize-paystack-payment` but no calls to `delete-account`, `manage-push-subscription`, `send-push-notification`, or `amora-turn-credentials`. The separate `amora-prelaunch` branch contains callsites for `delete-account`, `manage-push-subscription`, and `amora-turn-credentials`, but the production project does not yet have those functions. Therefore these are dependencies of the prelaunch feature branch, not evidence that the currently deployed main client is already broken by missing endpoints. Do not merge/deploy the prelaunch client until those function dependencies are provisioned and verified.
+
+## Production payment migration preflight — read-only evidence (2026-12-22)
+
+The full disposable validation workflow for commit `a4e12c943cb571d9babc1b87aa7b099e93acb83b` completed successfully: [Actions run 50979352605](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/50979352605). All three jobs passed: disposable PostgreSQL feature/privacy/skin/TURN checks; disposable PostgreSQL payment/retention/Storage checks; and Deno type-check. These remain fixture/type checks, not proof that the live database is migration-ready.
+
+Fresh SELECT-only catalog checks against production confirmed:
+
+- `membership_payments.status` CHECK currently permits `pending`, `successful`, `failed`, and `refunded`; it does not permit `captured_unapplied`.
+- `profile_skin_purchases.status` CHECK currently permits `pending`, `successful`, and `failed`; it does not permit `captured_unapplied`.
+- `public.profile_skin_payment_attempts` is absent.
+- `public.process_amora_skin_payment(text,timestamptz)` is absent.
+- The membership one-pending partial unique index and skin-attempt one-pending partial unique index are absent.
+- A read-only duplicate scan found no user with more than one currently pending membership payment, so the draft's duplicate-pending preflight condition currently has no detected conflict.
+
+The current `profile_skin_purchases.user_id` foreign key is `ON DELETE CASCADE`, and the user_id column is NOT NULL (the draft retention migration explicitly expects and changes this baseline). The current skin status check also lacks `captured_unapplied`. The current `membership_payments` status check similarly lacks that value. These observations confirm that the Group 5 payment safeguards and account-deletion retention drafts are **not applied** to production. Do not deploy the candidate payment Edge Functions yet.
+
+### Migration ordering / compatibility finding
+
+The Group 5 payment safeguards draft introduces immutable skin payment attempts and a transactional skin-payment RPC, and updates payment status checks. The account-deletion retention draft depends on that payment foundation plus a report-moderation foundation and trusted admin/report RPCs. Its preflight expects the current CASCADE foreign keys and then changes payment/skin ownership links to nullable `ON DELETE SET NULL`. Therefore the safe order is: reviewed report/admin foundation and Group 5 payment safeguards in an isolated baseline; then account-deletion retention draft; then deploy the corresponding account deletion, initializer and webhook functions only after end-to-end fixture validation. The exact dependency chain and any overlapping constraint changes still need review against a restored baseline.
+
+No production rows, constraints, indexes, functions, Edge Functions, secrets or payment configuration were changed by these checks.
