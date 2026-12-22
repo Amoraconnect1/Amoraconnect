@@ -120,6 +120,14 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Build disposable renewal and Premium skin fixture
+        run: |
+          createdb amora_payment_renewal_test
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/bootstrap.sql
+      - name: Apply renewal, expiry and skin entitlement draft
+        run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql
+      - name: Assert early renewal, expiry, duplicate cleanup and Premium Obsidian
+        run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/assertions.sql
       - name: Apply account-deletion retention
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
