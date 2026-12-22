@@ -1,0 +1,67 @@
+\set ON_ERROR_STOP on
+DO $$
+DECLARE
+ v_paid timestamptz := now();
+ v_old_end timestamptz;
+ v_new_end timestamptz;
+ v_old_id uuid;
+ v_linked uuid;
+ v_active_count integer;
+BEGIN
+ SELECT id,current_period_end INTO v_old_id,v_old_end
+ FROM public.membership_subscriptions
+ WHERE user_id='00000000-0000-0000-0000-000000000001'
+ ORDER BY current_period_end DESC LIMIT 1;
+ PERFORM public.process_amora_membership_payment('renewal-early',v_paid);
+ SELECT current_period_end INTO v_new_end FROM public.membership_subscriptions WHERE id=v_old_id;
+ IF v_new_end < v_old_end + interval '29 days 23 hours' THEN
+   RAISE EXCEPTION 'Early renewal discarded existing time';
+ END IF;
+ SELECT subscription_id INTO v_linked FROM public.membership_payments WHERE reference='renewal-early';
+ IF v_linked IS DISTINCT FROM v_old_id THEN RAISE EXCEPTION 'Payment subscription_id link missing'; END IF;
+ SELECT count(*) INTO v_active_count FROM public.membership_subscriptions
+ WHERE user_id='00000000-0000-0000-0000-000000000001' AND status='active';
+ IF v_active_count <> 1 THEN RAISE EXCEPTION 'Duplicate active subscriptions were not normalized'; END IF;
+
+ PERFORM public.process_amora_membership_payment('renewal-expiry',v_paid);
+ IF NOT EXISTS (SELECT 1 FROM public.membership_subscriptions
+   WHERE user_id='00000000-0000-0000-0000-000000000002' AND status='expired') THEN
+   RAISE EXCEPTION 'Exact-expiry subscription was not expired';
+ END IF;
+ IF (SELECT count(*) FROM public.membership_subscriptions
+   WHERE user_id='00000000-0000-0000-0000-000000000002' AND status='active') <> 1 THEN
+   RAISE EXCEPTION 'Exact expiry did not create one fresh active subscription';
+ END IF;
+
+ PERFORM public.process_amora_membership_payment('renewal-expired',v_paid);
+ IF (SELECT count(*) FROM public.membership_subscriptions
+   WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active') <> 1 THEN
+   RAISE EXCEPTION 'Expired subscription did not create a fresh active subscription';
+ END IF;
+END $$;
+
+CREATE TRIGGER profile_skin_membership_guard
+BEFORE INSERT OR UPDATE ON public.profile_skin_selections
+FOR EACH ROW EXECUTE FUNCTION public.enforce_profile_skin_membership();
+
+-- Premium includes Obsidian; Free/Plus/VIP do not.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+INSERT INTO public.profile_skin_selections(user_id,skin_id)
+VALUES ('00000000-0000-0000-0000-000000000001','obsidian-diamond');
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $$
+BEGIN
+ BEGIN
+  INSERT INTO public.profile_skin_selections(user_id,skin_id)
+  VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond');
+  RAISE EXCEPTION 'Free user unexpectedly selected Obsidian';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM = 'Free user unexpectedly selected Obsidian' THEN RAISE; END IF;
+ END;
+END $$;
+INSERT INTO public.profile_skin_purchases(user_id,skin_id,status)
+VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond','successful');
+INSERT INTO public.profile_skin_selections(user_id,skin_id)
+VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond');
+
+SELECT 'renewal and Premium Obsidian assertions passed' AS result;
