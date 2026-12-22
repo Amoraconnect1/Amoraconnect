@@ -259,3 +259,18 @@ A subsequent source review identified and corrected two additional candidate iss
 Static workflow assertions were added for both corrections. These latest edits have not yet passed a new CI run. The renewal/expiry draft also still needs its own dedicated disposable SQL fixture covering early renewal, exact expiry, duplicate active rows, plan changes, concurrency and Obsidian entitlement transitions. Do not treat run #286 as validation of these later changes.
 
 No production database, payment record, secret, Paystack configuration or deployed Edge Function was changed.
+
+
+### Dedicated renewal/expiry fixture added — awaiting CI execution (2026-12-22)
+
+Added a separate disposable PostgreSQL fixture and assertions under `tests/sql/payment-renewal/`, and wired them into the release-validation workflow. The new fixture covers:
+- Early renewal preserves unused time and applies the new plan.
+- The payment row receives the selected `subscription_id`.
+- Duplicate active subscriptions are normalized to one canonical active row.
+- Exact-boundary and already-expired subscriptions become expired and a fresh active period is created.
+- Premium members can select Obsidian Diamond through both the trigger and guarded RPC.
+- Free members are denied unless they have a successful historical purchase, which remains grandfathered and visible.
+
+The renewal draft now expires other active rows after selecting the canonical subscription, avoiding a second active entitlement left behind by historical duplicates.
+
+The current PR head includes these additions, but GitHub has not returned a workflow run for the latest head yet. The earlier full pass (#286) does not validate these newer files or code changes. Concurrency and full Paystack end-to-end behavior remain outstanding test cases.
