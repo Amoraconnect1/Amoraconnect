@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
-DO $ BEGIN
+DO $$
+BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
   CREATE ROLE anon NOLOGIN;
  END IF;
@@ -10,7 +11,8 @@ DO $ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
   CREATE ROLE service_role NOLOGIN BYPASSRLS;
  END IF;
-END $;
+END
+$$;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
