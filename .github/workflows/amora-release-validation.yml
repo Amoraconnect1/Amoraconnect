@@ -248,3 +248,5 @@ jobs:
         run: |
           awk '/^create or replace function public.send_amora_priority_like\(/ { copy=1 } copy { print } copy && /^\$function\$;$/ { exit }' supabase/production/drafts/20261216_candidate_bundle_06_DRAFT.sql > /tmp/amora-priority-like-function.sql
           test -s /tmp/amora-priority-like-function.sql
+      - name: Assert Priority Like entitlements, quotas and privacy
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
