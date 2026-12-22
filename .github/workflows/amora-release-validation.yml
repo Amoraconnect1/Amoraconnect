@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "production-release-*"
+      - "production-shaped-staging-harness"
   pull_request:
     branches:
       - "production-release-*"
