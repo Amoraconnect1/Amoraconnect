@@ -4,6 +4,28 @@
 
 begin;
 
+-- Enforce one active subscription per member at the database level. Normalize
+-- any historical duplicate active rows before creating the partial unique index.
+with ranked_active as (
+  select s.id,
+         row_number() over (
+           partition by s.user_id
+           order by s.current_period_end desc nulls first, s.created_at desc, s.id desc
+         ) as position
+  from public.membership_subscriptions s
+  where s.status = 'active'
+)
+update public.membership_subscriptions s
+set status = 'expired',
+    updated_at = now()
+from ranked_active r
+where r.id = s.id
+  and r.position > 1;
+
+create unique index if not exists membership_subscriptions_one_active_per_user_idx
+  on public.membership_subscriptions (user_id)
+  where status = 'active';
+
 create or replace function public.process_amora_membership_payment(
   p_reference text,
   p_paid_at timestamptz
@@ -86,11 +108,26 @@ begin
         updated_at = now()
     where id = v_subscription_id;
   else
+    -- ON CONFLICT is essential here: under READ COMMITTED, a function call
+    -- waiting on an advisory lock can retain its statement snapshot. The unique
+    -- index plus this upsert sees and reuses a concurrently-created active row.
     insert into public.membership_subscriptions (
       user_id, plan, status, current_period_start, current_period_end
     ) values (
       v_payment.user_id, v_payment.plan, 'active', v_paid_at, v_paid_at + interval '30 days'
     )
+    on conflict (user_id) where status = 'active'
+    do update set
+      plan = excluded.plan,
+      current_period_start = coalesce(
+        public.membership_subscriptions.current_period_start,
+        excluded.current_period_start
+      ),
+      current_period_end = greatest(
+        coalesce(public.membership_subscriptions.current_period_end, excluded.current_period_start),
+        excluded.current_period_start
+      ) + interval '30 days',
+      updated_at = now()
     returning id into v_subscription_id;
   end if;
 
