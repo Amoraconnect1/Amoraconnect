@@ -109,3 +109,39 @@ The `amora-prelaunch` client loads `get_amora_public_settings()`, maps Discover,
 4. Test `are_users_blocked` for both participant directions, reversed block rows, nonparticipant, null auth, same-user/null arguments and message/Discover RLS integration. Preserve its current false-on-nonparticipant API contract unless all clients are deliberately updated.
 5. Update the prelaunch client to fail closed while public settings are loading or unavailable, and verify feature pages cannot be opened through direct navigation. Do not deploy this branch until its backend dependencies and UI behavior pass staging.
 6. Correct the production feature flags only through a separately approved, reviewed production change after confirming owner intent. No flag changes were made in this audit.
+
+## Fresh Edge Function deployment and payment parity audit (2026-12-22)
+
+Read-only inventory of production Edge Functions (`jxhisqoyacqxpgcadsom`) and development (`lirnvuitsjiwpumaugev`) was completed. No function was deployed or changed.
+
+### Deployed function inventory
+
+Production currently has only two ACTIVE Edge Functions:
+
+- `initialize-paystack-payment`, version 6, `verify_jwt=false` (the handler validates the bearer token with `auth.getUser(token)`).
+- `paystack-webhook`, version 5, `verify_jwt=false` (the handler authenticates the request using Paystack HMAC SHA-512 signature).
+
+Development currently has five additional/updated capabilities: `delete-account` v9 (verify_jwt true), `send-push-notification` v8 (false), `manage-push-subscription` v8 (true), and `amora-turn-credentials` v2 (true), in addition to the two payment functions. These four non-payment functions are **not deployed in production**. Do not claim production account deletion, push subscription/notification, or TURN credential delivery is live until each function and its required secrets/database dependencies are verified in production. This is a feature parity/release-readiness gap, not authorization to deploy them.
+
+### Payment handler drift — high-priority staging blocker
+
+The currently deployed production `initialize-paystack-payment` v6 source differs materially from the safer repository remediation candidate. The live handler:
+
+- Accepts membership plans and the legacy Obsidian Diamond purchase path.
+- Does not enforce the candidate's request-body size/JSON shape validation.
+- Does not enforce the candidate's single-pending-membership-payment guard.
+- Uses an origin allow-list for CORS headers but creates payment rows before rejecting an unexpected non-empty origin.
+- Does check the user's bearer token with `auth.getUser`, loads platform maintenance/premium-membership flags, creates pending payment rows and calls Paystack using KES.
+
+The repository candidate `supabase/functions/initialize-paystack-payment/index.ts` explicitly says it requires `20261216_group_5_payment_attempt_safeguards.sql` and is not deployed. It pauses one-time skin purchases, adds bounded JSON parsing, validates origin before row creation and prevents duplicate pending membership attempts. Do not deploy it until its migration is confirmed against production baseline and the payment/webhook integration matrix passes.
+
+The currently deployed production `paystack-webhook` v5 verifies HMAC and queries Paystack transaction status, amount, KES currency and customer email before calling `process_amora_membership_payment`. It does not have the newer candidate's explicit payload-size cap, `charge.failed` reconciliation, immutable payment-attempt handling, captured-unapplied handling after account deletion, or the newer failure/retry race safeguards. The repository candidate is marked not deployed and migration-dependent. Webhook changes must be tested for duplicate delivery, out-of-order success/failure, retries, deleted accounts, amount/currency mismatch, email mismatch and concurrent attempts before deployment.
+
+### Required next steps
+
+1. Reconcile the production payment tables, constraints and RPC definition against `20261216_group_5_payment_attempt_safeguards.sql` and its prerequisite migrations; do not infer that migration has been applied from the presence of the old function.
+2. Build disposable fixture tests for payment initiation and webhook idempotency/races, including all existing live legacy skin references. Preserve the current live Paystack path until the replacement is proven compatible.
+3. Inventory the current deployed app's calls to delete-account, push and TURN functions and the exact required secrets/config. Add these functions to production only after dependency/secret and auth checks, with explicit release approval.
+4. Verify the currently deployed Vercel client against production's actual function list; development-only functions and branch code are not production capabilities.
+
+No production Edge Function, secret, database object, payment configuration or data was modified by this audit.
