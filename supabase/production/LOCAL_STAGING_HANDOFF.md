@@ -9,7 +9,7 @@
 - Keep the age private identity local/offline. Do not commit it, upload it to GitHub, or paste it into chat.
 - The GitHub repository is public. Treat every Actions artifact as public unless the workflow explicitly encrypts it. Download and decrypt only on a trusted local machine.
 - Do not apply draft migrations to production. Do not deploy Edge Functions or enable missing features as part of this staging exercise.
-- Feature flags `communities_enabled`, `events_enabled`, `group_dates_enabled`, and `music_enabled` must remain OFF for any client release exposing those features until their full dependencies have passed staging.
+- Production read-only checks currently show `communities_enabled`, `events_enabled`, `group_dates_enabled`, and `music_enabled` are TRUE, while the production inventory does not show their dedicated tables/RPCs. Treat this as a release blocker. Do not expose these features in a client release until their full dependencies pass staging; any production flag correction requires separate explicit approval.
 
 ## Owner-only preparation
 
