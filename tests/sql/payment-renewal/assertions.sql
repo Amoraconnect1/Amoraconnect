@@ -68,13 +68,13 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'Free user unexpectedly selected Obsidian through RPC' THEN RAISE; END IF;
  END;
-END $;
+END $$;
 INSERT INTO public.profile_skin_purchases(user_id,skin_id,status)
 VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond','successful');
 INSERT INTO public.profile_skin_selections(user_id,skin_id)
 VALUES ('00000000-0000-0000-0000-000000000004','obsidian-diamond');
 SELECT public.select_amora_profile_skin('obsidian-diamond');
-DO $
+DO $$
 BEGIN
  IF (SELECT count(*) FROM public.get_amora_visible_profile_skins(ARRAY[
    '00000000-0000-0000-0000-000000000001'::uuid,
@@ -82,6 +82,6 @@ BEGIN
  ])) <> 2 THEN
    RAISE EXCEPTION 'Premium and grandfathered Obsidian selections must be visible';
  END IF;
-END $;
+END $$;
 
 SELECT 'renewal and Premium Obsidian assertions passed' AS result;
