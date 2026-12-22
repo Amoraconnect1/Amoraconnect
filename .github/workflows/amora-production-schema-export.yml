@@ -77,7 +77,30 @@ jobs:
               )
           start = min(starts)
           raw = raw[start:].split()[0].rstrip(");,").strip()
-          parsed = urlsplit(raw)
+          # Some copied pooler connection strings wrap a DNS hostname in
+          # square brackets. Brackets are valid for IPv6 literals, but not for
+          # DNS names; safely remove them only from the host portion after @.
+          scheme_end = raw.find("://") + 3
+          authority_end = min(
+              [p for p in (raw.find("/", scheme_end), raw.find("?", scheme_end), raw.find("#", scheme_end)) if p >= 0]
+              or [len(raw)]
+          )
+          authority = raw[scheme_end:authority_end]
+          at = authority.rfind("@")
+          if at >= 0 and authority[at + 1:].startswith("["):
+              close = authority.find("]", at + 2)
+              host = authority[at + 2:close] if close > at else ""
+              if host and "." in host and ":" not in host:
+                  authority = authority[:at + 1] + host + authority[close + 1:]
+                  raw = raw[:scheme_end] + authority + raw[authority_end:]
+          try:
+              parsed = urlsplit(raw)
+          except ValueError:
+              raise SystemExit(
+                  "Database URI could not be parsed. Check that the hostname is not "
+                  "wrapped in brackets and that the URI contains no placeholder characters. "
+                  "The secret value was not printed."
+              ) from None
           if parsed.scheme not in ("postgres", "postgresql"):
               raise SystemExit("Database secret must use postgres:// or postgresql://.")
           if not parsed.hostname or not parsed.username or not parsed.password:
