@@ -4,22 +4,49 @@ const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
+let amoraIsAdmin = false;
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
+  if (!amoraAuthenticated) amoraIsAdmin = false;
   const memberQuickNav = document.querySelector(".global-feature-nav");
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
+    if (control.dataset.adminOnly === "true") {
+      control.hidden = !amoraAuthenticated || !amoraIsAdmin;
+      return;
+    }
     const page = control.dataset.page;
     const publicNav = ["home", "login", "signup"].includes(page);
     control.hidden = amoraAuthenticated ? publicNav : !publicNav;
   });
   document.querySelectorAll("[data-page]").forEach(control => {
     if (control.closest("#mainNav") || control.classList.contains("brand")) return;
+    if (control.dataset.adminOnly === "true") {
+      control.hidden = !amoraAuthenticated || !amoraIsAdmin;
+      return;
+    }
     const page = control.dataset.page;
     const publicAction = ["home", "login", "signup"].includes(page);
     control.hidden = !amoraAuthenticated && !publicAction;
   });
+}
+
+async function refreshAmoraAdminAccess(user) {
+  amoraIsAdmin = false;
+  if (!user || !supabase) {
+    updateAmoraAccess(user || null);
+    return false;
+  }
+  try {
+    const { data, error } = await supabase.rpc("is_amora_admin");
+    if (error) throw error;
+    amoraIsAdmin = data === true;
+  } catch (error) {
+    console.warn("Amora admin access check failed:", error.message);
+  }
+  updateAmoraAccess(user);
+  return amoraIsAdmin;
 }
 
 function showToast(message) {
@@ -31,6 +58,10 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
+  if (pageId === "admin" && (!amoraAuthenticated || !amoraIsAdmin)) {
+    pageId = amoraAuthenticated ? "discover" : "home";
+    showToast("Administrator access is required.");
+  }
   if (!amoraAuthenticated && !["home", "login", "signup", "terms"].includes(pageId)) {
     pageId = "home";
     showToast("Please log in to access Amora features.");
