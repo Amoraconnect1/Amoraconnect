@@ -89,8 +89,14 @@ function navigate(pageId) {
     showToast("Please log in to access Amora features.");
   }
   if (amoraAuthenticated && ["home", "login", "signup"].includes(pageId)) pageId = "discover";
-  const target = document.getElementById(pageId);
-  if (!target) return;
+  let target = document.getElementById(pageId);
+  if (!target) {
+    // A saved route from an older build (for example the retired member dashboard)
+    // must not leave the app with every page hidden after an update.
+    pageId = amoraAuthenticated ? "discover" : "home";
+    target = document.getElementById(pageId);
+    if (!target) return;
+  }
 
   // Remember the member's current section so refresh returns to the same place.
   try {
