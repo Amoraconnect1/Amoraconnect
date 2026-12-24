@@ -33,7 +33,7 @@ create table public.amora_music_shares (
   music_url text check (
     music_url is null or (
       char_length(music_url)<=500
-      and music_url ~* '^https://([a-z0-9-]+\\.)*(open\\.spotify\\.com|spotify\\.com|youtube\\.com|youtu\\.be|music\\.apple\\.com|soundcloud\\.com|deezer\\.com|tidal\\.com)(/|$)'
+      and music_url ~* '^https://([a-z0-9-]+\.)*(open\.spotify\.com|spotify\.com|youtube\.com|youtu\.be|music\.apple\.com|soundcloud\.com|deezer\.com|tidal\.com)(/|$)'
     )
   ),
   note text check (note is null or char_length(note)<=240),
@@ -91,7 +91,7 @@ begin
   if char_length(trim(coalesce(p_artist,''))) not between 1 and 100 then
     raise exception 'Artist name must be 1–100 characters.' using errcode='22023';
   end if;
-  if v_url is not null and (char_length(v_url)>500 or v_url !~* '^https://([a-z0-9-]+\\.)*(open\\.spotify\\.com|spotify\\.com|youtube\\.com|youtu\\.be|music\\.apple\\.com|soundcloud\\.com|deezer\\.com|tidal\\.com)(/|$)') then
+  if v_url is not null and (char_length(v_url)>500 or v_url !~* '^https://([a-z0-9-]+\.)*(open\.spotify\.com|spotify\.com|youtube\.com|youtu\.be|music\.apple\.com|soundcloud\.com|deezer\.com|tidal\.com)(/|$)') then
     raise exception 'Use a valid HTTPS music link.' using errcode='22023';
   end if;
   if v_note is not null and char_length(v_note)>240 then
