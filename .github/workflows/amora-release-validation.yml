@@ -39,6 +39,13 @@ jobs:
               !sw.includes('"./app.js?v=56"')) {
             throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
           }
+          const previewGuardStart = app.indexOf("// Vercel branch previews must never connect");
+          const previewGuardEnd = app.indexOf("\\n  try {", previewGuardStart);
+          const previewGuard = app.slice(previewGuardStart, previewGuardEnd);
+          if (previewGuardStart < 0 ||
+              previewGuard.indexOf("updateAmoraAccess(null)") > previewGuard.indexOf("querySelectorAll('[data-page=")) {
+            throw new Error("Preview sign-in controls must remain hidden after resetting member access");
+          }
           if (html.includes('data-page="home">⌂<span>Home') ||
               !html.includes("All six luxury skins, including Obsidian Diamond, are included with an active Premium membership.")) {
             throw new Error("Member navigation and Premium skin copy do not match the agreed product rules");
