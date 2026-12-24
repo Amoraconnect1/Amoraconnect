@@ -68,6 +68,9 @@ jobs:
           const communityNotifications = readFileSync("supabase/production/drafts/20261224_community_notifications_DRAFT.sql", "utf8");
           if (!communityNotifications.includes("community_post") || !communityNotifications.includes("public.are_users_blocked") || !communitiesTests.includes("community_notice") || !communitiesTests.includes("blocked_notice")) throw new Error("Community post notifications must respect member block privacy");
           if (!sw.includes('const CACHE_NAME = "amora-auth-v73"') || !sw.includes("./app.js?v=59")) throw new Error("PWA cache must include the Communities client build");
+          const eventsDraft = readFileSync("supabase/production/drafts/20261224_events_foundation_DRAFT.sql", "utf8");
+          const eventsTests = readFileSync("tests/sql/events/assertions.sql", "utf8");
+          if (!eventsDraft.includes("public.are_users_blocked") || !eventsDraft.includes("public.is_amora_feature_enabled('events_enabled')") || !eventsTests.includes("This event is full.") || !eventsTests.includes("blocked_attendee")) throw new Error("Events must enforce capacity, block safety and feature gates");
           if (!html.includes("styles.css?v=53") || !sw.includes("./styles.css?v=53")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
           if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
@@ -445,3 +448,13 @@ jobs:
         run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
       - name: Assert Communities membership, post privacy, blocks and feature gates
         run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/assertions.sql
+      - name: Build isolated Events production-baseline fixture
+        run: |
+          createdb amora_events_test
+          PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f tests/sql/events/bootstrap.sql
+      - name: Apply feature flag helpers to Events fixture
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Events foundation
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+      - name: Assert Events capacity, RSVP, block and feature gates
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f tests/sql/events/assertions.sql
