@@ -152,3 +152,8 @@ This is disposable-database validation only. No production schema, data, flags, 
 ## Payment preview-origin hardening — 2026-12-24
 
 The staging Paystack initializer previously accepted a named branch-preview origin in its CORS allowlist. That origin has now been removed, and the release-validation workflow asserts it stays absent. The canonical production Vercel origin and legacy GitHub Pages origin remain as currently configured. This is source-only hardening; the production Edge Function remains unchanged. Validation run `51587592526` is checking this assertion with the full release suite.
+
+
+- [x] Payment-origin hardening validation run `51587592526` completed with all three jobs successful, including the static assertion that the named branch-preview origin is absent from the payment initializer.
+- [x] Added the member-facing support request form and own-ticket history UI to the staging client; the browser writes only a member-owned support ticket and reads through the table's owner-scoped RLS policy. It displays staff replies without exposing other members' tickets.
+- [ ] Member support UI and its cache/version assertions are awaiting the next CI run; the UI must not be deployed until the support inbox migration is applied in production.
