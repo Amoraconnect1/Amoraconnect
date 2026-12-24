@@ -139,6 +139,7 @@ begin
   from public.amora_group_date_members m
   where m.group_date_id=new.id
     and m.user_id<>new.host_user_id
+    and not public.are_users_blocked(new.host_user_id,m.user_id)
   on conflict (user_id,group_date_id,type) where group_date_id is not null
   do update set title=excluded.title,body=excluded.body,created_at=now(),read_at=null;
 
