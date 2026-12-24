@@ -16,6 +16,11 @@ BEGIN
  IF NOT public.is_amora_staff('analytics') THEN RAISE EXCEPTION 'Analyst should have analytics permission'; END IF;
  IF public.is_amora_staff('reports') THEN RAISE EXCEPTION 'Analyst must not have moderation permission'; END IF;
  BEGIN
+  PERFORM public.admin_list_member_reports();
+  RAISE EXCEPTION 'Analyst must not list moderation reports';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
   PERFORM public.admin_list_amora_staff();
   RAISE EXCEPTION 'Staff must not manage staff accounts';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
@@ -57,6 +62,40 @@ BEGIN
  IF public.is_amora_staff('support') THEN RAISE EXCEPTION 'Moderator role must not receive support inbox access'; END IF;
 END
 $moderator_scope$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- A moderator must be able to use the real report queue/review RPCs, not only
+-- pass the helper permission check.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+INSERT INTO public.member_reports(reporter_id,reported_user_id,reason,details)
+VALUES (auth.uid(),'00000000-0000-0000-0000-000000000003','spam','moderator staff queue fixture');
+DO $moderator_rpcs$
+DECLARE v_report_id uuid;
+BEGIN
+ SELECT report_id INTO v_report_id
+ FROM public.admin_list_member_reports()
+ WHERE details='moderator staff queue fixture';
+ IF v_report_id IS NULL THEN
+  RAISE EXCEPTION 'Moderator staff role must list pending reports';
+ END IF;
+ PERFORM public.admin_review_member_report(v_report_id,'resolved','moderator review test');
+ IF EXISTS (SELECT 1 FROM public.admin_list_member_reports() WHERE report_id=v_report_id) THEN
+  RAISE EXCEPTION 'Moderator-reviewed report must leave the pending queue';
+ END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.member_report_reviews
+  WHERE report_id=v_report_id
+    AND reviewer_id='00000000-0000-0000-0000-000000000002'
+    AND review_note='moderator review test'
+ ) THEN
+  RAISE EXCEPTION 'Moderator review must write private audit record';
+ END IF;
+END
+$moderator_rpcs$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
