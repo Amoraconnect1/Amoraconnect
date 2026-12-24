@@ -126,6 +126,7 @@ function navigate(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (pageId === "admin") loadAdminDashboard();
   if (pageId === "group-dates") loadGroupDates();
+  if (pageId === "communities") loadCommunities();
 }
 
 // HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
@@ -1418,6 +1419,193 @@ async function loadAdminSupportTickets() {
     card.append(heading,member,message,reply,status,save); list.append(card);
   }
 }
+async function loadCommunities() {
+  const list = document.getElementById("communityList");
+  if (!list || !supabase || !amoraAuthenticated) return;
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    list.textContent = "Sign in to explore communities.";
+    return;
+  }
+  const user = userData.user;
+  list.textContent = "Loading communities…";
+  try {
+    const [communityResult, membershipResult] = await Promise.all([
+      supabase.from("amora_communities")
+        .select("id,name,slug,topic,description,created_by,created_at")
+        .eq("is_active", true)
+        .order("created_at", { ascending: true }),
+      supabase.from("amora_community_members")
+        .select("community_id")
+        .eq("user_id", user.id)
+    ]);
+    if (communityResult.error) throw communityResult.error;
+    if (membershipResult.error) throw membershipResult.error;
+    const communities = communityResult.data || [];
+    const joined = new Set((membershipResult.data || []).map(row => row.community_id));
+    const ids = communities.map(community => community.id);
+    let counts = new Map();
+    if (ids.length) {
+      const { data, error } = await supabase.rpc("get_amora_community_member_counts", { p_community_ids: ids });
+      if (error) throw error;
+      counts = new Map((data || []).map(row => [row.community_id, Number(row.member_count)]));
+    }
+    list.replaceChildren();
+    if (!communities.length) {
+      list.textContent = "No communities are available right now.";
+      return;
+    }
+
+    for (const community of communities) {
+      const card = document.createElement("article");
+      card.className = "community-card";
+      const heading = document.createElement("h3");
+      heading.textContent = community.name;
+      const meta = document.createElement("small");
+      meta.textContent = `${community.topic} · ${counts.get(community.id) || 0} members`;
+      const description = document.createElement("p");
+      description.textContent = community.description;
+      card.append(heading, meta, description);
+
+      const membership = joined.has(community.id);
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = membership ? "btn secondary" : "btn primary";
+      action.textContent = membership ? "Leave community" : "Join community";
+      action.addEventListener("click", async () => {
+        action.disabled = true;
+        try {
+          const { error } = await supabase.rpc(
+            membership ? "leave_amora_community" : "join_amora_community",
+            { p_community_id: community.id }
+          );
+          if (error) throw error;
+          showToast(membership ? "You left the community." : "You joined the community.");
+          await loadCommunities();
+        } catch (error) {
+          showToast(error.message || "Could not update community membership.");
+          action.disabled = false;
+        }
+      });
+      card.append(action);
+
+      if (membership) {
+        const feed = document.createElement("div");
+        feed.className = "community-post-feed";
+        const postForm = document.createElement("form");
+        postForm.className = "community-post-form";
+        const postInput = document.createElement("textarea");
+        postInput.rows = 2;
+        postInput.maxLength = 1000;
+        postInput.required = true;
+        postInput.placeholder = "Share something with this community…";
+        const postButton = document.createElement("button");
+        postButton.type = "submit";
+        postButton.className = "btn secondary";
+        postButton.textContent = "Share post";
+        postForm.append(postInput, postButton);
+        postForm.addEventListener("submit", async event => {
+          event.preventDefault();
+          const body = postInput.value.trim();
+          if (!body || body.length > 1000) return;
+          postButton.disabled = true;
+          try {
+            const { error } = await supabase.rpc("create_amora_community_post", {
+              p_community_id: community.id,
+              p_body: body
+            });
+            if (error) throw error;
+            showToast("Your community post was shared.");
+            await loadCommunities();
+          } catch (error) {
+            showToast(error.message || "Could not share your post.");
+            postButton.disabled = false;
+          }
+        });
+        feed.append(postForm);
+        const { data: posts, error: postsError } = await supabase
+          .from("amora_community_posts")
+          .select("id,user_id,body,created_at")
+          .eq("community_id", community.id)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (postsError) throw postsError;
+        const authorIds = [...new Set((posts || []).map(post => post.user_id))];
+        let authorMap = new Map();
+        if (authorIds.length) {
+          const { data: authors, error: authorsError } = await supabase
+            .from("profiles")
+            .select("id,username,display_name")
+            .in("id", authorIds);
+          if (authorsError) throw authorsError;
+          authorMap = new Map((authors || []).map(author => [author.id, author]));
+        }
+        if (!posts?.length) {
+          const empty = document.createElement("p");
+          empty.className = "community-empty-feed";
+          empty.textContent = "Be the first to share something here.";
+          feed.append(empty);
+        } else {
+          for (const post of posts) {
+            const item = document.createElement("article");
+            item.className = "community-post";
+            const author = authorMap.get(post.user_id);
+            const authorName = document.createElement("strong");
+            authorName.textContent = author?.display_name || author?.username || "Amora member";
+            const date = document.createElement("small");
+            date.textContent = new Date(post.created_at).toLocaleString();
+            const body = document.createElement("p");
+            body.textContent = post.body;
+            item.append(authorName,date,body);
+            feed.append(item);
+          }
+        }
+        card.append(feed);
+      }
+      list.append(card);
+    }
+  } catch (error) {
+    list.textContent = "Communities could not be loaded. The feature may not be enabled yet.";
+    console.error("Communities load error:", error);
+  }
+}
+
+const communityCreateForm = document.getElementById("communityCreateForm");
+if (communityCreateForm) {
+  communityCreateForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = document.getElementById("communityCreateStatus");
+    const submit = communityCreateForm.querySelector('button[type="submit"]');
+    const formData = new FormData(communityCreateForm);
+    const name = String(formData.get("name") || "").trim();
+    const topic = String(formData.get("topic") || "");
+    const description = String(formData.get("description") || "").trim();
+    if (name.length < 3 || name.length > 60 || description.length < 10 || description.length > 300) {
+      if (status) status.textContent = "Check the community name and description lengths.";
+      return;
+    }
+    submit.disabled = true;
+    if (status) status.textContent = "Creating your community…";
+    try {
+      const { error } = await supabase.rpc("create_amora_community", {
+        p_name: name,
+        p_topic: topic,
+        p_description: description
+      });
+      if (error) throw error;
+      communityCreateForm.reset();
+      if (status) status.textContent = "Your community is ready.";
+      showToast("Community created.");
+      await loadCommunities();
+    } catch (error) {
+      if (status) status.textContent = "We could not create the community.";
+      showToast(error.message || "Could not create community.");
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 async function loadGroupDateMatches(user) {
   const box = document.getElementById("groupDateInvitees");
   if (!box || !supabase || !user) return;
