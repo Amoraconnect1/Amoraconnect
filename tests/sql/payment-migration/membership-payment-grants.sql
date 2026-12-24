@@ -64,6 +64,10 @@ END $$;
 
 -- The verified provider outcome can be captured after account deletion. Both
 -- payment ledgers must retain this audit status without implying entitlement.
+INSERT INTO auth.users(id)
+VALUES ('00000000-0000-0000-0000-000000000003')
+ON CONFLICT(id) DO NOTHING;
+
 SET ROLE service_role;
 UPDATE public.membership_payments
 SET status='captured_unapplied', paid_at=now()
@@ -72,11 +76,11 @@ WHERE reference='fixture-membership-pending';
 INSERT INTO public.profile_skin_purchases
   (user_id,skin_id,amount_kes,reference,status)
 VALUES
-  ('00000000-0000-0000-0000-000000000001','obsidian-diamond',70,'fixture-skin-pending','pending');
+  ('00000000-0000-0000-0000-000000000003','obsidian-diamond',70,'fixture-skin-captured','pending');
 
 UPDATE public.profile_skin_purchases
 SET status='captured_unapplied',paid_at=now()
-WHERE reference='fixture-skin-pending';
+WHERE reference='fixture-skin-captured';
 RESET ROLE;
 
 DO $captured_unapplied$
@@ -87,7 +91,7 @@ BEGIN
  ) THEN RAISE EXCEPTION 'Membership payment must retain captured_unapplied status'; END IF;
  IF NOT EXISTS (
   SELECT 1 FROM public.profile_skin_purchases
-  WHERE reference='fixture-skin-pending' AND status='captured_unapplied'
+  WHERE reference='fixture-skin-captured' AND status='captured_unapplied'
  ) THEN RAISE EXCEPTION 'Skin payment must retain captured_unapplied status'; END IF;
  IF position('captured_unapplied' in (
   SELECT pg_get_constraintdef(oid) FROM pg_constraint
