@@ -140,6 +140,9 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
 DO $new_count$
 BEGIN
  IF (SELECT going_count FROM public.get_amora_event_rsvp_counts(ARRAY[current_setting('test.event_id')::uuid]) WHERE event_id=current_setting('test.event_id')::uuid)<>2 THEN
@@ -147,6 +150,9 @@ BEGIN
  END IF;
 END
 $new_count$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
 
 -- Non-host cannot cancel; host cannot leave their own event; host can cancel it.
 SET ROLE authenticated;
