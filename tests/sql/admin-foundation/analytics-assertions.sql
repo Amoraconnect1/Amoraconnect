@@ -55,7 +55,7 @@ BEGIN
     RAISE EXCEPTION 'Analytics should count matches';
   END IF;
   IF (v->>'paid_members')::bigint <> 2 THEN
-    RAISE EXCEPTION 'Analytics should count active paid members';
+    RAISE EXCEPTION 'Analytics should count active paid members; payload=%',v;
   END IF;
   IF (v->'membership_tiers'->>'free')::bigint < 1 THEN
     RAISE EXCEPTION 'Analytics should include Free members';
