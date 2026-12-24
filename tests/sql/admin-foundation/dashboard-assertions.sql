@@ -7,7 +7,7 @@ ON CONFLICT (user_id) DO NOTHING;
 
 -- Admin RPCs are SECURITY DEFINER with empty search_path, and no anon execution.
 DO $admin_rpc_security$
-DECLARE item record; v_count integer;
+DECLARE item record; v_count integer := 0;
 BEGIN
   FOR item IN
     SELECT p.proname,p.prosecdef,p.proconfig,p.oid::regprocedure AS signature
