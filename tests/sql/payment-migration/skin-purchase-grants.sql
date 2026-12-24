@@ -59,7 +59,7 @@ BEGIN
     RAISE EXCEPTION 'Column-level skin purchase REFERENCES grants must also be removed';
   END IF;
 
-END $;
+END $$;
 
 -- The earlier payment assertions already inserted this user's one allowed
 -- Obsidian purchase. Use a second fixture user to test service_role writes
