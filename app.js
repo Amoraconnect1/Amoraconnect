@@ -1044,6 +1044,8 @@ async function loadMyProfile(user) {
       if (photoPlaceholder) photoPlaceholder.style.display = "block";
     }
 
+    await loadMyProfileMedia(user);
+
   } catch (error) {
     console.error("Profile loading error:", error);
     showToast("Could not load your profile.");
@@ -1051,6 +1053,91 @@ async function loadMyProfile(user) {
 }
 
 // AMORA MEMBER DASHBOARD
+async function loadMyProfileMedia(user) {
+  const galleryGrid = document.getElementById("profileGalleryGrid");
+  const voicePreview = document.getElementById("profileVoicePreview");
+  if (!user || !supabase) return;
+
+  try {
+    const { data: photos, error } = await supabase
+      .from("member_profile_gallery")
+      .select("id, storage_path, public_url, caption, position")
+      .eq("user_id", user.id)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    if (galleryGrid) {
+      galleryGrid.replaceChildren();
+      if (!photos?.length) {
+        const empty = document.createElement("p");
+        empty.className = "profile-media-empty";
+        empty.textContent = "Your extra photos will appear here.";
+        galleryGrid.append(empty);
+      } else {
+        for (const photo of photos) {
+          const card = document.createElement("div");
+          card.className = "profile-gallery-item";
+          const image = document.createElement("img");
+          image.src = photo.public_url;
+          image.alt = photo.caption || "Profile gallery photo";
+          image.loading = "lazy";
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "profile-gallery-remove";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", "Remove profile gallery photo");
+          remove.addEventListener("click", async () => {
+            remove.disabled = true;
+            try {
+              const { error: rowError } = await supabase
+                .from("member_profile_gallery")
+                .delete()
+                .eq("id", photo.id)
+                .eq("user_id", user.id);
+              if (rowError) throw rowError;
+              const { error: storageError } = await supabase.storage
+                .from("profile-media")
+                .remove([photo.storage_path]);
+              if (storageError) console.warn("Gallery object cleanup failed:", storageError.message);
+              await loadMyProfileMedia(user);
+            } catch (removeError) {
+              remove.disabled = false;
+              showToast(removeError.message || "Could not remove this photo.");
+            }
+          });
+          card.append(image, remove);
+          galleryGrid.append(card);
+        }
+      }
+    }
+
+    const { data: details, error: detailsError } = await supabase
+      .from("member_profile_public_details")
+      .select("voice_intro_path")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (detailsError) throw detailsError;
+    if (voicePreview) {
+      if (details?.voice_intro_path) {
+        voicePreview.src = supabase.storage.from("profile-media").getPublicUrl(details.voice_intro_path).data.publicUrl;
+        voicePreview.hidden = false;
+      } else {
+        voicePreview.removeAttribute("src");
+        voicePreview.hidden = true;
+      }
+    }
+  } catch (error) {
+    console.warn("Profile media is not available yet:", error.message);
+    if (galleryGrid && !galleryGrid.childElementCount) {
+      const empty = document.createElement("p");
+      empty.className = "profile-media-empty";
+      empty.textContent = "Profile media will appear here when enabled.";
+      galleryGrid.append(empty);
+    }
+  }
+}
+
 async function loadMemberDashboard(user) {
   if (!user || !supabase) return;
 
@@ -2710,6 +2797,128 @@ profilePhotoInput?.addEventListener("change", () => {
 
   const placeholder = document.querySelector(".profile-avatar-placeholder");
   if (placeholder) placeholder.style.display = "none";
+});
+
+// PROFILE GALLERY AND VOICE INTRODUCTION
+const profileGalleryInput = document.getElementById("profileGalleryInput");
+const profileVoiceIntroInput = document.getElementById("profileVoiceIntro");
+
+profileGalleryInput?.addEventListener("change", async () => {
+  const files = Array.from(profileGalleryInput.files || []);
+  profileGalleryInput.value = "";
+  if (!files.length) return;
+
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in again.");
+
+    const { data: existing, error: lookupError } = await supabase
+      .from("member_profile_gallery")
+      .select("position")
+      .eq("user_id", user.id);
+    if (lookupError) throw lookupError;
+    const usedPositions = new Set((existing || []).map(row => row.position));
+    if (usedPositions.size + files.length > 12) {
+      throw new Error("Your profile gallery can contain up to 12 extra photos.");
+    }
+
+    const allowedTypes = ["image/jpeg","image/png","image/webp"];
+    for (const file of files) {
+      if (!allowedTypes.includes(file.type)) throw new Error("Use JPG, PNG or WEBP photos.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Each gallery photo must be 5 MB or smaller.");
+
+      let position = 0;
+      while (usedPositions.has(position) && position < 12) position++;
+      if (position >= 12) throw new Error("Your profile gallery is full.");
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+      const path = `${user.id}/gallery/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("profile-media").upload(path, file, {
+        contentType: file.type,
+        upsert: false
+      });
+      if (uploadError) throw uploadError;
+
+      const publicUrl = supabase.storage.from("profile-media").getPublicUrl(path).data.publicUrl;
+      const { error: rowError } = await supabase.from("member_profile_gallery").insert({
+        user_id: user.id,
+        storage_path: path,
+        public_url: publicUrl,
+        caption: "",
+        position: position
+      });
+      if (rowError) {
+        const { error: cleanupError } = await supabase.storage.from("profile-media").remove([path]);
+        if (cleanupError) console.warn("Failed gallery upload cleanup:", cleanupError.message);
+        throw rowError;
+      }
+      usedPositions.add(position);
+    }
+
+    await loadMyProfileMedia(user);
+    showToast("Profile gallery updated.");
+  } catch (error) {
+    console.error("Profile gallery upload error:", error);
+    showToast(error.message || "Could not upload gallery photos.");
+  }
+});
+
+profileVoiceIntroInput?.addEventListener("change", async () => {
+  const file = profileVoiceIntroInput.files?.[0];
+  profileVoiceIntroInput.value = "";
+  if (!file) return;
+
+  let uploadedPath = null;
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) throw new Error("Please sign in again.");
+
+    const mimeType = (file.type || "").split(";")[0].toLowerCase();
+    if (!["audio/webm","audio/ogg","audio/mpeg","audio/mp4"].includes(mimeType)) {
+      throw new Error("Use WEBM, OGG, MP3 or M4A audio.");
+    }
+    if (file.size > 5 * 1024 * 1024) throw new Error("Your voice introduction must be 5 MB or smaller.");
+
+    const { data: existing, error: lookupError } = await supabase
+      .from("member_profile_public_details")
+      .select("voice_intro_path")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+
+    const extension = mimeType === "audio/mpeg" ? "mp3" : mimeType === "audio/mp4" ? "m4a" : mimeType.split("/")[1];
+    uploadedPath = `${user.id}/voice-intro/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from("profile-media").upload(uploadedPath, file, {
+      contentType: mimeType,
+      upsert: false
+    });
+    if (uploadError) throw uploadError;
+
+    const { error: saveError } = await supabase
+      .from("member_profile_public_details")
+      .upsert({ user_id: user.id, voice_intro_path: uploadedPath }, { onConflict: "user_id" });
+    if (saveError) {
+      const { error: cleanupError } = await supabase.storage.from("profile-media").remove([uploadedPath]);
+      if (cleanupError) console.warn("Voice intro upload cleanup failed:", cleanupError.message);
+      uploadedPath = null;
+      throw saveError;
+    }
+
+    if (existing?.voice_intro_path) {
+      const { error: oldCleanupError } = await supabase.storage.from("profile-media").remove([existing.voice_intro_path]);
+      if (oldCleanupError) console.warn("Old voice intro cleanup failed:", oldCleanupError.message);
+    }
+    await loadMyProfileMedia(user);
+    showToast("Voice introduction saved.");
+  } catch (error) {
+    if (uploadedPath) {
+      const { error: cleanupError } = await supabase.storage.from("profile-media").remove([uploadedPath]);
+      if (cleanupError) console.warn("Voice intro rollback failed:", cleanupError.message);
+    }
+    console.error("Voice introduction upload error:", error);
+    showToast(error.message || "Could not save your voice introduction.");
+  }
 });
 
 const profileForm = document.getElementById("profileForm");
