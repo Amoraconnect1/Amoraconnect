@@ -432,7 +432,7 @@ async function verifyMembershipPayment() {
       { p_reference: reference }
     );
     if (error) throw error;
-    const data = Array.isArray(paymentStatusRows) ? paymentStatusRows[0] : null;
+    const data = Array.isArray(paymentStatusRows) ? paymentStatusRows[0] : paymentStatusRows;
 
     if (data?.status === "successful") {
       const planName =
