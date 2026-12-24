@@ -46,6 +46,8 @@ jobs:
           const foundation = readFileSync("tests/sql/release-foundation/bootstrap.sql", "utf8");
           if (!foundation.includes("CREATE OR REPLACE FUNCTION public.are_users_blocked(user_one uuid,user_two uuid)")) throw new Error("Disposable fixture must include participant-guarded block helper");
           const tierSkin = readFileSync("supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql", "utf8");
+          const skinTests = readFileSync("tests/sql/release-foundation/skin-entitlements.sql", "utf8");
+          if (!app.includes('"get_amora_visible_profile_skins"') || !tierSkin.includes("function public.get_amora_visible_profile_skins(p_user_ids uuid[])") || !skinTests.includes("get_amora_visible_profile_skins(")) throw new Error("Browser, secure skin RPC migration and privacy tests must share the same function contract");
           const deleteAccount = readFileSync("supabase/functions/delete-account/index.ts", "utf8");
           const pushSender = readFileSync("supabase/functions/send-push-notification/index.ts", "utf8");
           const pushSubscriptions = readFileSync("supabase/functions/manage-push-subscription/index.ts", "utf8");
