@@ -797,3 +797,40 @@ The current inventory supports the following order. Each slice must be built as 
 For every object in a proposed slice, record: current live definition, source migration(s), dependent objects, client call sites, data backfill, RLS actor matrix, grants/EXECUTE ACL, SECURITY DEFINER/search_path, rollback strategy, and test evidence. Mark each operation as **already present**, **absent**, or **conflicting**. A slice is not ready merely because a matching object name exists.
 
 **Status:** This refreshed catalog inventory and dependency order are planning evidence only. No production SQL, feature flags, Edge Functions, secrets, or payments were changed.
+
+
+## Live production reconciliation — 2026-12-24 (read-only verification)
+
+This section supersedes older assumptions in the preliminary map where they conflict with the live catalog. The checks below were run against production project `jxhisqoyacqxpgcadsom`; they were read-only. No production DDL, data updates, feature-flag changes, Edge Function deployment, payment or Vercel production deployment was performed.
+
+### Confirmed baseline
+
+- Production migration history contains **22 applied migrations**, latest `20261224072218`.
+- `20261224072204 amora_admin_helper_foundation` and `20261224072218 amora_admin_dashboard_core` are already applied. Do not replay either foundation/core draft.
+- `amora_admins` and `member_report_reviews` exist; there is one owner-admin record (identity intentionally omitted).
+- `member_reports` currently has neither `review_note` nor `reviewed_by`. It has no `anonymized_at` column either.
+- `member_report_reviews` exists with nullable reviewer_id and review_note; report_id cascades on report deletion.
+- `amora_admin_staff` does not exist and `is_amora_staff(text)` is absent. The currently live report-list/review RPCs remain owner-admin-only.
+- `membership_payments.user_id` is NOT NULL and the account FK still cascades. The member-scoped `get_amora_membership_payment_status(text)` RPC is absent. The browser payment-status lookup has been changed in staging to use that RPC, so do not deploy that browser code before the payment grant/RPC migration.
+- The live feature settings table uses `setting_key` / `setting_value`. Current values: `communities_enabled`, `group_dates_enabled`, `events_enabled`, and `music_enabled` are all TRUE; `maintenance_mode` is FALSE. These four feature areas do not yet have their expected production tables. Do not leave these flags enabled at a client cutover unless the full feature schema, RPCs, RLS, Storage/Realtime and notification dependencies are installed and tested.
+- Live schema includes 20 public tables, including the admin foundations; production has 22 migration-history rows. Do not confuse these counts with the larger development schema.
+
+### Corrected production rollout dependency order (still approval-gated)
+
+1. **Shared moderation foundation:** reconcile and install the production-specific report moderation columns and constraints (`reviewed_by`, `review_note`, reviewer FK and note limit) against the live `member_reports` definition. The older `20261216_safety_moderation_blocking_DRAFT.sql` is not sufficient by itself: it assumes those columns already exist.
+2. **Staff permission registry:** apply the tested `20261224_admin_staff_management_DRAFT.sql` only after the shared moderation columns and the live admin foundation are confirmed. This creates staff/audit tables, `is_amora_staff(text)`, and replaces the live owner-only report RPC authorization with report-scoped staff checks.
+3. **Support scope bridge and support inbox:** install only after checking whether the legacy support permission table and support inbox prerequisites exist; preserve owner-only staff management.
+4. **Payment safeguards:** apply payment attempt safeguards, then the member-scoped payment grant/RPC draft, then the renewal/expiry draft in the exact tested order. Reconcile existing production routine definitions and constraints before execution. The browser client must not be deployed before the status RPC exists.
+5. **Account deletion retention:** apply only after report moderation, staff permissions, payment safeguards and exact FK preflight are in place. Current production lacks the report columns required by this retention draft, so it is not presently executable.
+6. **Remaining member foundations:** reconcile profile verification, Moments expiry, messaging media/reactions/receipts, safety tools, storage buckets and notification contracts as separate tested slices. Do not apply development migrations wholesale.
+7. **Social feature modules:** group dates, communities, events and music must each be installed as complete feature slices (tables, constraints, RPCs, RLS/grants, storage/realtime/notifications and client gates). Until then, keep their public feature flags disabled before enabling the corresponding UI/client paths.
+8. **Client and Edge Function cutover:** deploy only the matching app and function versions after every database RPC/column/bucket/constraint contract they call has been installed and verified. Production currently has initializer v7 and webhook v6; the staging client and newer webhook behavior are not production-live.
+
+### Validation evidence and boundaries
+
+- GitHub Actions run `51549458103` passed all three jobs: Edge Function type-check/browser checks, disposable feature/privacy/skin/TURN PostgreSQL checks, and disposable payment/retention/Storage checks.
+- Passing disposable CI proves the candidate slices against their fixtures; it does **not** prove production migrations were applied or that production cutover is complete.
+- Vercel preview deployment remains blocked by the free-tier daily deployment quota; the available READY preview is stale relative to the current branch head.
+- PR #7 remains draft/unmerged. Production DB, payment settings and production deployment remain unchanged.
+
+**Next safe work:** create and test a narrowly scoped production moderation-foundation migration (including a preflight against the exact live report constraints/FKs), then rerun the complete disposable suite. No live migration should be run without explicit owner approval.
