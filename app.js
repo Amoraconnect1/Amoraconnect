@@ -4273,6 +4273,16 @@ function renderAmoraPreviewDemo() {
   };
 
   setText("discoverStatus", "Demo preview — sample profiles only. Real member data is not connected.");
+  const profileGrid = document.getElementById("profileGrid");
+  if (profileGrid) {
+    profileGrid.replaceChildren();
+    addDemoCard("profileGrid","community-card","Amina K.","Nairobi · Sample profile","Enjoys music, travel and meaningful conversations.");
+    addDemoCard("profileGrid","community-card","Brian M.","Mombasa · Sample profile","Into fitness, food and weekend adventures.");
+    addDemoCard("profileGrid","community-card","Wanjiku N.","Kisumu · Sample profile","Loves books, art and discovering new places.");
+  }
+  setText("profileDisplayNameHeading","Demo Member");
+  setText("profileUsernameHeading","@amora_demo");
+  setText("profileMembershipBadge","PLUS · DEMO");
   const invitees = document.getElementById("groupDateInvitees");
   if (invitees) {
     invitees.replaceChildren();
@@ -4357,7 +4367,7 @@ async function startAuth() {
     document.querySelectorAll("form input, form textarea, form select, form button, .plan-card button").forEach(control => {
       control.disabled = true;
     });
-    document.querySelectorAll("button:not([data-page]):not(#installAppButton)").forEach(control => {
+    document.querySelectorAll("button:not([data-page]):not(#installAppButton):not(#menuToggle)").forEach(control => {
       control.disabled = true;
     });
     navigate("discover");
