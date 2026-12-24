@@ -291,3 +291,40 @@ Corrections:
 - [ ] Await CI validation of the updated retention draft and fixture.
 
 No production schema, account or payment was changed.
+
+## Direct read-only production reconciliation — 2026-12-24
+
+Read-only Supabase MCP inspection of project `jxhisqoyacqxpgcadsom` confirms the live database is ACTIVE_HEALTHY on PostgreSQL 17.12. This is the current source of truth and supersedes the older baseline count recorded earlier in this document.
+
+### Live migration/schema state
+- [x] Supabase migration history contains 22 applied entries; latest is `20261224072218` (`amora_admin_dashboard_core`). The prior 18-migration count is stale.
+- [x] Public schema inventory currently contains 20 tables, all with RLS enabled. The live database includes `amora_admins`, `amora_global_settings`, and `member_report_reviews`.
+- [x] Migration history includes `20261224072204` (`amora_admin_helper_foundation`) and `20261224072218` (`amora_admin_dashboard_core`). These were already present before this read-only inspection; no production migration was applied during this session.
+- [ ] The exact SQL files corresponding to those two applied migration-history rows are not present in the repository migration directory. Preserve the live definitions as the baseline; do not replay the drafts or recreate these migrations.
+- [ ] Owner-managed `amora_admin_staff` registry / `is_amora_staff(text)` role layer is not present in the live database; it remains a candidate migration.
+
+### Live payment and retention state
+- [x] `membership_payments.user_id` is NOT NULL with `ON DELETE CASCADE`; its status CHECK does not include `captured_unapplied`.
+- [x] `profile_skin_purchases.user_id` is NOT NULL with `ON DELETE CASCADE`.
+- [x] `member_reports.reporter_id` and `reported_user_id` are NOT NULL with `ON DELETE CASCADE`.
+- [x] `member_report_reviews.reviewer_id` is nullable with `ON DELETE SET NULL`; `report_id` cascades with report deletion.
+- [x] `process_amora_membership_payment(text,timestamptz)` is still the older live implementation: it resets the active period to paid_at + 30 days, has no NULL-owner guard, and does not preserve unused time on early renewal.
+- [x] `get_amora_membership_payment_status(text)` is absent from production.
+- [x] `admin_list_member_reports()` is SECURITY DEFINER with empty search_path and authenticated-only EXECUTE, but its current authorization check is owner-only `is_amora_admin()` rather than the planned staff reports permission.
+- [ ] The account-retention draft must follow payment safeguards and staff-role installation; it must replace the report queue with the staff-aware, anonymized version and clear free-text notes from BOTH member_reports.review_note and member_report_reviews.review_note.
+
+### Live application / Edge Function mismatch
+- [x] Main-branch `app.js` still contains one direct browser query to `membership_payments` and does not yet call the member-scoped payment-status RPC.
+- [x] Production Edge Function inventory reports `initialize-paystack-payment` version 7 and `paystack-webhook` version 6.
+- [x] The deployed initializer still accepts standalone Obsidian checkout; the current release source has paused that flow because Obsidian is Premium-included.
+- [x] The deployed webhook only processes `charge.success`; the current release source includes the hardened success/failure and deleted-account handling path. Do not treat the deployed function versions as matching the current release source.
+- [ ] Deploy the member-scoped RPC, payment grants and matching app/Edge Function versions only as one owner-approved compatible release after production-shaped validation.
+
+### Live ACL / advisor findings
+- [x] `authenticated` currently has SELECT on `membership_payments` (with own-row RLS); `service_role` has SELECT/INSERT/UPDATE plus excess REFERENCES/TRIGGER/TRUNCATE privileges.
+- [x] `anon` and `authenticated` retain REFERENCES/TRIGGER/TRUNCATE on `member_reports`; `anon` and `authenticated` retain excess REFERENCES/TRIGGER/TRUNCATE on `profile_skin_purchases`; authenticated also has SELECT on skin purchase rows under RLS.
+- [x] Supabase advisor reports duplicate indexes `member_reports_admin_queue_idx` and `member_reports_status_created_idx`; remove one only through a separately reviewed migration after checking both definitions and dependencies.
+- [x] Supabase advisor reports nine authenticated-callable SECURITY DEFINER functions. These are not automatically vulnerabilities: each has internal authorization or scoped visibility checks, but the actor matrix and least-privilege EXECUTE grants remain release gates.
+- [x] Leaked-password protection remains disabled on the current plan; previously deferred and not changed.
+
+No production DDL, data, Edge Function, payment setting, secret or deployment was changed during this read-only reconciliation.
