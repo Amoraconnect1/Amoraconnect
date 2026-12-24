@@ -177,3 +177,16 @@ The staging Paystack initializer previously accepted a named branch-preview orig
 - [x] Updated static release assertions for the member form, own-ticket data access and PWA cache.
 - [x] CI run [#898](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51588043863) passed all three jobs, including browser syntax/static release checks, support inbox actor/privacy SQL tests, analytics, payment, retention, Storage and messaging tests.
 - [ ] The UI and support database draft remain staging-only. They must be deployed together after the support schema and RPC are approved and applied to production.
+
+
+## Group Dates production-specific foundation — validated on 2026-12-24
+
+- [x] Added `20261224_group_dates_foundation_DRAFT.sql` against the verified live prerequisites: `matches`, `user_blocks`, `profiles`, block helper, app-availability helper and feature-flag helper.
+- [x] Group Dates writes use authenticated SECURITY DEFINER RPCs with empty search paths; direct client writes are revoked.
+- [x] Creation is limited to 1–5 existing matches; blocked host/invitee pairs and blocked pairs among invitees are rejected.
+- [x] RLS limits group-date reads to participants; blocked members are hidden from the roster and cannot accept into a group containing someone who blocked them.
+- [x] Host-only cancellation, invitation responses, roster RPC, maintenance and feature-disable gates are covered by actor tests.
+- [x] Added `20261224_group_date_notifications_DRAFT.sql`: match notification IDs become nullable for non-match notices; invitations notify invitees, responses notify the host, and cancellation notifies participants. Existing match notices remain supported.
+- [x] Added member-facing Group Dates page, matched-member picker, create form, invitation response controls, host cancellation and participant roster view.
+- [x] CI run [#950](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51589841238) passed all three jobs. The Group Dates isolated fixture applied both production drafts and passed the complete actor/feature/notification assertions; browser syntax, PWA cache and all existing payment/admin/media tests also passed.
+- [ ] These are staging drafts and staging client changes only. The production feature flag remains enabled, but neither Group Dates schema nor its notifications are production-applied. Do not deploy the Group Dates client before the two database drafts are approved and applied together.
