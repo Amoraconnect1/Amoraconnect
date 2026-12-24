@@ -1071,3 +1071,21 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [ ] Production remains unreleased: PR #7 is open/draft/unmerged. No production SQL, Edge Function deployment, feature-flag change, live payment or production deploy was performed.
 - [ ] Full production-shaped release remains blocked on a faithful restored production baseline and recovery proof; missing production staff/payment/retention foundations; missing Group Dates/Communities/Events/Music schemas and dependencies while their flags remain enabled; production Storage/Realtime/expiry reconciliation; and matching app/Edge Function cutover.
 - [ ] Do not bypass these gates. The passing disposable suites validate the candidate SQL against controlled fixtures, not the full live Supabase baseline or provider settlement.
+
+
+### 2026-12-24 social feature foundation and member UI tranche
+
+- [x] Added production-specific Group Dates schema/RPC draft with match-only invites, 1–5 invite limit, host/member block checks, participant-only RLS, roster privacy, host cancellation and feature/maintenance gates.
+- [x] Added Group Dates invite, response and cancellation notifications; cancellation notices are suppressed for blocked participants.
+- [x] Added Communities schema/RPC draft with starter communities, creator auto-membership, join/leave, member counts, member-only posts, block-aware join/post visibility and feature/maintenance gates.
+- [x] Added Community post notifications; blocked members do not receive notices for authors they have blocked or who blocked them.
+- [x] Added Events schema/RPC draft with host RSVP, serialized capacity enforcement, block-aware RSVP checks, leave/cancel and aggregate RSVP counts.
+- [x] Added Event RSVP and cancellation notifications; cancellation notices are sent only to unblocked attendees.
+- [x] Added Music Discovery schema/RPC draft with discoverability/visibility and block-aware reads, owner-only deletion, and HTTPS allowlisting for Spotify, YouTube, Apple Music, SoundCloud, Deezer and Tidal.
+- [x] Added member-facing pages and navigation for Group Dates, Communities, Events and Music, including create/join/post/RSVP/share actions and responsive styling.
+- [x] Updated staging PWA assets to `app.js?v=61`, `styles.css?v=54`, service-worker cache `amora-auth-v75`.
+- [x] Latest full CI run `51592255599` / run #1036 passed all three jobs, including isolated actor/privacy/feature/notification tests for the social modules, browser syntax/Edge Function checks, and existing payment/retention/Storage/messaging checks.
+- [ ] These are staging-only migrations and client changes. None of the social schemas, notification triggers or new client pages has been applied/deployed to production.
+- [ ] Remaining social release work: add content-report/moderation paths for community posts and events; reconcile notification Realtime delivery; validate final Storage/Realtime policies and feature gates against the production schema.
+- [ ] Preview remains behind Vercel deployment quota. The existing READY preview is stale relative to the current branch and remains browse-only; do not sign up, log in or pay on it.
+- [ ] Production remains unchanged and unreleased. PR #7 remains draft/unmerged; production SQL, flags, Edge Functions, Paystack configuration and live payments remain untouched.
