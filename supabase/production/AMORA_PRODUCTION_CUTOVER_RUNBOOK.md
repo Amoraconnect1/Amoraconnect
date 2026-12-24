@@ -99,9 +99,13 @@ Do **not** apply `20261224_admin_dashboard_core_DRAFT.sql`: its core settings an
 
 The staff/moderation and payment SQL above has passed the relevant disposable CI suites, but not a faithful restored production-baseline run. No item in this manifest is production-applied.
 
-### Known scope gap: support inbox
+### Support inbox production-specific draft added
 
-The live production catalog does not contain the support inbox tables. The current draft directory has the staff-scope bridge but no standalone support-inbox production draft. The CI fixture's private support-ticket schema is currently defined in its test workflow, not yet extracted into a reviewed production-specific draft. Therefore, do not promise or assign operational support access until that schema/RPC package is extracted, reviewed and tested. Analyst and moderator staff roles can be prepared independently of support.
+- [x] Added `20261224_support_inbox_DRAFT.sql`, with a live-baseline preflight, private member-owned ticket RLS, owner/support-only inbox RPCs, bounded reply/status validation, private audit rows, and nullable audit actor identity on account deletion.
+- [x] Added `tests/sql/admin-foundation/support-inbox-assertions.sql` covering member row isolation, analyst denial, support list/reply access, member visibility of replies, and audit/ACL privacy.
+- [x] Wired the draft and actor tests into the release-validation workflow.
+- [x] Run `51587357386` passed all three CI jobs, including the new support inbox test step and the existing staff, analytics, payment, retention, Storage, messaging and Edge Function checks.
+- [ ] The support inbox draft is still not production-applied. It must be applied only after the moderation/staff foundations and explicit owner approval.
 
 ## Approval boundaries
 
@@ -133,3 +137,13 @@ Amora is not declared released until all applicable gates above pass against the
 - [x] Analytics compatibility check: the live `matches.created_at`, `profile_likes.created_at`, `messages.created_at`, membership subscription fields, and payment amount/status/timestamp fields referenced by the analytics draft exist with the expected types.
 - [x] Release client already calls `record_amora_member_activity` once on authenticated startup and then every 60 seconds; the matching RPC/table are absent in production, so analytics activity remains unavailable until Wave 1B is applied.
 - [x] Release client already calls `admin_get_amora_analytics`; production does not yet have this RPC. The UI has a clear unavailable-state message instead of pretending metrics are populated.
+
+
+## Additional validation — support inbox production draft
+
+CI run [#877](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51587357386) completed successfully on commit `63eccbd91548636ab20cf44609f608905ae0b57a`. All three jobs passed:
+- Deno type-check and browser release assertions.
+- Disposable feature/privacy/admin foundation, including report moderation, staff role boundaries, support inbox member privacy and support staff RPC behavior, and analytics.
+- Disposable payment/retention/Storage foundations, including renewal, expiry, account deletion, media and messaging checks.
+
+This is disposable-database validation only. No production schema, data, flags, functions, payment settings, or deployment were changed.
