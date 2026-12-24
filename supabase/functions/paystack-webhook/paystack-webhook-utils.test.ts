@@ -40,3 +40,40 @@ Deno.test("rejects a valid signature for a different raw payload", async () => {
   const signature = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   assertEquals(await isValidPaystackSignature(secret, changedBody, signature), false);
 });
+
+import { matchesVerifiedPaymentDetails } from "./paystack-webhook-utils.ts";
+
+const validPayment = {
+  actualReference: "AMORA-fixture",
+  expectedReference: "AMORA-fixture",
+  actualAmount: 29900,
+  expectedAmount: 29900,
+  actualCurrency: "KES",
+  expectedCurrency: "KES",
+  actualEmail: "member@example.test",
+  expectedEmail: "MEMBER@example.test",
+};
+
+Deno.test("accepts matching verified amount, currency, reference and email", () => {
+  assert(matchesVerifiedPaymentDetails(validPayment));
+});
+
+Deno.test("rejects a mismatched provider reference", () => {
+  assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualReference: "OTHER" }), false);
+});
+
+Deno.test("rejects a mismatched amount", () => {
+  assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualAmount: 29800 }), false);
+});
+
+Deno.test("rejects a mismatched currency", () => {
+  assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualCurrency: "USD" }), false);
+});
+
+Deno.test("rejects a mismatched account email", () => {
+  assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualEmail: "attacker@example.test" }), false);
+});
+
+Deno.test("rejects missing customer email", () => {
+  assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualEmail: null }), false);
+});
