@@ -92,6 +92,8 @@ jobs:
           for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "adminAnalyticsContent", "adminAnalyticsRange"]) {
             if (!app.includes(feature) && !html.includes(feature)) throw new Error("Owner analytics client is missing " + feature);
           }
+          const analyticsFixture = readFileSync("tests/sql/admin-foundation/dashboard-bootstrap.sql", "utf8");
+          if (!analyticsFixture.includes("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS created_at")) throw new Error("Analytics fixture must model Supabase Auth creation timestamps");
           for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report"]) {
             if (!app.includes(rpc)) throw new Error(`Owner admin client is missing required RPC integration: ${rpc}`);
           }
