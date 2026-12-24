@@ -198,6 +198,7 @@ jobs:
         run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_private_safety_tools_DRAFT.sql
       - name: Assert owner-only emergency contact and date-plan access
         run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/assertions.sql
+      # Profile-media fixture reuses both identities created by the release foundation bootstrap.
       - name: Build isolated profile-media fixture
         run: |
           createdb amora_profile_media_test
