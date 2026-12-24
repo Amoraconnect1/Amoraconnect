@@ -14,6 +14,7 @@ async function signature(body: string): Promise<string> {
 
 function fixture(options: {
   providerStatus?: string;
+  ownerEmail?: string;
   payment?: Record<string, unknown> | null;
   rpcResult?: boolean;
   verifyOk?: boolean;
@@ -39,7 +40,7 @@ function fixture(options: {
       };
       return query;
     },
-    auth: { admin: { async getUserById() { return { data: { user: { email } }, error: null }; } } },
+    auth: { admin: { async getUserById() { return { data: { user: { email: options.ownerEmail ?? email } }, error: null }; } } },
     async rpc() { calls.rpc++; return { data: options.rpcResult ?? (calls.rpc === 1), error: null }; },
   };
   const handler = createPaystackWebhookHandler({
@@ -157,4 +158,10 @@ Deno.test("captures a verified payment for a deleted account without granting en
   assertEquals(await (await send(handler)).text(), "Payment captured without membership entitlement");
   assertEquals(calls.rpc, 0);
   assertEquals(calls.updates, 1);
+});
+
+Deno.test("rejects a verified payment when Paystack customer email differs from the account owner", async () => {
+  const { handler, calls } = fixture({ ownerEmail: "different-member@example.test" });
+  assertEquals((await send(handler)).status, 400);
+  assertEquals(calls.rpc, 0);
 });
