@@ -47,6 +47,8 @@ Choose one launch-safe path:
 
 Do not ship a client that advertises enabled features whose backend contracts do not exist.
 
+After all four social schemas and their RLS policies are installed, apply the content-report target foundation. It depends on the staff report permission/review RPCs and all four content tables. It adds a separate moderator content queue while keeping the existing member-report queue and anonymized account-retention behavior.
+
 ### Gate 5 — Complete shared production dependencies
 - Reconcile Storage buckets and object policies. Production currently has `avatars` and `moments`; newer client contracts also expect `profile-media` and `chat-media`.
 - Reconcile Realtime publication and authorization. Production currently publishes `messages`; notification realtime behavior is not yet enabled.
