@@ -2,6 +2,36 @@
 -- Draft only: validate on an isolated production-shaped database before applying.
 -- Draft only. Requires isolated production-shaped validation and account-retention prerequisites before deployment.
 
+DO $status_preflight$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.membership_payments'::regclass
+      AND conname='membership_payments_status_check'
+      AND contype='c'
+      AND position('pending' in pg_get_constraintdef(oid))>0
+      AND position('successful' in pg_get_constraintdef(oid))>0
+      AND position('failed' in pg_get_constraintdef(oid))>0
+      AND position('refunded' in pg_get_constraintdef(oid))>0
+      AND position('captured_unapplied' in pg_get_constraintdef(oid))=0
+  ) THEN
+    RAISE EXCEPTION 'Unexpected membership_payments status baseline';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.profile_skin_purchases'::regclass
+      AND conname='profile_skin_purchases_status_check'
+      AND contype='c'
+      AND position('pending' in pg_get_constraintdef(oid))>0
+      AND position('successful' in pg_get_constraintdef(oid))>0
+      AND position('failed' in pg_get_constraintdef(oid))>0
+      AND position('captured_unapplied' in pg_get_constraintdef(oid))=0
+  ) THEN
+    RAISE EXCEPTION 'Unexpected profile_skin_purchases status baseline';
+  END IF;
+END
+$status_preflight$;
+
 DO $$
 BEGIN
   IF EXISTS (
