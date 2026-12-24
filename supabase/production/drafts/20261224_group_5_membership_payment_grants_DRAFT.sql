@@ -5,6 +5,9 @@
 
 do $preflight$
 begin
+  if to_regprocedure('public.is_amora_admin()') is null then
+    raise exception 'Owner authorization helper is required for payment reconciliation';
+  end if;
   -- The earlier payment-attempt safeguards migration owns this status change.
   -- Refuse to harden grants until both ledgers can retain a captured payment
   -- that cannot receive an entitlement after account deletion.
