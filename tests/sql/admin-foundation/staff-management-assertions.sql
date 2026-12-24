@@ -44,14 +44,19 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.admin_list_amora_staff() WHERE user_id='00000000-0000-0000-0000-000000000002') THEN
   RAISE EXCEPTION 'Revoked staff must leave staff list';
  END IF;
- IF (SELECT count(*) FROM public.amora_admin_staff_audit WHERE target_user_id='00000000-0000-0000-0000-000000000002')<>3 THEN
-  RAISE EXCEPTION 'Grant, role change and revoke must be audited';
- END IF;
 END
 $owner$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+
+DO $audit$
+BEGIN
+ IF (SELECT count(*) FROM public.amora_admin_staff_audit WHERE target_user_id='00000000-0000-0000-0000-000000000002')<>3 THEN
+  RAISE EXCEPTION 'Grant, role change and revoke must be audited';
+ END IF;
+END
+$audit$;
 
 DO $acl$
 BEGIN
