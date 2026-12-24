@@ -120,3 +120,37 @@ BEGIN
  END IF;
 END
 $acl$;
+
+-- A deleted staff member must no longer appear in the live registry, while the
+-- audit event remains with its target identity unlinked.
+INSERT INTO auth.users (id)
+VALUES ('00000000-0000-0000-0000-000000000007')
+ON CONFLICT (id) DO NOTHING;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+SELECT public.admin_set_amora_staff('00000000-0000-0000-0000-000000000007','analyst');
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+DELETE FROM auth.users WHERE id='00000000-0000-0000-0000-000000000007';
+
+DO $deleted_staff_audit$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.amora_admin_staff WHERE user_id='00000000-0000-0000-0000-000000000007') THEN
+  RAISE EXCEPTION 'Deleted staff member must be removed from the active staff registry';
+ END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.amora_admin_staff_audit
+  WHERE actor_id='00000000-0000-0000-0000-000000000005'
+    AND target_user_id IS NULL
+    AND action='granted'
+    AND new_role='analyst'
+ ) THEN
+  RAISE EXCEPTION 'Staff audit event must survive account deletion without retaining the target identity';
+ END IF;
+END
+$deleted_staff_audit$;
+
