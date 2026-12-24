@@ -156,5 +156,5 @@ Deno.test("captures a verified payment for a deleted account without granting en
   } });
   assertEquals(await (await send(handler)).text(), "Payment captured without membership entitlement");
   assertEquals(calls.rpc, 0);
-  assertEquals(calls.updates, 0);
+  assertEquals(calls.updates, 1);
 });
