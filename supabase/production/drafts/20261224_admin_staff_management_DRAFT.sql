@@ -48,6 +48,80 @@ as $fn$
 $fn$;
 revoke all on function public.is_amora_staff(text) from public,anon;
 grant execute on function public.is_amora_staff(text) to authenticated;
+
+-- The already-live dashboard core predates the staff roles and is owner-only.
+-- Replace only the report queue/review RPC authorization so moderator staff
+-- receive the report permission while analysts/support remain excluded.
+create or replace function public.admin_list_member_reports()
+returns table(
+ report_id uuid,
+ reported_user_id uuid,
+ reported_username text,
+ reported_display_name text,
+ reporter_username text,
+ reporter_display_name text,
+ reason text,
+ details text,
+ status text,
+ created_at timestamptz
+)
+language plpgsql stable security definer set search_path=''
+as $fn$
+begin
+ if not public.is_amora_staff('reports') then
+  raise exception 'Administrator access required' using errcode='42501';
+ end if;
+ return query
+  select r.id,r.reported_user_id,reported.username,reported.display_name,
+         reporter.username,reporter.display_name,r.reason,r.details,r.status,r.created_at
+  from public.member_reports r
+  left join public.profiles reported on reported.id=r.reported_user_id
+  left join public.profiles reporter on reporter.id=r.reporter_id
+  where r.status in ('pending','reviewing')
+  order by case when r.status='pending' then 0 else 1 end,r.created_at asc
+  limit 100;
+end;
+$fn$;
+revoke all on function public.admin_list_member_reports() from public,anon;
+grant execute on function public.admin_list_member_reports() to authenticated;
+
+create or replace function public.admin_review_member_report(
+ p_report_id uuid,
+ p_status text,
+ p_review_note text default null
+)
+returns void
+language plpgsql security definer set search_path=''
+as $fn$
+declare v_report_id uuid; v_previous_status text;
+begin
+ if not public.is_amora_staff('reports') then
+  raise exception 'Administrator access required' using errcode='42501';
+ end if;
+ if p_status is null or p_status not in ('reviewing','resolved','dismissed') then
+  raise exception 'Invalid report status' using errcode='22023';
+ end if;
+ if p_review_note is not null and char_length(p_review_note)>500 then
+  raise exception 'Review note is too long' using errcode='22001';
+ end if;
+ select status into v_previous_status
+ from public.member_reports
+ where id=p_report_id and status in ('pending','reviewing')
+ for update;
+ if v_previous_status is null then
+  raise exception 'Pending or reviewing report was not found' using errcode='P0002';
+ end if;
+ update public.member_reports set status=p_status,reviewed_at=now()
+ where id=p_report_id returning id into v_report_id;
+ insert into public.member_report_reviews(
+  report_id,reviewer_id,previous_status,new_status,review_note
+ ) values (
+  v_report_id,(select auth.uid()),v_previous_status,p_status,nullif(trim(p_review_note),'')
+ );
+end;
+$fn$;
+revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon;
+grant execute on function public.admin_review_member_report(uuid,text,text) to authenticated;
 create or replace function public.admin_list_amora_staff()
 returns table(user_id uuid,staff_role text,created_at timestamptz,updated_at timestamptz)
 language plpgsql stable security definer set search_path=''
