@@ -3,7 +3,7 @@
 -- Non-admins cannot read analytics or activity records.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 DO $non_admin_analytics$
 BEGIN
   BEGIN
@@ -26,15 +26,15 @@ RESET request.jwt.claim.sub;
 -- Seed synthetic subscription/payment/match data only in this disposable fixture.
 INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end)
 VALUES
- ('00000000-0000-0000-0000-000000000001','plus','active',now()-interval '1 day',now()+interval '29 days'),
+ ('00000000-0000-0000-0000-000000000002','plus','active',now()-interval '1 day',now()+interval '29 days'),
  ('00000000-0000-0000-0000-000000000005','vip','active',now()-interval '1 day',now()+interval '29 days');
 INSERT INTO public.membership_payments(user_id,plan,amount_kes,currency,provider,reference,status,paid_at)
 VALUES
- ('00000000-0000-0000-0000-000000000001','plus',299,'KES','paystack','analytics-fixture-plus','success',now()),
+ ('00000000-0000-0000-0000-000000000002','plus',299,'KES','paystack','analytics-fixture-plus','success',now()),
  ('00000000-0000-0000-0000-000000000005','vip',499,'KES','paystack','analytics-fixture-vip','success',now()),
  ('00000000-0000-0000-0000-000000000005','premium',799,'KES','paystack','analytics-fixture-failed','failed',now());
 INSERT INTO public.matches(user_a,user_b,created_at)
-VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000005',now());
+VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000005',now());
 
 -- Owner activity heartbeat and aggregate checks.
 SET ROLE authenticated;
@@ -56,6 +56,9 @@ BEGIN
   END IF;
   IF (v->>'paid_members')::bigint <> 2 THEN
     RAISE EXCEPTION 'Analytics should count active paid members';
+  END IF;
+  IF (v->'membership_tiers'->>'free')::bigint < 1 THEN
+    RAISE EXCEPTION 'Analytics should include Free members';
   END IF;
   IF (v->'membership_tiers'->>'plus')::bigint <> 1
      OR (v->'membership_tiers'->>'vip')::bigint <> 1 THEN
