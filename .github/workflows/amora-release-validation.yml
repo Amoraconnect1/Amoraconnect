@@ -416,5 +416,7 @@ jobs:
         run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
       - name: Apply production-specific Group Dates foundation
         run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+      - name: Apply Group Dates notification compatibility draft
+        run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
       - name: Assert Group Dates match, block, membership and feature gates
         run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f tests/sql/group-dates/assertions.sql
