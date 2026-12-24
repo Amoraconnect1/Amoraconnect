@@ -66,7 +66,39 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- Blocked matched member cannot read the group date or roster.
+-- A member cannot accept an invitation if another existing participant has blocked them.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT public.create_amora_group_date(
+ 'Participant safety check','Nairobi Coffee House',now()+interval '5 days',
+ 'Check pairwise block behavior.',
+ ARRAY['00000000-0000-0000-0000-000000000003'::uuid]
+) AS blocked_group_date_id \gset
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+SELECT set_config('test.blocked_group_date_id', :'blocked_group_date_id', false);
+INSERT INTO public.amora_group_date_members(group_date_id,user_id,status)
+VALUES(current_setting('test.blocked_group_date_id')::uuid,'00000000-0000-0000-0000-000000000005','invited');
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $blocked_participant$
+BEGIN
+ BEGIN
+  PERFORM public.respond_amora_group_date(current_setting('test.blocked_group_date_id')::uuid,'accepted');
+  RAISE EXCEPTION 'Invitee must not accept a group date with another participant who blocked them';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$blocked_participant$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Blocked matched member cannot read the original group date or roster.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
