@@ -36,10 +36,10 @@ jobs:
               !app.includes("Payments are disabled on preview deployments.") ||
               !html.includes('id="previewModeNotice"') ||
               !html.includes("Demo preview: sample content only.") ||
-              !sw.includes('const CACHE_NAME = "amora-auth-v79"') ||
-              !sw.includes('"./app.js?v=65"') ||
+              !sw.includes('const CACHE_NAME = "amora-auth-v80"') ||
+              !sw.includes('"./app.js?v=66"') ||
               !app.includes('navigator.serviceWorker') ||
-              !app.includes('service-worker.js?v=29')) {
+              !app.includes('service-worker.js?v=30')) {
             throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
           }
           const previewGuardStart = app.indexOf("// Vercel branch previews must never connect");
@@ -79,7 +79,7 @@ jobs:
           if (!communitiesDraft.includes("public.are_users_blocked") || !communitiesDraft.includes("public.is_amora_feature_enabled('communities_enabled')") || !communitiesTests.includes("blocked_existing_member") || !communitiesTests.includes("Blocked author posts must be hidden")) throw new Error("Communities must enforce membership, block privacy and feature gates");
           const communityNotifications = readFileSync("supabase/production/drafts/20261224_community_notifications_DRAFT.sql", "utf8");
           if (!communityNotifications.includes("community_post") || !communityNotifications.includes("public.are_users_blocked") || !communitiesTests.includes("community_notice") || !communitiesTests.includes("blocked_notice")) throw new Error("Community post notifications must respect member block privacy");
-          if (!sw.includes('const CACHE_NAME = "amora-auth-v79"') || !sw.includes("./app.js?v=65")) throw new Error("PWA cache must include the Communities client build");
+          if (!sw.includes('const CACHE_NAME = "amora-auth-v80"') || !sw.includes("./app.js?v=66")) throw new Error("PWA cache must include the Communities client build");
           const eventsDraft = readFileSync("supabase/production/drafts/20261224_events_foundation_DRAFT.sql", "utf8");
           const eventsTests = readFileSync("tests/sql/events/assertions.sql", "utf8");
           if (!eventsDraft.includes("public.are_users_blocked") || !eventsDraft.includes("public.is_amora_feature_enabled('events_enabled')") || !eventsTests.includes("This event is full.") || !eventsTests.includes("blocked_attendee")) throw new Error("Events must enforce capacity, block safety and feature gates");
@@ -95,7 +95,7 @@ jobs:
           const contentReportDraft = readFileSync("supabase/production/drafts/20261224_content_reports_foundation_DRAFT.sql", "utf8");
           const contentReportTests = readFileSync("tests/sql/admin-foundation/content-reports-assertions.sql", "utf8");
           if (!contentReportDraft.includes("submit_amora_content_report") || !contentReportDraft.includes("admin_list_content_reports") || !contentReportDraft.includes("admin_get_reported_content") || !contentReportTests.includes("Analyst must not access content reports") || !app.includes("submit_amora_content_report") || !app.includes("createAmoraContentReportButton") || !app.includes("admin_get_reported_content") || !html.includes('id="adminContentReportsPanel"')) throw new Error("Content reporting must be visible to moderators and denied to analysts");
-          if (!sw.includes('const CACHE_NAME = "amora-auth-v79"') || !sw.includes("./app.js?v=65") || !sw.includes("./styles.css?v=54")) throw new Error("PWA cache must include Events and Music assets");
+          if (!sw.includes('const CACHE_NAME = "amora-auth-v80"') || !sw.includes("./app.js?v=66") || !sw.includes("./styles.css?v=54")) throw new Error("PWA cache must include Events and Music assets");
           if (!html.includes("styles.css?v=54") || !sw.includes("./styles.css?v=54")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
           if (!html.includes('id="events"') || !html.includes('data-page="events"') || !app.includes('create_amora_event') || !app.includes('rsvp_amora_event') || !app.includes('cancel_amora_event')) throw new Error("Events page and secure RSVP client integration are missing");
@@ -106,6 +106,7 @@ jobs:
           if (!paymentGrantDraft.includes("from public, anon, authenticated, service_role") || !paymentGrantDraft.includes("to service_role")) throw new Error("Membership payment grants must revoke public/client access and retain the server role");
           const paymentGrantTests = readFileSync("tests/sql/payment-migration/membership-payment-grants.sql", "utf8");
           if (!paymentGrantDraft.includes("captured_unapplied") || !paymentGrantDraft.includes("profile_skin_purchases_status_check") || !paymentGrantTests.includes("captured_unapplied")) throw new Error("Both payment ledgers must support the captured-unapplied audit state");
+          if (!paymentGrantDraft.includes("admin_list_captured_unapplied_payments") || !paymentGrantTests.includes("owner_reconciliation") || !app.includes("admin_list_captured_unapplied_payments") || !html.includes('id="adminCapturedPaymentsPanel"')) throw new Error("Owner dashboard must surface captured-but-unapplied membership payments");
           const retentionTargetDraft = readFileSync("supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql", "utf8");
           const retentionTargetTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
           if (!retentionTargetDraft.includes("target_type=null,target_id=null") || !retentionTargetTests.includes("v_report.target_type")) throw new Error("Account deletion must erase content target references while retaining anonymized audit metadata");
@@ -156,7 +157,7 @@ jobs:
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "amora_communities_read_feature_gate", "amora_community_posts_read_feature_gate", "amora_community_members_read_feature_gate", "amora_group_dates_read_feature_gate", "amora_group_date_members_read_feature_gate", "amora_events_read_feature_gate", "amora_event_rsvps_read_feature_gate", "amora_music_shares_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
-          if (!sw.includes("app.js?v=65") || !sw.includes("amora-auth-v79") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
+          if (!sw.includes("app.js?v=66") || !sw.includes("amora-auth-v80") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
           if (html.includes('id="dashboard"') || html.includes('data-page="dashboard"') || app.includes("loadMemberDashboard")) throw new Error("Regular member dashboard page must be removed; admin dashboard remains separate");
           if (!app.includes("A saved route from an older build") || !app.includes('pageId = amoraAuthenticated ? "discover" : "home"')) throw new Error("Retired saved member routes must safely fall back after the dashboard is removed");
           if (!html.includes('id="chatAttachButton"') || !html.includes('id="voiceMessageButton"') || !html.includes("chat-media.css?v=1")) throw new Error("Rich chat controls or styles are missing from the release page");
