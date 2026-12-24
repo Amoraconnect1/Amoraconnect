@@ -337,6 +337,10 @@ jobs:
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_dashboard_core_DRAFT.sql
       - name: Assert owner admin settings and report moderation
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-assertions.sql
+      - name: Apply owner-controlled staff management draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql
+      - name: Assert owner-only staff management and role boundaries
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/staff-management-assertions.sql
       - name: Apply owner analytics and activity draft
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_analytics_DRAFT.sql
       - name: Assert owner analytics privacy and aggregates
