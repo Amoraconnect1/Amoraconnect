@@ -166,3 +166,14 @@ The staging Paystack initializer previously accepted a named branch-preview orig
 - [x] Live `membership_payments.user_id` remains NOT NULL, the pending unique index is absent, and the member-scoped status RPC is absent.
 - [x] Live `profile_skin_purchases` status constraint does not yet allow `captured_unapplied`; `user_id` is also NOT NULL.
 - [ ] Apply payment-attempt safeguards only after payment grants and renewal ordering is reconciled, then apply account-retention FK changes after the moderation prerequisites. The zero-duplicate preflight is a point-in-time check and must be repeated immediately before any approved DDL.
+
+
+## Member support UI validation — 2026-12-24
+
+- [x] Added the member-facing support request form in Settings with category, subject and message validation.
+- [x] Connected submission to `amora_support_tickets` using the signed-in user's ID; the database policy independently enforces ownership.
+- [x] Added own-ticket history, status display and support reply display; no cross-member lookup is exposed.
+- [x] Added a sign-in/sign-out refresh path and bumped app/service-worker cache to `app.js?v=57` / `amora-auth-v70`.
+- [x] Updated static release assertions for the member form, own-ticket data access and PWA cache.
+- [x] CI run [#898](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51588043863) passed all three jobs, including browser syntax/static release checks, support inbox actor/privacy SQL tests, analytics, payment, retention, Storage and messaging tests.
+- [ ] The UI and support database draft remain staging-only. They must be deployed together after the support schema and RPC are approved and applied to production.
