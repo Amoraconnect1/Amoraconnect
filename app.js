@@ -2511,14 +2511,15 @@ async function loadAdminDashboard() {
           const card=document.createElement("article");
           card.className="admin-report-card";
           const heading=document.createElement("h3");
-          heading.textContent=`${String(payment.plan||"Membership").toUpperCase()} · ${formatKes(payment.amount_kes)}`;
+          const paymentKind=payment.payment_kind==="skin" ? "Legacy skin" : "Membership";
+          heading.textContent=`${paymentKind} · ${String(payment.plan_or_skin||"Payment").toUpperCase()} · ${formatKes(payment.amount_kes)}`;
           const reference=document.createElement("p");
           reference.textContent=`Paystack reference: ${payment.reference}`;
           const meta=document.createElement("small");
           const paidAt=payment.paid_at ? new Date(payment.paid_at).toLocaleString() : "Payment time unavailable";
           meta.textContent=`${payment.provider||"Payment provider"} · ${payment.currency||"KES"} · ${paidAt}`;
           const note=document.createElement("p");
-          note.textContent="Payment was captured but no membership entitlement was applied. Verify this reference with the provider before taking any action.";
+          note.textContent="Payment was captured but no membership or skin entitlement was applied. Verify this reference with the provider before taking any action.";
           card.append(heading,reference,meta,note);
           capturedList.append(card);
         }
