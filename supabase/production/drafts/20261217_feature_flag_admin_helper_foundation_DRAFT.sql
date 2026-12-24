@@ -1,7 +1,7 @@
 -- AMORA GROUP 1 — PRODUCTION FEATURE-FLAG / ADMIN HELPER FOUNDATION
 -- DRAFT ONLY — DO NOT EXECUTE AGAINST PRODUCTION OR DEVELOPMENT.
 --
--- Built against the live production baseline checked 2026-12-17:
+-- Reconciled against the live production baseline checked 2026-12-24:
 --   public.amora_global_settings exists with setting_key text,
 --   setting_value boolean, updated_by uuid, updated_at timestamptz.
 --   public.amora_admins is absent. The public feature-flags view and settings RPC already exist and are invoker-secure.
