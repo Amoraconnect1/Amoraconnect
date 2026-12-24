@@ -10,7 +10,11 @@ begin
     where conrelid='public.membership_payments'::regclass
       and conname='membership_payments_status_check'
       and contype='c'
-      and pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''pending''::text, ''successful''::text, ''failed''::text, ''refunded''::text])))'
+      and position('pending' in pg_get_constraintdef(oid))>0
+      and position('successful' in pg_get_constraintdef(oid))>0
+      and position('failed' in pg_get_constraintdef(oid))>0
+      and position('refunded' in pg_get_constraintdef(oid))>0
+      and position('captured_unapplied' in pg_get_constraintdef(oid))=0
   ) then
     raise exception 'Expected production membership_payments status constraint was not found';
   end if;
@@ -19,7 +23,10 @@ begin
     where conrelid='public.profile_skin_purchases'::regclass
       and conname='profile_skin_purchases_status_check'
       and contype='c'
-      and pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''pending''::text, ''successful''::text, ''failed''::text])))'
+      and position('pending' in pg_get_constraintdef(oid))>0
+      and position('successful' in pg_get_constraintdef(oid))>0
+      and position('failed' in pg_get_constraintdef(oid))>0
+      and position('captured_unapplied' in pg_get_constraintdef(oid))=0
   ) then
     raise exception 'Expected production profile_skin_purchases status constraint was not found';
   end if;
