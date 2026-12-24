@@ -27,7 +27,7 @@ function fixture(options: {
     from(table: string) {
       let operation = "select";
       const query: any = {
-        select() { operation = "select"; return query; },
+        select() { if (operation !== "update") operation = "select"; return query; },
         update() { operation = "update"; return query; },
         eq() { return query; },
         is() { return query; },
