@@ -2,6 +2,8 @@
 
 -- Simulate the excessive direct grants observed in the production catalog.
 GRANT ALL PRIVILEGES ON TABLE public.membership_payments TO anon, authenticated, service_role;
+GRANT SELECT (reference, amount_kes) ON TABLE public.membership_payments TO authenticated;
+GRANT REFERENCES (reference, amount_kes) ON TABLE public.membership_payments TO anon, authenticated, service_role;
 
 -- Apply the draft under test.
 \i supabase/production/drafts/20261224_group_5_membership_payment_grants_DRAFT.sql
@@ -37,7 +39,16 @@ BEGIN
      OR has_table_privilege('service_role','public.membership_payments','TRIGGER') THEN
     RAISE EXCEPTION 'service_role must retain SELECT/INSERT/UPDATE only';
   END IF;
-END $$;
+  IF has_column_privilege('anon','public.membership_payments','reference','REFERENCES')
+     OR has_column_privilege('authenticated','public.membership_payments','reference','SELECT')
+     OR has_column_privilege('authenticated','public.membership_payments','amount_kes','SELECT')
+     OR has_column_privilege('anon','public.membership_payments','amount_kes','REFERENCES')
+     OR has_column_privilege('authenticated','public.membership_payments','reference','REFERENCES')
+     OR has_column_privilege('service_role','public.membership_payments','reference','REFERENCES') THEN
+    RAISE EXCEPTION 'Column-level membership payment grants must also be removed';
+  END IF;
+
+END $;
 
 SET ROLE service_role;
 UPDATE public.membership_payments
