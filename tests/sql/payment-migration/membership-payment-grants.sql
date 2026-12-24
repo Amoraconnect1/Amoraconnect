@@ -68,4 +68,54 @@ SET status='successful', paid_at=now()
 WHERE reference='fixture-membership-pending';
 RESET ROLE;
 
+
+-- The authenticated callback can read only its own payment plan/status through
+-- the narrow RPC. It cannot read the ledger table directly or another user's row.
+INSERT INTO auth.users (id)
+VALUES ('00000000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $own_payment$
+DECLARE v_plan text; v_status text;
+BEGIN
+ SELECT plan,status INTO v_plan,v_status
+ FROM public.get_amora_membership_payment_status('fixture-membership-pending');
+ IF v_plan <> 'plus' OR v_status <> 'successful' THEN
+  RAISE EXCEPTION 'Member payment status RPC must return only the caller payment state';
+ END IF;
+ IF has_table_privilege('authenticated','public.membership_payments','SELECT') THEN
+  RAISE EXCEPTION 'Authenticated must not read the membership payment table directly';
+ END IF;
+END
+$own_payment$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $other_payment$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.get_amora_membership_payment_status('fixture-membership-pending')) THEN
+  RAISE EXCEPTION 'Member payment status RPC must not reveal another user payment';
+ END IF;
+END
+$other_payment$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+DO $rpc_acl$
+BEGIN
+ IF has_function_privilege('anon','public.get_amora_membership_payment_status(text)','EXECUTE')
+ OR NOT has_function_privilege('authenticated','public.get_amora_membership_payment_status(text)','EXECUTE') THEN
+  RAISE EXCEPTION 'Payment status RPC execute grants are incorrect';
+ END IF;
+END
+$rpc_acl$;
+
 SELECT 'membership payment grants hardening assertions passed' AS result;
