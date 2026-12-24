@@ -224,3 +224,15 @@ The four social feature flags are still enabled in production, while the feature
 - [x] CI run [#1036](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51592255599) passed all three jobs: browser syntax and Edge Function type checks, all social/admin/privacy/feature tests, and payment/retention/Storage/messaging tests.
 - [ ] These drafts and pages remain staging-only. No social feature schema, notification trigger or app client change has been applied/deployed to production.
 - [ ] Before release, add moderation/report paths for community content and events, reconcile notification Realtime delivery, and verify Storage/Realtime policies against the final feature clients.
+
+
+## Social Realtime and safe demo preview — 2026-12-24
+
+- [x] Added `20261224_social_realtime_publication_DRAFT.sql`. After all feature schemas exist, it adds `notifications`, `amora_group_dates`, `amora_communities`, `amora_community_posts`, `amora_events` and `amora_music_shares` to the existing `supabase_realtime` publication. It preserves the existing `messages` publication entry and requires RLS plus a member-scoped notification SELECT policy.
+- [x] Added an ordered isolated fixture applying the social migrations and notification chain before the publication draft; it verifies all seven expected publication entries, RLS, notification policy and idempotent re-application.
+- [x] CI run #1066 (`51593757040`) passed all three jobs, including the complete social Realtime fixture and all prior payment, retention, Storage, messaging, admin and Edge Function checks.
+- [ ] Production Realtime remains unchanged: only `public.messages` is currently in `supabase_realtime`. The publication draft is not production-applied.
+- [x] Added a preview-only sample-data mode in staging source. It opens the member navigation and sample Discover, Group Dates, Communities, Events, Music, Moments, Messages and Notifications cards without initializing Supabase. All forms and non-navigation actions are disabled; the synthetic preview identity cannot sign in, post, RSVP, message, change accounts or pay.
+- [x] Preview source assets are now `app.js?v=63`, `styles.css?v=54`, service-worker cache `amora-auth-v77`, registration URL `service-worker.js?v=28`.
+- [ ] A new preview deployment for the latest branch was attempted but Vercel returned `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). Do not retry until the quota window resets.
+- [ ] Existing READY preview `https://amoraconnect-9dl69diys-amoraconnect.vercel.app` is HTTP 200 but predates the new demo mode; it remains browse-only and does not expose the latest sample member pages. No sign-in, signup or payment on it.
