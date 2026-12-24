@@ -473,7 +473,7 @@
     </div>
     <button type="button" class="btn secondary" id="adminRefreshButton">Refresh</button>
   </div>
-  <section class="admin-dashboard-panel admin-analytics-panel">
+  <section class="admin-dashboard-panel admin-analytics-panel" id="adminAnalyticsPanel">
     <div class="admin-panel-heading admin-analytics-heading">
       <div>
         <h2>Amora performance</h2>
@@ -492,14 +492,14 @@
     <div id="adminAnalyticsContent" class="admin-analytics-content">Loading performance…</div>
   </section>
   <div class="admin-dashboard-grid">
-    <section class="admin-dashboard-panel">
+    <section class="admin-dashboard-panel" id="adminSettingsPanel">
       <div class="admin-panel-heading">
         <h2>Platform settings</h2>
         <p>Changes are saved securely through administrator-only database functions.</p>
       </div>
       <div id="adminSettingsList" class="admin-settings-list">Loading settings…</div>
     </section>
-    <section class="admin-dashboard-panel">
+    <section class="admin-dashboard-panel" id="adminReportsPanel">
       <div class="admin-panel-heading">
         <h2>Member reports</h2>
         <p>Review reports privately. Internal notes are visible only to administrators.</p>
@@ -753,6 +753,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=51"></script>
+  <script src="app.js?v=52"></script>
 </body>
                                                                                                 </html>
