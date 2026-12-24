@@ -26,7 +26,7 @@ function updateAmoraAccess(user) {
   document.querySelectorAll("[data-page]").forEach(control => {
     if (control.closest("#mainNav") || control.classList.contains("brand")) return;
     if (control.dataset.adminOnly === "true") {
-      control.hidden = !amoraAuthenticated || !amoraIsAdmin;
+      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
       return;
     }
     const page = control.dataset.page;
