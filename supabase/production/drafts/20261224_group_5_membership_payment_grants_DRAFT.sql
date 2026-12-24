@@ -3,7 +3,47 @@
 -- Keep all direct access server-side; the authenticated client must use safe RPCs.
 -- RLS does not protect TRUNCATE, REFERENCES, or TRIGGER privileges.
 
+do $preflight$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.membership_payments'::regclass
+      and conname='membership_payments_status_check'
+      and contype='c'
+      and pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''pending''::text, ''successful''::text, ''failed''::text, ''refunded''::text])))'
+  ) then
+    raise exception 'Expected production membership_payments status constraint was not found';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.profile_skin_purchases'::regclass
+      and conname='profile_skin_purchases_status_check'
+      and contype='c'
+      and pg_get_constraintdef(oid) = 'CHECK ((status = ANY (ARRAY[''pending''::text, ''successful''::text, ''failed''::text])))'
+  ) then
+    raise exception 'Expected production profile_skin_purchases status constraint was not found';
+  end if;
+end;
+$preflight$;
+
+-- DRAFT ONLY — validate against production-shaped fixtures before approval.
+-- Membership payment rows contain provider references and transaction details.
+-- Keep all direct access server-side; the authenticated client must use safe RPCs.
+-- RLS does not protect TRUNCATE, REFERENCES, or TRIGGER privileges.
+
 begin;
+
+-- A provider-confirmed payment can outlive its member account. Preserve the
+-- captured audit row without granting a subscription or skin entitlement.
+alter table public.membership_payments
+  drop constraint membership_payments_status_check,
+  add constraint membership_payments_status_check
+  check (status in ('pending','successful','failed','refunded','captured_unapplied'));
+
+alter table public.profile_skin_purchases
+  drop constraint profile_skin_purchases_status_check,
+  add constraint profile_skin_purchases_status_check
+  check (status in ('pending','successful','failed','captured_unapplied'));
 
 revoke all privileges on table public.membership_payments
   from public, anon, authenticated, service_role;
