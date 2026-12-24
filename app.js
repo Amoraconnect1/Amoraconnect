@@ -1286,9 +1286,7 @@ async function loadAdminDashboard() {
       const copy = document.createElement("span");
       const title = document.createElement("strong");
       title.textContent = labels[setting.setting_key] || setting.setting_key;
-      const key = document.createElement("small");
-      key.textContent = setting.setting_key;
-      copy.append(title, key);
+      copy.append(title);
       const toggle = document.createElement("input");
       toggle.type = "checkbox";
       toggle.checked = setting.setting_value === true;
