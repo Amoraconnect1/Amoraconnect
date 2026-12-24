@@ -372,3 +372,15 @@ This is a major API/security parity gap. Do not copy all 68 development routines
 
 
 The six shared signatures are all owned by `postgres` and use an empty `search_path` in both projects. Their explicit EXECUTE ACLs match between environments: `are_users_blocked` and `get_amora_visible_profile_memberships` are executable by authenticated (not anon); `process_amora_membership_payment` is executable by service_role (not anon/authenticated); `get_amora_public_settings` is executable by anon, authenticated and service_role; the two trigger functions retain default ACLs. The security-mode drift is specifically that `are_users_blocked` is SECURITY DEFINER in production but SECURITY INVOKER in development. This is source/catalog parity evidence only; function bodies and caller behavior still require review.
+
+
+### Public table parity — 2026-12-24
+
+The signature-level table-name comparison found all 18 production public base tables also exist in development. Development has 31 additional public base tables, grouped for migration planning:
+
+- **Admin/support/audit:** `amora_admin_activity_log`, `amora_admin_staff_permission_audit`, `amora_admin_staff_permissions`, `amora_admins`, `amora_support_ticket_audit`, `amora_support_tickets`.
+- **Communities/events/group dates/music:** `amora_communities`, `amora_community_members`, `amora_community_posts`, `amora_event_rsvps`, `amora_events`, `amora_group_date_members`, `amora_group_dates`, `amora_music_shares`.
+- **Discovery, profile and preferences:** `member_date_plans`, `member_discovery_locations`, `member_entitlement_usage`, `member_match_profiles`, `member_message_preferences`, `member_notification_preferences`, `member_profile_gallery`, `member_profile_public_details`, `member_safety_settings`.
+- **Safety, messaging and paid interactions:** `amora_profile_boosts`, `amora_risk_flags`, `amora_speed_date_queue`, `amora_speed_date_sessions`, `amora_push_subscriptions`, `message_reactions`, `profile_super_likes`, `verification_requests`.
+
+No production-only public base table was found in this comparison. These 31 development-only tables are a scope inventory, not an automatic migration list. Their feature flags, RPCs, policies, triggers, Storage dependencies and UI callsites must be reconciled independently.
