@@ -5,6 +5,8 @@ const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
 let amoraIsAdmin = false;
+let amoraCanViewAnalytics = false;
+let amoraCanReviewReports = false;
 let amoraActivityHeartbeat = null;
 
 function updateAmoraAccess(user) {
@@ -14,7 +16,7 @@ function updateAmoraAccess(user) {
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     if (control.dataset.adminOnly === "true") {
-      control.hidden = !amoraAuthenticated || !amoraIsAdmin;
+      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
       return;
     }
     const page = control.dataset.page;
@@ -35,19 +37,32 @@ function updateAmoraAccess(user) {
 
 async function refreshAmoraAdminAccess(user) {
   amoraIsAdmin = false;
+  amoraCanViewAnalytics = false;
+  amoraCanReviewReports = false;
   if (!user || !supabase) {
     updateAmoraAccess(user || null);
     return false;
   }
   try {
-    const { data, error } = await supabase.rpc("is_amora_admin");
-    if (error) throw error;
-    amoraIsAdmin = data === true;
+    const [owner, analytics, reports] = await Promise.all([
+      supabase.rpc("is_amora_admin"),
+      supabase.rpc("is_amora_staff", { p_permission: "analytics" }),
+      supabase.rpc("is_amora_staff", { p_permission: "reports" })
+    ]);
+    if (owner.error) throw owner.error;
+    if (analytics.error) throw analytics.error;
+    if (reports.error) throw reports.error;
+    amoraIsAdmin = owner.data === true;
+    amoraCanViewAnalytics = analytics.data === true || amoraIsAdmin;
+    amoraCanReviewReports = reports.data === true || amoraIsAdmin;
   } catch (error) {
-    console.warn("Amora admin access check failed:", error.message);
+    console.warn("Amora staff access check failed:", error.message);
+    amoraIsAdmin = false;
+    amoraCanViewAnalytics = false;
+    amoraCanReviewReports = false;
   }
   updateAmoraAccess(user);
-  return amoraIsAdmin;
+  return amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports;
 }
 
 function showToast(message) {
@@ -59,9 +74,9 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
-  if (pageId === "admin" && (!amoraAuthenticated || !amoraIsAdmin)) {
+  if (pageId === "admin" && (!amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports))) {
     pageId = amoraAuthenticated ? "discover" : "home";
-    showToast("Administrator access is required.");
+    showToast("Amora staff access is required.");
   }
   if (!amoraAuthenticated && !["home", "login", "signup", "terms"].includes(pageId)) {
     pageId = "home";
@@ -1187,7 +1202,7 @@ async function loadMyProfileMedia(user) {
 async function loadAdminAnalytics() {
   const box = document.getElementById("adminAnalyticsContent");
   const range = document.getElementById("adminAnalyticsRange");
-  if (!box || !supabase || !amoraIsAdmin) return;
+  if (!box || !supabase || !(amoraIsAdmin || amoraCanViewAnalytics)) return;
   box.textContent = "Loading performance…";
   const days = Number(range?.value || 30);
   const { data, error } = await supabase.rpc("admin_get_amora_analytics", { p_days: days });
@@ -1359,24 +1374,32 @@ async function loadAdminStaff() {
 }
 
 async function loadAdminDashboard() {
-  if (!amoraAuthenticated || !amoraIsAdmin) {
-    showToast("Administrator access is required.");
+  const hasDashboardAccess = amoraAuthenticated && (amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
+  if (!hasDashboardAccess) {
+    showToast("Amora staff access is required.");
     navigate("discover");
     return;
   }
 
-  const analyticsRange = document.getElementById("adminAnalyticsRange");
+  const analyticsPanel = document.getElementById("adminAnalyticsPanel");
+  const settingsPanel = document.getElementById("adminSettingsPanel");
+  const reportsPanel = document.getElementById("adminReportsPanel");
   const settingsBox = document.getElementById("adminSettingsList");
   const reportsBox = document.getElementById("adminReportsList");
   if (!settingsBox || !reportsBox) return;
-  await loadAdminAnalytics();
+
+  if (analyticsPanel) analyticsPanel.hidden = !(amoraIsAdmin || amoraCanViewAnalytics);
+  if (settingsPanel) settingsPanel.hidden = !amoraIsAdmin;
+  if (reportsPanel) reportsPanel.hidden = !(amoraIsAdmin || amoraCanReviewReports);
+
+  if (amoraIsAdmin || amoraCanViewAnalytics) await loadAdminAnalytics();
   await loadAdminStaff();
-  settingsBox.textContent = "Loading settings…";
-  reportsBox.textContent = "Loading reports…";
+  settingsBox.textContent = amoraIsAdmin ? "Loading settings…" : "Owner-only settings.";
+  reportsBox.textContent = amoraIsAdmin || amoraCanReviewReports ? "Loading reports…" : "Report review access is not assigned.";
 
   const [settingsResult, reportsResult] = await Promise.all([
-    supabase.rpc("admin_list_amora_settings"),
-    supabase.rpc("admin_list_member_reports")
+    amoraIsAdmin ? supabase.rpc("admin_list_amora_settings") : Promise.resolve({ data: [], error: null }),
+    (amoraIsAdmin || amoraCanReviewReports) ? supabase.rpc("admin_list_member_reports") : Promise.resolve({ data: [], error: null })
   ]);
   if (settingsResult.error) {
     settingsBox.textContent = "Could not load administrator settings.";
