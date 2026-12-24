@@ -175,7 +175,7 @@ $function$;
 revoke all on function public.amora_is_shared_event_attendee(uuid) from public, anon;
 grant execute on function public.amora_is_shared_event_attendee(uuid) to authenticated;
 
-create or replace function public.get_amora_visible_profile_skin_selections(p_user_ids uuid[])
+create or replace function public.get_amora_visible_profile_skins(p_user_ids uuid[])
 returns table(user_id uuid, skin_id text)
 language sql
 stable
@@ -231,8 +231,8 @@ $function$;
 revoke all on function public.enforce_profile_skin_membership() from public, anon, authenticated;
 revoke all on function public.select_amora_profile_skin(text) from public, anon;
 grant execute on function public.select_amora_profile_skin(text) to authenticated;
-revoke all on function public.get_amora_visible_profile_skin_selections(uuid[]) from public, anon;
-grant execute on function public.get_amora_visible_profile_skin_selections(uuid[]) to authenticated;
+revoke all on function public.get_amora_visible_profile_skins(uuid[]) from public, anon;
+grant execute on function public.get_amora_visible_profile_skins(uuid[]) to authenticated;
 
 commit;
 
