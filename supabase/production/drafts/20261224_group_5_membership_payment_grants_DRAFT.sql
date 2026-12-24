@@ -74,6 +74,40 @@ $fn$;
 revoke all on function public.get_amora_membership_payment_status(text) from public, anon;
 grant execute on function public.get_amora_membership_payment_status(text) to authenticated;
 
+-- Owner-only reconciliation view for provider-captured payments that did not
+-- grant an entitlement (for example, the member account was already deleted).
+-- Never expose the account UUID or email; the provider reference is needed for
+-- manual reconciliation in the Paystack dashboard.
+create or replace function public.admin_list_captured_unapplied_payments()
+returns table(
+  reference text,
+  plan text,
+  amount_kes integer,
+  currency text,
+  provider text,
+  paid_at timestamptz,
+  created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $admin$
+begin
+  if not public.is_amora_admin() then
+    raise exception 'Owner administrator access required' using errcode='42501';
+  end if;
+  return query
+  select p.reference,p.plan,p.amount_kes,p.currency,p.provider,p.paid_at,p.created_at
+  from public.membership_payments p
+  where p.status='captured_unapplied'
+  order by p.paid_at desc nulls last,p.created_at desc
+  limit 500;
+end;
+$admin$;
+revoke all on function public.admin_list_captured_unapplied_payments() from public, anon;
+grant execute on function public.admin_list_captured_unapplied_payments() to authenticated;
+
 commit;
 
 -- Validation requirements:
