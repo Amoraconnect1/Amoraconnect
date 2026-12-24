@@ -181,6 +181,7 @@ WHERE setting_key IN (
   'discover_enabled','moments_enabled','communities_enabled','group_dates_enabled',
   'events_enabled','music_enabled','premium_memberships_enabled','maintenance_mode'
 );
+REVOKE ALL ON public.amora_public_feature_flags FROM public;
 GRANT SELECT ON public.amora_public_feature_flags TO anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION public.get_amora_public_settings()
 RETURNS jsonb
@@ -198,6 +199,7 @@ AS $public_settings$
     'maintenance_mode',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='maintenance_mode'),false)
   )
 $public_settings$;
+REVOKE ALL ON FUNCTION public.get_amora_public_settings() FROM public;
 GRANT EXECUTE ON FUNCTION public.get_amora_public_settings() TO anon,authenticated,service_role;
 
 CREATE TABLE public.membership_subscriptions (
