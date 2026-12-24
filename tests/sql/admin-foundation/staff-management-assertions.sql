@@ -40,13 +40,38 @@ BEGIN
   RAISE EXCEPTION 'Owner should see granted staff role';
  END IF;
  PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','moderator');
- PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','support');
 END
 $owner$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $moderator_scope$
+BEGIN
+ IF NOT public.is_amora_staff('reports') THEN RAISE EXCEPTION 'Moderator role must grant report review'; END IF;
+ IF public.is_amora_staff('analytics') THEN RAISE EXCEPTION 'Moderator role must not receive analytics'; END IF;
+ IF public.is_amora_staff('support') THEN RAISE EXCEPTION 'Moderator role must not receive support inbox access'; END IF;
+END
+$moderator_scope$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+DO $grant_support$
+BEGIN
+ PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','support');
+END
+$grant_support$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
