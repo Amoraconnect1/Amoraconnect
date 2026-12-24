@@ -214,3 +214,13 @@ The prelaunch Terms now state the non-refundable rule for completed membership p
 
 Release validation run 118 passed the expanded disposable tests for Premium Obsidian entitlement and profile-visibility boundaries. Membership-tier and skin lookup RPCs now respect mutual blocks, incognito mode, active Speed Date relationships, and shared community/group-date/event contexts. Those shared-context exceptions stop working when their corresponding feature flag is off. The Premium entitlement period is checked against both `current_period_start` and `current_period_end`; expired Premium access no longer exposes Premium-only skins or membership labels.
 Release validation run 140 additionally passed the expanded shared-context tests: Premium membership and skin visibility remain available to legitimate community, accepted group-date and event peers when Discover is off, but disappear when those context features are disabled or a mutual block exists. Moments/Music/social feature read gates passed in the same disposable fixture.
+
+## Payment ledger access hardening follow-up — 2026-12-24
+
+- The checkout-return callback in `app.js` previously queried `membership_payments` directly for the signed-in member's plan and status. This would stop working if authenticated table grants were removed.
+- Added `public.get_amora_membership_payment_status(text)` to the un-applied membership-payment grants draft. It is SECURITY DEFINER with an empty search_path, matches both `auth.uid()` and the exact payment reference, and returns only `plan` and `status`.
+- The browser callback now uses that RPC. It no longer directly selects from `membership_payments`.
+- The grants draft revokes table and column privileges from PUBLIC, anon, authenticated and service_role, then grants service_role only SELECT/INSERT/UPDATE. The member-facing RPC is separately executable by authenticated only.
+- Disposable PostgreSQL tests deliberately grant excessive privileges to PUBLIC, anon, authenticated and service_role, apply the draft, then verify direct table access is removed, service_role retains only required operations, the owner can retrieve their own payment status, another member receives no row, and anon cannot execute the RPC.
+- GitHub Actions run 728 passed on candidate commit `a1bf98fc8d6c57d8e6a8fbd4d62ccb555030ae62`, including the membership payment grants/RPC assertions, all other payment/retention/Storage checks, admin staff-role tests, and Edge Function type checks.
+- **Release boundary:** the SQL remains a DRAFT and has not been applied to production. No live payment was initiated, no production database permissions were changed, and no production Edge Function was deployed. Provider live-mode/settlement verification remains outstanding.
