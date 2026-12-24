@@ -201,6 +201,7 @@ jobs:
       # Profile-media fixture reuses both identities created by the release foundation bootstrap.
       # The fixture also updates, rather than reinserts, the seeded profile rows.
       # The profile fixture creates minimal Storage catalog tables for isolated policy validation.
+      # Storage schema creation is idempotent because base fixtures may pre-create the schema.
       - name: Build isolated profile-media fixture
         run: |
           createdb amora_profile_media_test
