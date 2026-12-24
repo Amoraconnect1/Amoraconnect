@@ -77,6 +77,9 @@ jobs:
           const musicDraft = readFileSync("supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql", "utf8");
           const musicTests = readFileSync("tests/sql/music/assertions.sql", "utf8");
           if (!musicDraft.includes("public.are_users_blocked") || !musicDraft.includes("public.is_amora_feature_enabled('music_enabled')") || !musicDraft.includes("open\\.spotify\\.com") || !musicTests.includes("Private/non-discoverable authors") || !musicTests.includes("fake.example.com") || !app.includes("trustedHosts")) throw new Error("Music Discovery must enforce visibility, trusted HTTPS hosts and block privacy");
+          const realtimeDraft = readFileSync("supabase/production/drafts/20261224_social_realtime_publication_DRAFT.sql", "utf8");
+          const realtimeTests = readFileSync("tests/sql/social-realtime/assertions.sql", "utf8");
+          if (!realtimeDraft.includes("supabase_realtime") || !realtimeDraft.includes("public.notifications") || !realtimeTests.includes("RLS must retain member-scoped SELECT")) throw new Error("Social Realtime publication must preserve notification RLS");
           if (!sw.includes('const CACHE_NAME = "amora-auth-v75"') || !sw.includes("./app.js?v=61") || !sw.includes("./styles.css?v=54")) throw new Error("PWA cache must include Events and Music assets");
           if (!html.includes("styles.css?v=54") || !sw.includes("./styles.css?v=54")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
@@ -497,3 +500,26 @@ jobs:
         run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
       - name: Assert Music discoverability, HTTPS, block and feature gates
         run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f tests/sql/music/assertions.sql
+      - name: Build ordered social Realtime production fixture
+        run: |
+          createdb amora_social_realtime_test
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f tests/sql/social-realtime/bootstrap.sql
+      - name: Apply feature helpers to social Realtime fixture
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply Group Dates prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
+      - name: Apply Communities prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
+      - name: Apply Events and Music prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_event_notifications_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Apply social Realtime publication draft
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_social_realtime_publication_DRAFT.sql
+      - name: Assert social Realtime publication and RLS
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f tests/sql/social-realtime/assertions.sql
