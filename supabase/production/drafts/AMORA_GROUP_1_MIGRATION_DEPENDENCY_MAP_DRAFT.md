@@ -844,3 +844,17 @@ This section supersedes older assumptions in the preliminary map where they conf
 - Added disposable assertions that require the fixture to begin without these two columns, apply the candidate, preserve the legacy report row, verify nullable types and the reviewer FK, accept a 500-character note, reject a 501-character note, and confirm authenticated users have no direct UPDATE privilege.
 - CI now applies this candidate before the staff-management draft in the disposable admin dashboard fixture. The latest workflow run after the psql escaping correction is `51584331324` (in progress at last check); do not claim this candidate passed until that run completes successfully.
 - This remains a DRAFT only. No production migration was executed. Once CI passes, the next prerequisite is a reviewed production-specific rollout script/order, not a direct click/run against the live project.
+
+
+## Content-report extension — 2026-12-24 (staging candidate)
+
+The new production-specific draft `20261224_content_reports_foundation_DRAFT.sql` depends on:
+- the existing production `member_reports` and `member_report_reviews` tables;
+- the moderation foundation columns `reviewed_by` and `review_note`;
+- `is_amora_staff(text)` and the staff-authorized `admin_review_member_report(uuid,text,text)` RPC;
+- block and feature helper functions;
+- all four social target tables: Group Dates, Communities/posts, Events and Music shares.
+
+It adds nullable `target_type`/`target_id` fields, a duplicate-target index, a member-scoped submission RPC, and staff-only list/detail RPCs. Direct member-report inserts remain supported but are constrained to null content targets. The admin member-report queue filters out content targets and preserves anonymized member labels. Account deletion dynamically clears optional content targets when either report participant deletes their account; the retention test fixture covers participant deletion and reviewer-only deletion separately.
+
+The corresponding `tests/sql/admin-foundation/content-reports-assertions.sql` exercises all four target types, duplicate rejection, block enforcement, direct-write rejection, ordinary member-report compatibility, moderator/owner access, analyst denial, content detail visibility and audit review. Latest full CI run `51597983716` passed this test and all three validation jobs. This draft and its UI are staging-only; production remains unchanged.
