@@ -255,3 +255,13 @@ This correction is source-only. No production SQL, deployment, account or paymen
 - [ ] Production Paystack functions remain older deployed versions until the coordinated migration/deployment gate is approved and validated.
 
 All checks above are source/CI checks. They do not constitute production deployment, live Paystack settlement verification, or approval to execute SQL. Production remains unchanged.
+
+## Staff audit retention dependency — 2026-12-24
+
+A cross-domain account-deletion review found that the new owner-managed staff audit table originally had non-null actor/target Auth foreign keys with default restrictive deletion behavior. Deleting a former staff member could therefore fail even after payment/report retention had been fixed.
+
+- [x] Updated `20261224_admin_staff_management_DRAFT.sql`: active staff membership still cascades away with the deleted Auth user; `granted_by`, audit `actor_id`, and audit `target_user_id` are nullable and use `ON DELETE SET NULL`.
+- [x] Added a disposable SQL assertion: delete a staff fixture user, verify the live staff row is removed, and verify the audit event remains with its target identity nulled.
+- [ ] Await CI validation of the updated migration and assertion.
+
+The older legacy `amora_admin_staff_permission_audit` table stores actor/target UUIDs without Auth foreign keys and is already nullable, so it does not block Auth deletion. The support-ticket member link intentionally cascades, matching deletion of private support content. No production schema was changed.
