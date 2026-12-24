@@ -1,0 +1,65 @@
+\set ON_ERROR_STOP on
+-- Run after admin dashboard core and staff-management drafts in disposable DB.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+SELECT public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','analyst');
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $staff$
+BEGIN
+ IF NOT public.is_amora_staff('analytics') THEN RAISE EXCEPTION 'Analyst should have analytics permission'; END IF;
+ IF public.is_amora_staff('reports') THEN RAISE EXCEPTION 'Analyst must not have moderation permission'; END IF;
+ BEGIN
+  PERFORM public.admin_list_amora_staff();
+  RAISE EXCEPTION 'Staff must not manage staff accounts';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+  PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000003','moderator');
+  RAISE EXCEPTION 'Staff must not grant staff roles';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$staff$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+DO $owner$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.admin_list_amora_staff() WHERE user_id='00000000-0000-0000-0000-000000000002' AND staff_role='analyst') THEN
+  RAISE EXCEPTION 'Owner should see granted staff role';
+ END IF;
+ PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','moderator');
+ PERFORM public.admin_revoke_amora_staff('00000000-0000-0000-0000-000000000002');
+ IF EXISTS(SELECT 1 FROM public.admin_list_amora_staff() WHERE user_id='00000000-0000-0000-0000-000000000002') THEN
+  RAISE EXCEPTION 'Revoked staff must leave staff list';
+ END IF;
+ IF (SELECT count(*) FROM public.amora_admin_staff_audit WHERE target_user_id='00000000-0000-0000-0000-000000000002')<>3 THEN
+  RAISE EXCEPTION 'Grant, role change and revoke must be audited';
+ END IF;
+END
+$owner$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+DO $acl$
+BEGIN
+ IF has_table_privilege('authenticated','public.amora_admin_staff','SELECT')
+ OR has_table_privilege('authenticated','public.amora_admin_staff_audit','SELECT')
+ OR has_function_privilege('anon','public.admin_set_amora_staff(uuid,text)','EXECUTE')
+ OR has_function_privilege('anon','public.admin_revoke_amora_staff(uuid)','EXECUTE') THEN
+  RAISE EXCEPTION 'Staff registry, audit or management RPC grants are too broad';
+ END IF;
+END
+$acl$;
