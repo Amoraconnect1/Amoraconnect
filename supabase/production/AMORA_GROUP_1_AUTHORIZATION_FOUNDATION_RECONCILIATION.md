@@ -88,7 +88,7 @@ The development branch also contains a private helper named `private.are_users_b
 ## Owner admin dashboard staging additions
 
 - `20261217_feature_flag_admin_helper_foundation_DRAFT.sql` now creates only the missing `amora_admins` registry and three security-definer helper functions. It does not recreate or alter the live feature-flags view, public settings RPC, their ACLs, or the existing public settings policy.
-- `20261224_admin_dashboard_core_DRAFT.sql` adds audited report review fields and admin-only RPCs for listing/updating the eight allowlisted platform settings and reviewing pending/reviewing member reports.
+- `20261224_admin_dashboard_core_DRAFT.sql` adds a separate private moderator-audit table (so reporter-visible rows never expose internal notes/reviewer IDs) and admin-only RPCs for listing/updating the eight allowlisted platform settings and reviewing pending/reviewing member reports.
 - The staging client now exposes an Admin navigation item only after `is_amora_admin()` returns true. The dashboard uses the admin-only RPCs; it has no direct write access to `amora_global_settings` or `member_reports`.
 - The first owner account is deliberately not provisioned by either migration. The owner Auth UUID must be verified out-of-band and inserted in a separate approved bootstrap step.
 - Isolated CI run #558 passed the helper foundation and admin dashboard SQL assertions. This validates the draft behavior in disposable PostgreSQL only; it does not apply anything to production.
