@@ -158,9 +158,21 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Clear private review notes before unlinking report participants. Keep
+  -- reviewer identity unlinking to the FK's ON DELETE SET NULL action.
+  update public.member_report_reviews rr
+     set review_note = null
+   where rr.reviewer_id = old.id
+      or rr.report_id in (
+        select r.id
+        from public.member_reports r
+        where r.reporter_id = old.id
+           or r.reported_user_id = old.id
+      );
+
+  -- Once either participant deletes their account, unlink BOTH participants.
+  -- This prevents the surviving participant from being identifiable through the retained report.
   update public.member_reports
-     -- Once either participant deletes their account, unlink BOTH participants.
-     -- This prevents the surviving participant from being identifiable through the retained report.
      set reporter_id = null,
          reported_user_id = null,
          details = '',
@@ -174,19 +186,6 @@ begin
   update public.member_reports
      set review_note = null
    where reviewed_by = old.id;
-
-  -- Moderator notes live in a separate private audit table. They are still
-  -- free text and must be erased when a report participant or its reviewer
-  -- deletes their account; keep the non-identifying review event metadata.
-  update public.member_report_reviews
-     set review_note = null
-   where reviewer_id = old.id
-      or report_id in (
-        select r.id
-        from public.member_reports r
-        where r.anonymized_at is not null
-          and (r.reporter_id is null or r.reported_user_id is null)
-      );
 
   return old;
 end;
