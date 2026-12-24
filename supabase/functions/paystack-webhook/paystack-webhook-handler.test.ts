@@ -134,3 +134,27 @@ Deno.test("returns retryable response when Paystack verification is unavailable"
   const { handler } = fixture({ verifyOk: false });
   assertEquals((await send(handler)).status, 503);
 });
+
+Deno.test("rejects malformed signed payloads and oversized bodies", async () => {
+  const { handler } = fixture();
+  const malformed = "{";
+  const malformedResponse = await handler(new Request("https://edge.test", {
+    method: "POST", headers: { "x-paystack-signature": await signature(malformed) }, body: malformed,
+  }));
+  assertEquals(malformedResponse.status, 400);
+  const oversized = "x".repeat(32769);
+  const oversizedResponse = await handler(new Request("https://edge.test", {
+    method: "POST", headers: { "x-paystack-signature": await signature(oversized) }, body: oversized,
+  }));
+  assertEquals(oversizedResponse.status, 413);
+});
+
+Deno.test("captures a verified payment for a deleted account without granting entitlement", async () => {
+  const { handler, calls } = fixture({ payment: {
+    id: "payment-deleted", user_id: null, plan: "plus", amount_kes: 299,
+    currency: "KES", status: "pending",
+  } });
+  assertEquals(await (await send(handler)).text(), "Payment captured without membership entitlement");
+  assertEquals(calls.rpc, 0);
+  assertEquals(calls.updates, 0);
+});
