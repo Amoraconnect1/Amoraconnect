@@ -1944,6 +1944,34 @@ async function loadGroupDateMatches(user) {
   }
 }
 
+async function submitAmoraContentReport(targetType,targetId,sourceLabel,button) {
+  if (!supabase || !amoraAuthenticated || !targetId) return;
+  if (!window.confirm("Send this content to Amora moderators for review?")) return;
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabase.rpc("submit_amora_content_report", {
+      p_target_type: targetType,
+      p_target_id: targetId,
+      p_reason: "inappropriate_content",
+      p_details: `Reported from the ${sourceLabel} feature.`
+    });
+    if (error) throw error;
+    showToast("Report sent privately to Amora moderators.");
+  } catch (error) {
+    showToast(error.message || "Could not submit this content report.");
+    if (button) button.disabled = false;
+  }
+}
+
+function createAmoraContentReportButton(targetType,targetId,sourceLabel) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn secondary content-report-button";
+  button.textContent = "Report";
+  button.addEventListener("click",() => submitAmoraContentReport(targetType,targetId,sourceLabel,button));
+  return button;
+}
+
 async function loadGroupDates() {
   const list = document.getElementById("groupDateList");
   const form = document.getElementById("groupDateForm");
