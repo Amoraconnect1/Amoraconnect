@@ -17,6 +17,14 @@ BEGIN
  IF v_new_end < v_old_end + interval '29 days 23 hours' THEN
    RAISE EXCEPTION 'Early renewal discarded existing time';
  END IF;
+
+ -- A duplicate provider delivery must be idempotent: replaying the same
+ -- successful reference must not add another 30-day period.
+ PERFORM public.process_amora_membership_payment('renewal-early',v_paid);
+ IF (SELECT current_period_end FROM public.membership_subscriptions WHERE id=v_old_id)
+      IS DISTINCT FROM v_new_end THEN
+   RAISE EXCEPTION 'Duplicate payment replay extended membership more than once';
+ END IF;
  IF (SELECT plan FROM public.membership_subscriptions WHERE id=v_old_id) <> 'premium' THEN
    RAISE EXCEPTION 'Plan change to Premium was not applied';
  END IF;
