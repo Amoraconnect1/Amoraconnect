@@ -43,7 +43,7 @@ jobs:
             throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
           }
           const previewGuardStart = app.indexOf("// Vercel branch previews must never connect");
-          const previewGuardEnd = app.indexOf("\\n  try {", previewGuardStart);
+          const previewGuardEnd = app.indexOf("\n  try {", previewGuardStart);
           const previewGuard = app.slice(previewGuardStart, previewGuardEnd);
           const previewIdentity = previewGuard.indexOf('updateAmoraAccess({ id: "preview-demo" })');
           const previewHideControls = previewGuard.indexOf("querySelectorAll('[data-page=");
