@@ -149,6 +149,19 @@ begin
     end if;
   end loop;
 
+  -- Do not place two members who have blocked one another in the same group.
+  if exists (
+    select 1
+    from unnest(v_unique_ids) as invitee_a(user_id)
+    join unnest(v_unique_ids) as invitee_b(user_id)
+      on invitee_a.user_id < invitee_b.user_id
+    join public.user_blocks b
+      on (b.blocker_id=invitee_a.user_id and b.blocked_user_id=invitee_b.user_id)
+      or (b.blocker_id=invitee_b.user_id and b.blocked_user_id=invitee_a.user_id)
+  ) then
+    raise exception 'Some selected matches cannot be invited together.' using errcode = '42501';
+  end if;
+
   insert into public.amora_group_dates(host_user_id,title,venue,starts_at,description)
   values(v_user,trim(p_title),trim(p_venue),p_starts_at,trim(coalesce(p_description,'')))
   returning id into v_date_id;
@@ -199,7 +212,13 @@ begin
   if v_host is null then
     raise exception 'This invitation is no longer available.' using errcode = 'P0002';
   end if;
-  if public.are_users_blocked(v_user,v_host) then
+  if public.are_users_blocked(v_user,v_host) or exists (
+    select 1
+    from public.amora_group_date_members m
+    where m.group_date_id=p_group_date_id
+      and m.user_id<>v_user
+      and public.are_users_blocked(v_user,m.user_id)
+  ) then
     raise exception 'This invitation is no longer available.' using errcode = '42501';
   end if;
 
