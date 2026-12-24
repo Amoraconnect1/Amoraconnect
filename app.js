@@ -5,6 +5,7 @@ const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
 let amoraIsAdmin = false;
+let amoraActivityHeartbeat = null;
 
 function updateAmoraAccess(user) {
   amoraAuthenticated = !!user;
@@ -1183,6 +1184,67 @@ async function loadMyProfileMedia(user) {
   }
 }
 
+async function loadAdminAnalytics() {
+  const box = document.getElementById("adminAnalyticsContent");
+  const range = document.getElementById("adminAnalyticsRange");
+  if (!box || !supabase || !amoraIsAdmin) return;
+  box.textContent = "Loading performance…";
+  const days = Number(range?.value || 30);
+  const { data, error } = await supabase.rpc("admin_get_amora_analytics", { p_days: days });
+  if (error) {
+    box.textContent = "Analytics are not available yet. The analytics database draft must be validated and enabled first.";
+    console.error("Amora analytics error:", error);
+    return;
+  }
+  const metrics = [
+    ["Registered members", data.total_members],
+    ["New members in period", data.new_members],
+    ["Online in last 5 minutes", data.online_5m],
+    ["Active in last 24 hours", data.active_24h],
+    ["Active in last 7 days", data.active_7d],
+    ["Active in last 30 days", data.active_30d],
+    ["Matches created", data.matches_created],
+    ["Likes sent", data.likes_sent],
+    ["Messages sent", data.messages_sent],
+    ["Current paid members", data.paid_members],
+    ["Successful payments", data.successful_payments],
+    ["Membership revenue", `KSh ${Number(data.revenue_kes || 0).toLocaleString("en-KE")}`]
+  ];
+  box.replaceChildren();
+  const cards = document.createElement("div");
+  cards.className = "admin-analytics-cards";
+  for (const [label, value] of metrics) {
+    const card = document.createElement("article");
+    card.className = "admin-analytics-card";
+    const strong = document.createElement("strong");
+    strong.textContent = typeof value === "number" ? value.toLocaleString("en-KE") : String(value ?? "0");
+    const small = document.createElement("span");
+    small.textContent = label;
+    card.append(strong, small);
+    cards.append(card);
+  }
+  const tiers = document.createElement("div");
+  tiers.className = "admin-analytics-tiers";
+  const title = document.createElement("h3");
+  title.textContent = "Active membership breakdown";
+  tiers.append(title);
+  const names = [["plus","Plus"],["vip","VIP"],["premium","Premium"]];
+  for (const [key,label] of names) {
+    const row = document.createElement("div");
+    row.className = "admin-analytics-tier-row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const count = document.createElement("strong");
+    count.textContent = Number(data.membership_tiers?.[key] || 0).toLocaleString("en-KE");
+    row.append(name,count);
+    tiers.append(row);
+  }
+  const note = document.createElement("p");
+  note.className = "admin-analytics-note";
+  note.textContent = "Active users are measured from Amora activity heartbeats. Online means seen within the last 5 minutes; backgrounded or offline devices may take time to expire.";
+  box.append(cards,tiers,note);
+}
+
 async function loadAdminDashboard() {
   if (!amoraAuthenticated || !amoraIsAdmin) {
     showToast("Administrator access is required.");
@@ -1190,9 +1252,11 @@ async function loadAdminDashboard() {
     return;
   }
 
+  const analyticsRange = document.getElementById("adminAnalyticsRange");
   const settingsBox = document.getElementById("adminSettingsList");
   const reportsBox = document.getElementById("adminReportsList");
   if (!settingsBox || !reportsBox) return;
+  await loadAdminAnalytics();
   settingsBox.textContent = "Loading settings…";
   reportsBox.textContent = "Loading reports…";
 
@@ -1315,6 +1379,7 @@ async function loadAdminDashboard() {
 }
 
 document.getElementById("adminRefreshButton")?.addEventListener("click", loadAdminDashboard);
+document.getElementById("adminAnalyticsRange")?.addEventListener("change", loadAdminAnalytics);
 
 async function loadMemberDashboard(user) {
   if (!user || !supabase) return;
@@ -3269,6 +3334,14 @@ async function startPresence(user) {
     })
     .subscribe(async status => {
       if (status === "SUBSCRIBED") {
+        const { error: activityError } = await supabase.rpc("record_amora_member_activity");
+        if (activityError) console.warn("Amora activity heartbeat unavailable:", activityError.message);
+        if (!amoraActivityHeartbeat) {
+          amoraActivityHeartbeat = window.setInterval(async () => {
+            const { error } = await supabase.rpc("record_amora_member_activity");
+            if (error) console.warn("Amora activity heartbeat unavailable:", error.message);
+          }, 60000);
+        }
         await presenceChannel.track({
           user_id: user.id,
           online_at: new Date().toISOString()
@@ -3333,6 +3406,8 @@ async function startAuth() {
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
       if (event === "SIGNED_OUT") {
+        if (amoraActivityHeartbeat) window.clearInterval(amoraActivityHeartbeat);
+        amoraActivityHeartbeat = null;
         updateAmoraAccess(null);
         navigate("home");
         if (presenceChannel) {
