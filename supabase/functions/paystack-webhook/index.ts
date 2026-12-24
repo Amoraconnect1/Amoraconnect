@@ -90,7 +90,6 @@ Deno.serve(async (req) => {
         actualCurrency: verified.data.currency,
         expectedCurrency: "KES",
         actualEmail: verified.data.customer?.email,
-        expectedEmail: String(verified.data.customer?.email || ""),
       }) || !verified.data.customer?.email) {
         return new Response("Payment amount, currency or reference mismatch", { status: 400 });
       }
@@ -140,7 +139,6 @@ Deno.serve(async (req) => {
           actualCurrency: verified.data.currency,
           expectedCurrency: "KES",
           actualEmail: verified.data.customer?.email,
-          expectedEmail: String(verified.data.customer?.email || ""),
         }) || !verified.data.customer?.email) {
       return new Response("Skin payment amount, currency or reference mismatch", { status: 400 });
     }
