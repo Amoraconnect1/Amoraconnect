@@ -65,6 +65,8 @@ jobs:
           const communitiesDraft = readFileSync("supabase/production/drafts/20261224_communities_foundation_DRAFT.sql", "utf8");
           const communitiesTests = readFileSync("tests/sql/communities/assertions.sql", "utf8");
           if (!communitiesDraft.includes("public.are_users_blocked") || !communitiesDraft.includes("public.is_amora_feature_enabled('communities_enabled')") || !communitiesTests.includes("blocked_existing_member") || !communitiesTests.includes("Blocked author posts must be hidden")) throw new Error("Communities must enforce membership, block privacy and feature gates");
+          const communityNotifications = readFileSync("supabase/production/drafts/20261224_community_notifications_DRAFT.sql", "utf8");
+          if (!communityNotifications.includes("community_post") || !communityNotifications.includes("public.are_users_blocked") || !communitiesTests.includes("community_notice") || !communitiesTests.includes("blocked_notice")) throw new Error("Community post notifications must respect member block privacy");
           if (!sw.includes('const CACHE_NAME = "amora-auth-v73"') || !sw.includes("./app.js?v=59")) throw new Error("PWA cache must include the Communities client build");
           if (!html.includes("styles.css?v=53") || !sw.includes("./styles.css?v=53")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
@@ -433,7 +435,13 @@ jobs:
           PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/bootstrap.sql
       - name: Apply feature flag helpers to Communities fixture
         run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply Group Dates prerequisite to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+      - name: Apply Group Dates notification prerequisite to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
       - name: Apply production-specific Communities foundation
         run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+      - name: Apply Community post notification compatibility
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
       - name: Assert Communities membership, post privacy, blocks and feature gates
         run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/assertions.sql
