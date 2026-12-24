@@ -37,13 +37,15 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 DO $captured_admin_queue$
-DECLARE v_count integer; v_amount integer; v_reference text;
+DECLARE v_count integer; v_amount integer; v_membership integer; v_skin integer;
 BEGIN
- SELECT count(*),coalesce(sum(amount_kes),0),min(reference)
- INTO v_count,v_amount,v_reference
+ SELECT count(*),coalesce(sum(amount_kes),0),
+   count(*) FILTER (WHERE payment_kind='membership' AND reference='captured-deleted-member'),
+   count(*) FILTER (WHERE payment_kind='skin' AND reference='fixture-skin-captured')
+ INTO v_count,v_amount,v_membership,v_skin
  FROM public.admin_list_captured_unapplied_payments();
- IF v_count<>1 OR v_amount<>299 OR v_reference<>'captured-deleted-member' THEN
-  RAISE EXCEPTION 'Owner reconciliation queue must show a captured payment with a deleted member link';
+ IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
+  RAISE EXCEPTION 'Owner reconciliation queue must show deleted-member membership and legacy skin captures';
  END IF;
 END
 $captured_admin_queue$;
