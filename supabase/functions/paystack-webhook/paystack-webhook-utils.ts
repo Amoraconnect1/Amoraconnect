@@ -36,11 +36,11 @@ export function matchesVerifiedPaymentDetails(input: {
   actualCurrency: unknown;
   expectedCurrency: string;
   actualEmail: unknown;
-  expectedEmail: string;
+  expectedEmail?: string;
 }): boolean {
   return String(input.actualReference || "") === input.expectedReference &&
     Number(input.actualAmount) === input.expectedAmount &&
     String(input.actualCurrency || "") === input.expectedCurrency &&
-    typeof input.actualEmail === "string" &&
-    input.actualEmail.toLowerCase() === input.expectedEmail.toLowerCase();
+    typeof input.actualEmail === "string" && input.actualEmail.length > 0 &&
+    (!input.expectedEmail || input.actualEmail.toLowerCase() === input.expectedEmail.toLowerCase());
 }
