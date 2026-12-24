@@ -427,13 +427,12 @@ async function verifyMembershipPayment() {
       showToast("Skin payment was not successful. Please try again.");
       return;
     }
-    const { data, error } = await supabase
-      .from("membership_payments")
-      .select("plan, status")
-      .eq("reference", reference)
-      .maybeSingle();
-
+    const { data: paymentStatusRows, error } = await supabase.rpc(
+      "get_amora_membership_payment_status",
+      { p_reference: reference }
+    );
     if (error) throw error;
+    const data = Array.isArray(paymentStatusRows) ? paymentStatusRows[0] : null;
 
     if (data?.status === "successful") {
       const planName =
