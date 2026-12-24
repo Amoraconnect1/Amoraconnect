@@ -357,6 +357,10 @@ let authReady = false;
 
 // MEMBERSHIP PAYMENT CHECKOUT
 async function beginMembershipCheckout(plan) {
+  if (window.location.hostname !== "amoraconnect.vercel.app") {
+    showToast("Payments are disabled on preview deployments.");
+    return;
+  }
   if (plan === "free") {
     navigate("home");
     showToast("Your Free membership is selected.");
@@ -3442,6 +3446,25 @@ async function startPresence(user) {
 }
 // SUPABASE AUTHENTICATION
 async function startAuth() {
+  // Vercel branch previews must never connect to the live production Supabase project.
+  // Only the canonical production hostname is allowed to initialize the live client.
+  if (window.location.hostname !== "amoraconnect.vercel.app") {
+    authReady = true;
+    document.body.classList.add("amora-read-only-preview");
+    const previewNotice = document.getElementById("previewModeNotice");
+    if (previewNotice) previewNotice.hidden = false;
+    document.querySelectorAll('[data-page="signup"], [data-page="login"]').forEach(control => {
+      control.hidden = true;
+      control.setAttribute("aria-hidden", "true");
+    });
+    document.querySelectorAll("#signupForm input, #signupForm button, #loginForm input, #loginForm button, .plan-card button").forEach(control => {
+      control.disabled = true;
+    });
+    updateAmoraAccess(null);
+    navigate("home");
+    return;
+  }
+
   try {
     const { createClient } = await import(
       "https://esm.sh/@supabase/supabase-js@2.57.0"
