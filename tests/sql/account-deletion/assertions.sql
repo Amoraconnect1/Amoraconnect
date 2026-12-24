@@ -1,6 +1,12 @@
 -- Assertions for 20261216_account_deletion_payment_retention_DRAFT.sql.
 \set ON_ERROR_STOP on
 
+-- Model the optional content-report target columns after the retention trigger
+-- has been installed; its dynamic cleanup must handle this later-added extension.
+ALTER TABLE public.member_reports
+  ADD COLUMN IF NOT EXISTS target_type text,
+  ADD COLUMN IF NOT EXISTS target_id uuid;
+
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-0000-0000-000000000001'),
   ('10000000-0000-0000-0000-000000000002'),
