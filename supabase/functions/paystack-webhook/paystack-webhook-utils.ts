@@ -28,6 +28,34 @@ export async function isValidPaystackSignature(
   return constantTimeEqual(digest, signature.toLowerCase());
 }
 
+export function parsePaystackWebhookPayload(rawBody: string): {
+  eventName: string;
+  reference: string;
+} | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const event = parsed as Record<string, unknown>;
+  const data = event.data && typeof event.data === "object" && !Array.isArray(event.data)
+    ? event.data as Record<string, unknown>
+    : null;
+  return {
+    eventName: typeof event.event === "string" ? event.event : "",
+    reference: typeof data?.reference === "string" ? data.reference.trim() : "",
+  };
+}
+
+export function isTerminalPaystackStatus(status: unknown): "success" | "failure" | "pending" {
+  const normalized = String(status || "").toLowerCase();
+  if (normalized === "success") return "success";
+  if (normalized === "failed" || normalized === "abandoned") return "failure";
+  return "pending";
+}
+
 export function matchesVerifiedPaymentDetails(input: {
   actualReference: unknown;
   expectedReference: string;
