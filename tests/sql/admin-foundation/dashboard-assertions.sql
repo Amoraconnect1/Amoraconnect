@@ -36,6 +36,11 @@ BEGIN
     RAISE EXCEPTION 'Non-admin must not list reports';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  BEGIN
+    PERFORM count(*) FROM public.member_report_reviews;
+    RAISE EXCEPTION 'Reporter must not read internal moderator notes';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END
 $reporter$;
 RESET ROLE;
@@ -99,17 +104,22 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- Audit columns record the reviewer and note; public settings RPC/view remain unchanged.
+-- Reviewer identity and internal note are kept in the private audit table;
+-- only the public status/timestamp remain on the reporter-readable report row.
 DO $audit$
+DECLARE v_report_id uuid;
 BEGIN
+  SELECT id INTO v_report_id FROM public.member_reports
+  WHERE details='Admin dashboard test report' AND status='resolved' AND reviewed_at IS NOT NULL;
+  IF v_report_id IS NULL THEN RAISE EXCEPTION 'Report status review was not recorded'; END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM public.member_reports
-    WHERE details='Admin dashboard test report'
-      AND status='resolved'
-      AND reviewed_by='00000000-0000-0000-0000-000000000005'
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id=v_report_id
+      AND reviewer_id='00000000-0000-0000-0000-000000000005'
+      AND previous_status='pending'
+      AND new_status='resolved'
       AND review_note='Reviewed by owner admin'
-      AND reviewed_at IS NOT NULL
-  ) THEN RAISE EXCEPTION 'Report review audit fields were not recorded'; END IF;
+  ) THEN RAISE EXCEPTION 'Private report review audit was not recorded'; END IF;
   IF NOT (SELECT reloptions @> ARRAY['security_invoker=true']
           FROM pg_class WHERE oid='public.amora_public_feature_flags'::regclass) THEN
     RAISE EXCEPTION 'Public feature view security mode changed';
