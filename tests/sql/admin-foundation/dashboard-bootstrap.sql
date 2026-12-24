@@ -9,3 +9,21 @@ ALTER TABLE public.member_reports
 ALTER TABLE public.member_reports
   DROP COLUMN IF EXISTS reviewed_by,
   DROP COLUMN IF EXISTS review_note;
+
+
+-- Analytics fixture: match timestamps and payment ledger columns used by the
+-- production-shaped analytics RPC.
+ALTER TABLE public.matches ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS public.membership_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  subscription_id uuid,
+  plan text NOT NULL,
+  amount_kes integer NOT NULL,
+  currency text NOT NULL DEFAULT 'KES',
+  provider text NOT NULL DEFAULT 'paystack',
+  reference text NOT NULL UNIQUE,
+  status text NOT NULL,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
