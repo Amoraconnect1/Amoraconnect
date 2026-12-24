@@ -507,6 +507,13 @@
       <div id="adminReportsList" class="admin-reports-list">Loading reports…</div>
     </section>
   </div>
+  <section class="admin-dashboard-panel admin-support-panel" id="adminSupportPanel" hidden>
+    <div class="admin-panel-heading"><h2>Member support inbox</h2><p>Handle private account, membership, payment and technical support requests.</p></div>
+    <label class="admin-support-filter">Status
+      <select id="adminSupportStatus"><option value="all">All requests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+    </label>
+    <div id="adminSupportList" class="admin-support-list">Loading support requests…</div>
+  </section>
   <section class="admin-dashboard-panel admin-staff-panel" id="adminStaffPanel" hidden>
     <div class="admin-panel-heading">
       <h2>Staff access</h2>
@@ -753,6 +760,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 </body>
                                                                                                 </html>
