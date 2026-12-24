@@ -354,3 +354,12 @@ Because the live admin dashboard core was applied before the new staff roles, it
 - [x] Staff tests now prove analysts cannot list reports and moderators can list and resolve a pending report through the actual RPCs, with the review event recorded in `member_report_reviews`.
 - [x] Moderator RPC tests and static assertions passed all three CI jobs in run `51548541780` on commit `5b017255ad51d9110edfe0897574ac4b833a8e19`.
 - [ ] Account-retention draft later redefines the list RPC again, preserving the same moderator authorization and adding anonymized member labels.
+
+## Member navigation cleanup — 2026-12-24
+
+The staging PWA had retained a generic member `Dashboard` page alongside the separate owner/staff Admin area. The generic page conflicted with the agreed navigation model (post-login Discover, no regular-user dashboard).
+- [x] Removed the member Dashboard page and its main-nav link; the separate permission-gated Admin page remains.
+- [x] Replaced the member dashboard refresh routine with a small membership-badge refresh on the profile, avoiding unused match/notification summary queries.
+- [x] Updated the PWA service-worker cache to `amora-auth-v68` and app asset to `app.js?v=55`.
+- [x] Added safe navigation fallback so users with an old saved `dashboard` route land on Discover after sign-in instead of seeing a blank page.
+- [ ] Await CI for the UI/navigation assertions; current preview deployment still points to an earlier documentation-only commit, so it does not yet show this UI change.
