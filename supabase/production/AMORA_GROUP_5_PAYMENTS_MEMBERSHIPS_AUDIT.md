@@ -288,7 +288,8 @@ Corrections:
 - [x] The Auth BEFORE DELETE trigger clears private review-note text only for reports involving the deleted participant or written by the deleted reviewer; non-identifying review event metadata remains.
 - [x] Disposable account-deletion tests now seed both report-review-note locations and assert all free-text notes are erased while report category/status/timestamps and private audit events remain.
 - [x] Release CI static assertions check that moderator access and private note erasure cannot regress.
-- [ ] Await CI validation of the updated retention draft and fixture.
+- [x] Moderator authorization and account-retention note-erasure tests passed all three CI jobs in run `51548541780` on commit `5b017255ad51d9110edfe0897574ac4b833a8e19`.
+- [ ] An additional assertion that non-identifying review audit events survive anonymization is queued separately.
 
 No production schema, account or payment was changed.
 
@@ -351,5 +352,5 @@ Because the live admin dashboard core was applied before the new staff roles, it
 
 - [x] The staff-management draft now replaces both report RPC authorization checks with `is_amora_staff('reports')`, preserving the existing return contract, queue ordering/limit and private review audit writes.
 - [x] Staff tests now prove analysts cannot list reports and moderators can list and resolve a pending report through the actual RPCs, with the review event recorded in `member_report_reviews`.
-- [ ] Await CI for the new moderator RPC tests and static assertions.
+- [x] Moderator RPC tests and static assertions passed all three CI jobs in run `51548541780` on commit `5b017255ad51d9110edfe0897574ac4b833a8e19`.
 - [ ] Account-retention draft later redefines the list RPC again, preserving the same moderator authorization and adding anonymized member labels.
