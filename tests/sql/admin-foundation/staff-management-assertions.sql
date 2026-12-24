@@ -41,10 +41,6 @@ BEGIN
  END IF;
  PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','moderator');
  PERFORM public.admin_set_amora_staff('00000000-0000-0000-0000-000000000002','support');
- PERFORM public.admin_revoke_amora_staff('00000000-0000-0000-0000-000000000002');
- IF EXISTS(SELECT 1 FROM public.admin_list_amora_staff() WHERE user_id='00000000-0000-0000-0000-000000000002') THEN
-  RAISE EXCEPTION 'Revoked staff must leave staff list';
- END IF;
 END
 $owner$;
 RESET ROLE;
@@ -62,6 +58,21 @@ BEGIN
  IF public.is_amora_staff_scope('moderation') THEN RAISE EXCEPTION 'Support role must not receive moderation scope'; END IF;
 END
 $support_scope$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
+DO $revoke$
+BEGIN
+ PERFORM public.admin_revoke_amora_staff('00000000-0000-0000-0000-000000000002');
+ IF EXISTS(SELECT 1 FROM public.admin_list_amora_staff() WHERE user_id='00000000-0000-0000-0000-000000000002') THEN
+  RAISE EXCEPTION 'Revoked staff must leave staff list';
+ END IF;
+END
+$revoke$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
