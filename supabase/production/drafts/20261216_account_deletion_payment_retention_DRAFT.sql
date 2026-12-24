@@ -170,6 +170,25 @@ begin
            or r.reported_user_id = old.id
       );
 
+  -- If content-target columns have been installed, erase the target reference
+  -- before participant IDs are nulled. Dynamic SQL keeps this retention trigger
+  -- compatible with deployments where the optional content-report migration is later.
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='target_type'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='target_id'
+  ) then
+    execute 'update public.member_reports set target_type=null,target_id=null where reporter_id=$1 or reported_user_id=$1'
+      using old.id;
+  elsif exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name in ('target_type','target_id')
+  ) then
+    raise exception 'Member report content-target columns are incomplete';
+  end if;
+
   -- Once either participant deletes their account, unlink BOTH participants.
   -- This prevents the surviving participant from being identifiable through the retained report.
   update public.member_reports
