@@ -289,7 +289,7 @@ Corrections:
 - [x] Disposable account-deletion tests now seed both report-review-note locations and assert all free-text notes are erased while report category/status/timestamps and private audit events remain.
 - [x] Release CI static assertions check that moderator access and private note erasure cannot regress.
 - [x] Moderator authorization and account-retention note-erasure tests passed all three CI jobs in run `51548541780` on commit `5b017255ad51d9110edfe0897574ac4b833a8e19`.
-- [ ] An additional assertion that non-identifying review audit events survive anonymization is queued separately.
+- [x] Additional assertions confirm the non-identifying review audit events survive anonymization, reviewer links are nulled, and free-text notes are erased; all three CI jobs passed in run `51548651523` on commit `4416a0ec4e99fc3696f4e6f55033cc604d049b32`.
 
 No production schema, account or payment was changed.
 
@@ -369,3 +369,7 @@ The staging PWA had retained a generic member `Dashboard` page alongside the sep
 - [x] The current 20-table public schema does not include the corresponding community, group-date, event or music feature tables. The new UI must not expose those features against the incomplete production schema.
 - [x] `discover_enabled`, `moments_enabled`, and `premium_memberships_enabled` are TRUE; `maintenance_mode` is FALSE.
 - [ ] Before client cutover, either install and validate each complete feature schema/RPC/RLS/Storage/notification contract, or owner-approve disabling the four unavailable feature flags. No live flags were changed.
+
+### Member navigation CI result
+- [x] Member dashboard removal, old saved-route fallback, PWA cache alignment and release static checks passed all three CI jobs in run `51549133325` on commit `725169a55e304dadeb19ac819fcc3e09bef12d1d`.
+- [ ] Fresh Vercel preview remains blocked by the Vercel API deployment quota; latest READY preview is older than the navigation change.
