@@ -108,13 +108,15 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 DO $owner_reconciliation$
-DECLARE v_count integer; v_amount integer; v_reference text;
+DECLARE v_count integer; v_amount integer; v_membership integer; v_skin integer;
 BEGIN
- SELECT count(*),coalesce(sum(amount_kes),0),min(reference)
- INTO v_count,v_amount,v_reference
+ SELECT count(*),coalesce(sum(amount_kes),0),
+   count(*) FILTER (WHERE payment_kind='membership' AND reference='fixture-membership-pending'),
+   count(*) FILTER (WHERE payment_kind='skin' AND reference='fixture-skin-captured')
+ INTO v_count,v_amount,v_membership,v_skin
  FROM public.admin_list_captured_unapplied_payments();
- IF v_count<>1 OR v_amount<>299 OR v_reference<>'fixture-membership-pending' THEN
-  RAISE EXCEPTION 'Owner reconciliation RPC must list the captured-unapplied membership payment without account details';
+ IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
+  RAISE EXCEPTION 'Owner reconciliation RPC must list captured membership and legacy skin payments without account details';
  END IF;
 END
 $owner_reconciliation$;
