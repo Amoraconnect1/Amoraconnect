@@ -2488,6 +2488,43 @@ async function loadAdminDashboard() {
       }
     }
   }
+
+  const capturedPanel = document.getElementById("adminCapturedPaymentsPanel");
+  const capturedList = document.getElementById("adminCapturedPaymentsList");
+  if (capturedPanel) capturedPanel.hidden = !amoraIsAdmin;
+  if (capturedList) {
+    if (!amoraIsAdmin) {
+      capturedList.textContent = "Owner administrator access required.";
+    } else {
+      capturedList.textContent = "Loading captured payments…";
+      const {data:capturedPayments,error:capturedError}=await supabase.rpc("admin_list_captured_unapplied_payments");
+      if(capturedError) {
+        capturedList.textContent = "Could not load captured payments needing reconciliation.";
+        console.error("Captured payment reconciliation error:",capturedError);
+      } else {
+        capturedList.replaceChildren();
+        if(!capturedPayments?.length) {
+          capturedList.textContent = "No captured-but-unapplied membership payments.";
+        }
+        const formatKes = amount => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(Number(amount)||0);
+        for(const payment of capturedPayments||[]) {
+          const card=document.createElement("article");
+          card.className="admin-report-card";
+          const heading=document.createElement("h3");
+          heading.textContent=`${String(payment.plan||"Membership").toUpperCase()} · ${formatKes(payment.amount_kes)}`;
+          const reference=document.createElement("p");
+          reference.textContent=`Paystack reference: ${payment.reference}`;
+          const meta=document.createElement("small");
+          const paidAt=payment.paid_at ? new Date(payment.paid_at).toLocaleString() : "Payment time unavailable";
+          meta.textContent=`${payment.provider||"Payment provider"} · ${payment.currency||"KES"} · ${paidAt}`;
+          const note=document.createElement("p");
+          note.textContent="Payment was captured but no membership entitlement was applied. Verify this reference with the provider before taking any action.";
+          card.append(heading,reference,meta,note);
+          capturedList.append(card);
+        }
+      }
+    }
+  }
 }
 
 document.getElementById("adminRefreshButton")?.addEventListener("click", loadAdminDashboard);
