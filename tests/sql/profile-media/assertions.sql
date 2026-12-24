@@ -6,8 +6,8 @@ SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 INSERT INTO public.member_profile_public_details(user_id,favorite_music,voice_intro_path)
 VALUES ('00000000-0000-0000-0000-000000000001','Afrobeats','00000000-0000-0000-0000-000000000001/voice/intro.webm');
-INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,caption,position)
-VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-12.jpg','https://example.invalid/photo-12.jpg','Photo 12',11);
+INSERT INTO public.member_profile_gallery(user_id,storage_path,caption,position)
+VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-12.jpg','Photo 12',11);
 DO $owner_a$
 BEGIN
   IF (SELECT count(*) FROM public.member_profile_public_details) <> 1
@@ -43,8 +43,8 @@ $member_b$;
 DO $cross_insert$
 BEGIN
   BEGIN
-    INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
-    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/intruder.jpg','https://example.invalid/intruder.jpg',0);
+    INSERT INTO public.member_profile_gallery(user_id,storage_path,position)
+    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/intruder.jpg',0);
     RAISE EXCEPTION 'Cross-user gallery insert was allowed';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
@@ -73,16 +73,16 @@ END
 $unique_position$;
 
 -- The database enforces a hard 12-photo cap even if a client bypasses its UI.
-INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
+INSERT INTO public.member_profile_gallery(user_id,storage_path,position)
 SELECT '00000000-0000-0000-0000-000000000001',
        '00000000-0000-0000-0000-000000000001/gallery/extra-'||g||'.jpg',
-       'https://example.invalid/extra-'||g||'.jpg', (g-1)
+       (g-1)
 FROM generate_series(1,11) AS g;
 DO $gallery_limit$
 BEGIN
   BEGIN
-    INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
-    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-13.jpg','https://example.invalid/photo-13.jpg',0);
+    INSERT INTO public.member_profile_gallery(user_id,storage_path,position)
+    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-13.jpg',0);
     RAISE EXCEPTION 'Gallery accepted a 13th photo';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
@@ -96,8 +96,8 @@ BEGIN
     RAISE EXCEPTION 'Gallery position constraint missing';
   END IF;
   BEGIN
-    INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
-    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-14.jpg','https://example.invalid/photo-14.jpg',12);
+    INSERT INTO public.member_profile_gallery(user_id,storage_path,position)
+    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-14.jpg',12);
     RAISE EXCEPTION 'Gallery accepted position 12';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
@@ -109,13 +109,14 @@ DECLARE v_public boolean; v_limit bigint; v_mimes text[];
 BEGIN
   SELECT public,file_size_limit,allowed_mime_types
   INTO v_public,v_limit,v_mimes FROM storage.buckets WHERE id='profile-media';
-  IF v_public IS DISTINCT FROM true OR v_limit <> 10485760
+  IF v_public IS DISTINCT FROM false OR v_limit <> 10485760
      OR NOT ('audio/webm'=ANY(v_mimes)) OR NOT ('image/jpeg'=ANY(v_mimes)) THEN
     RAISE EXCEPTION 'Profile media bucket configuration incorrect';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='Amora profile media upload own folder' AND cmd='INSERT')
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='Amora profile media visible members can read' AND cmd='SELECT')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='Amora profile media upload own folder' AND cmd='INSERT')
      OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='Amora profile media delete own folder' AND cmd='DELETE') THEN
-    RAISE EXCEPTION 'Profile media Storage owner policies missing';
+    RAISE EXCEPTION 'Profile media Storage visibility/owner policies missing';
   END IF;
 END
 $bucket$;
