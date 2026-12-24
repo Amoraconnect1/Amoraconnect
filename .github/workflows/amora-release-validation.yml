@@ -70,7 +70,7 @@ jobs:
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "amora_communities_read_feature_gate", "amora_community_posts_read_feature_gate", "amora_community_members_read_feature_gate", "amora_group_dates_read_feature_gate", "amora_group_date_members_read_feature_gate", "amora_events_read_feature_gate", "amora_event_rsvps_read_feature_gate", "amora_music_shares_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
-          if (!sw.includes("app.js?v=47") || !sw.includes("amora-auth-v61") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
+          if (!sw.includes("app.js?v=48") || !sw.includes("amora-auth-v62") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
           if (!html.includes('id="chatAttachButton"') || !html.includes('id="voiceMessageButton"') || !html.includes("chat-media.css?v=1")) throw new Error("Rich chat controls or styles are missing from the release page");
           if (!html.includes('id="profileGalleryInput"') || !html.includes('id="profileVoiceIntro"') || !html.includes("profile-media.css?v=1")) throw new Error("Profile gallery or voice introduction controls are missing");
           for (const feature of ["message_type, media_path, media_mime_type, duration_seconds, read_at", "createSignedUrl(message.media_path, 3600)", "mark_amora_conversation_read", "message_reactions", "chat-media"]) {
@@ -83,7 +83,15 @@ jobs:
           if (app.includes('.from("member_match_profiles").select("voice_intro_path")')) throw new Error("Voice intro replacement must read from member_profile_public_details");
           if (!app.includes('createSignedUrl(photo.storage_path, 3600)') || !app.includes('createSignedUrl(details.voice_intro_path, 3600)')) throw new Error("Profile media must use signed URLs");
           if (app.includes('.from("profile-media").getPublicUrl')) throw new Error("Profile media bucket must not use public object URLs");
-          if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=1")) throw new Error("Owner admin dashboard UI is missing");
+          if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=2")) throw new Error("Owner admin dashboard UI is missing");
+          if (!html.includes('id="adminAnalyticsContent"') || !html.includes('id="adminAnalyticsRange"')) throw new Error("Owner analytics UI is missing");
+          const analyticsDraft = readFileSync("supabase/production/drafts/20261224_admin_analytics_DRAFT.sql", "utf8");
+          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "membership_tiers", "revenue_kes", "online_5m"]) {
+            if (!analyticsDraft.includes(feature)) throw new Error("Owner analytics SQL is missing " + feature);
+          }
+          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "adminAnalyticsContent", "adminAnalyticsRange"]) {
+            if (!app.includes(feature) && !html.includes(feature)) throw new Error("Owner analytics client is missing " + feature);
+          }
           for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report"]) {
             if (!app.includes(rpc)) throw new Error(`Owner admin client is missing required RPC integration: ${rpc}`);
           }
