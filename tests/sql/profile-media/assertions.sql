@@ -60,6 +60,18 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Gallery positions must be unique per member.
+DO $unique_position$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public' AND indexname='member_profile_gallery_user_position_uidx'
+  ) THEN
+    RAISE EXCEPTION 'Unique gallery position index missing';
+  END IF;
+END
+$unique_position$;
+
 -- The database enforces a hard 12-photo cap even if a client bypasses its UI.
 INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
 SELECT '00000000-0000-0000-0000-000000000001',
