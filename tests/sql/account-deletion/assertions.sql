@@ -43,6 +43,17 @@ VALUES
    'spam', 'keep report details', 'reviewing', null,
    '10000000-0000-0000-0000-000000000001', 'reviewer private note');
 
+-- Private review history may remain, but free-text notes are also erased.
+INSERT INTO public.member_report_reviews
+  (report_id, reviewer_id, previous_status, new_status, review_note)
+VALUES
+  ('20000000-0000-0000-0000-000000000001',
+   '10000000-0000-0000-0000-000000000003',
+   'pending', 'reviewing', 'private audit note containing PII'),
+  ('20000000-0000-0000-0000-000000000002',
+   '10000000-0000-0000-0000-000000000001',
+   'pending', 'reviewing', 'reviewer-only private audit note');
+
 DELETE FROM auth.users
 WHERE id IN (
   '10000000-0000-0000-0000-000000000001',
@@ -123,6 +134,16 @@ BEGIN
      OR v_report.details <> 'keep report details'
      OR v_report.anonymized_at IS NOT NULL THEN
     RAISE EXCEPTION 'Reviewer-only deletion should clear reviewer data but preserve report participants';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id IN (
+      '20000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000002'
+    ) AND review_note IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Private moderator free-text notes must be erased on participant or reviewer deletion';
   END IF;
 END
 $assert$;
