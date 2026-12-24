@@ -157,3 +157,12 @@ The staging Paystack initializer previously accepted a named branch-preview orig
 - [x] Payment-origin hardening validation run `51587592526` completed with all three jobs successful, including the static assertion that the named branch-preview origin is absent from the payment initializer.
 - [x] Added the member-facing support request form and own-ticket history UI to the staging client; the browser writes only a member-owned support ticket and reads through the table's owner-scoped RLS policy. It displays staff replies without exposing other members' tickets.
 - [ ] Member support UI and its cache/version assertions are awaiting the next CI run; the UI must not be deployed until the support inbox migration is applied in production.
+
+
+## Payment attempt preflight — latest read-only check
+
+- [x] No member currently has more than one pending membership payment; the pending-payment unique-index preflight currently has zero duplicate groups.
+- [x] Live payment status constraint currently allows only `pending`, `successful`, `failed`, and `refunded`; it does not yet allow `captured_unapplied`.
+- [x] Live `membership_payments.user_id` remains NOT NULL, the pending unique index is absent, and the member-scoped status RPC is absent.
+- [x] Live `profile_skin_purchases` status constraint does not yet allow `captured_unapplied`; `user_id` is also NOT NULL.
+- [ ] Apply payment-attempt safeguards only after payment grants and renewal ordering is reconciled, then apply account-retention FK changes after the moderation prerequisites. The zero-duplicate preflight is a point-in-time check and must be repeated immediately before any approved DDL.
