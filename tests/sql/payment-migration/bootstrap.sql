@@ -141,6 +141,15 @@ CREATE TABLE public.member_report_reviews (
 );
 GRANT ALL ON public.member_report_reviews TO service_role;
 
+ALTER TABLE public.member_reports
+  ADD COLUMN target_type text,
+  ADD COLUMN target_id uuid,
+  ADD CONSTRAINT member_reports_target_check
+    CHECK (
+      (target_type IS NULL AND target_id IS NULL)
+      OR (target_type IN ('community_post','event','group_date','music_share') AND target_id IS NOT NULL)
+    );
+
 CREATE TABLE public.membership_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
