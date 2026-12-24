@@ -10,7 +10,7 @@ ON CONFLICT(id) DO NOTHING;
 INSERT INTO public.profiles(id,username,display_name,visibility,is_discoverable) VALUES
  ('00000000-0000-0000-0000-000000000002','music_owner','Music Owner','public',true),
  ('00000000-0000-0000-0000-000000000003','music_member','Music Member','members',true),
- ('00000000-0000-0000-0000/000000000004','private_music','Private Music','private',false),
+ ('00000000-0000-0000-0000-000000000004','private_music','Private Music','private',false),
  ('00000000-0000-0000-0000-000000000005','blocked_music','Blocked Music','public',true)
 ON CONFLICT(id) DO UPDATE SET
  username=excluded.username,display_name=excluded.display_name,
@@ -32,7 +32,7 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 SELECT set_config('test.share_id', :'share_id', false);
 
--- A discoverable member can read the share.
+-- A discoverable member can read the public share.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
@@ -49,14 +49,23 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- Private/non-discoverable and blocked members cannot see the share.
+-- A private/non-discoverable author can create a share, but it is hidden from others.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+SELECT public.create_amora_music_share('Private song','Private artist',null,null) AS private_share_id \gset
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+SELECT set_config('test.private_share_id', :'private_share_id', false);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $private_profile$
 BEGIN
- IF (SELECT count(*) FROM public.amora_music_shares WHERE id=current_setting('test.share_id')::uuid)<>0 THEN
-  RAISE EXCEPTION 'Private/non-discoverable profiles must not appear in Music Discovery';
+ IF (SELECT count(*) FROM public.amora_music_shares WHERE id=current_setting('test.private_share_id')::uuid)<>0 THEN
+  RAISE EXCEPTION 'Private/non-discoverable authors must not appear in Music Discovery';
  END IF;
 END
 $private_profile$;
