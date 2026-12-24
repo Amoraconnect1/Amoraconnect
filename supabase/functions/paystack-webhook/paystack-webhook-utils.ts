@@ -27,3 +27,20 @@ export async function isValidPaystackSignature(
   const digest = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody)));
   return constantTimeEqual(digest, signature.toLowerCase());
 }
+
+export function matchesVerifiedPaymentDetails(input: {
+  actualReference: unknown;
+  expectedReference: string;
+  actualAmount: unknown;
+  expectedAmount: number;
+  actualCurrency: unknown;
+  expectedCurrency: string;
+  actualEmail: unknown;
+  expectedEmail: string;
+}): boolean {
+  return String(input.actualReference || "") === input.expectedReference &&
+    Number(input.actualAmount) === input.expectedAmount &&
+    String(input.actualCurrency || "") === input.expectedCurrency &&
+    typeof input.actualEmail === "string" &&
+    input.actualEmail.toLowerCase() === input.expectedEmail.toLowerCase();
+}
