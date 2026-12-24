@@ -50,7 +50,7 @@ as $fn$
 declare v_old text;
 begin
  if not public.is_amora_admin() then raise exception 'Owner access required' using errcode='42501'; end if;
- if p_user_id is null or p_user_id=(select auth.uid()) or p_role not in ('analyst','moderator','support') then
+ if p_user_id is null or p_user_id=(select auth.uid()) or p_role is null or p_role not in ('analyst','moderator','support') then
   raise exception 'Invalid staff account or role' using errcode='22023'; end if;
  if not exists(select 1 from auth.users u where u.id=p_user_id) then raise exception 'Member account not found' using errcode='P0002'; end if;
  select staff_role into v_old from public.amora_admin_staff where user_id=p_user_id for update;
