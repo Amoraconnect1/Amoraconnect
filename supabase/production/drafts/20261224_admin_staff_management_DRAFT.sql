@@ -28,7 +28,8 @@ as $fn$
   exists(select 1 from public.amora_admins a where a.user_id=(select auth.uid()))
   or exists(select 1 from public.amora_admin_staff s where s.user_id=(select auth.uid())
    and ((s.staff_role='analyst' and p_permission='analytics')
-    or (s.staff_role in ('moderator','support') and p_permission='reports')))
+    or (s.staff_role='moderator' and p_permission='reports')
+    or (s.staff_role='support' and p_permission='support')))
  ),false);
 $fn$;
 revoke all on function public.is_amora_staff(text) from public,anon;
