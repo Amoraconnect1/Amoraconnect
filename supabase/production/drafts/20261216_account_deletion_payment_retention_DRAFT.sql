@@ -39,8 +39,13 @@ begin
   end if;
 
   if to_regprocedure('public.is_amora_admin()') is null
+     or to_regprocedure('public.is_amora_staff(text)') is null
      or to_regprocedure('public.admin_list_member_reports()') is null then
-    raise exception 'Apply the trusted admin authorization and report moderation foundation before report anonymization';
+    raise exception 'Apply the trusted admin/staff authorization and report moderation foundation before report anonymization';
+  end if;
+
+  if to_regclass('public.member_report_reviews') is null then
+    raise exception 'Apply the private report review audit table before account-deletion retention';
   end if;
 
   if not exists (
@@ -170,6 +175,19 @@ begin
      set review_note = null
    where reviewed_by = old.id;
 
+  -- Moderator notes live in a separate private audit table. They are still
+  -- free text and must be erased when a report participant or its reviewer
+  -- deletes their account; keep the non-identifying review event metadata.
+  update public.member_report_reviews
+     set review_note = null
+   where reviewer_id = old.id
+      or report_id in (
+        select r.id
+        from public.member_reports r
+        where r.anonymized_at is not null
+          and (r.reporter_id is null or r.reported_user_id is null)
+      );
+
   return old;
 end;
 $$;
@@ -203,7 +221,7 @@ security definer
 set search_path = ''
 as $admin_list$
 begin
-  if not public.is_amora_admin() then
+  if not public.is_amora_staff('reports') then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
@@ -218,7 +236,8 @@ begin
   left join public.profiles reported on reported.id = r.reported_user_id
   left join public.profiles reporter on reporter.id = r.reporter_id
   where r.status in ('pending','reviewing')
-  order by r.created_at asc;
+  order by case when r.status='pending' then 0 else 1 end, r.created_at asc
+  limit 100;
 end;
 $admin_list$;
 
