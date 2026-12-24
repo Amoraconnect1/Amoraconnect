@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
+  <link rel="stylesheet" href="chat-media.css?v=1">
 </head>
 <body>
   <header class="topbar">
@@ -191,6 +192,11 @@
         </header>
         <div id="chatMessages" class="amora-chat-messages"></div>
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
+        <div class="chat-media-toolbar" aria-label="Chat attachments">
+          <input id="chatMediaInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
+          <button type="button" id="chatAttachButton" class="chat-tool-button" aria-label="Attach photo or video" title="Attach photo or video">＋</button>
+          <button type="button" id="voiceMessageButton" class="chat-tool-button" aria-label="Record voice message" title="Record voice message">🎙</button>
+        </div>
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
           <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
