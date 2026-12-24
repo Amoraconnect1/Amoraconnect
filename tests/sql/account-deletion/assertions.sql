@@ -26,6 +26,31 @@ VALUES
   ('10000000-0000-0000-0000-000000000001', 'plus', 299, 'retain-membership-success', 'successful', now()),
   ('10000000-0000-0000-0000-000000000001', 'vip', 499, 'late-membership-after-delete', 'pending', null);
 
+-- A captured provider charge with no surviving member link must appear in the
+-- owner-only reconciliation queue without exposing any account identifier.
+INSERT INTO public.membership_payments
+  (user_id,plan,amount_kes,currency,provider,reference,status,paid_at)
+VALUES
+  (null,'plus',299,'KES','paystack','captured-deleted-member','captured_unapplied',now());
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+DO $captured_admin_queue$
+DECLARE v_count integer; v_amount integer; v_reference text;
+BEGIN
+ SELECT count(*),coalesce(sum(amount_kes),0),min(reference)
+ INTO v_count,v_amount,v_reference
+ FROM public.admin_list_captured_unapplied_payments();
+ IF v_count<>1 OR v_amount<>299 OR v_reference<>'captured-deleted-member' THEN
+  RAISE EXCEPTION 'Owner reconciliation queue must show a captured payment with a deleted member link';
+ END IF;
+END
+$captured_admin_queue$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
 -- Legacy skin payment summaries are also retained, but no longer grant a deleted account an entitlement.
 INSERT INTO public.profile_skin_purchases
   (user_id, skin_id, amount_kes, reference, status, paid_at)
