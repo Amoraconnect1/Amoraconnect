@@ -233,3 +233,14 @@ Release validation run 140 additionally passed the expanded shared-context tests
 - The analytics and staff permission drafts passed disposable PostgreSQL privacy/aggregate assertions in GitHub Actions run 704; the expanded role boundary and payment status RPC checks passed in run 728.
 - This is aggregate operational reporting, not a transaction-level payment ledger UI. No provider references or payment secrets are exposed in the analytics cards.
 - The analytics and staff SQL remain un-applied drafts. No production reporting tables/functions were changed.
+
+## Browser RPC contract reconciliation — 2026-12-24
+
+A final cross-file check found that the browser client calls `get_amora_visible_profile_skins(uuid[])`, while the later tier/privacy draft originally defined `get_amora_visible_profile_skin_selections(uuid[])`. The earlier renewal/expiry draft defined the browser's expected name, but its visibility predicate was weaker than the later reviewed tier/privacy implementation. This would have left the client calling a function with incomplete block/incognito/shared-context protections if the drafts were assembled as-is.
+
+- [x] Updated `20261217_tier_based_skin_entitlements_DRAFT.sql` to define and grant the exact browser RPC name, `get_amora_visible_profile_skins(uuid[])`, while retaining the stronger tier/privacy visibility predicate.
+- [x] The secure implementation checks app availability, mutual blocks, Discover visibility, incognito exceptions, active Speed Date peers and feature-gated shared community/group-date/event contexts, and only returns currently entitled skin selections.
+- [ ] Confirm migration assembly applies the later secure definition after the earlier renewal/expiry draft, and add an explicit browser-RPC contract assertion to CI if one is not already present.
+- [ ] Run the full predicate matrix on isolated production-shaped Supabase before production approval.
+
+This correction is source-only. No production SQL, deployment, account or payment was changed.
