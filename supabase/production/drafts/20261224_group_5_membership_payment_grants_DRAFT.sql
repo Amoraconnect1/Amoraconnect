@@ -83,8 +83,9 @@ grant execute on function public.get_amora_membership_payment_status(text) to au
 -- manual reconciliation in the Paystack dashboard.
 create or replace function public.admin_list_captured_unapplied_payments()
 returns table(
+  payment_kind text,
   reference text,
-  plan text,
+  plan_or_skin text,
   amount_kes integer,
   currency text,
   provider text,
@@ -101,10 +102,20 @@ begin
     raise exception 'Owner administrator access required' using errcode='42501';
   end if;
   return query
-  select p.reference,p.plan,p.amount_kes,p.currency,p.provider,p.paid_at,p.created_at
-  from public.membership_payments p
-  where p.status='captured_unapplied'
-  order by p.paid_at desc nulls last,p.created_at desc
+  select captured.payment_kind,captured.reference,captured.plan_or_skin,
+    captured.amount_kes,captured.currency,captured.provider,captured.paid_at,captured.created_at
+  from (
+    select 'membership'::text as payment_kind,p.reference,p.plan as plan_or_skin,
+      p.amount_kes,p.currency,p.provider,p.paid_at,p.created_at
+    from public.membership_payments p
+    where p.status='captured_unapplied'
+    union all
+    select 'skin'::text as payment_kind,s.reference,s.skin_id as plan_or_skin,
+      s.amount_kes,s.currency,s.provider,s.paid_at,s.created_at
+    from public.profile_skin_purchases s
+    where s.status='captured_unapplied'
+  ) captured
+  order by captured.paid_at desc nulls last,captured.created_at desc
   limit 500;
 end;
 $admin$;
