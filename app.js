@@ -2508,29 +2508,6 @@ async function loadNotifications(user) {
     list.append(item);
   });
 }
-// VIEW NOTIFICATIONS BUTTON
-const viewNotificationsButton =
-  document.getElementById("viewNotificationsButton");
-
-viewNotificationsButton?.addEventListener("click", async () => {
-  if (!authReady) {
-    showToast("Please wait while Amora connects.");
-    return;
-  }
-
-  const {
-    data: { session },
-    error
-  } = await supabase.auth.getSession();
-
-  if (error || !session?.user) {
-    showToast("Please log in to view notifications.");
-    return;
-  }
-
-  navigate("notifications");
-  await loadNotifications(session.user);
-});
 // Open the dedicated notifications page from the top bell.
 document.querySelector(".notification-icon")?.addEventListener("click", async event => {
   event.preventDefault();
