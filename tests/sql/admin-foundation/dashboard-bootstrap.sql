@@ -27,3 +27,6 @@ CREATE TABLE IF NOT EXISTS public.membership_payments (
   paid_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Supabase Auth includes account creation timestamps; mirror that column in the minimal fixture.
+ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
