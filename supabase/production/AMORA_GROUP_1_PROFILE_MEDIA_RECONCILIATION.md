@@ -32,4 +32,6 @@ The test asserts owner-only metadata access for a private profile, cross-user in
 
 ## Current staging-branch integration status
 
-The staging branch's current `app.js` does not contain the profile-gallery or voice-intro client calls found on the older `amora-prelaunch` source branch. The production-specific schema draft is therefore not sufficient to enable the feature: the UI/client implementation must be deliberately ported and reconciled as a separate release change. Do not assume the old branch's client code is already in the staged release.
+The staging branch now includes a dedicated profile gallery and voice-introduction panel in `index.html` and matching `app.js` handlers. The voice replacement flow reads and writes `member_profile_public_details.voice_intro_path` consistently, removes failed uploads, cleans up the previous audio after a successful replacement, and validates the 30-second duration and 5 MB limit. Gallery uploads enforce the 12-photo client cap, use owner-folder paths, remove failed uploads, and allow owners to remove their own photos.
+
+These client changes are on the draft staging branch only. The active `main` and `amora/release-prep-2026-12-18` branches have not been updated, and production does not yet contain the required profile media tables or bucket. Do not deploy or merge the client feature until the production-specific migration has been separately approved and applied.
