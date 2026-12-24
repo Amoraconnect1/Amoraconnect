@@ -9,3 +9,10 @@ DROP TABLE IF EXISTS public.amora_group_dates CASCADE;
 
 -- Production profiles include avatar_url; add it to the smaller shared test fixture.
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url text;
+
+-- Production notifications include presentation and read-state fields that the
+-- shared release fixture intentionally omits.
+ALTER TABLE public.notifications
+  ADD COLUMN IF NOT EXISTS title text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS body text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS read_at timestamptz;
