@@ -28,6 +28,7 @@
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
       <button data-page="group-dates" class="nav-link">Group Dates</button>
+      <button data-page="communities" class="nav-link">Communities</button>
        <button data-page="profile" class="nav-link">My Profile</button>
        <button data-page="admin" data-admin-only="true" class="nav-link" hidden>Admin</button>
       <button data-page="messages" class="nav-link">Messages</button>
@@ -44,6 +45,7 @@
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="group-dates">👥 <span>Group Dates</span></button>
+    <button type="button" data-page="communities">✦ <span>Community</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="admin" data-admin-only="true" hidden>⚙ <span>Admin</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
@@ -512,6 +514,45 @@
       <h2>Your group dates</h2>
       <p>Invitations, upcoming plans and replies appear here.</p>
       <div id="groupDateList" class="group-date-list">Loading your group dates…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="communities">
+  <div class="section-heading">
+    <span class="eyebrow">Find your people</span>
+    <h1>Communities</h1>
+    <p>Join conversations around shared interests, meet members and share what you enjoy.</p>
+  </div>
+  <div class="community-layout">
+    <section class="profile-panel community-create-panel">
+      <h2>Create a community</h2>
+      <form id="communityCreateForm" class="profile-form community-create-form">
+        <label for="communityName">Community name</label>
+        <input id="communityName" name="name" type="text" minlength="3" maxlength="60" required placeholder="Nairobi creatives">
+        <label for="communityTopic">Topic</label>
+        <select id="communityTopic" name="topic" required>
+          <option value="Music">Music</option>
+          <option value="Movies & Anime">Movies & Anime</option>
+          <option value="Food & Cooking">Food & Cooking</option>
+          <option value="Travel">Travel</option>
+          <option value="Fitness & Wellness">Fitness & Wellness</option>
+          <option value="Books & Learning">Books & Learning</option>
+          <option value="Gaming">Gaming</option>
+          <option value="Photography & Art">Photography & Art</option>
+          <option value="Faith & Values">Faith & Values</option>
+          <option value="Other">Other</option>
+        </select>
+        <label for="communityDescription">Description</label>
+        <textarea id="communityDescription" name="description" rows="3" minlength="10" maxlength="300" required placeholder="What brings people together here?"></textarea>
+        <button class="btn primary" type="submit">Create community</button>
+        <p id="communityCreateStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel community-explore-panel">
+      <h2>Explore communities</h2>
+      <p>Join a community to read and share posts.</p>
+      <div id="communityList" class="community-list">Loading communities…</div>
     </section>
   </div>
 </section>
