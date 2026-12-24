@@ -834,3 +834,13 @@ This section supersedes older assumptions in the preliminary map where they conf
 - PR #7 remains draft/unmerged. Production DB, payment settings and production deployment remain unchanged.
 
 **Next safe work:** create and test a narrowly scoped production moderation-foundation migration (including a preflight against the exact live report constraints/FKs), then rerun the complete disposable suite. No live migration should be run without explicit owner approval.
+
+
+### Report moderation foundation candidate added — 2026-12-24
+
+- Added `20261224_member_report_moderation_foundation_DRAFT.sql`. It is deliberately narrower than the older shared-profile draft: it adds only nullable `member_reports.reviewed_by` (UUID FK to Auth users with ON DELETE SET NULL) and nullable `review_note` (maximum 500 characters).
+- The candidate has a production-baseline preflight for the existing `member_reports`, `member_report_reviews`, profile label fields, `reviewed_at`, and both participant cascade FKs. It rejects unexpected pre-existing column types or mismatched constraint definitions.
+- It does not replace report RPCs, alter RLS/grants, modify report rows, or anonymize existing data. The live report RPCs therefore remain owner-only until the separate tested staff-management migration is installed.
+- Added disposable assertions that require the fixture to begin without these two columns, apply the candidate, preserve the legacy report row, verify nullable types and the reviewer FK, accept a 500-character note, reject a 501-character note, and confirm authenticated users have no direct UPDATE privilege.
+- CI now applies this candidate before the staff-management draft in the disposable admin dashboard fixture. The latest workflow run after the psql escaping correction is `51584331324` (in progress at last check); do not claim this candidate passed until that run completes successfully.
+- This remains a DRAFT only. No production migration was executed. Once CI passes, the next prerequisite is a reviewed production-specific rollout script/order, not a direct click/run against the live project.
