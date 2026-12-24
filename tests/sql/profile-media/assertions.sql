@@ -8,6 +8,9 @@ INSERT INTO public.member_profile_public_details(user_id,favorite_music,voice_in
 VALUES ('00000000-0000-0000-0000-000000000001','Afrobeats','00000000-0000-0000-0000-000000000001/voice/intro.webm');
 INSERT INTO public.member_profile_gallery(user_id,storage_path,caption,position)
 VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-12.jpg','Photo 12',11);
+INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
+VALUES ('profile-media','00000000-0000-0000-0000-000000000001/gallery/photo-12.jpg',
+        '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001');
 DO $owner_a$
 BEGIN
   IF (SELECT count(*) FROM public.member_profile_public_details) <> 1
@@ -32,6 +35,12 @@ BEGIN
   IF v_details <> 0 OR v_gallery <> 0 THEN
     RAISE EXCEPTION 'Member B can see private profile media metadata';
   END IF;
+  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='profile-media') <> 0 THEN
+    RAISE EXCEPTION 'Member B can access private owner profile media objects';
+  END IF;
+  INSERT INTO storage.objects(bucket_id,name,owner_id,owner)
+  VALUES ('profile-media','00000000-0000-0000-0000-000000000002/gallery/member-b.jpg',
+          '00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000002');
   UPDATE public.member_profile_public_details SET favorite_music='Changed';
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN RAISE EXCEPTION 'Member B changed Member A profile details'; END IF;
@@ -56,6 +65,21 @@ BEGIN
   END;
 END
 $cross_insert$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- A can read B's media because B's profile is discoverable and members-visible.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $visible_profile$
+BEGIN
+  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='profile-media') <> 2 THEN
+    RAISE EXCEPTION 'Visible member profile media is not readable with authenticated signed access';
+  END IF;
+END
+$visible_profile$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
