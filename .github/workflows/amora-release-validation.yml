@@ -180,6 +180,14 @@ jobs:
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
       - name: Assert notification type and match-link compatibility
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/assertions.sql
+      - name: Build isolated Moment expiry fixture
+        run: |
+          createdb amora_moment_expiry_test
+          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+      - name: Apply production-specific Moment expiry slice
+        run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_moment_expiry_only_DRAFT.sql
+      - name: Assert Moment expiry backfill, RLS and Storage visibility
+        run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/moment-expiry/assertions.sql
 
   release-foundation-postgres:
     name: Disposable PostgreSQL feature, privacy, skin and TURN checks
