@@ -5,23 +5,24 @@
 
 begin;
 
-alter table public.member_reports
-  add column if not exists reviewed_by uuid references auth.users(id) on delete set null,
-  add column if not exists review_note text;
-
-do $amora$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid='public.member_reports'::regclass
-      and conname='member_reports_review_note_limit'
-  ) then
-    alter table public.member_reports
-      add constraint member_reports_review_note_limit
-      check (review_note is null or char_length(review_note)<=500);
-  end if;
-end
-$amora$;
+-- Keep internal moderator notes and reviewer identities out of the reporter-readable
+-- member_reports row. The audit table has no anon/authenticated grants or policies.
+create table if not exists public.member_report_reviews (
+  id uuid primary key default gen_random_uuid(),
+  report_id uuid not null references public.member_reports(id) on delete cascade,
+  reviewer_id uuid not null references auth.users(id) on delete restrict,
+  previous_status text not null check (previous_status in ('pending','reviewing')),
+  new_status text not null check (new_status in ('reviewing','resolved','dismissed')),
+  review_note text,
+  created_at timestamptz not null default now(),
+  constraint member_report_reviews_note_limit
+    check (review_note is null or char_length(review_note)<=500)
+);
+alter table public.member_report_reviews enable row level security;
+revoke all on public.member_report_reviews from public,anon,authenticated;
+grant all on public.member_report_reviews to service_role;
+create index if not exists member_report_reviews_report_idx
+  on public.member_report_reviews(report_id,created_at desc);
 
 create index if not exists member_reports_admin_queue_idx
   on public.member_reports(status,created_at desc);
@@ -142,7 +143,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $amora$
-declare v_report_id uuid;
+declare v_report_id uuid; v_previous_status text;
 begin
   if not public.is_amora_admin() then
     raise exception 'Administrator access required' using errcode='42501';
@@ -154,18 +155,24 @@ begin
     raise exception 'Review note is too long' using errcode='22001';
   end if;
 
-  update public.member_reports
-     set status=p_status,
-         reviewed_at=now(),
-         reviewed_by=(select auth.uid()),
-         review_note=nullif(trim(p_review_note),'')
-   where id=p_report_id
-     and status in ('pending','reviewing')
-   returning id into v_report_id;
-
-  if v_report_id is null then
+  select status into v_previous_status
+    from public.member_reports
+   where id=p_report_id and status in ('pending','reviewing')
+   for update;
+  if v_previous_status is null then
     raise exception 'Pending or reviewing report was not found' using errcode='P0002';
   end if;
+
+  update public.member_reports
+     set status=p_status, reviewed_at=now()
+   where id=p_report_id
+   returning id into v_report_id;
+
+  insert into public.member_report_reviews(
+    report_id,reviewer_id,previous_status,new_status,review_note
+  ) values (
+    v_report_id,(select auth.uid()),v_previous_status,p_status,nullif(trim(p_review_note),'')
+  );
 end;
 $amora$;
 revoke all on function public.admin_review_member_report(uuid,text,text) from public,anon;
