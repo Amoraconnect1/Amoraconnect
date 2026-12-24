@@ -1417,6 +1417,95 @@ async function loadAdminSupportTickets() {
     card.append(heading,member,message,reply,status,save); list.append(card);
   }
 }
+async function loadMySupportTickets(user) {
+  const list = document.getElementById("memberSupportTickets");
+  if (!list) return;
+  if (!user || !supabase) {
+    list.textContent = "Sign in to view your support requests.";
+    return;
+  }
+  list.textContent = "Loading your support requests…";
+  const { data, error } = await supabase
+    .from("amora_support_tickets")
+    .select("id,category,subject,message,status,staff_reply,created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) {
+    list.textContent = "Your support history is temporarily unavailable.";
+    console.error("Member support history error:", error);
+    return;
+  }
+  list.replaceChildren();
+  const tickets = data || [];
+  if (!tickets.length) {
+    list.textContent = "You have not sent a support request yet.";
+    return;
+  }
+  for (const ticket of tickets) {
+    const card = document.createElement("article");
+    card.className = "amora-member-support-ticket";
+    const heading = document.createElement("h4");
+    heading.textContent = ticket.subject;
+    const meta = document.createElement("small");
+    meta.textContent = `${ticket.category.replace("_", " ")} · ${ticket.status.replace("_", " ")} · ${new Date(ticket.created_at).toLocaleDateString()}`;
+    const message = document.createElement("p");
+    message.textContent = ticket.message;
+    card.append(heading, meta, message);
+    if (ticket.staff_reply) {
+      const reply = document.createElement("p");
+      const label = document.createElement("strong");
+      label.textContent = "Amora support: ";
+      reply.append(label, document.createTextNode(ticket.staff_reply));
+      card.append(reply);
+    }
+    list.append(card);
+  }
+}
+
+const memberSupportForm = document.getElementById("memberSupportForm");
+if (memberSupportForm) {
+  memberSupportForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = document.getElementById("memberSupportStatus");
+    const submit = memberSupportForm.querySelector('button[type="submit"]');
+    if (!supabase || !amoraAuthenticated) {
+      if (status) status.textContent = "Please sign in before sending a support request.";
+      return;
+    }
+    const formData = new FormData(memberSupportForm);
+    const category = String(formData.get("category") || "");
+    const subject = String(formData.get("subject") || "").trim();
+    const message = String(formData.get("message") || "").trim();
+    if (subject.length < 4 || subject.length > 100 || message.length < 15 || message.length > 3000) {
+      if (status) status.textContent = "Check the subject and message lengths, then try again.";
+      return;
+    }
+    submit.disabled = true;
+    if (status) status.textContent = "Sending your request…";
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw userError || new Error("Please sign in again.");
+      const { error } = await supabase.from("amora_support_tickets").insert({
+        user_id: userData.user.id,
+        category,
+        subject,
+        message
+      });
+      if (error) throw error;
+      memberSupportForm.reset();
+      if (status) status.textContent = "Your support request has been sent.";
+      showToast("Support request sent.");
+      await loadMySupportTickets(userData.user);
+    } catch (error) {
+      if (status) status.textContent = "We could not send your request. Please try again later.";
+      showToast(error.message || "Could not send support request.");
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 async function loadAdminDashboard() {
   const hasDashboardAccess = amoraAuthenticated && (amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport);
   if (!hasDashboardAccess) {
@@ -3516,6 +3605,7 @@ async function startAuth() {
     await loadMyProfile(session?.user || null);
     await loadProfileSkins(session?.user || null);
     await loadMoments(session?.user || null);
+    await loadMySupportTickets(session?.user || null);
     await verifyMembershipPayment();
 
     supabase.auth.onAuthStateChange((event, sessionNow) => {
@@ -3534,6 +3624,7 @@ onlineUserIds = new Set();
         loadDiscover(null);
         loadProfileSkins(null);
         loadMoments(null);
+        loadMySupportTickets(null);
         activeConversationId = null;
         if (typingChannel) {
   supabase.removeChannel(typingChannel);
@@ -3578,6 +3669,7 @@ if (chatWindow) chatWindow.hidden = true;
         loadMatchedConversations(sessionNow.user);
         loadProfileSkins(sessionNow.user);
         loadMoments(sessionNow.user);
+        loadMySupportTickets(sessionNow.user);
       }
     });
 
