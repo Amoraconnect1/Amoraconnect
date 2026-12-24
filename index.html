@@ -26,6 +26,7 @@
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
        <button data-page="profile" class="nav-link">My Profile</button>
+       <button data-page="admin" data-admin-only="true" class="nav-link" hidden>Admin</button>
       <button data-page="dashboard" class="nav-link">Dashboard</button>
       <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="plans" class="nav-link">Membership</button>
@@ -41,6 +42,7 @@
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
+    <button type="button" data-page="admin" data-admin-only="true" hidden>⚙ <span>Admin</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
   </nav>
@@ -458,6 +460,33 @@
       </div>
 
     </aside>
+  </div>
+</section>
+
+<section class="page section-wrap admin-dashboard-page" id="admin">
+  <div class="admin-dashboard-heading">
+    <div>
+      <span class="eyebrow">OWNER CONTROL CENTRE</span>
+      <h1>Amora Admin</h1>
+      <p>Manage platform availability, feature switches and member reports.</p>
+    </div>
+    <button type="button" class="btn secondary" id="adminRefreshButton">Refresh</button>
+  </div>
+  <div class="admin-dashboard-grid">
+    <section class="admin-dashboard-panel">
+      <div class="admin-panel-heading">
+        <h2>Platform settings</h2>
+        <p>Changes are saved securely through administrator-only database functions.</p>
+      </div>
+      <div id="adminSettingsList" class="admin-settings-list">Loading settings…</div>
+    </section>
+    <section class="admin-dashboard-panel">
+      <div class="admin-panel-heading">
+        <h2>Member reports</h2>
+        <p>Review reports privately. Internal notes are visible only to administrators.</p>
+      </div>
+      <div id="adminReportsList" class="admin-reports-list">Loading reports…</div>
+    </section>
   </div>
 </section>
 
