@@ -71,6 +71,9 @@ jobs:
           const eventsDraft = readFileSync("supabase/production/drafts/20261224_events_foundation_DRAFT.sql", "utf8");
           const eventsTests = readFileSync("tests/sql/events/assertions.sql", "utf8");
           if (!eventsDraft.includes("public.are_users_blocked") || !eventsDraft.includes("public.is_amora_feature_enabled('events_enabled')") || !eventsTests.includes("This event is full.") || !eventsTests.includes("blocked_attendee")) throw new Error("Events must enforce capacity, block safety and feature gates");
+          const musicDraft = readFileSync("supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql", "utf8");
+          const musicTests = readFileSync("tests/sql/music/assertions.sql", "utf8");
+          if (!musicDraft.includes("public.are_users_blocked") || !musicDraft.includes("public.is_amora_feature_enabled('music_enabled')") || !musicDraft.includes("https://[^[:space:]]+") || !musicTests.includes("Private/non-discoverable authors") || !musicTests.includes("Blocked members must not see music shares")) throw new Error("Music Discovery must enforce visibility, HTTPS and block privacy");
           if (!html.includes("styles.css?v=53") || !sw.includes("./styles.css?v=53")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
           if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
@@ -458,3 +461,13 @@ jobs:
         run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
       - name: Assert Events capacity, RSVP, block and feature gates
         run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f tests/sql/events/assertions.sql
+      - name: Build isolated Music Discovery production-baseline fixture
+        run: |
+          createdb amora_music_test
+          PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f tests/sql/music/bootstrap.sql
+      - name: Apply feature flag helpers to Music fixture
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Music Discovery foundation
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Assert Music discoverability, HTTPS, block and feature gates
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f tests/sql/music/assertions.sql
