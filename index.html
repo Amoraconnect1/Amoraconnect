@@ -29,6 +29,8 @@
       <button data-page="moments" class="nav-link">Moments</button>
       <button data-page="group-dates" class="nav-link">Group Dates</button>
       <button data-page="communities" class="nav-link">Communities</button>
+      <button data-page="events" class="nav-link">Events</button>
+      <button data-page="music" class="nav-link">Music</button>
        <button data-page="profile" class="nav-link">My Profile</button>
        <button data-page="admin" data-admin-only="true" class="nav-link" hidden>Admin</button>
       <button data-page="messages" class="nav-link">Messages</button>
@@ -46,6 +48,8 @@
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
     <button type="button" data-page="group-dates">👥 <span>Group Dates</span></button>
     <button type="button" data-page="communities">✦ <span>Community</span></button>
+    <button type="button" data-page="events">📅 <span>Events</span></button>
+    <button type="button" data-page="music">♫ <span>Music</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="admin" data-admin-only="true" hidden>⚙ <span>Admin</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
@@ -553,6 +557,77 @@
       <h2>Explore communities</h2>
       <p>Join a community to read and share posts.</p>
       <div id="communityList" class="community-list">Loading communities…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="events">
+  <div class="section-heading">
+    <span class="eyebrow">Meet beyond the screen</span>
+    <h1>Events</h1>
+    <p>Discover local meetups and shared experiences. RSVP places are capacity-limited and block-aware.</p>
+  </div>
+  <div class="events-layout">
+    <section class="profile-panel event-create-panel">
+      <h2>Host an event</h2>
+      <form id="eventCreateForm" class="profile-form event-create-form">
+        <label for="eventTitle">Event name</label>
+        <input id="eventTitle" name="title" type="text" minlength="3" maxlength="80" required placeholder="Community coffee">
+        <label for="eventCategory">Category</label>
+        <select id="eventCategory" name="category" required>
+          <option value="Social & Coffee">Social & Coffee</option>
+          <option value="Food & Dining">Food & Dining</option>
+          <option value="Outdoor & Adventure">Outdoor & Adventure</option>
+          <option value="Sports & Fitness">Sports & Fitness</option>
+          <option value="Music & Entertainment">Music & Entertainment</option>
+          <option value="Arts & Culture">Arts & Culture</option>
+          <option value="Learning & Networking">Learning & Networking</option>
+          <option value="Other">Other</option>
+        </select>
+        <label for="eventVenue">Venue</label>
+        <input id="eventVenue" name="venue" type="text" minlength="3" maxlength="180" required placeholder="A public venue or meeting point">
+        <label for="eventStartsAt">Date and time</label>
+        <input id="eventStartsAt" name="starts_at" type="datetime-local" required>
+        <label for="eventDescription">Details</label>
+        <textarea id="eventDescription" name="description" rows="3" minlength="5" maxlength="600" required placeholder="What should attendees know?"></textarea>
+        <label for="eventCapacity">Capacity (optional, 2–200)</label>
+        <input id="eventCapacity" name="capacity" type="number" min="2" max="200" placeholder="No limit">
+        <button class="btn primary" type="submit">Create event</button>
+        <p id="eventCreateStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel event-explore-panel">
+      <h2>Upcoming events</h2>
+      <div id="eventList" class="event-list">Loading events…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="music">
+  <div class="section-heading">
+    <span class="eyebrow">Share what moves you</span>
+    <h1>Music Discovery</h1>
+    <p>Share a song or artist with the community using a secure HTTPS music link.</p>
+  </div>
+  <div class="music-layout">
+    <section class="profile-panel music-share-panel">
+      <h2>Share a song</h2>
+      <form id="musicShareForm" class="profile-form music-share-form">
+        <label for="musicTitle">Song title</label>
+        <input id="musicTitle" name="title" type="text" minlength="1" maxlength="100" required placeholder="Golden Hour">
+        <label for="musicArtist">Artist</label>
+        <input id="musicArtist" name="artist" type="text" minlength="1" maxlength="100" required placeholder="Artist name">
+        <label for="musicUrl">Music link (optional, HTTPS only)</label>
+        <input id="musicUrl" name="music_url" type="url" maxlength="500" placeholder="https://…">
+        <label for="musicNote">Your note (optional)</label>
+        <textarea id="musicNote" name="note" rows="3" maxlength="240" placeholder="Why are you sharing this song?"></textarea>
+        <button class="btn primary" type="submit">Share music</button>
+        <p id="musicShareStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel music-feed-panel">
+      <h2>Recently shared</h2>
+      <div id="musicFeed" class="music-feed">Loading music shares…</div>
     </section>
   </div>
 </section>
