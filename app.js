@@ -1245,6 +1245,119 @@ async function loadAdminAnalytics() {
   box.append(cards,tiers,note);
 }
 
+async function loadAdminStaff() {
+  const panel = document.getElementById("adminStaffPanel");
+  const list = document.getElementById("adminStaffList");
+  const form = document.getElementById("adminStaffForm");
+  if (!panel || !list || !form) return;
+  panel.hidden = !amoraIsAdmin;
+  if (!amoraIsAdmin) return;
+
+  list.textContent = "Loading staff…";
+  const { data, error } = await supabase.rpc("admin_list_amora_staff");
+  if (error) {
+    list.textContent = "Could not load staff accounts.";
+    console.error("Admin staff list error:", error);
+    return;
+  }
+  list.replaceChildren();
+  const staff = data || [];
+  if (!staff.length) {
+    list.textContent = "No staff members have been added.";
+  }
+  for (const member of staff) {
+    const row = document.createElement("article");
+    row.className = "admin-staff-row";
+    const identity = document.createElement("div");
+    identity.className = "admin-staff-identity";
+    const id = document.createElement("strong");
+    id.textContent = member.user_id;
+    const meta = document.createElement("small");
+    meta.textContent = `${member.staff_role} · Added ${member.created_at ? new Date(member.created_at).toLocaleDateString() : "date unavailable"}`;
+    identity.append(id, meta);
+    const controls = document.createElement("div");
+    controls.className = "admin-staff-controls";
+    const role = document.createElement("select");
+    role.setAttribute("aria-label", "Staff role");
+    for (const value of ["analyst", "moderator", "support"]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value[0].toUpperCase() + value.slice(1);
+      role.append(option);
+    }
+    role.value = member.staff_role;
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn secondary";
+    save.textContent = "Save role";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const { error: updateError } = await supabase.rpc("admin_set_amora_staff", {
+          p_user_id: member.user_id,
+          p_role: role.value
+        });
+        if (updateError) throw updateError;
+        showToast("Staff role updated.");
+        await loadAdminStaff();
+      } catch (err) {
+        save.disabled = false;
+        showToast(err.message || "Could not update staff role.");
+      }
+    });
+    const revoke = document.createElement("button");
+    revoke.type = "button";
+    revoke.className = "btn secondary";
+    revoke.textContent = "Revoke";
+    revoke.addEventListener("click", async () => {
+      if (!window.confirm("Remove this person's Amora staff access?")) return;
+      revoke.disabled = true;
+      try {
+        const { error: revokeError } = await supabase.rpc("admin_revoke_amora_staff", {
+          p_user_id: member.user_id
+        });
+        if (revokeError) throw revokeError;
+        showToast("Staff access revoked.");
+        await loadAdminStaff();
+      } catch (err) {
+        revoke.disabled = false;
+        showToast(err.message || "Could not revoke staff access.");
+      }
+    });
+    controls.append(role, save, revoke);
+    row.append(identity, controls);
+    list.append(row);
+  }
+  if (!form.dataset.bound) {
+    form.dataset.bound = "true";
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const userId = form.elements.user_id.value.trim();
+      const staffRole = form.elements.staff_role.value;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+        showToast("Enter a valid member account UUID.");
+        return;
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const { error: grantError } = await supabase.rpc("admin_set_amora_staff", {
+          p_user_id: userId,
+          p_role: staffRole
+        });
+        if (grantError) throw grantError;
+        form.reset();
+        showToast("Staff access saved.");
+        await loadAdminStaff();
+      } catch (err) {
+        showToast(err.message || "Could not save staff access.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+}
+
 async function loadAdminDashboard() {
   if (!amoraAuthenticated || !amoraIsAdmin) {
     showToast("Administrator access is required.");
@@ -1257,6 +1370,7 @@ async function loadAdminDashboard() {
   const reportsBox = document.getElementById("adminReportsList");
   if (!settingsBox || !reportsBox) return;
   await loadAdminAnalytics();
+  await loadAdminStaff();
   settingsBox.textContent = "Loading settings…";
   reportsBox.textContent = "Loading reports…";
 
