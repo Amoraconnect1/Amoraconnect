@@ -1,0 +1,100 @@
+/* Amora owner-only administration */
+.admin-dashboard-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.admin-dashboard-heading h1 {
+  margin: .25rem 0;
+}
+.admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.admin-dashboard-panel {
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid var(--border-color, rgba(255,255,255,.12));
+  border-radius: 1rem;
+  background: var(--card-bg, rgba(255,255,255,.04));
+}
+.admin-panel-heading h2 {
+  margin: 0 0 .35rem;
+}
+.admin-panel-heading p {
+  margin: 0 0 .85rem;
+  opacity: .72;
+  font-size: .9rem;
+}
+.admin-settings-list,
+.admin-reports-list {
+  display: grid;
+  gap: .65rem;
+}
+.admin-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem .8rem;
+  border: 1px solid var(--border-color, rgba(255,255,255,.1));
+  border-radius: .8rem;
+}
+.admin-setting-row span {
+  display: grid;
+  gap: .15rem;
+}
+.admin-setting-row small {
+  opacity: .62;
+  font-size: .75rem;
+}
+.admin-setting-row input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent-color, #d85a9e);
+}
+.admin-report-card {
+  display: grid;
+  gap: .5rem;
+  padding: .9rem;
+  border: 1px solid var(--border-color, rgba(255,255,255,.12));
+  border-radius: .9rem;
+}
+.admin-report-card h3,
+.admin-report-card p {
+  margin: 0;
+}
+.admin-report-card > small {
+  opacity: .7;
+}
+.admin-report-reason {
+  font-weight: 650;
+  text-transform: capitalize;
+}
+.admin-report-card textarea {
+  width: 100%;
+  resize: vertical;
+}
+.admin-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.admin-report-actions .btn {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .admin-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-dashboard-heading {
+    align-items: center;
+  }
+  .admin-report-actions .btn {
+    flex: 1 1 auto;
+  }
+}
