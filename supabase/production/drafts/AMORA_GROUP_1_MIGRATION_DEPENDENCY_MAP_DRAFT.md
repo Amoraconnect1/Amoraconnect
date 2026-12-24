@@ -754,3 +754,46 @@ Draft `20261216_storage_account_deletion_inventory_DRAFT.sql` updates the servic
 ### Exact 68-routine development contract captured
 
 A read-only PostgreSQL 17.12 catalog export now records all 68 missing routines with their full argument list (including defaults), identity signature, return type, SECURITY DEFINER flag, search_path and EXECUTE ACL in `supabase/production/AMORA_GROUP_1_ROUTINE_CONTRACT.md` (commit `92dc12932e2aa7ee5b94433fda978bf92e86c692`). All 68 names resolved to exactly one development catalog row. This closes the signature inventory step; final source-definition equivalence, client argument/return compatibility, admin scope and runtime actor tests remain open.
+
+
+## Live production catalog refresh — 2026-12-24 (read-only)
+
+This section supersedes older object-count statements where they conflict. It is a point-in-time catalog read of project `jxhisqoyacqxpgcadsom`; no DDL or data was changed.
+
+### Confirmed public baseline
+
+**18 public tables:**
+`amora_global_settings`, `conversations`, `matches`, `member_reports`, `membership_payments`, `membership_subscriptions`, `messages`, `moment_comments`, `moment_likes`, `moments`, `notifications`, `private_user_details`, `profile_likes`, `profile_passes`, `profile_skin_purchases`, `profile_skin_selections`, `profiles`, `user_blocks`.
+
+**6 public functions:**
+- `are_users_blocked(uuid, uuid)`
+- `create_match_after_profile_like()`
+- `enforce_profile_skin_membership()`
+- `get_amora_public_settings()`
+- `get_amora_visible_profile_memberships(uuid[])`
+- `process_amora_membership_payment(text, timestamptz)`
+
+The live `are_users_blocked(uuid,uuid)` is SECURITY DEFINER with an empty search_path. Its security mode differs from the development version recorded in the earlier security comparison; this must be resolved by comparing the exact function bodies and every caller before any replacement. Do not change its SECURITY DEFINER setting based on name or parity alone.
+
+### Confirmed live migration metadata and feature flags
+
+- Live `supabase_migrations.schema_migrations` contains 20 rows, versions from `20261212074634` through `20261218031020`.
+- `communities_enabled`, `events_enabled`, `group_dates_enabled`, and `music_enabled` are all currently `true`.
+- The production catalog still lacks the feature tables/RPC contracts for those four areas. This is a release compatibility blocker: client exposure must remain withheld until the complete server-side contract is installed and tested. Do not toggle production flags in this planning task.
+
+### Dependency-first migration slices (planning only)
+
+The current inventory supports the following order. Each slice must be built as a production-specific migration, not replayed as a raw development migration:
+
+1. **Shared authorization foundation:** compare and reconcile `is_amora_admin`, feature/maintenance helpers, trusted-admin bootstrap, and caller-scoped block-check behavior. Source anchors: `20261214204316_identity_verification_admin_review.sql`, `20261215044803_feature_flag_row_level_enforcement.sql`, `20261215044829_maintenance_row_level_gate.sql`, `20261215045013_support_staff_scope_enforcement.sql`. This slice is a hard prerequisite for admin-reviewed verification, support, feature RPCs, and final RLS.
+2. **Shared member data and safety:** add only required profile/preference/verification/safety objects and shared-column deltas after checking live definitions. Source anchors: `20261214204311_identity_verification.sql`, `20261214204321_lock_verification_member_updates.sql`, `20261214204326_phone_and_risk_signals.sql`, `20261214204333_compatibility_matching.sql`, `20261214204434_better_profiles.sql`, `20261214204439_safety_tools.sql`.
+3. **Messaging and Moments compatibility:** reconcile existing `messages` and `moments` columns first; then reactions/read receipts, expiry backfill, final block/incognito policies, private storage policies, and notification event constraints. Source anchors: `20261214204422_advanced_messaging.sql`, `20261214204455_moments_24_hour_stories.sql`, `20261214204621_notification_event_triggers.sql`, `20261214204625_moment_notification_events.sql`, `20261215213029_tighten_media_storage_policies.sql`.
+4. **Membership entitlements and payments:** reconcile existing payment tables and the exact current `process_amora_membership_payment` function before any payment migration. Apply immutable attempt/idempotency and retention changes only as a coordinated set; then webhook/initializer code. Source anchors: `20261214204600_membership_entitlements.sql` plus the current Group 5 candidate drafts and payment assertions. Obsidian Diamond remains Premium-included; do not introduce standalone skin checkout.
+5. **Social feature slices independently:** Group Dates, Communities, Events, Music, Boosts, Priority Likes, Speed Dating and Astrology each require their own table/RPC/RLS/grant/Realtime/storage/client-contract tests. Keep each feature disabled in the release client until its own slice passes. Relevant anchors are listed in Phase 4 above.
+6. **Admin/support and cross-cutting controls:** only after trusted-admin helpers, create support/admin audit and staff-scope tables; then install notification triggers, storage policies, final policy consolidation, ACL/default-privilege hardening, Realtime publication changes and FK indexes. Do not install triggers before their functions/columns and event-type constraints exist.
+
+### Mandatory pre-migration gate
+
+For every object in a proposed slice, record: current live definition, source migration(s), dependent objects, client call sites, data backfill, RLS actor matrix, grants/EXECUTE ACL, SECURITY DEFINER/search_path, rollback strategy, and test evidence. Mark each operation as **already present**, **absent**, or **conflicting**. A slice is not ready merely because a matching object name exists.
+
+**Status:** This refreshed catalog inventory and dependency order are planning evidence only. No production SQL, feature flags, Edge Functions, secrets, or payments were changed.
