@@ -1,9 +1,9 @@
 \set ON_ERROR_STOP on
 
 -- Simulate the excessive direct grants observed in the production catalog.
-GRANT ALL PRIVILEGES ON TABLE public.membership_payments TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.membership_payments TO PUBLIC, anon, authenticated, service_role;
 GRANT SELECT (reference, amount_kes) ON TABLE public.membership_payments TO authenticated;
-GRANT REFERENCES (reference, amount_kes) ON TABLE public.membership_payments TO anon, authenticated, service_role;
+GRANT REFERENCES (reference, amount_kes) ON TABLE public.membership_payments TO PUBLIC, anon, authenticated, service_role;
 GRANT INSERT (plan) ON TABLE public.membership_payments TO authenticated, service_role;
 GRANT UPDATE (status) ON TABLE public.membership_payments TO authenticated, service_role;
 
@@ -52,6 +52,7 @@ BEGIN
       AND a.attnum > 0
       AND NOT a.attisdropped
       AND acl.grantee IN (
+        0,
         'anon'::regrole::oid,
         'authenticated'::regrole::oid,
         'service_role'::regrole::oid
