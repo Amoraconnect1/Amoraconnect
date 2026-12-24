@@ -362,3 +362,10 @@ This is disposable CI evidence only. It does not prove the live database has bee
 The read-only `supabase_migrations.schema_migrations` comparison returned 20 production rows and 81 development rows, with **zero exact version-ID matches**. Two migration names exist on both sides but use different version IDs: `visible_profile_membership_labels` and `add_missing_foreign_key_indexes`. All other recorded migration names are unique to their respective history.
 
 This confirms that the two projects do not share a replayable migration sequence. Do not run `supabase db push`, replay all development migrations, or assume that matching migration names imply matching applied SQL. The production and development histories must be reconciled against the actual catalog and repository migration files, then rebuilt as a reviewed ordered migration chain on the restored disposable production baseline.
+
+
+### Public routine parity — 2026-12-24
+
+A read-only signature-level comparison found six public functions in production and 74 in development. All six production signatures also exist in development; development has 68 additional public function signatures. The matching `are_users_blocked(uuid,uuid)` wrapper has a security-mode difference: production is SECURITY DEFINER, while development is SECURITY INVOKER. The remaining five matching signatures have the same SECURITY DEFINER boolean.
+
+This is a major API/security parity gap. Do not copy all 68 development routines into production or change `are_users_blocked` based on the flag alone. Each routine needs callsite, owner, EXECUTE ACL, search_path, RLS/actor-context, feature-gate, and migration-dependency review on the restored disposable production baseline. The two production SECURITY DEFINER warnings remain subject to the actor matrix already documented above.
