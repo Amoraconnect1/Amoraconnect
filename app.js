@@ -1066,7 +1066,7 @@ async function loadMyProfileMedia(user) {
   try {
     const { data: photos, error } = await supabase
       .from("member_profile_gallery")
-      .select("id, storage_path, public_url, caption, position")
+      .select("id, storage_path, caption, position")
       .eq("user_id", user.id)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true });
@@ -1084,9 +1084,13 @@ async function loadMyProfileMedia(user) {
           const card = document.createElement("div");
           card.className = "profile-gallery-item";
           const image = document.createElement("img");
-          image.src = photo.public_url;
           image.alt = photo.caption || "Profile gallery photo";
           image.loading = "lazy";
+          const { data: signedPhoto, error: signedPhotoError } = await supabase.storage
+            .from("profile-media")
+            .createSignedUrl(photo.storage_path, 3600);
+          if (!signedPhotoError && signedPhoto?.signedUrl) image.src = signedPhoto.signedUrl;
+          else image.alt = "Profile photo unavailable";
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "profile-gallery-remove";
@@ -1125,7 +1129,11 @@ async function loadMyProfileMedia(user) {
     if (detailsError) throw detailsError;
     if (voicePreview) {
       if (details?.voice_intro_path) {
-        voicePreview.src = supabase.storage.from("profile-media").getPublicUrl(details.voice_intro_path).data.publicUrl;
+        const { data: signedVoice, error: signedVoiceError } = await supabase.storage
+          .from("profile-media")
+          .createSignedUrl(details.voice_intro_path, 3600);
+        if (signedVoiceError || !signedVoice?.signedUrl) throw signedVoiceError || new Error("Voice introduction unavailable.");
+        voicePreview.src = signedVoice.signedUrl;
         voicePreview.hidden = false;
       } else {
         voicePreview.removeAttribute("src");
@@ -2859,11 +2867,9 @@ profileGalleryInput?.addEventListener("change", async () => {
       });
       if (uploadError) throw uploadError;
 
-      const publicUrl = supabase.storage.from("profile-media").getPublicUrl(path).data.publicUrl;
       const { error: rowError } = await supabase.from("member_profile_gallery").insert({
         user_id: user.id,
         storage_path: path,
-        public_url: publicUrl,
         caption: "",
         position: position
       });
