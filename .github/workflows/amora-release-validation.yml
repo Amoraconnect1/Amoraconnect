@@ -213,6 +213,14 @@ jobs:
         run: PGDATABASE=amora_profile_media_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_profile_media_foundation_DRAFT.sql
       - name: Assert profile-media owner isolation, gallery bound and Storage policies
         run: PGDATABASE=amora_profile_media_test psql -v ON_ERROR_STOP=1 -f tests/sql/profile-media/assertions.sql
+      - name: Build isolated messaging compatibility fixture
+        run: |
+          createdb amora_messaging_test
+          PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f tests/sql/messaging/bootstrap.sql
+      - name: Apply production-specific private messaging foundation
+        run: PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_private_chat_media_reactions_DRAFT.sql
+      - name: Assert private chat media, reactions, receipts and block isolation
+        run: PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f tests/sql/messaging/assertions.sql
 
   release-foundation-postgres:
     name: Disposable PostgreSQL feature, privacy, skin and TURN checks
