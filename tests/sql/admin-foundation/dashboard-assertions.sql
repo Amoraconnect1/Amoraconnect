@@ -72,7 +72,7 @@ BEGIN
     RAISE EXCEPTION 'Admin should retain access while maintenance is enabled';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM public.amora_global_settings
+    SELECT 1 FROM public.admin_list_amora_settings()
     WHERE setting_key='maintenance_mode'
       AND setting_value=true
       AND updated_by='00000000-0000-0000-0000-000000000005'
