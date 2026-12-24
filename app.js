@@ -2397,6 +2397,97 @@ async function loadAdminDashboard() {
       reportsBox.append(card);
     }
   }
+
+  const contentReportsPanel = document.getElementById("adminContentReportsPanel");
+  const contentReportsBox = document.getElementById("adminContentReportsList");
+  if (contentReportsPanel) contentReportsPanel.hidden = !(amoraIsAdmin || amoraCanReviewReports);
+  if (contentReportsBox) {
+    if (!(amoraIsAdmin || amoraCanReviewReports)) {
+      contentReportsBox.textContent = "Content report review access is not assigned.";
+    } else {
+      contentReportsBox.textContent = "Loading content reports…";
+      const { data: contentReports, error: contentReportsError } = await supabase.rpc("admin_list_content_reports");
+      if (contentReportsError) {
+        contentReportsBox.textContent = "Could not load content reports.";
+        console.error("Admin content reports error:",contentReportsError);
+      } else {
+        contentReportsBox.replaceChildren();
+        if (!contentReports?.length) {
+          contentReportsBox.textContent = "No pending or reviewing content reports.";
+        }
+        const typeLabels = {
+          community_post:"Community post",
+          event:"Event",
+          group_date:"Group date",
+          music_share:"Music share"
+        };
+        for (const report of contentReports || []) {
+          const card = document.createElement("article");
+          card.className = "admin-report-card";
+          const contentResult = await supabase.rpc("admin_get_reported_content", { p_report_id: report.report_id });
+          const contentDetail = contentResult.error ? null : (contentResult.data || [])[0];
+          const heading = document.createElement("h3");
+          heading.textContent = `${typeLabels[report.target_type] || "Content"} · ${contentDetail?.content_title || "Reported item"}`;
+          const reporter = document.createElement("small");
+          reporter.textContent = `Reported by ${report.reporter_display_name || report.reporter_username || "a member"} · ${report.reported_display_name || report.reported_username || "Deleted member"}`;
+          const reason = document.createElement("p");
+          reason.className = "admin-report-reason";
+          reason.textContent = `${report.reason} · ${report.status}`;
+          const context = document.createElement("p");
+          context.textContent = contentDetail?.context || "Content context unavailable.";
+          const body = document.createElement("p");
+          body.textContent = contentDetail?.content_body || report.details || "No content details available.";
+          const details = document.createElement("small");
+          details.textContent = report.details || "No additional report details supplied.";
+          card.append(heading,reporter,reason,context,body,details);
+          if (contentDetail?.content_link) {
+            const link = document.createElement("a");
+            link.href = contentDetail.content_link;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Open reported music link";
+            card.append(link);
+          }
+          if (contentResult.error) {
+            const unavailable = document.createElement("small");
+            unavailable.textContent = "Content detail could not be loaded; the report metadata remains available.";
+            card.append(unavailable);
+          }
+          const note = document.createElement("textarea");
+          note.maxLength = 500;
+          note.rows = 2;
+          note.placeholder = "Internal review note (optional)";
+          const actions = document.createElement("div");
+          actions.className = "admin-report-actions";
+          for (const [label,status] of [["Mark reviewing","reviewing"],["Resolve","resolved"],["Dismiss","dismissed"]]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = status === "resolved" ? "btn primary" : "btn secondary";
+            button.textContent = label;
+            button.addEventListener("click",async()=>{
+              button.disabled=true;
+              try {
+                const {error}=await supabase.rpc("admin_review_member_report",{
+                  p_report_id:report.report_id,
+                  p_status:status,
+                  p_review_note:note.value.trim() || null
+                });
+                if(error) throw error;
+                showToast(`Content report ${status}.`);
+                await loadAdminDashboard();
+              } catch(error) {
+                button.disabled=false;
+                showToast(error.message || "Could not update this content report.");
+              }
+            });
+            actions.append(button);
+          }
+          card.append(note,actions);
+          contentReportsBox.append(card);
+        }
+      }
+    }
+  }
 }
 
 document.getElementById("adminRefreshButton")?.addEventListener("click", loadAdminDashboard);
