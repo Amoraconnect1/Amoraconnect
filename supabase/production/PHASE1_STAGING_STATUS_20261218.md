@@ -1,4 +1,4 @@
-# Phase 1 — staging foundation status (updated 2026-12-22)
+# Phase 1 — staging foundation status (updated 2026-12-24)
 
 ## Current verified environment
 
@@ -22,13 +22,13 @@ These counts confirm a substantial schema delta. They are catalog counts, not pr
 
 **NOT READY — no production-shaped staging database exists yet.**
 
-The no-cost preparation is in the repository. The corrected read-only preflight SQL was executed against both connected databases without a SQL error. PR #6 has since been merged and the encrypted schema-only export workflow is available on `main`. The export is currently paused: the latest run stopped in local URI-format parsing before making a database connection. GitHub's safe diagnostic reported a 103-character secret value, `starts_with_postgres=false`, `contains_postgres_word=true`, and `looks_like_psql_command=false`; the secret itself was not printed. The workflow has not exported schema or catalog metadata. The local restore path has not yet been verified end-to-end.
+The no-cost preparation is in the repository. The corrected read-only preflight SQL was executed against both connected databases without a SQL error. PR #6 has been merged and the encrypted schema-only export workflow is available on `main`. The latest recorded export attempt (run #22, 2026-12-22) passed the required-secret and URI parsing steps, reached the Supabase pooler, then failed at `pg_dump` with PostgreSQL `FATAL: password authentication failed` for the configured database user. No schema dump, catalog metadata artifact or encrypted upload was produced. Earlier URI-format diagnostics refer to older attempts and are no longer the latest failure. The local restore path has not yet been verified end-to-end. Do not request repeated password resets or ask the owner to paste the secret; keep the export paused while using read-only catalog inspection as the interim path.
 
 The Supabase organization is on a plan where the earlier staging-branch attempt was unavailable. Do not retry paid branch/project creation without disclosing the actual cost and obtaining explicit approval.
 
 ## Owner-only blockers
 
-1. Resume the GitHub secret-scope/format investigation later. Do not ask the owner to keep replacing the same secret or rerunning the workflow before that review.
+1. The current export blocker is database password authentication, not URI parsing. Do not ask the owner to reset/replace the password again or paste the secret. Only resume if there is a concrete, safe way to verify the existing saved credential/user pairing without exposing it.
 2. Once the workflow safely connects and uploads the encrypted schema-only artifact, download it to a trusted local machine.
 3. Decrypt the artifact using the owner's local age private identity; never upload or share that key.
 4. Restore the inspected schema-only dump into a fresh disposable local Supabase stack; never restore over production or the shared development project.
@@ -313,4 +313,45 @@ A direct dependency-pin review of `.github/workflows/amora-release-validation.ym
 
 ## Current next gate
 
-The payment fixture slice is now passing, including concurrent renewal serialization. The next production-readiness gate is still the encrypted schema-only export and isolated local restore. The export workflow is merged on `main`, but its latest attempt did not establish a database connection and the secret-format investigation remains paused. Do not retry by repeatedly replacing the secret. Resume by inspecting the current workflow/parser and safe diagnostics, then complete owner-side local decryption/restore with the private age key kept local. Until that restored baseline exists, migration ordering and production compatibility remain unverified and all production changes stay blocked.
+The payment fixture slice is now passing, including concurrent renewal serialization. The next production-readiness gate is still the encrypted schema-only export and isolated local restore. The export workflow is merged on `main`. Its latest attempt reached the Supabase pooler but failed PostgreSQL password authentication; no artifact was created. Do not retry by repeatedly replacing the secret or changing the database password. Continue with read-only catalog reconciliation until a safe credential-resolution path exists, then complete owner-side local decryption/restore with the private age key kept local. Until that restored baseline exists, migration ordering and production compatibility remain unverified and all production changes stay blocked.
+
+
+## Fresh read-only schema and payment reconciliation — 2026-12-24
+
+A fresh catalog-only inventory was queried directly against the connected production and development databases. No table rows, Auth users, payment records or Storage object data were selected.
+
+| Public catalog item | Production | Development |
+|---|---:|---:|
+| Base tables | 18 | 49 |
+| Views | 1 | 1 |
+| Columns | 106 | 339 |
+| Constraints | 88 | 253 |
+| Indexes | 47 | 133 |
+| RLS policies | 37 | 70 |
+| Routines | 6 | 74 |
+| Triggers | 4 | 16 |
+
+This independently confirms the substantial schema delta already recorded. Production currently has 18 public base tables; development has 49. This is not an instruction to copy every development object into production.
+
+### Live payment database findings
+
+Read-only inspection of production payment tables and the current membership RPC reconfirmed:
+
+- `membership_payments.status` permits `pending`, `successful`, `failed`, and `refunded`; it does not yet permit `captured_unapplied`.
+- `profile_skin_purchases.status` permits `pending`, `successful`, and `failed`; it does not yet permit `captured_unapplied`.
+- Both payment tables still use `user_id NOT NULL ON DELETE CASCADE`; the account-retention draft changes these to nullable `ON DELETE SET NULL`.
+- The one-pending-membership partial unique index is absent.
+- The current `process_amora_membership_payment(text,timestamptz)` is SECURITY DEFINER with an empty search_path, but it resets a renewed subscription period from the new payment timestamp instead of preserving unused time, does not set `membership_payments.subscription_id`, and does not expire stale active subscriptions before selecting the active row.
+- No standalone skin payment-attempt table or skin payment RPC exists; this matches the paused standalone-skin product decision.
+
+### Candidate payment remediation validation
+
+The existing Group 5 payment safeguards and renewal/expiry drafts address the above status, uniqueness, early-renewal, subscription-linkage and expiry issues. The account-deletion retention draft preserves anonymized payment history and supports `captured_unapplied` for provider-confirmed charges after account deletion.
+
+Latest staging-branch head `31867d07c8c5b0b95038bb70ce0b211e28281abc` passed [release validation run #382](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51525215531):
+- 24 Deno tests passed, including 10 mocked HTTP-handler tests.
+- Release Edge Function type-checks passed.
+- Disposable PostgreSQL payment, permission, renewal, expiry, concurrent renewal, retention and Storage tests passed.
+- Disposable PostgreSQL feature, privacy, skin, Super Like, Priority Like and TURN tests passed.
+
+This is disposable CI evidence only. It does not prove the live database has been migrated, does not replace a restored production-shaped baseline, and does not authorize production DDL or Edge Function deployment. No production schema, secrets, payment records or deployed functions were changed.
