@@ -28,4 +28,5 @@ AS $fn$
   END
 $fn$;
 
+UPDATE public.profiles SET visibility='private',is_discoverable=false WHERE id='00000000-0000-0000-0000-000000000001';
 UPDATE public.profiles SET visibility='members',is_discoverable=true WHERE id='00000000-0000-0000-0000-000000000002';
