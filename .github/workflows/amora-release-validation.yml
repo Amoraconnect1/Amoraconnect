@@ -102,6 +102,9 @@ jobs:
           if (app.includes('.from("profile-media").getPublicUrl')) throw new Error("Profile media bucket must not use public object URLs");
           if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=5") || !html.includes('id="adminStaffPanel"') || !html.includes('id="adminSupportPanel"') || !html.includes('id="adminStaffForm"')) throw new Error("Owner admin dashboard or staff UI is missing");
           if (!html.includes('id="adminAnalyticsContent"') || !html.includes('id="adminAnalyticsRange"')) throw new Error("Owner analytics UI is missing");
+          const moderationFoundation = readFileSync("supabase/production/drafts/20261224_member_report_moderation_foundation_DRAFT.sql", "utf8");
+          const moderationTests = readFileSync("tests/sql/admin-foundation/moderation-foundation-assertions.sql", "utf8");
+          if (!moderationFoundation.includes("add column if not exists reviewed_by uuid") || !moderationFoundation.includes("add column if not exists review_note text") || !moderationFoundation.includes("ON DELETE SET NULL") || !moderationTests.includes("501-character moderator note must be rejected")) throw new Error("Production-shaped report moderation foundation or assertions are incomplete");
           const staffDraft = readFileSync("supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql", "utf8");
           const staffTests = readFileSync("tests/sql/admin-foundation/staff-management-assertions.sql", "utf8");
           if ((staffDraft.match(/public\.is_amora_staff\('reports'\)/g) || []).length < 2 || !staffTests.includes("moderator staff queue fixture") || !staffTests.includes("Analyst must not list moderation reports")) throw new Error("Moderator role must use real report queue/review RPCs and analysts must be denied");
@@ -360,6 +363,10 @@ jobs:
           PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-bootstrap.sql
       - name: Apply admin helper foundation to dashboard fixture
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-shaped report moderation columns
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_member_report_moderation_foundation_DRAFT.sql
+      - name: Assert report moderation columns, limits and legacy-row preservation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/moderation-foundation-assertions.sql
       - name: Apply owner-controlled staff management draft
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql
       - name: Apply owner-managed support scope bridge
