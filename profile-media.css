@@ -1,0 +1,74 @@
+/* Amora profile gallery and voice introduction */
+.profile-media-panel {
+  margin-top: 1.25rem;
+}
+.profile-media-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .55rem 0;
+  padding: .65rem .9rem;
+  border: 1px solid var(--border-color, rgba(255,255,255,.16));
+  border-radius: .8rem;
+  background: var(--card-bg, rgba(255,255,255,.06));
+  cursor: pointer;
+  font-weight: 600;
+}
+.profile-media-upload input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+}
+.profile-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: .7rem;
+  margin-top: .75rem;
+}
+.profile-gallery-item {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: .85rem;
+  background: rgba(255,255,255,.05);
+}
+.profile-gallery-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.profile-gallery-remove {
+  display: block;
+  width: 100%;
+  padding: .4rem .25rem;
+  border: 0;
+  background: rgba(20,20,24,.9);
+  color: white;
+  font-size: .78rem;
+  cursor: pointer;
+}
+.profile-gallery-remove:disabled {
+  opacity: .6;
+}
+.profile-media-empty {
+  opacity: .7;
+  font-size: .9rem;
+}
+.profile-voice-section {
+  display: grid;
+  gap: .35rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color, rgba(255,255,255,.12));
+}
+.profile-voice-section h3 {
+  margin: 0;
+}
+.profile-voice-section audio {
+  display: block;
+  width: min(100%, 24rem);
+  margin-top: .5rem;
+}
