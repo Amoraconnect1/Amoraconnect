@@ -96,6 +96,7 @@ function navigate(pageId) {
   nav?.classList.remove("open");
   menuToggle?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (pageId === "admin") loadAdminDashboard();
 }
 
 // HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
