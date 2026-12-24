@@ -13,7 +13,7 @@ create table if not exists public.member_safety_settings (
   constraint emergency_contact_name_length
     check (char_length(emergency_contact_name) between 1 and 80),
   constraint emergency_contact_phone_e164
-    check (emergency_contact_phone ~ '^\\+[1-9][0-9]{7,14}$')
+    check (emergency_contact_phone ~ '^[+][1-9][0-9]{7,14}$')
 );
 alter table public.member_safety_settings enable row level security;
 revoke all on public.member_safety_settings from anon, authenticated;
