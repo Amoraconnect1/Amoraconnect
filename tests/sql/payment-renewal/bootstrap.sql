@@ -76,3 +76,6 @@ VALUES
  ('00000000-0000-0000-0000-000000000001','premium',799,'renewal-early','pending'),
  ('00000000-0000-0000-0000-000000000002','plus',299,'renewal-expiry','pending'),
  ('00000000-0000-0000-0000-000000000003','vip',499,'renewal-expired','pending');
+-- A pending payment can remain after account anonymization; it must never create membership.
+INSERT INTO public.membership_payments(user_id,plan,amount_kes,reference,status)
+VALUES (NULL,'plus',299,'renewal-deleted-account','pending');
