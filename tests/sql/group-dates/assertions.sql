@@ -4,25 +4,29 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-0000-0000-000000000002'),
  ('00000000-0000-0000-0000-000000000003'),
  ('00000000-0000-0000-0000-000000000004'),
- ('00000000-0000-0000-0000-000000000005')
+ ('00000000-0000-0000-0000-000000000005'),
+ ('00000000-0000-0000-0000-000000000006')
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO public.profiles(id,username,display_name,visibility,is_discoverable) VALUES
  ('00000000-0000-0000-0000-000000000002','host_user','Host User','public',true),
  ('00000000-0000-0000-0000-000000000003','match_user','Match User','public',true),
  ('00000000-0000-0000-0000-000000000004','blocked_user','Blocked User','public',true),
- ('00000000-0000-0000-0000-000000000005','other_user','Other User','public',true)
+ ('00000000-0000-0000-0000-000000000005','pair_block_user','Pair Block User','public',true),
+ ('00000000-0000-0000-0000-000000000006','other_user','Other User','public',true)
 ON CONFLICT(id) DO UPDATE SET
  username=excluded.username,display_name=excluded.display_name,
  visibility=excluded.visibility,is_discoverable=excluded.is_discoverable;
 
 INSERT INTO public.matches(user_a,user_b) VALUES
  ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003'),
- ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000004')
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000004'),
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000005')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
-VALUES ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000002')
+VALUES ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000002'),
+ ('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000003')
 ON CONFLICT DO NOTHING;
 
 -- Host creates a group date for one existing match.
@@ -95,8 +99,16 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
  BEGIN
-  PERFORM public.create_amora_group_date('Unmatched invite','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000005'::uuid]);
+  PERFORM public.create_amora_group_date('Unmatched invite','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000006'::uuid]);
   RAISE EXCEPTION 'Unmatched account invitation must be rejected';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+  PERFORM public.create_amora_group_date('Blocked pair','Nairobi Venue',now()+interval '4 days','',ARRAY[
+   '00000000-0000-0000-0000-000000000003'::uuid,
+   '00000000-0000-0000-0000-000000000005'::uuid
+  ]);
+  RAISE EXCEPTION 'Two matches who blocked one another must not share a group date';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
 END
