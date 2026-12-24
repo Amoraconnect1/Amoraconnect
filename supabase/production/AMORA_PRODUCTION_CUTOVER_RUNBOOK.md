@@ -247,3 +247,16 @@ The four social feature flags are still enabled in production, while the feature
 - [x] Added disposable assertions that both membership and legacy skin payment ledgers accept and retain `captured_unapplied` without converting it to `successful`.
 - [x] CI run #1092 (`51595436332`) passed all three jobs, including the captured-unapplied payment assertions, full payment/retention/Storage suite, social features/Realtime suite, and Deno/browser checks.
 - [ ] These payment status changes remain DRAFT ONLY. Production constraints are unchanged; no real payment was initiated and no Paystack secret/configuration was read or changed.
+
+
+## Social content reporting and moderator queue — 2026-12-24
+
+- [x] Added `20261224_content_reports_foundation_DRAFT.sql` with optional content targets on `member_reports` for community posts, events, group dates and music shares.
+- [x] Added a validating `submit_amora_content_report` RPC. It checks the feature flag, content visibility/membership, owner identity, blocks, reason and detail length; a partial unique index prevents duplicate reports.
+- [x] Restricted the existing direct member-report INSERT policy to rows with no content target, preserving the existing member-report client contract while preventing forged content target IDs.
+- [x] Added staff-only `admin_list_content_reports` and `admin_get_reported_content` RPCs. The ordinary member-report queue now excludes content-target rows; anonymized labels from account retention are preserved.
+- [x] Added Report actions to Group Dates, Community posts, Events and Music shares, plus an admin content-report queue with the existing staff-authorized review RPC and private audit trail.
+- [x] Extended account-deletion retention so it dynamically clears optional content target references when either report participant deletes their account. The retention trigger remains compatible if the content-target columns are installed later.
+- [x] Added isolated tests for all four content target types, duplicate reporting, block enforcement, direct target-write rejection, ordinary member-report compatibility, moderator access, analyst denial, owner access, content detail privacy and review audit.
+- [x] CI run #1141 (`51597983716`) passed the content moderation test and all three jobs: feature/privacy/skin/TURN/social Realtime, payment/retention/Storage/messaging, and Deno/browser checks.
+- [ ] Content report schema/RPCs and UI remain staging-only. They have not been applied or deployed to production.
