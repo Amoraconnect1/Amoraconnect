@@ -65,26 +65,28 @@ begin
     'matches_created',(select count(*) from public.matches m where m.created_at>=v_since),
     'likes_sent',(select count(*) from public.profile_likes l where l.created_at>=v_since),
     'messages_sent',(select count(*) from public.messages m where m.created_at>=v_since),
-    'paid_members',(select count(distinct s.user_id) from public.membership_subscriptions s
+    'paid_members',(select count(*) from (
+      select distinct on (s.user_id) s.user_id
+      from public.membership_subscriptions s
       where s.status='active' and (s.current_period_start is null or s.current_period_start<=now())
-        and (s.current_period_end is null or s.current_period_end>now())),
+        and (s.current_period_end is null or s.current_period_end>now())
+      order by s.user_id, s.current_period_end desc nulls last, s.created_at desc
+    ) active_paid),
     'membership_tiers',(
-      select jsonb_object_agg(t.plan,t.member_count)
-      from (
-        select 'free'::text as plan,
-          greatest(0,(select count(*) from auth.users) - (select count(distinct user_id)
-            from public.membership_subscriptions
-            where status='active'
-              and (current_period_start is null or current_period_start<=now())
-              and (current_period_end is null or current_period_end>now())))::bigint as member_count
+      with active_paid as (
+        select distinct on (s.user_id) s.user_id, lower(s.plan) as plan
+        from public.membership_subscriptions s
+        where s.status='active' and (s.current_period_start is null or s.current_period_start<=now())
+          and (s.current_period_end is null or s.current_period_end>now())
+        order by s.user_id, s.current_period_end desc nulls last, s.created_at desc
+      ),
+      counts as (
+        select plan,count(*)::bigint as member_count from active_paid group by plan
         union all
-        select plan,count(distinct user_id)::bigint as member_count
-        from public.membership_subscriptions
-        where status='active'
-          and (current_period_start is null or current_period_start<=now())
-          and (current_period_end is null or current_period_end>now())
-        group by plan
-      ) t
+        select 'free'::text,
+          greatest(0,(select count(*) from auth.users) - (select count(*) from active_paid))::bigint
+      )
+      select jsonb_object_agg(plan,member_count) from counts
     ),
     'successful_payments',(select count(*) from public.membership_payments p
       where lower(p.status) in ('success','successful','paid','completed')
