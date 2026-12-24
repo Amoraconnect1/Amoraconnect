@@ -62,6 +62,9 @@ jobs:
           if (!groupDatesDraft.includes("public.are_users_blocked") || !groupDatesDraft.includes("public.is_amora_feature_enabled('group_dates_enabled')") || !groupDatesDraft.includes("Some selected matches cannot be invited together") || !groupDatesTests.includes("Blocked pair") || !groupDatesTests.includes("blocked_participant")) throw new Error("Group Dates must enforce match, pairwise block, feature and response safety checks");
           const groupDateNotifications = readFileSync("supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql", "utf8");
           if (!groupDateNotifications.includes("group_date_invite") || !groupDateNotifications.includes("group_date_response") || !groupDateNotifications.includes("group_date_cancelled") || !groupDatesTests.includes("invite_notification") || !groupDatesTests.includes("group_date_cancelled")) throw new Error("Group Dates invitation, response and cancellation notifications are incomplete");
+          const communitiesDraft = readFileSync("supabase/production/drafts/20261224_communities_foundation_DRAFT.sql", "utf8");
+          const communitiesTests = readFileSync("tests/sql/communities/assertions.sql", "utf8");
+          if (!communitiesDraft.includes("public.are_users_blocked") || !communitiesDraft.includes("public.is_amora_feature_enabled('communities_enabled')") || !communitiesTests.includes("blocked_existing_member") || !communitiesTests.includes("Blocked author posts must be hidden")) throw new Error("Communities must enforce membership, block privacy and feature gates");
           if (!html.includes("styles.css?v=52") || !sw.includes("./styles.css?v=52")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
           if (!paystackWebhook.includes("SUPABASE_SERVICE_ROLE_KEY") || !paystackWebhook.includes("createClient(url, serviceKey")) throw new Error("Paystack webhook must use the server-side service client");
@@ -422,3 +425,13 @@ jobs:
         run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
       - name: Assert Group Dates match, block, membership and feature gates
         run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f tests/sql/group-dates/assertions.sql
+      - name: Build isolated Communities production-baseline fixture
+        run: |
+          createdb amora_communities_test
+          PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/bootstrap.sql
+      - name: Apply feature flag helpers to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Communities foundation
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+      - name: Assert Communities membership, post privacy, blocks and feature gates
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/assertions.sql
