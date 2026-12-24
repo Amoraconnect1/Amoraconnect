@@ -27,6 +27,7 @@
     <nav id="mainNav" class="nav">
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
+      <button data-page="group-dates" class="nav-link">Group Dates</button>
        <button data-page="profile" class="nav-link">My Profile</button>
        <button data-page="admin" data-admin-only="true" class="nav-link" hidden>Admin</button>
       <button data-page="messages" class="nav-link">Messages</button>
@@ -42,6 +43,7 @@
   <nav class="discover-quicknav global-feature-nav" aria-label="Member features">
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
+    <button type="button" data-page="group-dates">👥 <span>Group Dates</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
     <button type="button" data-page="admin" data-admin-only="true" hidden>⚙ <span>Admin</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
@@ -478,6 +480,40 @@
     </form>
     <div id="adminStaffList" class="admin-staff-list">Loading staff…</div>
   </section>
+</section>
+
+<section class="page section-wrap" id="group-dates">
+  <div class="section-heading">
+    <span class="eyebrow">Make it a shared moment</span>
+    <h1>Group Dates</h1>
+    <p>Plan a small group date with people you have already matched with. Invitations and rosters stay private to participants.</p>
+  </div>
+  <div class="group-date-layout">
+    <section class="profile-panel group-date-create-panel">
+      <h2>Plan a group date</h2>
+      <form id="groupDateForm" class="group-date-form">
+        <label for="groupDateTitle">Date name</label>
+        <input id="groupDateTitle" name="title" type="text" minlength="2" maxlength="80" required placeholder="Coffee and conversation">
+        <label for="groupDateVenue">Venue</label>
+        <input id="groupDateVenue" name="venue" type="text" minlength="2" maxlength="160" required placeholder="A public meeting place">
+        <label for="groupDateStartsAt">Date and time</label>
+        <input id="groupDateStartsAt" name="starts_at" type="datetime-local" required>
+        <label for="groupDateDescription">Details (optional)</label>
+        <textarea id="groupDateDescription" name="description" rows="3" maxlength="500" placeholder="Share a little about the plan."></textarea>
+        <fieldset class="group-date-invite-fieldset">
+          <legend>Invite 1–5 of your matches</legend>
+          <div id="groupDateInvitees" class="group-date-invitees">Loading your available matches…</div>
+        </fieldset>
+        <button class="btn primary" type="submit">Create group date</button>
+        <p id="groupDateFormStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel group-date-list-panel">
+      <h2>Your group dates</h2>
+      <p>Invitations, upcoming plans and replies appear here.</p>
+      <div id="groupDateList" class="group-date-list">Loading your group dates…</div>
+    </section>
+  </div>
 </section>
 
 <section class="page section-wrap amora-settings-page" id="settings">
