@@ -86,7 +86,7 @@ jobs:
           if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=2")) throw new Error("Owner admin dashboard UI is missing");
           if (!html.includes('id="adminAnalyticsContent"') || !html.includes('id="adminAnalyticsRange"')) throw new Error("Owner analytics UI is missing");
           const analyticsDraft = readFileSync("supabase/production/drafts/20261224_admin_analytics_DRAFT.sql", "utf8");
-          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "membership_tiers", "revenue_kes", "online_5m"]) {
+          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "membership_tiers", "revenue_kes", "online_5m", "'free'::text"]) {
             if (!analyticsDraft.includes(feature)) throw new Error("Owner analytics SQL is missing " + feature);
           }
           for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "adminAnalyticsContent", "adminAnalyticsRange"]) {
