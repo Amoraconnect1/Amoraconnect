@@ -183,7 +183,8 @@ jobs:
       - name: Build isolated Moment expiry fixture
         run: |
           createdb amora_moment_expiry_test
-          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+          sed '/^CREATE ROLE /d' tests/sql/release-foundation/bootstrap.sql > /tmp/amora-release-bootstrap-no-roles.sql
+          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f /tmp/amora-release-bootstrap-no-roles.sql
           PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -c 'CREATE POLICY "Members can delete their own moments" ON public.moments FOR DELETE TO authenticated USING ((SELECT auth.uid()) = user_id)'
       - name: Apply production-specific Moment expiry slice
         run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_moment_expiry_only_DRAFT.sql
