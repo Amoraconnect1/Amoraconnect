@@ -243,8 +243,9 @@ stable
 security definer
 set search_path = ''
 as $fn$
-declare v_user uuid := (select auth.uid());
-declare v_host uuid;
+declare
+  v_user uuid := (select auth.uid());
+  v_host uuid;
 begin
   if v_user is null then
     raise exception 'Sign in first.' using errcode = '42501';
