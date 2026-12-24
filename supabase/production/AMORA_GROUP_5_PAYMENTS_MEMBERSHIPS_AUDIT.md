@@ -328,3 +328,11 @@ Read-only Supabase MCP inspection of project `jxhisqoyacqxpgcadsom` confirms the
 - [x] Leaked-password protection remains disabled on the current plan; previously deferred and not changed.
 
 No production DDL, data, Edge Function, payment setting, secret or deployment was changed during this read-only reconciliation.
+
+### Live Storage, Realtime and scheduler inventory
+- [x] Storage has only `avatars` (public, 5 MiB, JPEG/PNG/WebP) and `moments` (private, 50 MiB, images/GIF/video). No `chat-media` or `profile-media` bucket exists in production.
+- [x] Storage policies currently cover owner-scoped avatar uploads/updates/deletes and owner-scoped moment uploads/deletes plus approved-or-own moment reads.
+- [x] `supabase_realtime` currently publishes only `public.messages`; other planned realtime features are not published.
+- [x] `cron.job` is absent; no database cron scheduler is installed/configured for membership expiry or other Amora cleanup.
+- [ ] Before client cutover, create and actor-test private `chat-media` and `profile-media` buckets/policies, and add only the required Realtime tables after their schema/RLS are installed.
+- [ ] Decide whether expiry requires a scheduled cleanup job or whether period-end timestamp gating is sufficient for launch. Do not assume a cron job exists.
