@@ -77,7 +77,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Test Paystack webhook signature verification
-        run: deno test --no-lock supabase/functions/paystack-webhook/paystack-webhook-utils.test.ts
+        run: deno test --no-lock supabase/functions/paystack-webhook/paystack-webhook-utils.test.ts supabase/functions/paystack-webhook/paystack-webhook-handler.test.ts
       - name: Type-check Edge Functions
         run: |
           deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
