@@ -121,6 +121,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Assert skin purchase grants are least-privilege
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/skin-purchase-grants.sql
       - name: Build disposable renewal and Premium skin fixture
         run: |
           createdb amora_payment_renewal_test
