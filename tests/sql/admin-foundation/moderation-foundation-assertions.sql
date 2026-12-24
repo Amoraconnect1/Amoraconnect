@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- This test is run against the dashboard fixture, which deliberately mirrors
 -- production before the moderation audit columns are added.
@@ -14,7 +14,7 @@ BEGIN
 END
 $before$;
 
-\\i supabase/production/drafts/20261224_member_report_moderation_foundation_DRAFT.sql
+\i supabase/production/drafts/20261224_member_report_moderation_foundation_DRAFT.sql
 
 DO $after$
 DECLARE v_report_id uuid;
