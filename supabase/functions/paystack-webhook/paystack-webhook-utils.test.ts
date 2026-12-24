@@ -1,5 +1,10 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { isValidPaystackSignature } from "./paystack-webhook-utils.ts";
+import {
+  isTerminalPaystackStatus,
+  isValidPaystackSignature,
+  matchesVerifiedPaymentDetails,
+  parsePaystackWebhookPayload,
+} from "./paystack-webhook-utils.ts";
 
 Deno.test("accepts a valid Paystack SHA-512 signature", async () => {
   const secret = "synthetic-test-secret";
@@ -41,8 +46,6 @@ Deno.test("rejects a valid signature for a different raw payload", async () => {
   assertEquals(await isValidPaystackSignature(secret, changedBody, signature), false);
 });
 
-import { matchesVerifiedPaymentDetails } from "./paystack-webhook-utils.ts";
-
 const validPayment = {
   actualReference: "AMORA-fixture",
   expectedReference: "AMORA-fixture",
@@ -76,4 +79,33 @@ Deno.test("rejects a mismatched account email", () => {
 
 Deno.test("rejects missing customer email", () => {
   assertEquals(matchesVerifiedPaymentDetails({ ...validPayment, actualEmail: null }), false);
+});
+
+Deno.test("parses a valid event and trims the payment reference", () => {
+  assertEquals(parsePaystackWebhookPayload(
+    JSON.stringify({ event: "charge.success", data: { reference: " AMORA-123 " } }),
+  ), { eventName: "charge.success", reference: "AMORA-123" });
+});
+
+Deno.test("rejects malformed, scalar, array and missing-data payloads safely", () => {
+  assertEquals(parsePaystackWebhookPayload("{"), null);
+  assertEquals(parsePaystackWebhookPayload("null"), null);
+  assertEquals(parsePaystackWebhookPayload("[]"), null);
+  assertEquals(parsePaystackWebhookPayload(JSON.stringify({ event: "charge.success" })), {
+    eventName: "charge.success", reference: "",
+  });
+});
+
+Deno.test("does not coerce non-string event references", () => {
+  assertEquals(parsePaystackWebhookPayload(JSON.stringify({
+    event: "charge.success", data: { reference: 123 },
+  })), { eventName: "charge.success", reference: "" });
+});
+
+Deno.test("classifies only provider terminal states as success or failure", () => {
+  assertEquals(isTerminalPaystackStatus("success"), "success");
+  assertEquals(isTerminalPaystackStatus("FAILED"), "failure");
+  assertEquals(isTerminalPaystackStatus("abandoned"), "failure");
+  assertEquals(isTerminalPaystackStatus("processing"), "pending");
+  assertEquals(isTerminalPaystackStatus(undefined), "pending");
 });
