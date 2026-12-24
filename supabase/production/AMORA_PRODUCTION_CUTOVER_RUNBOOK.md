@@ -85,3 +85,14 @@ Never request the user to rotate or re-enter the database password/URL as a rout
 ## Definition of ready to launch
 
 Amora is not declared released until all applicable gates above pass against the actual production project, the matched app/functions are deployed, and the canonical production URL is verified. Passing disposable CI alone is not a launch sign-off.
+
+
+## Latest read-only verification — 2026-12-24
+
+- [x] Re-read the live migration ledger: 22 applied migrations, latest `20261224072218`.
+- [x] Re-read the live public table catalog: 20 public tables; all 20 have RLS enabled.
+- [x] Moderation foundation preflight matches the live baseline: report and private review tables exist; `reviewed_at` is timestamptz; both participant foreign keys still cascade; `reviewed_by` and report-level `review_note` are absent and can be added by the reviewed additive draft.
+- [x] Confirmed `is_amora_staff(text)` and `get_amora_membership_payment_status(text)` are still absent.
+- [x] Confirmed all four social feature flags remain enabled, only two of the four relevant storage buckets exist, and notifications are not in the Realtime publication.
+- [x] Rechecked CI run `51586021929`: all three jobs completed successfully. The feature/admin job passed moderation and staff actor checks; the payment/retention/Storage job passed grants, renewal, retention, Storage, Moment, safety, profile-media and messaging fixture checks; the Deno/browser job passed.
+- [ ] These checks remain read-only against production. Disposable CI success does not authorize or prove production migration application.
