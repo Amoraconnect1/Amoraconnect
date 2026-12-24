@@ -1469,6 +1469,9 @@ async function loadEvents() {
       const description = document.createElement("p");
       description.textContent = item.description;
       card.append(heading,meta,description);
+      if (item.host_user_id !== user.id) {
+        card.append(createAmoraContentReportButton("event",item.id,"Events"));
+      }
 
       const isHost = item.host_user_id === user.id;
       const isGoing = myRsvps.get(item.id) === "going";
@@ -1628,6 +1631,9 @@ async function loadMusicShares() {
         link.rel="noopener noreferrer";
         link.textContent="Open music link";
         card.append(link);
+      }
+      if(share.user_id!==user.id) {
+        card.append(createAmoraContentReportButton("music_share",share.id,"Music Discovery"));
       }
       if(share.user_id===user.id) {
         const remove=document.createElement("button");
@@ -1835,6 +1841,9 @@ async function loadCommunities() {
             const body = document.createElement("p");
             body.textContent = post.body;
             item.append(authorName,date,body);
+            if (post.user_id !== user.id) {
+              item.append(createAmoraContentReportButton("community_post",post.id,"Communities"));
+            }
             feed.append(item);
           }
         }
@@ -2023,6 +2032,9 @@ async function loadGroupDates() {
         ? "Invitation waiting for your response"
         : date.host_user_id === user.id ? "You are hosting this group date" : "You are participating";
       card.append(heading, meta, description, memberStatus);
+      if (date.host_user_id !== user.id) {
+        card.append(createAmoraContentReportButton("group_date",date.id,"Group Dates"));
+      }
 
       if (membershipMap.get(date.id) === "invited" && date.status === "planned") {
         for (const response of ["accepted", "declined"]) {
