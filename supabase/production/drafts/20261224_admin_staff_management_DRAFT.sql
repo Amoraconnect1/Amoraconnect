@@ -4,7 +4,7 @@ begin;
 create table if not exists public.amora_admin_staff (
  user_id uuid primary key references auth.users(id) on delete cascade,
  staff_role text not null check (staff_role in ('analyst','moderator','support')),
- granted_by uuid not null references auth.users(id),
+ granted_by uuid references auth.users(id) on delete set null,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
 );
@@ -13,14 +13,28 @@ revoke all on public.amora_admin_staff from public,anon,authenticated;
 grant all on public.amora_admin_staff to service_role;
 create table if not exists public.amora_admin_staff_audit (
  id uuid primary key default gen_random_uuid(),
- actor_id uuid not null references auth.users(id),
- target_user_id uuid not null references auth.users(id),
+ actor_id uuid references auth.users(id) on delete set null,
+ target_user_id uuid references auth.users(id) on delete set null,
  action text not null check(action in ('granted','role_changed','revoked')),
  previous_role text,new_role text,created_at timestamptz not null default now()
 );
 alter table public.amora_admin_staff_audit enable row level security;
 revoke all on public.amora_admin_staff_audit from public,anon,authenticated;
 grant all on public.amora_admin_staff_audit to service_role;
+-- Keep staff audit history without making account deletion depend on a retained
+-- actor/target identity. Staff membership itself is still removed with the user.
+alter table public.amora_admin_staff alter column granted_by drop not null;
+alter table public.amora_admin_staff drop constraint if exists amora_admin_staff_granted_by_fkey;
+alter table public.amora_admin_staff add constraint amora_admin_staff_granted_by_fkey
+ foreign key (granted_by) references auth.users(id) on delete set null;
+alter table public.amora_admin_staff_audit alter column actor_id drop not null;
+alter table public.amora_admin_staff_audit alter column target_user_id drop not null;
+alter table public.amora_admin_staff_audit drop constraint if exists amora_admin_staff_audit_actor_id_fkey;
+alter table public.amora_admin_staff_audit drop constraint if exists amora_admin_staff_audit_target_user_id_fkey;
+alter table public.amora_admin_staff_audit
+ add constraint amora_admin_staff_audit_actor_id_fkey foreign key (actor_id) references auth.users(id) on delete set null,
+ add constraint amora_admin_staff_audit_target_user_id_fkey foreign key (target_user_id) references auth.users(id) on delete set null;
+
 create or replace function public.is_amora_staff(p_permission text)
 returns boolean language sql stable security definer set search_path=''
 as $fn$
