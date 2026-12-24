@@ -60,7 +60,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Explicit column-level membership payment grants must be removed';
   END IF;
-END $;
+END $$;
 
 -- The verified provider outcome can be captured after account deletion. Both
 -- payment ledgers must retain this audit status without implying entitlement.
