@@ -34,6 +34,7 @@ jobs:
           const sw = readFileSync("service-worker.js", "utf8");
           const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
           const paystackWebhook = readFileSync("supabase/functions/paystack-webhook/index.ts", "utf8");
+          const paystackWebhookHandler = readFileSync("supabase/functions/paystack-webhook/paystack-webhook-handler.ts", "utf8");
           const discoverSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql", "utf8");
           const speedDateSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_07_DRAFT.sql", "utf8");
           const accessGates = readFileSync("supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql", "utf8");
@@ -54,8 +55,8 @@ jobs:
           if (!payment.includes('providerStatus === "abandoned"') || !payment.includes("provider outcome is still ambiguous") || !payment.includes("Keep pending")) throw new Error("Ambiguous Paystack initialization must not release a pending payment");
           const renewal = readFileSync("supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql", "utf8");
           if (!renewal.includes("active_plan <> 'premium' and not owns_obsidian") || !renewal.includes("ap.plan = 'premium'")) throw new Error("Obsidian must be Premium-included in renewal skin entitlement paths");
-          if (paystackWebhook.includes("profile_skin_payment_attempts") || paystackWebhook.includes("process_amora_skin_payment")) throw new Error("Paused standalone skin attempt processing remains in the webhook");
-          if (!paystackWebhook.includes("rawBody.length > 32768") || !paystackWebhook.includes("charge.failed") || !paystackWebhook.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
+          if (paystackWebhookHandler.includes("profile_skin_payment_attempts") || paystackWebhookHandler.includes("process_amora_skin_payment")) throw new Error("Paused standalone skin attempt processing remains in the webhook");
+          if (!paystackWebhookHandler.includes("rawBody.length > 32768") || !paystackWebhookHandler.includes("charge.failed") || !paystackWebhookHandler.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
           if (!discoverSource.includes("and coalesce(p.incognito_enabled,false) = false")) throw new Error("Recommendation RPC must exclude incognito profiles");
           if (!speedDateSource.includes("and public.is_amora_app_available()\n    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))")) throw new Error("Astrology compatibility RPC must respect Discover and maintenance gates");
           for (const gate of ["amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee", "not public.are_users_blocked"]) {
