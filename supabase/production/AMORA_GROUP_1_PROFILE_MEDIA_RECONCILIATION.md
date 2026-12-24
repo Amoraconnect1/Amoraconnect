@@ -28,3 +28,8 @@ The test asserts owner-only metadata access for a private profile, cross-user in
 2. Confirm client upload cleanup on metadata insert failure and voice-intro replacement failure.
 3. Keep profile media out of production until the isolated tests pass and the client change is included in the same release.
 4. No production schema, bucket, policy, or data changes were made.
+
+
+## Current staging-branch integration status
+
+The staging branch's current `app.js` does not contain the profile-gallery or voice-intro client calls found on the older `amora-prelaunch` source branch. The production-specific schema draft is therefore not sufficient to enable the feature: the UI/client implementation must be deliberately ported and reconciled as a separate release change. Do not assume the old branch's client code is already in the staged release.
