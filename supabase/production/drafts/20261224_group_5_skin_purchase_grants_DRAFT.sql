@@ -8,6 +8,14 @@ begin;
 revoke all privileges on table public.profile_skin_purchases
   from anon, authenticated, service_role;
 
+-- Remove explicit column-level grants as well; table-level REVOKE alone
+-- does not remove them.
+revoke all privileges (
+  id, user_id, skin_id, amount_kes, currency,
+  provider, reference, status, paid_at, created_at
+) on table public.profile_skin_purchases
+  from anon, authenticated, service_role;
+
 grant select on table public.profile_skin_purchases
   to authenticated;
 
