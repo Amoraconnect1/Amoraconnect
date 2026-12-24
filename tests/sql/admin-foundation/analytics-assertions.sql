@@ -54,14 +54,16 @@ BEGIN
   IF (v->>'matches_created')::bigint < 1 THEN
     RAISE EXCEPTION 'Analytics should count matches';
   END IF;
-  IF (v->>'paid_members')::bigint <> 2 THEN
-    RAISE EXCEPTION 'Analytics should count active paid members; payload=%',v;
+  IF (v->>'paid_members')::bigint <> 4 THEN
+    RAISE EXCEPTION 'Analytics should count all active paid members';
   END IF;
   IF (v->'membership_tiers'->>'free')::bigint < 1 THEN
     RAISE EXCEPTION 'Analytics should include Free members';
   END IF;
-  IF (v->'membership_tiers'->>'plus')::bigint <> 1
-     OR (v->'membership_tiers'->>'vip')::bigint <> 1 THEN
+  IF (v->'membership_tiers'->>'free')::bigint <> 2
+     OR (v->'membership_tiers'->>'plus')::bigint <> 1
+     OR (v->'membership_tiers'->>'vip')::bigint <> 2
+     OR (v->'membership_tiers'->>'premium')::bigint <> 1 THEN
     RAISE EXCEPTION 'Analytics membership tier breakdown is incorrect';
   END IF;
   IF (v->>'successful_payments')::bigint <> 2
