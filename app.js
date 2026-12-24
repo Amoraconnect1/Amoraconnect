@@ -3168,6 +3168,7 @@ async function startAuth() {
     } = await supabase.auth.getSession();
 
     updateAmoraAccess(session?.user || null);
+    if (session?.user) await refreshAmoraAdminAccess(session.user);
     let savedPage = "home";
     try {
       savedPage = localStorage.getItem("amoraLastPage") || "home";
@@ -3244,6 +3245,7 @@ if (chatWindow) chatWindow.hidden = true;
 
       if (event === "SIGNED_IN" && sessionNow?.user) {
         updateAmoraAccess(sessionNow.user);
+        refreshAmoraAdminAccess(sessionNow.user);
         navigate("discover");
         startPresence(sessionNow.user);
         showToast("Welcome to Amora.");
