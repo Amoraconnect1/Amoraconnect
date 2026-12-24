@@ -5,6 +5,15 @@
 ALTER TABLE public.profiles
   ADD COLUMN visibility text NOT NULL DEFAULT 'public',
   ADD COLUMN is_discoverable boolean NOT NULL DEFAULT true;
+ALTER TABLE public.member_reports ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.member_reports TO authenticated;
+CREATE POLICY "Members can view reports they submitted"
+ON public.member_reports FOR SELECT TO authenticated
+USING (reporter_id=(SELECT auth.uid()));
+CREATE POLICY "Members can submit reports about other users"
+ON public.member_reports FOR INSERT TO authenticated
+WITH CHECK (reporter_id=(SELECT auth.uid()) AND reporter_id<>reported_user_id);
+
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
 CREATE POLICY "Members can read public profiles"
