@@ -1,0 +1,170 @@
+\set ON_ERROR_STOP on
+
+INSERT INTO auth.users(id) VALUES
+ ('00000000-0000-0000-0000-000000000002'),
+ ('00000000-0000-0000-0000-000000000003'),
+ ('00000000-0000-0000-0000-000000000004'),
+ ('00000000-0000-0000-0000-000000000005')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO public.profiles(id,username,display_name,visibility,is_discoverable) VALUES
+ ('00000000-0000-0000-0000-000000000002','host_user','Host User','public',true),
+ ('00000000-0000-0000-0000-000000000003','match_user','Match User','public',true),
+ ('00000000-0000-0000-0000-000000000004','blocked_user','Blocked User','public',true),
+ ('00000000-0000-0000-0000-000000000005','other_user','Other User','public',true)
+ON CONFLICT(id) DO UPDATE SET
+ username=excluded.username,display_name=excluded.display_name,
+ visibility=excluded.visibility,is_discoverable=excluded.is_discoverable;
+
+INSERT INTO public.matches(user_a,user_b) VALUES
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003'),
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000004')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
+VALUES ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000002')
+ON CONFLICT DO NOTHING;
+
+-- Host creates a group date for one existing match.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT public.create_amora_group_date(
+ 'Double date','Nairobi Coffee House',now()+interval '2 days',
+ 'Meet for coffee and conversation.',
+ ARRAY['00000000-0000-0000-0000-000000000003'::uuid]
+) AS group_date_id \gset
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Matched invitee can read the event and roster, then accept the invitation.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $invitee$
+DECLARE v_id uuid := :'group_date_id'::uuid;
+BEGIN
+ IF (SELECT count(*) FROM public.amora_group_dates WHERE id=v_id)<>1 THEN
+  RAISE EXCEPTION 'Invited match must see the group date';
+ END IF;
+ IF (SELECT count(*) FROM public.get_amora_group_date_roster(v_id))<>2 THEN
+  RAISE EXCEPTION 'Group date roster must contain host and invitee';
+ END IF;
+ PERFORM public.respond_amora_group_date(v_id,'accepted');
+ IF NOT EXISTS (SELECT 1 FROM public.amora_group_date_members WHERE group_date_id=v_id AND user_id=auth.uid() AND status='accepted') THEN
+  RAISE EXCEPTION 'Invitee response must be saved';
+ END IF;
+END
+$invitee$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Blocked matched member cannot read the group date or roster.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $blocked_reader$
+DECLARE v_id uuid := :'group_date_id'::uuid;
+BEGIN
+ IF (SELECT count(*) FROM public.amora_group_dates WHERE id=v_id)<>0 THEN
+  RAISE EXCEPTION 'Blocked member must not see the group date';
+ END IF;
+ BEGIN
+  PERFORM * FROM public.get_amora_group_date_roster(v_id);
+  RAISE EXCEPTION 'Blocked member must not retrieve the group date roster';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$blocked_reader$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Host cannot invite a blocked match or an unmatched account.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $invite_guards$
+BEGIN
+ BEGIN
+  PERFORM public.create_amora_group_date('Blocked invite','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000004'::uuid]);
+  RAISE EXCEPTION 'Blocked match invitation must be rejected';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+  PERFORM public.create_amora_group_date('Unmatched invite','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000005'::uuid]);
+  RAISE EXCEPTION 'Unmatched account invitation must be rejected';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$invite_guards$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+-- Feature and maintenance gates must block writes even if the page is still open.
+UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='group_dates_enabled';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $feature_gate$
+BEGIN
+ BEGIN
+  PERFORM public.create_amora_group_date('Feature off','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000003'::uuid]);
+  RAISE EXCEPTION 'Disabled Group Dates feature must reject writes';
+ EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+ END;
+END
+$feature_gate$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='group_dates_enabled';
+
+UPDATE public.amora_global_settings SET setting_value=true WHERE setting_key='maintenance_mode';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $maintenance_gate$
+BEGIN
+ BEGIN
+  PERFORM public.create_amora_group_date('Maintenance on','Nairobi Venue',now()+interval '3 days','',ARRAY['00000000-0000-0000-0000-000000000003'::uuid]);
+  RAISE EXCEPTION 'Maintenance mode must reject Group Dates writes';
+ EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+ END;
+END
+$maintenance_gate$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+UPDATE public.amora_global_settings SET setting_value=false WHERE setting_key='maintenance_mode';
+
+DO $acl$
+BEGIN
+ IF has_table_privilege('authenticated','public.amora_group_dates','INSERT')
+    OR has_table_privilege('authenticated','public.amora_group_date_members','UPDATE')
+    OR has_function_privilege('anon','public.create_amora_group_date(text,text,timestamptz,text,uuid[])','EXECUTE')
+    OR has_function_privilege('anon','public.get_amora_group_date_roster(uuid)','EXECUTE') THEN
+  RAISE EXCEPTION 'Group Dates direct writes or anonymous RPC grants are too broad';
+ END IF;
+END
+$acl$;
+
+-- Host cancels the planned group date; participants retain their own membership row.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT public.cancel_amora_group_date(:'group_date_id'::uuid);
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+DO $cancelled$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.amora_group_dates WHERE id=:'group_date_id'::uuid AND status='cancelled') THEN
+  RAISE EXCEPTION 'Only the host should be able to cancel their planned group date';
+ END IF;
+END
+$cancelled$;
