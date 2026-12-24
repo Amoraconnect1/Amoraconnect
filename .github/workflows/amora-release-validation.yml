@@ -55,6 +55,7 @@ jobs:
           const paystackWebhookHandler = readFileSync("supabase/functions/paystack-webhook/paystack-webhook-handler.ts", "utf8");
           const paymentGrantDraft = readFileSync("supabase/production/drafts/20261224_group_5_membership_payment_grants_DRAFT.sql", "utf8");
           if (!payment.includes('const admin = createClient(url, serviceKey') || !payment.includes('.from("membership_payments")')) throw new Error("Membership payment initializer must use the server-side service client");
+          if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
           if (!paystackWebhook.includes("SUPABASE_SERVICE_ROLE_KEY") || !paystackWebhook.includes("createClient(url, serviceKey")) throw new Error("Paystack webhook must use the server-side service client");
           if (app.includes('.from("membership_payments")') || !app.includes("get_amora_membership_payment_status")) throw new Error("Browser client must use the member-scoped payment status RPC, not direct ledger access");
           if (!paymentGrantDraft.includes("from public, anon, authenticated, service_role") || !paymentGrantDraft.includes("to service_role")) throw new Error("Membership payment grants must revoke public/client access and retain the server role");
