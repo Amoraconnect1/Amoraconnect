@@ -1182,6 +1182,139 @@ async function loadMyProfileMedia(user) {
   }
 }
 
+async function loadAdminDashboard() {
+  if (!amoraAuthenticated || !amoraIsAdmin) {
+    showToast("Administrator access is required.");
+    navigate("discover");
+    return;
+  }
+
+  const settingsBox = document.getElementById("adminSettingsList");
+  const reportsBox = document.getElementById("adminReportsList");
+  if (!settingsBox || !reportsBox) return;
+  settingsBox.textContent = "Loading settings…";
+  reportsBox.textContent = "Loading reports…";
+
+  const [settingsResult, reportsResult] = await Promise.all([
+    supabase.rpc("admin_list_amora_settings"),
+    supabase.rpc("admin_list_member_reports")
+  ]);
+  if (settingsResult.error) {
+    settingsBox.textContent = "Could not load administrator settings.";
+    console.error("Admin settings error:", settingsResult.error);
+    showToast(settingsResult.error.message || "Could not load admin settings.");
+  } else {
+    settingsBox.replaceChildren();
+    const labels = {
+      discover_enabled: "Discover",
+      moments_enabled: "Moments",
+      communities_enabled: "Community",
+      group_dates_enabled: "Group dates",
+      events_enabled: "Events",
+      music_enabled: "Music",
+      premium_memberships_enabled: "Premium memberships",
+      maintenance_mode: "Maintenance mode"
+    };
+    for (const setting of settingsResult.data || []) {
+      const row = document.createElement("label");
+      row.className = "admin-setting-row";
+      const copy = document.createElement("span");
+      const title = document.createElement("strong");
+      title.textContent = labels[setting.setting_key] || setting.setting_key;
+      const key = document.createElement("small");
+      key.textContent = setting.setting_key;
+      copy.append(title, key);
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = setting.setting_value === true;
+      toggle.setAttribute("aria-label", `Enable ${labels[setting.setting_key] || setting.setting_key}`);
+      toggle.addEventListener("change", async () => {
+        const nextValue = toggle.checked;
+        if (setting.setting_key === "maintenance_mode" && nextValue &&
+            !window.confirm("Enable maintenance mode? Members will be blocked from normal app features until you turn it off.")) {
+          toggle.checked = false;
+          return;
+        }
+        toggle.disabled = true;
+        try {
+          const { error } = await supabase.rpc("admin_update_amora_setting", {
+            p_setting_key: setting.setting_key,
+            p_setting_value: nextValue
+          });
+          if (error) throw error;
+          showToast(`${labels[setting.setting_key] || setting.setting_key} updated.`);
+          await loadAdminDashboard();
+        } catch (error) {
+          toggle.checked = !nextValue;
+          toggle.disabled = false;
+          showToast(error.message || "Could not update this setting.");
+        }
+      });
+      row.append(copy, toggle);
+      settingsBox.append(row);
+    }
+    if (!settingsBox.childElementCount) settingsBox.textContent = "No settings are available.";
+  }
+
+  if (reportsResult.error) {
+    reportsBox.textContent = "Could not load moderation reports.";
+    console.error("Admin reports error:", reportsResult.error);
+    showToast(reportsResult.error.message || "Could not load moderation reports.");
+  } else {
+    reportsBox.replaceChildren();
+    const reports = reportsResult.data || [];
+    if (!reports.length) {
+      reportsBox.textContent = "No pending or reviewing reports.";
+    }
+    for (const report of reports) {
+      const card = document.createElement("article");
+      card.className = "admin-report-card";
+      const heading = document.createElement("h3");
+      heading.textContent = report.reported_display_name || report.reported_username || "Reported member";
+      const reporter = document.createElement("small");
+      reporter.textContent = `Reported by ${report.reporter_display_name || report.reporter_username || "a member"}`;
+      const reason = document.createElement("p");
+      reason.className = "admin-report-reason";
+      reason.textContent = `${report.reason} · ${report.status}`;
+      const details = document.createElement("p");
+      details.textContent = report.details || "No additional details supplied.";
+      const note = document.createElement("textarea");
+      note.maxLength = 500;
+      note.rows = 2;
+      note.placeholder = "Internal review note (optional)";
+      const actions = document.createElement("div");
+      actions.className = "admin-report-actions";
+      for (const [label, status] of [["Mark reviewing","reviewing"],["Resolve","resolved"],["Dismiss","dismissed"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = status === "resolved" ? "btn primary" : "btn secondary";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const { error } = await supabase.rpc("admin_review_member_report", {
+              p_report_id: report.report_id,
+              p_status: status,
+              p_review_note: note.value.trim() || null
+            });
+            if (error) throw error;
+            showToast(`Report ${status}.`);
+            await loadAdminDashboard();
+          } catch (error) {
+            button.disabled = false;
+            showToast(error.message || "Could not update this report.");
+          }
+        });
+        actions.append(button);
+      }
+      card.append(heading, reporter, reason, details, note, actions);
+      reportsBox.append(card);
+    }
+  }
+}
+
+document.getElementById("adminRefreshButton")?.addEventListener("click", loadAdminDashboard);
+
 async function loadMemberDashboard(user) {
   if (!user || !supabase) return;
 
