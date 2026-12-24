@@ -127,6 +127,8 @@ function navigate(pageId) {
   if (pageId === "admin") loadAdminDashboard();
   if (pageId === "group-dates") loadGroupDates();
   if (pageId === "communities") loadCommunities();
+  if (pageId === "events") loadEvents();
+  if (pageId === "music") loadMusicShares();
 }
 
 // HOMEPAGE PHOTO SLIDESHOW — cycles through all five photos every 5 seconds.
@@ -1419,6 +1421,275 @@ async function loadAdminSupportTickets() {
     card.append(heading,member,message,reply,status,save); list.append(card);
   }
 }
+async function loadEvents() {
+  const list = document.getElementById("eventList");
+  if (!list || !supabase || !amoraAuthenticated) return;
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    list.textContent = "Sign in to discover events.";
+    return;
+  }
+  const user = userData.user;
+  list.textContent = "Loading upcoming events…";
+  try {
+    const [eventResult, rsvpResult] = await Promise.all([
+      supabase.from("amora_events")
+        .select("id,host_user_id,title,category,venue,starts_at,description,capacity,status")
+        .eq("status","planned")
+        .order("starts_at",{ascending:true}),
+      supabase.from("amora_event_rsvps")
+        .select("event_id,status")
+        .eq("user_id",user.id)
+    ]);
+    if (eventResult.error) throw eventResult.error;
+    if (rsvpResult.error) throw rsvpResult.error;
+    const events = eventResult.data || [];
+    const myRsvps = new Map((rsvpResult.data || []).map(row => [row.event_id,row.status]));
+    const ids = events.map(item => item.id);
+    let counts = new Map();
+    if (ids.length) {
+      const { data, error } = await supabase.rpc("get_amora_event_rsvp_counts",{p_event_ids:ids});
+      if (error) throw error;
+      counts = new Map((data || []).map(row => [row.event_id,Number(row.going_count)]));
+    }
+    list.replaceChildren();
+    if (!events.length) {
+      list.textContent = "No upcoming events are available right now.";
+      return;
+    }
+    for (const item of events) {
+      const card = document.createElement("article");
+      card.className = "event-card";
+      const heading = document.createElement("h3");
+      heading.textContent = item.title;
+      const meta = document.createElement("small");
+      const going = counts.get(item.id) || 0;
+      meta.textContent = `${item.category} · ${item.venue} · ${new Date(item.starts_at).toLocaleString()} · ${item.capacity ? `${going}/${item.capacity} going` : `${going} going`}`;
+      const description = document.createElement("p");
+      description.textContent = item.description;
+      card.append(heading,meta,description);
+
+      const isHost = item.host_user_id === user.id;
+      const isGoing = myRsvps.get(item.id) === "going";
+      if (isHost) {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn secondary";
+        cancel.textContent = "Cancel event";
+        cancel.addEventListener("click",async()=>{
+          cancel.disabled=true;
+          try {
+            const {error}=await supabase.rpc("cancel_amora_event",{p_event_id:item.id});
+            if(error) throw error;
+            showToast("Event cancelled.");
+            await loadEvents();
+          } catch(error) {
+            showToast(error.message || "Could not cancel event.");
+            cancel.disabled=false;
+          }
+        });
+        card.append(cancel);
+      } else if (isGoing) {
+        const leave = document.createElement("button");
+        leave.type = "button";
+        leave.className = "btn secondary";
+        leave.textContent = "Leave event";
+        leave.addEventListener("click",async()=>{
+          leave.disabled=true;
+          try {
+            const {error}=await supabase.rpc("leave_amora_event",{p_event_id:item.id});
+            if(error) throw error;
+            showToast("You left the event.");
+            await loadEvents();
+          } catch(error) {
+            showToast(error.message || "Could not leave event.");
+            leave.disabled=false;
+          }
+        });
+        card.append(leave);
+      } else {
+        const rsvp = document.createElement("button");
+        rsvp.type = "button";
+        rsvp.className = "btn primary";
+        rsvp.textContent = "RSVP — I'm going";
+        rsvp.addEventListener("click",async()=>{
+          rsvp.disabled=true;
+          try {
+            const {error}=await supabase.rpc("rsvp_amora_event",{p_event_id:item.id});
+            if(error) throw error;
+            showToast("Your RSVP is confirmed.");
+            await loadEvents();
+          } catch(error) {
+            showToast(error.message || "Could not RSVP.");
+            rsvp.disabled=false;
+          }
+        });
+        card.append(rsvp);
+      }
+      list.append(card);
+    }
+  } catch(error) {
+    list.textContent = "Events could not be loaded. The feature may not be enabled yet.";
+    console.error("Events load error:",error);
+  }
+}
+
+const eventCreateForm = document.getElementById("eventCreateForm");
+if (eventCreateForm) {
+  const startsAt = document.getElementById("eventStartsAt");
+  if (startsAt) {
+    const localNow = new Date(Date.now()-new Date().getTimezoneOffset()*60000);
+    startsAt.min = localNow.toISOString().slice(0,16);
+  }
+  eventCreateForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const status=document.getElementById("eventCreateStatus");
+    const submit=eventCreateForm.querySelector('button[type="submit"]');
+    const formData=new FormData(eventCreateForm);
+    const startsValue=String(formData.get("starts_at")||"");
+    const capacityValue=String(formData.get("capacity")||"").trim();
+    const capacity=capacityValue ? Number(capacityValue) : null;
+    if(!startsValue || Number.isNaN(new Date(startsValue).getTime()) || (capacity!==null && (!Number.isInteger(capacity)||capacity<2||capacity>200))) {
+      if(status) status.textContent="Check the event date and optional capacity.";
+      return;
+    }
+    submit.disabled=true;
+    if(status) status.textContent="Creating your event…";
+    try {
+      const {error}=await supabase.rpc("create_amora_event",{
+        p_title:String(formData.get("title")||"").trim(),
+        p_category:String(formData.get("category")||""),
+        p_venue:String(formData.get("venue")||"").trim(),
+        p_starts_at:new Date(startsValue).toISOString(),
+        p_description:String(formData.get("description")||"").trim(),
+        p_capacity:capacity
+      });
+      if(error) throw error;
+      eventCreateForm.reset();
+      if(startsAt) {
+        const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000);
+        startsAt.min=localNow.toISOString().slice(0,16);
+      }
+      if(status) status.textContent="Your event is now listed.";
+      showToast("Event created.");
+      await loadEvents();
+    } catch(error) {
+      if(status) status.textContent="We could not create your event.";
+      showToast(error.message || "Could not create event.");
+    } finally {
+      submit.disabled=false;
+    }
+  });
+}
+
+async function loadMusicShares() {
+  const list=document.getElementById("musicFeed");
+  if(!list || !supabase || !amoraAuthenticated) return;
+  const {data:userData,error:userError}=await supabase.auth.getUser();
+  if(userError || !userData.user) {
+    list.textContent="Sign in to discover music shares.";
+    return;
+  }
+  const user=userData.user;
+  list.textContent="Loading music shares…";
+  try {
+    const {data:shares,error}=await supabase.from("amora_music_shares")
+      .select("id,user_id,title,artist,music_url,note,created_at")
+      .order("created_at",{ascending:false})
+      .limit(50);
+    if(error) throw error;
+    list.replaceChildren();
+    if(!shares?.length) {
+      list.textContent="No music shares yet. Share a song to start the feed.";
+      return;
+    }
+    const authorIds=[...new Set(shares.map(share=>share.user_id))];
+    const {data:authors,error:authorsError}=await supabase.from("profiles")
+      .select("id,username,display_name")
+      .in("id",authorIds);
+    if(authorsError) throw authorsError;
+    const authorMap=new Map((authors||[]).map(author=>[author.id,author]));
+    for(const share of shares) {
+      const card=document.createElement("article");
+      card.className="music-share-card";
+      const title=document.createElement("h3");
+      title.textContent=share.title;
+      const author=authorMap.get(share.user_id);
+      const meta=document.createElement("small");
+      meta.textContent=`${share.artist} · ${author?.display_name || author?.username || "Amora member"} · ${new Date(share.created_at).toLocaleDateString()}`;
+      const note=document.createElement("p");
+      note.textContent=share.note || "Shared with the Amora community.";
+      card.append(title,meta,note);
+      if(share.music_url && share.music_url.startsWith("https://")) {
+        const link=document.createElement("a");
+        link.href=share.music_url;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.textContent="Open music link";
+        card.append(link);
+      }
+      if(share.user_id===user.id) {
+        const remove=document.createElement("button");
+        remove.type="button";
+        remove.className="btn secondary";
+        remove.textContent="Delete share";
+        remove.addEventListener("click",async()=>{
+          remove.disabled=true;
+          try {
+            const {error}=await supabase.rpc("delete_amora_music_share",{p_share_id:share.id});
+            if(error) throw error;
+            showToast("Music share deleted.");
+            await loadMusicShares();
+          } catch(error) {
+            showToast(error.message || "Could not delete music share.");
+            remove.disabled=false;
+          }
+        });
+        card.append(remove);
+      }
+      list.append(card);
+    }
+  } catch(error) {
+    list.textContent="Music Discovery could not be loaded. The feature may not be enabled yet.";
+    console.error("Music shares load error:",error);
+  }
+}
+
+const musicShareForm=document.getElementById("musicShareForm");
+if(musicShareForm) {
+  musicShareForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const status=document.getElementById("musicShareStatus");
+    const submit=musicShareForm.querySelector('button[type="submit"]');
+    const formData=new FormData(musicShareForm);
+    const musicUrl=String(formData.get("music_url")||"").trim();
+    if(musicUrl && !/^https:\/\/[^\s]+$/i.test(musicUrl)) {
+      if(status) status.textContent="Use a valid HTTPS music link.";
+      return;
+    }
+    submit.disabled=true;
+    if(status) status.textContent="Sharing your song…";
+    try {
+      const {error}=await supabase.rpc("create_amora_music_share",{
+        p_title:String(formData.get("title")||"").trim(),
+        p_artist:String(formData.get("artist")||"").trim(),
+        p_music_url:musicUrl || null,
+        p_note:String(formData.get("note")||"").trim() || null
+      });
+      if(error) throw error;
+      musicShareForm.reset();
+      if(status) status.textContent="Your music share is live.";
+      showToast("Music shared.");
+      await loadMusicShares();
+    } catch(error) {
+      if(status) status.textContent="We could not share your song.";
+      showToast(error.message || "Could not share music.");
+    } finally {
+      submit.disabled=false;
+    }
+  });
+}
+
 async function loadCommunities() {
   const list = document.getElementById("communityList");
   if (!list || !supabase || !amoraAuthenticated) return;
