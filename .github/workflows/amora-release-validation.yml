@@ -32,6 +32,17 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
           const sw = readFileSync("service-worker.js", "utf8");
+          if (!app.includes('window.location.hostname !== "amoraconnect.vercel.app"') ||
+              !app.includes("Payments are disabled on preview deployments.") ||
+              !html.includes('id="previewModeNotice"') ||
+              !sw.includes('const CACHE_NAME = "amora-auth-v69"') ||
+              !sw.includes('"./app.js?v=56"')) {
+            throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
+          }
+          if (html.includes('data-page="home">⌂<span>Home') ||
+              !html.includes("All six luxury skins, including Obsidian Diamond, are included with an active Premium membership.")) {
+            throw new Error("Member navigation and Premium skin copy do not match the agreed product rules");
+          }
           const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
           const paystackWebhook = readFileSync("supabase/functions/paystack-webhook/index.ts", "utf8");
           const paystackWebhookHandler = readFileSync("supabase/functions/paystack-webhook/paystack-webhook-handler.ts", "utf8");
