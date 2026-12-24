@@ -507,6 +507,18 @@
       <div id="adminReportsList" class="admin-reports-list">Loading reports…</div>
     </section>
   </div>
+  <section class="admin-dashboard-panel admin-staff-panel" id="adminStaffPanel" hidden>
+    <div class="admin-panel-heading">
+      <h2>Staff access</h2>
+      <p>Only the owner can grant, change or revoke staff permissions. Use the member's account UUID.</p>
+    </div>
+    <form id="adminStaffForm" class="admin-staff-form">
+      <label>Member account UUID<input name="user_id" type="text" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required></label>
+      <label>Staff role<select name="staff_role"><option value="analyst">Analyst — view analytics</option><option value="moderator">Moderator — review reports</option><option value="support">Support — support access</option></select></label>
+      <button class="btn primary" type="submit">Grant staff access</button>
+    </form>
+    <div id="adminStaffList" class="admin-staff-list">Loading staff…</div>
+  </section>
 </section>
 
 <section class="page section-wrap amora-settings-page" id="settings">
