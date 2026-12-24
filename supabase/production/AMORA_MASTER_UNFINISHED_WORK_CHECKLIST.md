@@ -1032,3 +1032,17 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the Security Definer actor-test report to reflect that the database URL secret is already configured and to document the remaining PR #6 review/merge and age-recipient-variable prerequisites.
 - [ ] Owner review and merge of PR #6; add `AMORA_EXPORT_AGE_RECIPIENT`; manually dispatch the confirmation-gated export; decrypt locally; restore into local Supabase and run the production-shaped migration/actor test matrix.
 - [ ] Production release remains blocked on faithful baseline validation, security actor tests, ACL/RLS/Storage reconciliation and owner-approved release sequencing. No further production DDL or Edge Function deployment.
+
+### 2026-12-24 live production inventory refresh
+
+- [x] Used connected read-only Supabase inspection to verify production is ACTIVE_HEALTHY on PostgreSQL 17.12; no password or database URL changes required.
+- [x] Corrected the production migration baseline: 22 applied migration rows through `20261224072218`, 20 public tables with RLS enabled.
+- [x] Confirmed the admin helper and admin dashboard core are already in production migration history. Do not replay their draft SQL; their original migration files are not present in the repository migration directory, so preserve the live catalog definitions.
+- [x] Confirmed owner-managed staff roles are not yet installed (`amora_admin_staff` / `is_amora_staff` absent).
+- [x] Confirmed live payment processor still resets early renewals, has no NULL-owner guard, and production lacks `get_amora_membership_payment_status(text)`.
+- [x] Confirmed live membership/skin payment and report participant foreign keys still cascade account deletion; retention migration remains unapplied.
+- [x] Confirmed production app source still directly reads `membership_payments`; production Paystack functions are versions 7/6 and older than the hardened release source.
+- [x] Recorded live ACL and advisor findings, including excess TRIGGER/TRUNCATE/REFERENCES grants and duplicate member-report indexes, in `AMORA_GROUP_5_PAYMENTS_MEMBERSHIPS_AUDIT.md`.
+- [ ] Finish production-shaped migration replay and actor tests using the refreshed baseline; no production DDL, Edge Function deployment, payment config, secrets or live payment changes until the full gate and owner approval.
+
+Important correction: earlier checklist references to 18 applied migrations and 6 or fewer production tables/migrations were stale. The read-only live catalog is now authoritative.
