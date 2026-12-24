@@ -60,6 +60,34 @@ create table if not exists public.member_profile_gallery (
 );
 create index if not exists member_profile_gallery_user_position_idx
 on public.member_profile_gallery(user_id, position, created_at);
+
+create or replace function public.enforce_member_profile_gallery_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_count integer;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.user_id::text, 0)
+  );
+  select count(*) into v_count
+  from public.member_profile_gallery
+  where user_id = new.user_id;
+  if v_count >= 12 then
+    raise exception 'A profile gallery can contain at most 12 extra photos'
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.enforce_member_profile_gallery_limit() from public, anon, authenticated;
+drop trigger if exists member_profile_gallery_limit_before_insert on public.member_profile_gallery;
+create trigger member_profile_gallery_limit_before_insert
+before insert on public.member_profile_gallery
+for each row execute function public.enforce_member_profile_gallery_limit();
 alter table public.member_profile_gallery enable row level security;
 revoke all on public.member_profile_gallery from anon, authenticated;
 grant select, insert, delete on public.member_profile_gallery to authenticated;
