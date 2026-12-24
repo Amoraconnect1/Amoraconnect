@@ -60,7 +60,45 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Explicit column-level membership payment grants must be removed';
   END IF;
-END $$;
+END $;
+
+-- The verified provider outcome can be captured after account deletion. Both
+-- payment ledgers must retain this audit status without implying entitlement.
+SET ROLE service_role;
+UPDATE public.membership_payments
+SET status='captured_unapplied', paid_at=now()
+WHERE reference='fixture-membership-pending';
+
+INSERT INTO public.profile_skin_purchases
+  (user_id,skin_id,amount_kes,reference,status)
+VALUES
+  ('00000000-0000-0000-0000-000000000001','obsidian-diamond',70,'fixture-skin-pending','pending');
+
+UPDATE public.profile_skin_purchases
+SET status='captured_unapplied',paid_at=now()
+WHERE reference='fixture-skin-pending';
+RESET ROLE;
+
+DO $captured_unapplied$
+BEGIN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.membership_payments
+  WHERE reference='fixture-membership-pending' AND status='captured_unapplied'
+ ) THEN RAISE EXCEPTION 'Membership payment must retain captured_unapplied status'; END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.profile_skin_purchases
+  WHERE reference='fixture-skin-pending' AND status='captured_unapplied'
+ ) THEN RAISE EXCEPTION 'Skin payment must retain captured_unapplied status'; END IF;
+ IF position('captured_unapplied' in (
+  SELECT pg_get_constraintdef(oid) FROM pg_constraint
+  WHERE conrelid='public.membership_payments'::regclass AND conname='membership_payments_status_check'
+ ))=0 THEN RAISE EXCEPTION 'Membership status constraint must permit captured_unapplied'; END IF;
+ IF position('captured_unapplied' in (
+  SELECT pg_get_constraintdef(oid) FROM pg_constraint
+  WHERE conrelid='public.profile_skin_purchases'::regclass AND conname='profile_skin_purchases_status_check'
+ ))=0 THEN RAISE EXCEPTION 'Skin status constraint must permit captured_unapplied'; END IF;
+END
+$captured_unapplied$;
 
 SET ROLE service_role;
 UPDATE public.membership_payments
