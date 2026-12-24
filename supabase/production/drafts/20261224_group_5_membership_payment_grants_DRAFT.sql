@@ -6,7 +6,7 @@
 begin;
 
 revoke all privileges on table public.membership_payments
-  from anon, authenticated, service_role;
+  from public, anon, authenticated, service_role;
 
 -- Table-level REVOKE does not remove column-level grants. Production has
 -- explicit per-column SELECT/REFERENCES grants, so revoke those separately.
