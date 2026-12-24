@@ -65,6 +65,10 @@ jobs:
           const retentionTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
           if (!retention.includes("public.is_amora_staff('reports')") || !retention.includes("public.member_report_reviews") || !retention.includes("update public.member_report_reviews rr")) throw new Error("Account retention must preserve moderator-role queue access and erase private review notes");
           if (!retentionTests.includes("Private moderator free-text notes must be erased") || !retentionTests.includes("Deleted member")) throw new Error("Account retention tests must cover private moderator-note erasure and anonymized moderator queue labels");
+          const indexCleanup = readFileSync("supabase/production/drafts/20261224_duplicate_member_report_index_cleanup_DRAFT.sql", "utf8");
+          const indexTests = readFileSync("tests/sql/release-foundation/duplicate-report-index-assertions.sql", "utf8");
+          if (!indexCleanup.includes("v_keep is distinct from v_drop") || !indexCleanup.includes("drop index public.member_reports_status_created_idx")) throw new Error("Duplicate index cleanup must verify exact definitions before dropping");
+          if (!indexTests.includes("member_reports_status_created_idx") || !indexTests.includes("member_reports_admin_queue_idx")) throw new Error("Duplicate index cleanup assertions are incomplete");
           if (!renewal.includes("active_plan <> 'premium' and not owns_obsidian") || !renewal.includes("ap.plan = 'premium'")) throw new Error("Obsidian must be Premium-included in renewal skin entitlement paths");
           if (paystackWebhookHandler.includes("profile_skin_payment_attempts") || paystackWebhookHandler.includes("process_amora_skin_payment")) throw new Error("Paused standalone skin attempt processing remains in the webhook");
           if (!paystackWebhookHandler.includes("rawBody.length > 32768") || !paystackWebhookHandler.includes("charge.failed") || !paystackWebhookHandler.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
@@ -191,6 +195,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/assertions.sql
+      - name: Validate guarded duplicate report index cleanup
+        run: |
+          createdb amora_duplicate_index_test
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/duplicate-report-index-bootstrap.sql
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_duplicate_member_report_index_cleanup_DRAFT.sql
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/duplicate-report-index-assertions.sql
       - name: Apply Storage inventory and upload lock
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql
       - name: Assert Storage inventory, upload gate and lock lifecycle
