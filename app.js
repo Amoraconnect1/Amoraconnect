@@ -7,6 +7,7 @@ let amoraAuthenticated = false;
 let amoraIsAdmin = false;
 let amoraCanViewAnalytics = false;
 let amoraCanReviewReports = false;
+let amoraCanHandleSupport = false;
 let amoraActivityHeartbeat = null;
 
 function updateAmoraAccess(user) {
@@ -16,7 +17,7 @@ function updateAmoraAccess(user) {
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
   document.querySelectorAll("#mainNav [data-page]").forEach(control => {
     if (control.dataset.adminOnly === "true") {
-      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
+      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport);
       return;
     }
     const page = control.dataset.page;
@@ -26,7 +27,7 @@ function updateAmoraAccess(user) {
   document.querySelectorAll("[data-page]").forEach(control => {
     if (control.closest("#mainNav") || control.classList.contains("brand")) return;
     if (control.dataset.adminOnly === "true") {
-      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
+      control.hidden = !amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport);
       return;
     }
     const page = control.dataset.page;
@@ -39,6 +40,7 @@ async function refreshAmoraAdminAccess(user) {
   amoraIsAdmin = false;
   amoraCanViewAnalytics = false;
   amoraCanReviewReports = false;
+  amoraCanHandleSupport = false;
   if (!user || !supabase) {
     updateAmoraAccess(user || null);
     return false;
@@ -47,22 +49,26 @@ async function refreshAmoraAdminAccess(user) {
     const [owner, analytics, reports] = await Promise.all([
       supabase.rpc("is_amora_admin"),
       supabase.rpc("is_amora_staff", { p_permission: "analytics" }),
-      supabase.rpc("is_amora_staff", { p_permission: "reports" })
+      supabase.rpc("is_amora_staff", { p_permission: "reports" }),
+      supabase.rpc("is_amora_staff", { p_permission: "support" })
     ]);
     if (owner.error) throw owner.error;
     if (analytics.error) throw analytics.error;
     if (reports.error) throw reports.error;
+    if (support.error) throw support.error;
     amoraIsAdmin = owner.data === true;
     amoraCanViewAnalytics = analytics.data === true || amoraIsAdmin;
     amoraCanReviewReports = reports.data === true || amoraIsAdmin;
+    amoraCanHandleSupport = support.data === true || amoraIsAdmin;
   } catch (error) {
     console.warn("Amora staff access check failed:", error.message);
     amoraIsAdmin = false;
     amoraCanViewAnalytics = false;
     amoraCanReviewReports = false;
+    amoraCanHandleSupport = false;
   }
   updateAmoraAccess(user);
-  return amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports;
+  return amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport;
 }
 
 function showToast(message) {
@@ -74,7 +80,7 @@ function showToast(message) {
 }
 
 function navigate(pageId) {
-  if (pageId === "admin" && (!amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports))) {
+  if (pageId === "admin" && (!amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport))) {
     pageId = amoraAuthenticated ? "discover" : "home";
     showToast("Amora staff access is required.");
   }
@@ -1373,8 +1379,37 @@ async function loadAdminStaff() {
   }
 }
 
+async function loadAdminSupportTickets() {
+  const list = document.getElementById('adminSupportList');
+  const filter = document.getElementById('adminSupportStatus');
+  if (!list || !filter || !supabase || !(amoraIsAdmin || amoraCanHandleSupport)) return;
+  list.textContent = 'Loading support requests…';
+  const result = await supabase.rpc('admin_list_support_tickets', { p_status: filter.value });
+  if (result.error) { list.textContent = 'Could not load support requests.'; console.error('Amora support inbox error:', result.error); return; }
+  list.replaceChildren();
+  const tickets = result.data || [];
+  if (!tickets.length) { list.textContent = 'No support requests in this view.'; return; }
+  for (const ticket of tickets) {
+    const card = document.createElement('article'); card.className = 'admin-support-ticket';
+    const heading = document.createElement('h3'); heading.textContent = ticket.subject;
+    const member = document.createElement('small'); member.textContent = (ticket.member_display_name || ticket.member_username || 'Amora member') + ' · ' + ticket.category + ' · ' + ticket.ticket_status;
+    const message = document.createElement('p'); message.textContent = ticket.message;
+    const reply = document.createElement('textarea'); reply.rows = 3; reply.maxLength = 3000; reply.placeholder = 'Write a private reply…'; reply.value = ticket.staff_reply || '';
+    const status = document.createElement('select'); status.setAttribute('aria-label','Support ticket status');
+    for (const value of ['open','in_progress','resolved','closed']) { const option = document.createElement('option'); option.value = value; option.textContent = value.replace('_',' '); status.append(option); }
+    status.value = ticket.ticket_status;
+    const save = document.createElement('button'); save.type = 'button'; save.className = 'btn primary'; save.textContent = 'Save reply';
+    save.addEventListener('click', async () => {
+      if (reply.value.trim().length < 2) { showToast('Write a reply of at least 2 characters.'); return; }
+      save.disabled = true;
+      try { const saved = await supabase.rpc('admin_reply_support_ticket', { p_ticket_id: ticket.ticket_id, p_reply: reply.value.trim(), p_status: status.value }); if (saved.error) throw saved.error; showToast('Support reply saved.'); await loadAdminSupportTickets(); }
+      catch (err) { showToast(err.message || 'Could not save support reply.'); } finally { save.disabled = false; }
+    });
+    card.append(heading,member,message,reply,status,save); list.append(card);
+  }
+}
 async function loadAdminDashboard() {
-  const hasDashboardAccess = amoraAuthenticated && (amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports);
+  const hasDashboardAccess = amoraAuthenticated && (amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport);
   if (!hasDashboardAccess) {
     showToast("Amora staff access is required.");
     navigate("discover");
@@ -1384,6 +1419,7 @@ async function loadAdminDashboard() {
   const analyticsPanel = document.getElementById("adminAnalyticsPanel");
   const settingsPanel = document.getElementById("adminSettingsPanel");
   const reportsPanel = document.getElementById("adminReportsPanel");
+  const supportPanel = document.getElementById("adminSupportPanel");
   const settingsBox = document.getElementById("adminSettingsList");
   const reportsBox = document.getElementById("adminReportsList");
   if (!settingsBox || !reportsBox) return;
@@ -1391,9 +1427,11 @@ async function loadAdminDashboard() {
   if (analyticsPanel) analyticsPanel.hidden = !(amoraIsAdmin || amoraCanViewAnalytics);
   if (settingsPanel) settingsPanel.hidden = !amoraIsAdmin;
   if (reportsPanel) reportsPanel.hidden = !(amoraIsAdmin || amoraCanReviewReports);
+  if (supportPanel) supportPanel.hidden = !(amoraIsAdmin || amoraCanHandleSupport);
 
   if (amoraIsAdmin || amoraCanViewAnalytics) await loadAdminAnalytics();
   await loadAdminStaff();
+  if (amoraIsAdmin || amoraCanHandleSupport) await loadAdminSupportTickets();
   settingsBox.textContent = amoraIsAdmin ? "Loading settings…" : "Owner-only settings.";
   reportsBox.textContent = amoraIsAdmin || amoraCanReviewReports ? "Loading reports…" : "Report review access is not assigned.";
 
@@ -1515,6 +1553,7 @@ async function loadAdminDashboard() {
 
 document.getElementById("adminRefreshButton")?.addEventListener("click", loadAdminDashboard);
 document.getElementById("adminAnalyticsRange")?.addEventListener("change", loadAdminAnalytics);
+document.getElementById("adminSupportStatus")?.addEventListener("change", loadAdminSupportTickets);
 
 async function loadMemberDashboard(user) {
   if (!user || !supabase) return;
