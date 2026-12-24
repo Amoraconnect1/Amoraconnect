@@ -473,6 +473,24 @@
     </div>
     <button type="button" class="btn secondary" id="adminRefreshButton">Refresh</button>
   </div>
+  <section class="admin-dashboard-panel admin-analytics-panel">
+    <div class="admin-panel-heading admin-analytics-heading">
+      <div>
+        <h2>Amora performance</h2>
+        <p>Live platform totals and activity measured from member records.</p>
+      </div>
+      <label class="admin-analytics-filter">Period
+        <select id="adminAnalyticsRange">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="0">All time</option>
+        </select>
+      </label>
+    </div>
+    <div id="adminAnalyticsContent" class="admin-analytics-content">Loading performance…</div>
+  </section>
   <div class="admin-dashboard-grid">
     <section class="admin-dashboard-panel">
       <div class="admin-panel-heading">
@@ -723,6 +741,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=47"></script>
+  <script src="app.js?v=48"></script>
 </body>
                                                                                                 </html>
