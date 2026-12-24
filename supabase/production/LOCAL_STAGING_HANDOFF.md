@@ -72,7 +72,7 @@ The export is a production baseline, not a complete hosted Supabase clone. Auth 
      | tee amora-staging-preflight-baseline.txt
    ```
 2. Compare the baseline catalog against the inventory and metadata export. Confirm expected production counts before applying any draft.
-3. Build the migration chain from the documented dependency map. Apply one migration wave at a time in a disposable local database.
+3. Build the migration chain from the documented dependency map. The live migration histories currently have zero exact version-ID matches (20 production rows vs 81 development rows); two migration names are shared but have different version IDs. Do not run `supabase db push` or replay the development migration folder against production. Reconcile each candidate against the restored production baseline, then apply one reviewed migration wave at a time in a disposable local database.
 4. After each wave, rerun the preflight and capture before/after catalog deltas.
 5. Run the SECURITY DEFINER actor matrix in `supabase/production/SECURITY_DEFINER_ACTOR_TEST_MATRIX.sql` using synthetic IDs created only in local staging.
 6. Run the ACL, RLS, Storage, Realtime, payment replay, retention and account-deletion test suites. Use synthetic data and mocked provider callbacks.
