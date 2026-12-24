@@ -18,12 +18,12 @@ CREATE TABLE IF NOT EXISTS storage.objects (
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA storage TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
-CREATE OR REPLACE FUNCTION storage.foldername(name text)
+CREATE OR REPLACE FUNCTION storage.foldername(p_name text)
 RETURNS text[]
 LANGUAGE sql IMMUTABLE
 AS $fn$
-  SELECT CASE WHEN position('/' in name) > 0
-    THEN ARRAY[split_part(name,'/',1)]
+  SELECT CASE WHEN position('/' in p_name) > 0
+    THEN ARRAY[split_part(p_name,'/',1)]
     ELSE ARRAY[]::text[]
   END
 $fn$;
