@@ -30,9 +30,8 @@ alter table public.moments
     and expires_at <= created_at + interval '24 hours 1 minute'
   );
 
-create index if not exists moments_active_expiry_idx
-  on public.moments(expires_at)
-  where expires_at > now();
+create index if not exists moments_expires_at_idx
+  on public.moments(expires_at);
 
 drop policy if exists "Members can view approved moments or their own" on public.moments;
 drop policy if exists "Members can view active approved moments or own active moments" on public.moments;
