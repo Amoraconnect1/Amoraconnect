@@ -21,7 +21,7 @@
 - `tests/sql/profile-media/bootstrap.sql`
 - `tests/sql/profile-media/assertions.sql`
 
-The test asserts owner-only metadata access for a private profile, cross-user insert/update/delete rejection, acceptance of position 11 and rejection of position 12, plus public bucket and owner-folder policy configuration.
+The test asserts owner-only metadata access for a private profile, cross-user insert/update/delete rejection, acceptance of position 11 and rejection of position 12, a concurrency-safe database cap of 12 gallery rows per member, plus public bucket and owner-folder policy configuration.
 
 ## Release gates
 1. Fix the voice-intro old-path lookup to read `member_profile_public_details`, not `member_match_profiles`.
