@@ -71,16 +71,22 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.amora_group_date_members WHERE group_date_id=v_id AND user_id=auth.uid() AND status='accepted') THEN
   RAISE EXCEPTION 'Invitee response must be saved';
  END IF;
- IF NOT EXISTS (
-  SELECT 1 FROM public.notifications
-  WHERE user_id='00000000-0000-0000-0000-000000000002'
-    AND group_date_id=v_id AND type='group_date_response'
- ) THEN RAISE EXCEPTION 'Group date response must notify the host'; END IF;
 END
 $invitee$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+
+DO $response_notification$
+BEGIN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000002'
+    AND group_date_id=current_setting('test.group_date_id')::uuid
+    AND type='group_date_response'
+ ) THEN RAISE EXCEPTION 'Group date response must notify the host'; END IF;
+END
+$response_notification$;
 
 -- A member cannot accept an invitation if another existing participant has blocked them.
 SET ROLE authenticated;
