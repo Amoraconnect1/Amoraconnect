@@ -91,10 +91,10 @@ begin
   if v_reporter is null then
     raise exception 'Sign in to submit a report.' using errcode='42501';
   end if;
-  if p_target_id is null or p_target_type not in ('community_post','event','group_date','music_share') then
+  if p_target_id is null or p_target_type is null or p_target_type not in ('community_post','event','group_date','music_share') then
     raise exception 'Choose valid content to report.' using errcode='22023';
   end if;
-  if p_reason not in ('fake_profile','harassment','inappropriate_content','spam','underage','scam','other') then
+  if p_reason is null or p_reason not in ('fake_profile','harassment','inappropriate_content','spam','underage','scam','other') then
     raise exception 'Choose a valid report reason.' using errcode='22023';
   end if;
   if char_length(coalesce(v_details,''))>1000 then
