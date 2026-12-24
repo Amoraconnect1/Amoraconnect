@@ -1663,9 +1663,15 @@ if(musicShareForm) {
     const submit=musicShareForm.querySelector('button[type="submit"]');
     const formData=new FormData(musicShareForm);
     const musicUrl=String(formData.get("music_url")||"").trim();
-    if(musicUrl && !/^https:\/\/[^\s]+$/i.test(musicUrl)) {
-      if(status) status.textContent="Use a valid HTTPS music link.";
-      return;
+    if(musicUrl) {
+      let parsedUrl;
+      try { parsedUrl = new URL(musicUrl); } catch { parsedUrl = null; }
+      const trustedHosts = ["open.spotify.com","spotify.com","youtube.com","youtu.be","music.apple.com","soundcloud.com","deezer.com","tidal.com"];
+      const trustedHost = parsedUrl && trustedHosts.some(host => parsedUrl.hostname === host || parsedUrl.hostname.endsWith(`.${host}`));
+      if(!parsedUrl || parsedUrl.protocol !== "https:" || !trustedHost) {
+        if(status) status.textContent="Use an HTTPS link from Spotify, YouTube, Apple Music, SoundCloud, Deezer or Tidal.";
+        return;
+      }
     }
     submit.disabled=true;
     if(status) status.textContent="Sharing your song…";
