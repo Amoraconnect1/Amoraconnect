@@ -3,17 +3,7 @@
 // Not deployed. Do not deploy until migration and integration tests pass.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const encoder = new TextEncoder();
-function toHex(buffer: ArrayBuffer) {
-  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function safeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
+import { isValidPaystackSignature } from "./paystack-webhook-utils.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -23,9 +13,9 @@ Deno.serve(async (req) => {
   const rawBody = await req.text();
   if (rawBody.length > 32768) return new Response("Webhook payload too large", { status: 413 });
   const signature = req.headers.get("x-paystack-signature") || "";
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  const digest = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody)));
-  if (!safeEqual(digest, signature.toLowerCase())) return new Response("Invalid signature", { status: 401 });
+  if (!await isValidPaystackSignature(secret, rawBody, signature)) {
+    return new Response("Invalid signature", { status: 401 });
+  }
 
   try {
     const parsedEvent: unknown = JSON.parse(rawBody);
