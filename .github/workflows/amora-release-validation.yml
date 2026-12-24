@@ -190,6 +190,14 @@ jobs:
         run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_moment_expiry_only_DRAFT.sql
       - name: Assert Moment expiry backfill, RLS and Storage visibility
         run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/moment-expiry/assertions.sql
+      - name: Build isolated private safety-tools fixture
+        run: |
+          createdb amora_safety_tools_test
+          PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/bootstrap.sql
+      - name: Apply private safety-tools foundation
+        run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_private_safety_tools_DRAFT.sql
+      - name: Assert owner-only emergency contact and date-plan access
+        run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/assertions.sql
 
   release-foundation-postgres:
     name: Disposable PostgreSQL feature, privacy, skin and TURN checks
