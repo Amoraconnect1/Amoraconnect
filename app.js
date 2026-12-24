@@ -2803,6 +2803,21 @@ profilePhotoInput?.addEventListener("change", () => {
 const profileGalleryInput = document.getElementById("profileGalleryInput");
 const profileVoiceIntroInput = document.getElementById("profileVoiceIntro");
 
+async function getProfileVoiceDuration(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve, reject) => {
+      const audio = new Audio();
+      audio.preload = "metadata";
+      audio.onloadedmetadata = () => resolve(audio.duration);
+      audio.onerror = () => reject(new Error("Could not read the voice introduction audio."));
+      audio.src = objectUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 profileGalleryInput?.addEventListener("change", async () => {
   const files = Array.from(profileGalleryInput.files || []);
   profileGalleryInput.value = "";
@@ -2879,6 +2894,10 @@ profileVoiceIntroInput?.addEventListener("change", async () => {
       throw new Error("Use WEBM, OGG, MP3 or M4A audio.");
     }
     if (file.size > 5 * 1024 * 1024) throw new Error("Your voice introduction must be 5 MB or smaller.");
+    const duration = await getProfileVoiceDuration(file);
+    if (!Number.isFinite(duration) || duration <= 0 || duration > 30) {
+      throw new Error("Your voice introduction must be 30 seconds or shorter.");
+    }
 
     const { data: existing, error: lookupError } = await supabase
       .from("member_profile_public_details")
@@ -2905,6 +2924,7 @@ profileVoiceIntroInput?.addEventListener("change", async () => {
       throw saveError;
     }
 
+    uploadedPath = null;
     if (existing?.voice_intro_path) {
       const { error: oldCleanupError } = await supabase.storage.from("profile-media").remove([existing.voice_intro_path]);
       if (oldCleanupError) console.warn("Old voice intro cleanup failed:", oldCleanupError.message);
