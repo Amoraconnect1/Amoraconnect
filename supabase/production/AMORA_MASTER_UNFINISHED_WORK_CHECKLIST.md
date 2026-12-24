@@ -1059,3 +1059,15 @@ Important correction: earlier checklist references to 18 applied migrations and 
 
 - [x] Read-only live feature-flag check confirmed communities, group dates, events and music are enabled while their feature tables are absent from the current production schema.
 - [ ] Before the new client is released, either complete those feature schemas and access controls or obtain owner approval to disable those four flags. No production flags were changed.
+
+### 2026-12-24 latest staging validation and preview safety
+
+- [x] Corrected the moderation privacy fixture to use a third member who owns neither the legacy report nor the newly submitted report.
+- [x] Full release validation passed on latest reviewed staging commit `819648f8256beeacccc6a6c371a8366725b564f5`: push run `51585823686` and PR run `51585831561`, each with all three jobs successful (Deno/browser checks, feature/privacy/skin/TURN PostgreSQL, payment/retention/Storage PostgreSQL).
+- [x] Added static checks for read-only preview behavior, Premium-included Obsidian, no Moments Home shortcut, and matching PWA cache versions.
+- [x] Added a preview-host guard: only the canonical production hostname may initialize the live Supabase client; Vercel branch previews do not initialize the production backend. Preview sign-up/login forms and membership checkout are disabled.
+- [x] Verified a READY preview for commit `8273f52eecb5a6690ec909ca0d365d11b72a3581` returns HTTP 200 and serves the read-only preview notice, Premium skin copy, and no Home shortcut.
+- [ ] Vercel reports the latest commits are deployment-rate-limited (retry after 24 hours). The newest safe READY preview predates the final sign-in-control ordering correction and workflow assertion; do not claim the newest commit is deployed. Existing preview is browse-only; do not use sign-up, login or payment.
+- [ ] Production remains unreleased: PR #7 is open/draft/unmerged. No production SQL, Edge Function deployment, feature-flag change, live payment or production deploy was performed.
+- [ ] Full production-shaped release remains blocked on a faithful restored production baseline and recovery proof; missing production staff/payment/retention foundations; missing Group Dates/Communities/Events/Music schemas and dependencies while their flags remain enabled; production Storage/Realtime/expiry reconciliation; and matching app/Edge Function cutover.
+- [ ] Do not bypass these gates. The passing disposable suites validate the candidate SQL against controlled fixtures, not the full live Supabase baseline or provider settlement.
