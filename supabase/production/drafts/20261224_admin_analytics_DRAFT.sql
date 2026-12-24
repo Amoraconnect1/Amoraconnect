@@ -45,7 +45,7 @@ declare
   v_since timestamptz;
   v_result jsonb;
 begin
-  if not public.is_amora_admin() then
+  if not public.is_amora_staff('analytics') then
     raise exception 'Administrator access required' using errcode='42501';
   end if;
   if p_days is null or p_days not in (7,30,90,365,0) then
