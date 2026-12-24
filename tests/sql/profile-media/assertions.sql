@@ -60,7 +60,24 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- 12th extra-photo position is valid; 13th is rejected by the database.
+-- The database enforces a hard 12-photo cap even if a client bypasses its UI.
+INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
+SELECT '00000000-0000-0000-0000-000000000001',
+       '00000000-0000-0000-0000-000000000001/gallery/extra-'||g||'.jpg',
+       'https://example.invalid/extra-'||g||'.jpg', (g-1)
+FROM generate_series(1,11) AS g;
+DO $gallery_limit$
+BEGIN
+  BEGIN
+    INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
+    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-13.jpg','https://example.invalid/photo-13.jpg',0);
+    RAISE EXCEPTION 'Gallery accepted a 13th photo';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END
+$gallery_limit$;
+
+-- Position 11 (the twelfth slot) is valid; position 12 is rejected.
 DO $position$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='member_profile_gallery_position_limit') THEN
@@ -68,7 +85,7 @@ BEGIN
   END IF;
   BEGIN
     INSERT INTO public.member_profile_gallery(user_id,storage_path,public_url,position)
-    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-13.jpg','https://example.invalid/photo-13.jpg',12);
+    VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001/gallery/photo-14.jpg','https://example.invalid/photo-14.jpg',12);
     RAISE EXCEPTION 'Gallery accepted position 12';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
