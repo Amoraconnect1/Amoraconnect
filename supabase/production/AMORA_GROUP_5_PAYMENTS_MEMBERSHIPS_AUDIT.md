@@ -363,3 +363,9 @@ The staging PWA had retained a generic member `Dashboard` page alongside the sep
 - [x] Updated the PWA service-worker cache to `amora-auth-v68` and app asset to `app.js?v=55`.
 - [x] Added safe navigation fallback so users with an old saved `dashboard` route land on Discover after sign-in instead of seeing a blank page.
 - [ ] Await CI for the UI/navigation assertions; current preview deployment still points to an earlier documentation-only commit, so it does not yet show this UI change.
+
+### Live feature-flag / missing-table mismatch
+- [x] Read-only query confirmed `communities_enabled`, `group_dates_enabled`, `events_enabled`, and `music_enabled` are currently TRUE in production.
+- [x] The current 20-table public schema does not include the corresponding community, group-date, event or music feature tables. The new UI must not expose those features against the incomplete production schema.
+- [x] `discover_enabled`, `moments_enabled`, and `premium_memberships_enabled` are TRUE; `maintenance_mode` is FALSE.
+- [ ] Before client cutover, either install and validate each complete feature schema/RPC/RLS/Storage/notification contract, or owner-approve disabling the four unavailable feature flags. No live flags were changed.
