@@ -3304,8 +3304,22 @@ profileForm?.addEventListener("submit", async event => {
 let presenceChannel = null;
 let onlineUserIds = new Set();
 
+function startAmoraActivityHeartbeat() {
+  if (!supabase || !amoraAuthenticated) return;
+  const recordActivity = async () => {
+    const { error } = await supabase.rpc("record_amora_member_activity");
+    if (error) console.warn("Amora activity heartbeat unavailable:", error.message);
+  };
+  void recordActivity();
+  if (!amoraActivityHeartbeat) {
+    amoraActivityHeartbeat = window.setInterval(recordActivity, 60000);
+  }
+}
+
 async function startPresence(user) {
   if (!user || !supabase) return;
+  // Activity tracking must not depend on Realtime presence being available.
+  startAmoraActivityHeartbeat();
 
   if (presenceChannel) {
     await supabase.removeChannel(presenceChannel);
@@ -3332,14 +3346,6 @@ async function startPresence(user) {
     })
     .subscribe(async status => {
       if (status === "SUBSCRIBED") {
-        const { error: activityError } = await supabase.rpc("record_amora_member_activity");
-        if (activityError) console.warn("Amora activity heartbeat unavailable:", activityError.message);
-        if (!amoraActivityHeartbeat) {
-          amoraActivityHeartbeat = window.setInterval(async () => {
-            const { error } = await supabase.rpc("record_amora_member_activity");
-            if (error) console.warn("Amora activity heartbeat unavailable:", error.message);
-          }, 60000);
-        }
         await presenceChannel.track({
           user_id: user.id,
           online_at: new Date().toISOString()
