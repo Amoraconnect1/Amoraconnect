@@ -1,5 +1,9 @@
 \set ON_ERROR_STOP on
 
+UPDATE public.amora_global_settings
+SET setting_value=true
+WHERE setting_key IN ('communities_enabled','group_dates_enabled','events_enabled','music_enabled');
+
 INSERT INTO auth.users(id) VALUES ('00000000-0000-0000-0000-000000000006')
 ON CONFLICT(id) DO NOTHING;
 INSERT INTO public.profiles(id,username,display_name,visibility,is_discoverable) VALUES
