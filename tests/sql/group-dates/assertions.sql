@@ -120,6 +120,28 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- A host block also suppresses the cancellation notice to that member.
+INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
+VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003')
+ON CONFLICT DO NOTHING;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT public.cancel_amora_group_date(current_setting('test.blocked_group_date_id')::uuid);
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+DO $blocked_cancel_notice$
+BEGIN
+ IF EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000003'
+    AND group_date_id=current_setting('test.blocked_group_date_id')::uuid
+    AND type='group_date_cancelled'
+ ) THEN RAISE EXCEPTION 'Blocked invitee must not receive group date cancellation notice'; END IF;
+END
+$blocked_cancel_notice$;
+
 -- Blocked matched member cannot read the original group date or roster.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
