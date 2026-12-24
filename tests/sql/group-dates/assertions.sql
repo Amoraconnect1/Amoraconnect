@@ -37,13 +37,14 @@ SELECT public.create_amora_group_date(
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+SELECT set_config('test.group_date_id', :'group_date_id', false);
 
 -- Matched invitee can read the event and roster, then accept the invitation.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 DO $invitee$
-DECLARE v_id uuid := :'group_date_id'::uuid;
+DECLARE v_id uuid := current_setting('test.group_date_id')::uuid;
 BEGIN
  IF (SELECT count(*) FROM public.amora_group_dates WHERE id=v_id)<>1 THEN
   RAISE EXCEPTION 'Invited match must see the group date';
@@ -66,7 +67,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 DO $blocked_reader$
-DECLARE v_id uuid := :'group_date_id'::uuid;
+DECLARE v_id uuid := current_setting('test.group_date_id')::uuid;
 BEGIN
  IF (SELECT count(*) FROM public.amora_group_dates WHERE id=v_id)<>0 THEN
   RAISE EXCEPTION 'Blocked member must not see the group date';
@@ -163,7 +164,7 @@ RESET request.jwt.claim.sub;
 
 DO $cancelled$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM public.amora_group_dates WHERE id=:'group_date_id'::uuid AND status='cancelled') THEN
+ IF NOT EXISTS (SELECT 1 FROM public.amora_group_dates WHERE id=current_setting('test.group_date_id')::uuid AND status='cancelled') THEN
   RAISE EXCEPTION 'Only the host should be able to cancel their planned group date';
  END IF;
 END
