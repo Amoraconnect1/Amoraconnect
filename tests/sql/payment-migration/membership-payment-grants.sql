@@ -54,7 +54,7 @@ BEGIN
     RAISE EXCEPTION 'Column-level membership payment grants must also be removed';
   END IF;
 
-END $;
+END $$;
 
 SET ROLE service_role;
 UPDATE public.membership_payments
