@@ -86,10 +86,10 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
--- An unrelated member cannot read the reporter's report.
+-- A third member with no report cannot read either the reporter's report or legacy fixture.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 DO $other_member$
 BEGIN
   IF (SELECT count(*) FROM public.member_reports) <> 0 THEN
