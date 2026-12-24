@@ -1057,6 +1057,11 @@ async function loadMyProfileMedia(user) {
   const galleryGrid = document.getElementById("profileGalleryGrid");
   const voicePreview = document.getElementById("profileVoicePreview");
   if (!user || !supabase) return;
+  galleryGrid?.replaceChildren();
+  if (voicePreview) {
+    voicePreview.removeAttribute("src");
+    voicePreview.hidden = true;
+  }
 
   try {
     const { data: photos, error } = await supabase
