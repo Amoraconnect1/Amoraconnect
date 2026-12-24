@@ -311,3 +311,13 @@ jobs:
           test -s /tmp/amora-priority-like-function.sql
       - name: Assert Priority Like entitlements, quotas and privacy
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
+      - name: Build isolated owner admin dashboard fixture
+        run: |
+          createdb amora_admin_dashboard_test
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-bootstrap.sql
+      - name: Apply admin helper foundation to dashboard fixture
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply owner admin dashboard core draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_dashboard_core_DRAFT.sql
+      - name: Assert owner admin settings and report moderation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-assertions.sql
