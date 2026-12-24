@@ -344,3 +344,12 @@ Read-only catalog inspection confirmed `member_reports_admin_queue_idx` and `mem
 - [x] Added `20261224_duplicate_member_report_index_cleanup_DRAFT.sql`; it checks both exact live index definitions and refuses to drop if they differ.
 - [x] Added disposable PostgreSQL setup/assertions and release CI coverage.
 - [ ] Await CI validation. This draft is not applied to production.
+
+## Moderator RPC cutover gap closed in candidate staff draft — 2026-12-24
+
+Because the live admin dashboard core was applied before the new staff roles, its existing `admin_list_member_reports()` and `admin_review_member_report()` functions still checked only `is_amora_admin()`. Merely adding `is_amora_staff()` would not have given moderators real report access.
+
+- [x] The staff-management draft now replaces both report RPC authorization checks with `is_amora_staff('reports')`, preserving the existing return contract, queue ordering/limit and private review audit writes.
+- [x] Staff tests now prove analysts cannot list reports and moderators can list and resolve a pending report through the actual RPCs, with the review event recorded in `member_report_reviews`.
+- [ ] Await CI for the new moderator RPC tests and static assertions.
+- [ ] Account-retention draft later redefines the list RPC again, preserving the same moderator authorization and adding anonymized member labels.
