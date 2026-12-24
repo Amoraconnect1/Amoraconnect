@@ -17,6 +17,12 @@
 
 The live `amora_public_feature_flags` view and public settings RPC are already in the intended invoker-security shape. Older draft preconditions saying this view is absent are stale and must not be used as a live-state description.
 
+A further read-only ACL check confirmed:
+- `amora_global_settings` has table-level access only for postgres and service_role; anon/authenticated have column-level SELECT on `setting_key` and `setting_value` only.
+- `amora_public_feature_flags` has `security_invoker=true`, with SELECT granted to anon, authenticated and service_role.
+- Its SELECT policy exposes only the eight allowlisted keys.
+- `get_amora_public_settings()` remains SECURITY INVOKER with empty search_path and EXECUTE granted to anon, authenticated and service_role.
+
 ### Absent
 
 - `public.amora_admins`
@@ -55,14 +61,14 @@ The development branch also contains a private helper named `private.are_users_b
 
 ## Existing draft disposition
 
-- `20261217_feature_flag_admin_helper_foundation_DRAFT.sql`: useful production-specific helper candidate, but update its header to reflect that `amora_public_feature_flags` already exists and is invoker-secure; ensure reapplication does not unintentionally alter current public RPC ACLs or view grants.
+- `20261217_feature_flag_admin_helper_foundation_DRAFT.sql`: reconciled to create only the missing admin table and helper functions. It no longer recreates the live feature view, settings RPC, their grants, or the public settings RLS policy.
 - `20261216_shared_rls_policy_reconciliation_DRAFT.sql`: remains blocked because its required admin/feature/app-availability helpers, profile incognito column, Moment expiry column, and `send_amora_like(uuid)` do not yet all exist in production.
 - `20261216_direct_write_feature_maintenance_gates_DRAFT.sql`: remains blocked until the feature and maintenance helpers are installed and the target tables/columns are reconciled.
 
 ## Next safe sequence
 
 1. Refresh the helper draft against the live invoker-secure feature view; do not replace the view unnecessarily.
-2. Validate helper creation and ACLs on the disposable PostgreSQL fixture for anonymous, authenticated non-admin, verified owner-admin, and service_role actors.
+2. Validate helper creation and ACLs on the disposable PostgreSQL fixture for anonymous, authenticated non-admin, verified owner-admin, and service_role actors; assert the existing view/RPC remains unchanged.
 3. Keep admin seeding separate; verify the intended owner identity through the authenticated account before any production bootstrap.
 4. Add staff registry and scope helpers only with their audit trail and no admin inheritance.
 5. Reconcile shared-table columns and exact block helper semantics.
