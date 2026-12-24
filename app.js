@@ -3453,6 +3453,7 @@ async function startAuth() {
     document.body.classList.add("amora-read-only-preview");
     const previewNotice = document.getElementById("previewModeNotice");
     if (previewNotice) previewNotice.hidden = false;
+    updateAmoraAccess(null);
     document.querySelectorAll('[data-page="signup"], [data-page="login"]').forEach(control => {
       control.hidden = true;
       control.setAttribute("aria-hidden", "true");
@@ -3460,7 +3461,6 @@ async function startAuth() {
     document.querySelectorAll("#signupForm input, #signupForm button, #loginForm input, #loginForm button, .plan-card button").forEach(control => {
       control.disabled = true;
     });
-    updateAmoraAccess(null);
     navigate("home");
     return;
   }
