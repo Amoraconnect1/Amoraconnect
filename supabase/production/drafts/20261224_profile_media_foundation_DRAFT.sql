@@ -66,7 +66,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $amora$
 declare
   v_count integer;
 begin
@@ -82,7 +82,7 @@ begin
   end if;
   return new;
 end;
-$;
+$amora$;
 revoke all on function public.enforce_member_profile_gallery_limit() from public, anon, authenticated;
 drop trigger if exists member_profile_gallery_limit_before_insert on public.member_profile_gallery;
 create trigger member_profile_gallery_limit_before_insert
