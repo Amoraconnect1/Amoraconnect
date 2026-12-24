@@ -68,9 +68,16 @@ begin
     'paid_members',(select count(distinct s.user_id) from public.membership_subscriptions s
       where s.status='active' and (s.current_period_start is null or s.current_period_start<=now())
         and (s.current_period_end is null or s.current_period_end>now())),
-    'membership_tiers',coalesce((
+    'membership_tiers',(
       select jsonb_object_agg(t.plan,t.member_count)
       from (
+        select 'free'::text as plan,
+          greatest(0,(select count(*) from auth.users) - (select count(distinct user_id)
+            from public.membership_subscriptions
+            where status='active'
+              and (current_period_start is null or current_period_start<=now())
+              and (current_period_end is null or current_period_end>now())))::bigint as member_count
+        union all
         select plan,count(distinct user_id)::bigint as member_count
         from public.membership_subscriptions
         where status='active'
@@ -78,7 +85,7 @@ begin
           and (current_period_end is null or current_period_end>now())
         group by plan
       ) t
-    ),'{}'::jsonb),
+    ),
     'successful_payments',(select count(*) from public.membership_payments p
       where lower(p.status) in ('success','successful','paid','completed')
         and coalesce(p.paid_at,p.created_at)>=v_since),
