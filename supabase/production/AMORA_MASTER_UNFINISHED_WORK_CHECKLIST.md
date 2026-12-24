@@ -1056,3 +1056,6 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [x] Static release checks and all three CI jobs passed on commit `725169a55e304dadeb19ac819fcc3e09bef12d1d` (run `51549127719`).
 - [ ] Vercel preview for the current UI commit is not yet available. The latest READY preview remains on earlier commit `4416a0e`; a new preview deployment was blocked by Vercel's `api-deployments-free-per-day` limit (over 100 deployments, retry after 24 hours). No production deployment was attempted.
 - [ ] Re-open a fresh preview after Vercel's deployment limit resets, then visually verify the updated navigation on phone and desktop.
+
+- [x] Read-only live feature-flag check confirmed communities, group dates, events and music are enabled while their feature tables are absent from the current production schema.
+- [ ] Before the new client is released, either complete those feature schemas and access controls or obtain owner approval to disable those four flags. No production flags were changed.
