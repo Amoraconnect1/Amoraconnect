@@ -1,4 +1,4 @@
-const CACHE_NAME = "amora-auth-v80";
+const CACHE_NAME = "amora-auth-v81";
 
 const FILES = [
   "./",
@@ -12,7 +12,7 @@ const FILES = [
   "./styles.css?v=54",
   "./luxury-skins.svg",
   "./premium.css?v=28",
-  "./app.js?v=66",
+  "./app.js?v=67",
   "./manifest.webmanifest",
   "./amora-launch.svg",
   "./amora-icon-192.png",
