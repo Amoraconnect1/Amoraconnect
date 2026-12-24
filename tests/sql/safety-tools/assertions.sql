@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 INSERT INTO auth.users(id) VALUES ('00000000-0000-0000-0000-000000000002');
 
 -- Owner A creates their own private contact and date plan.
