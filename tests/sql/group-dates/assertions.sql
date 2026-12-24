@@ -43,6 +43,17 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 SELECT set_config('test.group_date_id', :'group_date_id', false);
 
+DO $invite_notification$
+BEGIN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000003'
+    AND group_date_id=current_setting('test.group_date_id')::uuid
+    AND type='group_date_invite'
+ ) THEN RAISE EXCEPTION 'Group date invite must notify the invited member'; END IF;
+END
+$invite_notification$;
+
 -- Matched invitee can read the event and roster, then accept the invitation.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -60,6 +71,11 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.amora_group_date_members WHERE group_date_id=v_id AND user_id=auth.uid() AND status='accepted') THEN
   RAISE EXCEPTION 'Invitee response must be saved';
  END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000002'
+    AND group_date_id=v_id AND type='group_date_response'
+ ) THEN RAISE EXCEPTION 'Group date response must notify the host'; END IF;
 END
 $invitee$;
 RESET ROLE;
@@ -211,5 +227,11 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.amora_group_dates WHERE id=current_setting('test.group_date_id')::uuid AND status='cancelled') THEN
   RAISE EXCEPTION 'Only the host should be able to cancel their planned group date';
  END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000003'
+    AND group_date_id=current_setting('test.group_date_id')::uuid
+    AND type='group_date_cancelled'
+ ) THEN RAISE EXCEPTION 'Group date cancellation must notify participants'; END IF;
 END
 $cancelled$;
