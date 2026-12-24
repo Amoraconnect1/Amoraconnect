@@ -1100,3 +1100,13 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [x] Current staging assets: `app.js?v=63`, `styles.css?v=54`, `amora-auth-v77`, service worker registration `?v=28`.
 - [ ] Vercel preview deployment for the latest branch is blocked by the 100-deployments-per-day limit (retry after 24 hours). Existing READY preview `https://amoraconnect-9dl69diys-amoraconnect.vercel.app` is stale and remains browse-only; it does not contain the new demo member pages.
 - [ ] Production still contains only `messages` in Realtime. No social publication, schema, flags, Edge Functions or client deployment has been applied to production.
+
+
+### 2026-12-24 Paystack captured-unapplied hardening
+
+- [x] Confirmed production payment status constraints do not allow `captured_unapplied`, while the staging webhook handles a provider-confirmed charge after account deletion using that status.
+- [x] Added safe preflight and status extension to `20261216_group_5_payment_attempt_safeguards_DRAFT.sql` for both `membership_payments` and `profile_skin_purchases`.
+- [x] Payment grants draft now requires the status safeguards first; no duplicate constraint replacement.
+- [x] Added isolated tests that write and verify `captured_unapplied` in both ledgers, then restore the membership fixture to `successful` for the member-scoped status RPC test.
+- [x] Full CI run #1092 (`51595436332`) passed all three jobs.
+- [ ] Production payment constraints remain unchanged until approved migration sequence; no live charge/refund/provider configuration changes.
