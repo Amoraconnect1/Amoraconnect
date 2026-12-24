@@ -145,6 +145,26 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Private moderator free-text notes must be erased on participant or reviewer deletion';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id='20000000-0000-0000-0000-000000000001'
+      AND reviewer_id='10000000-0000-0000-0000-000000000003'
+      AND previous_status='pending' AND new_status='reviewing'
+      AND review_note IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Participant deletion must preserve non-identifying private review event metadata';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id='20000000-0000-0000-0000-000000000002'
+      AND reviewer_id IS NULL
+      AND previous_status='pending' AND new_status='reviewing'
+      AND review_note IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Reviewer deletion must preserve the audit event while unlinking reviewer identity';
+  END IF;
 END
 $assert$;
 
