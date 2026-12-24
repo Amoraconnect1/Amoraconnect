@@ -128,3 +128,8 @@ Amora is not declared released until all applicable gates above pass against the
 - [x] Confirmed all four social feature flags remain enabled, only two of the four relevant storage buckets exist, and notifications are not in the Realtime publication.
 - [x] Rechecked CI run `51586021929`: all three jobs completed successfully. The feature/admin job passed moderation and staff actor checks; the payment/retention/Storage job passed grants, renewal, retention, Storage, Moment, safety, profile-media and messaging fixture checks; the Deno/browser job passed.
 - [ ] These checks remain read-only against production. Disposable CI success does not authorize or prove production migration application.
+
+
+- [x] Analytics compatibility check: the live `matches.created_at`, `profile_likes.created_at`, `messages.created_at`, membership subscription fields, and payment amount/status/timestamp fields referenced by the analytics draft exist with the expected types.
+- [x] Release client already calls `record_amora_member_activity` once on authenticated startup and then every 60 seconds; the matching RPC/table are absent in production, so analytics activity remains unavailable until Wave 1B is applied.
+- [x] Release client already calls `admin_get_amora_analytics`; production does not yet have this RPC. The UI has a clear unavailable-state message instead of pretending metrics are populated.
