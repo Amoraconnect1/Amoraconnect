@@ -41,7 +41,7 @@ BEGIN
   END IF;
   SELECT id INTO v_report_id FROM public.member_reports WHERE details='legacy report before migration';
   IF v_report_id IS NULL THEN RAISE EXCEPTION 'Legacy report was not preserved'; END IF;
-  UPDATE public.member_reports SET review_note=repeat('x',500),reviewed_by='cccccccc-cccc-4ccc-8ccc-ccccccccccc3'
+  UPDATE public.member_reports SET review_note=repeat('x',500),reviewed_by='00000000-0000-0000-0000-000000000001'
     WHERE id=v_report_id;
   BEGIN
     UPDATE public.member_reports SET review_note=repeat('x',501) WHERE id=v_report_id;
