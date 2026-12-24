@@ -3,7 +3,7 @@
 // Not deployed. Do not deploy until migration and integration tests pass.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isValidPaystackSignature } from "./paystack-webhook-utils.ts";
+import { isValidPaystackSignature, matchesVerifiedPaymentDetails } from "./paystack-webhook-utils.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -82,9 +82,17 @@ Deno.serve(async (req) => {
 
     if (payment) {
       const expectedKobo = Number(payment.amount_kes) * 100;
-      if (verified.data.currency !== "KES" || Number(verified.data.amount) !== expectedKobo ||
-          !verified.data.customer?.email) {
-        return new Response("Payment amount or currency mismatch", { status: 400 });
+      if (!matchesVerifiedPaymentDetails({
+        actualReference: verified.data.reference,
+        expectedReference: reference,
+        actualAmount: verified.data.amount,
+        expectedAmount: expectedKobo,
+        actualCurrency: verified.data.currency,
+        expectedCurrency: "KES",
+        actualEmail: verified.data.customer?.email,
+        expectedEmail: String(verified.data.customer?.email || ""),
+      }) || !verified.data.customer?.email) {
+        return new Response("Payment amount, currency or reference mismatch", { status: 400 });
       }
       if (payment.status === "successful" || payment.status === "captured_unapplied") {
         return new Response("Already reconciled", { status: 200 });
@@ -124,9 +132,17 @@ Deno.serve(async (req) => {
     if (!legacySkin) return new Response("Payment reference not found", { status: 404 });
 
     if (legacySkin.skin_id !== "obsidian-diamond" || legacySkin.amount_kes !== 70 ||
-        verified.data.currency !== "KES" || Number(verified.data.amount) !== 7000 ||
-        !verified.data.customer?.email) {
-      return new Response("Skin payment amount or currency mismatch", { status: 400 });
+        !matchesVerifiedPaymentDetails({
+          actualReference: verified.data.reference,
+          expectedReference: reference,
+          actualAmount: verified.data.amount,
+          expectedAmount: 7000,
+          actualCurrency: verified.data.currency,
+          expectedCurrency: "KES",
+          actualEmail: verified.data.customer?.email,
+          expectedEmail: String(verified.data.customer?.email || ""),
+        }) || !verified.data.customer?.email) {
+      return new Response("Skin payment amount, currency or reference mismatch", { status: 400 });
     }
     if (legacySkin.status === "successful" || legacySkin.status === "captured_unapplied") {
       return new Response("Already reconciled", { status: 200 });
