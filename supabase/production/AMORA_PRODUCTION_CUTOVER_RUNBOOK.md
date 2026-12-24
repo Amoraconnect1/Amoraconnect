@@ -147,3 +147,8 @@ CI run [#877](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/5158735
 - Disposable payment/retention/Storage foundations, including renewal, expiry, account deletion, media and messaging checks.
 
 This is disposable-database validation only. No production schema, data, flags, functions, payment settings, or deployment were changed.
+
+
+## Payment preview-origin hardening — 2026-12-24
+
+The staging Paystack initializer previously accepted a named branch-preview origin in its CORS allowlist. That origin has now been removed, and the release-validation workflow asserts it stays absent. The canonical production Vercel origin and legacy GitHub Pages origin remain as currently configured. This is source-only hardening; the production Edge Function remains unchanged. Validation run `51587592526` is checking this assertion with the full release suite.
