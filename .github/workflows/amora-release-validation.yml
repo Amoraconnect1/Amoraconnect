@@ -83,7 +83,7 @@ jobs:
           if (app.includes('.from("member_match_profiles").select("voice_intro_path")')) throw new Error("Voice intro replacement must read from member_profile_public_details");
           if (!app.includes('createSignedUrl(photo.storage_path, 3600)') || !app.includes('createSignedUrl(details.voice_intro_path, 3600)')) throw new Error("Profile media must use signed URLs");
           if (app.includes('.from("profile-media").getPublicUrl')) throw new Error("Profile media bucket must not use public object URLs");
-          if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=4") || !html.includes('id="adminStaffPanel"') || !html.includes('id="adminStaffForm"')) throw new Error("Owner admin dashboard or staff UI is missing");
+          if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=4") || !html.includes('id="adminStaffPanel"') || !html.includes('id="adminStaffForm"') || !html.includes('id="adminSupportPanel"')) throw new Error("Owner admin dashboard or staff UI is missing");
           if (!html.includes('id="adminAnalyticsContent"') || !html.includes('id="adminAnalyticsRange"')) throw new Error("Owner analytics UI is missing");
           const analyticsDraft = readFileSync("supabase/production/drafts/20261224_admin_analytics_DRAFT.sql", "utf8");
           for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "membership_tiers", "revenue_kes", "online_5m", "'free'::text"]) {
@@ -94,7 +94,7 @@ jobs:
           }
           const analyticsFixture = readFileSync("tests/sql/admin-foundation/dashboard-bootstrap.sql", "utf8");
           if (!analyticsFixture.includes("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS created_at")) throw new Error("Analytics fixture must model Supabase Auth creation timestamps and include diagnostic aggregate payload");
-          for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report", "admin_list_amora_staff", "admin_set_amora_staff", "admin_revoke_amora_staff"]) {
+          for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report", "admin_list_amora_staff", "admin_set_amora_staff", "admin_revoke_amora_staff", "admin_list_support_tickets", "admin_reply_support_ticket"]) {
             if (!app.includes(rpc)) throw new Error(`Owner admin client is missing required RPC integration: ${rpc}`);
           }
           if (!app.includes('pageId === "admin" && (!amoraAuthenticated || !amoraIsAdmin)')) throw new Error("Admin page navigation is not protected by the verified admin state");
@@ -336,6 +336,8 @@ jobs:
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
       - name: Apply owner-controlled staff management draft
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql
+      - name: Apply owner-managed support scope bridge
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_scope_bridge_DRAFT.sql
       - name: Apply owner admin dashboard core draft
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_dashboard_core_DRAFT.sql
       - name: Assert owner admin settings and report moderation
