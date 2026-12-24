@@ -63,6 +63,17 @@ RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 SELECT set_config('test.post_id', :'post_id', false);
 
+DO $community_notice$
+BEGIN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000002'
+    AND community_post_id=current_setting('test.post_id')::uuid
+    AND type='community_post'
+ ) THEN RAISE EXCEPTION 'New community post must notify other unblocked members'; END IF;
+END
+$community_notice$;
+
 -- A blocked creator or a member blocked by someone already in the community cannot join.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
@@ -106,8 +117,8 @@ BEGIN
   SELECT 1 FROM public.amora_community_posts
   WHERE id=current_setting('test.post_id')::uuid
  ) THEN RAISE EXCEPTION 'Community member must read posts in joined community'; END IF;
- IF (SELECT count(*) FROM public.get_amora_community_member_counts(ARRAY[current_setting('test.community_id')::uuid]))<>1 THEN
-  RAISE EXCEPTION 'Member-count RPC should return a count for an active community';
+ IF (SELECT member_count FROM public.get_amora_community_member_counts(ARRAY[current_setting('test.community_id')::uuid]) WHERE community_id=current_setting('test.community_id')::uuid)<>2 THEN
+  RAISE EXCEPTION 'Member-count RPC should return the correct aggregate count';
  END IF;
 END
 $member_reads$;
@@ -138,6 +149,30 @@ RESET request.jwt.claim.sub;
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
 VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003')
 ON CONFLICT DO NOTHING;
+
+-- The blocked author can still post, but the blocked member must not receive a notice.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+SELECT public.create_amora_community_post(
+ current_setting('test.community_id')::uuid,
+ 'A later post after a block.'
+) AS blocked_post_id \gset
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+SELECT set_config('test.blocked_post_id', :'blocked_post_id', false);
+DO $blocked_notice$
+BEGIN
+ IF EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000002'
+    AND community_post_id=current_setting('test.blocked_post_id')::uuid
+    AND type='community_post'
+ ) THEN RAISE EXCEPTION 'Blocked community members must not receive post notifications'; END IF;
+END
+$blocked_notice$;
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
