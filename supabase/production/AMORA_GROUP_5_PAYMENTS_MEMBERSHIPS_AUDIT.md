@@ -244,3 +244,14 @@ A final cross-file check found that the browser client calls `get_amora_visible_
 - [ ] Run the full predicate matrix on isolated production-shaped Supabase before production approval.
 
 This correction is source-only. No production SQL, deployment, account or payment was changed.
+
+## Cross-file RPC and payment-ledger verification — 2026-12-24
+
+- [x] Browser `app.js` calls `get_amora_visible_profile_skins(uuid[])`; the tier/privacy migration and SQL assertions now use that exact function name. The obsolete `get_amora_visible_profile_skin_selections` name is absent from the staging source/test files checked.
+- [x] GitHub Actions run `51546301606` completed successfully on commit `7538b04fba0075c081be8f69a57f8ec11059ecdc`; Deno Edge Function type-check, disposable payment/retention/Storage PostgreSQL checks, and disposable feature/privacy/skin/TURN PostgreSQL checks all passed.
+- [x] Scanned all 15 JavaScript, TypeScript and HTML files in the staging branch tree. The browser contains no direct `membership_payments` table query and uses `get_amora_membership_payment_status`. Direct membership-ledger reads/writes remain only in the server-side Paystack initializer and webhook handler, as intended.
+- [x] Reviewed deleted-account payment callback handling: verified late success on a payment row whose `user_id` is NULL is recorded as `captured_unapplied` and does not grant membership; duplicate already-reconciled callbacks are idempotently acknowledged.
+- [ ] The account-deletion retention migration remains a draft and depends on the report moderation foundation and exact production FK inventory. It has not been applied to production.
+- [ ] Production Paystack functions remain older deployed versions until the coordinated migration/deployment gate is approved and validated.
+
+All checks above are source/CI checks. They do not constitute production deployment, live Paystack settlement verification, or approval to execute SQL. Production remains unchanged.
