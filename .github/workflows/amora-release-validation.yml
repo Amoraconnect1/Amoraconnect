@@ -87,6 +87,8 @@ jobs:
           for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report"]) {
             if (!app.includes(rpc)) throw new Error(`Owner admin client is missing required RPC integration: ${rpc}`);
           }
+          if (!app.includes('pageId === "admin" && (!amoraAuthenticated || !amoraIsAdmin)')) throw new Error("Admin page navigation is not protected by the verified admin state");
+          if (app.includes('.from("amora_global_settings")') || app.includes('.from("member_reports").update(')) throw new Error("Admin client must use guarded RPCs, not direct table writes");
           console.log("Release client product-scope and cache checks passed.");
           NODE
       - name: Set up Deno
