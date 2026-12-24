@@ -19,6 +19,30 @@ revoke all privileges (
 grant select, insert, update on table public.membership_payments
   to service_role;
 
+-- Narrow member-facing confirmation: expose only the caller's own plan/status
+-- for an exact reference, never the payment ledger or provider details.
+create or replace function public.get_amora_membership_payment_status(p_reference text)
+returns table(plan text, status text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  if (select auth.uid()) is null or p_reference is null or length(p_reference) > 128 then
+    return;
+  end if;
+  return query
+    select p.plan, p.status
+    from public.membership_payments p
+    where p.user_id = (select auth.uid())
+      and p.reference = p_reference
+    limit 1;
+end;
+$fn$;
+revoke all on function public.get_amora_membership_payment_status(text) from public, anon;
+grant execute on function public.get_amora_membership_payment_status(text) to authenticated;
+
 commit;
 
 -- Validation requirements:
