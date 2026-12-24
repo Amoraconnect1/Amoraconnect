@@ -2,6 +2,7 @@
 
 -- Recreate the excessive grants observed in the live production catalog.
 GRANT ALL PRIVILEGES ON TABLE public.profile_skin_purchases TO anon, authenticated, service_role;
+GRANT REFERENCES (reference, amount_kes) ON TABLE public.profile_skin_purchases TO anon, authenticated, service_role;
 ALTER TABLE public.profile_skin_purchases ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Members can read their own skin purchases"
@@ -52,7 +53,13 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Own-row SELECT policy must remain intact';
   END IF;
-END $$;
+  IF has_column_privilege('anon','public.profile_skin_purchases','reference','REFERENCES')
+     OR has_column_privilege('authenticated','public.profile_skin_purchases','reference','REFERENCES')
+     OR has_column_privilege('service_role','public.profile_skin_purchases','reference','REFERENCES') THEN
+    RAISE EXCEPTION 'Column-level skin purchase REFERENCES grants must also be removed';
+  END IF;
+
+END $;
 
 -- The earlier payment assertions already inserted this user's one allowed
 -- Obsidian purchase. Use a second fixture user to test service_role writes
