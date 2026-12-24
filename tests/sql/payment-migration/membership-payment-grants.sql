@@ -41,19 +41,24 @@ BEGIN
      OR has_table_privilege('service_role','public.membership_payments','TRIGGER') THEN
     RAISE EXCEPTION 'service_role must retain SELECT/INSERT/UPDATE only';
   END IF;
-  IF has_column_privilege('anon','public.membership_payments','reference','REFERENCES')
-     OR has_column_privilege('authenticated','public.membership_payments','reference','SELECT')
-     OR has_column_privilege('authenticated','public.membership_payments','amount_kes','SELECT')
-     OR has_column_privilege('anon','public.membership_payments','amount_kes','REFERENCES')
-     OR has_column_privilege('authenticated','public.membership_payments','reference','REFERENCES')
-     OR has_column_privilege('service_role','public.membership_payments','reference','REFERENCES')
-     OR has_column_privilege('authenticated','public.membership_payments','plan','INSERT')
-     OR has_column_privilege('service_role','public.membership_payments','plan','INSERT')
-     OR has_column_privilege('authenticated','public.membership_payments','status','UPDATE')
-     OR has_column_privilege('service_role','public.membership_payments','status','UPDATE') THEN
-    RAISE EXCEPTION 'Column-level membership payment grants must also be removed';
-  END IF;
 
+  -- has_column_privilege() also reports inherited table-level privileges.
+  -- Inspect pg_attribute.attacl instead to detect only explicit column grants.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute AS a
+    CROSS JOIN LATERAL aclexplode(a.attacl) AS acl
+    WHERE a.attrelid = 'public.membership_payments'::regclass
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+      AND acl.grantee IN (
+        'anon'::regrole::oid,
+        'authenticated'::regrole::oid,
+        'service_role'::regrole::oid
+      )
+  ) THEN
+    RAISE EXCEPTION 'Explicit column-level membership payment grants must be removed';
+  END IF;
 END $$;
 
 SET ROLE service_role;
