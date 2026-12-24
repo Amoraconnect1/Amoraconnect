@@ -1,4 +1,4 @@
-name: Amora Release Validation
+name: Amora Release Validation # analytics payment status fixture aligned
 
 on:
   push:
