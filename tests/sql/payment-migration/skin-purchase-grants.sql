@@ -54,10 +54,15 @@ BEGIN
   END IF;
 END $$;
 
--- Verify service_role can still create and update a legacy skin payment row.
+-- The earlier payment assertions already inserted this user's one allowed
+-- Obsidian purchase. Use a second fixture user to test service_role writes
+-- without violating the production-shaped (user_id, skin_id) unique key.
+INSERT INTO auth.users (id)
+VALUES ('00000000-0000-0000-0000-000000000002');
+
 SET ROLE service_role;
 INSERT INTO public.profile_skin_purchases(user_id,skin_id,amount_kes,reference,status)
-VALUES ('00000000-0000-0000-0000-000000000001','obsidian-diamond',70,'fixture-grants-check','pending');
+VALUES ('00000000-0000-0000-0000-000000000002','obsidian-diamond',70,'fixture-grants-check','pending');
 UPDATE public.profile_skin_purchases
 SET status='successful', paid_at=now()
 WHERE reference='fixture-grants-check';
