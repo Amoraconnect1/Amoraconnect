@@ -76,6 +76,8 @@ jobs:
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
+      - name: Test Paystack webhook signature verification
+        run: deno test --no-lock supabase/functions/paystack-webhook/paystack-webhook-utils.test.ts
       - name: Type-check Edge Functions
         run: |
           deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
