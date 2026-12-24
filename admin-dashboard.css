@@ -135,3 +135,12 @@
  .admin-staff-controls select { grid-column:1/-1; }
  .admin-staff-controls .btn { min-width:0; }
 }
+
+.admin-support-panel { margin-top:1.25rem; }
+.admin-support-filter { display:grid; gap:.35rem; max-width:18rem; margin:1rem 0; font-size:.85rem; font-weight:600; }
+.admin-support-filter select,.admin-support-ticket select { width:100%; padding:.7rem .8rem; border:1px solid var(--border,#ddd); border-radius:.7rem; background:var(--surface,#fff); color:inherit; font:inherit; }
+.admin-support-list { display:grid; gap:.8rem; }
+.admin-support-ticket { display:grid; gap:.65rem; padding:1rem; border:1px solid var(--border,#e7e1ec); border-radius:.85rem; }
+.admin-support-ticket h3,.admin-support-ticket p { margin:0; }
+.admin-support-ticket small { color:var(--muted,#777); }
+.admin-support-ticket textarea { width:100%; min-height:5rem; padding:.75rem; border:1px solid var(--border,#ddd); border-radius:.7rem; background:var(--surface,#fff); color:inherit; font:inherit; }
