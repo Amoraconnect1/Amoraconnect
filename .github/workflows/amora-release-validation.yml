@@ -200,6 +200,7 @@ jobs:
         run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/assertions.sql
       # Profile-media fixture reuses both identities created by the release foundation bootstrap.
       # The fixture also updates, rather than reinserts, the seeded profile rows.
+      # The profile fixture creates minimal Storage catalog tables for isolated policy validation.
       - name: Build isolated profile-media fixture
         run: |
           createdb amora_profile_media_test
