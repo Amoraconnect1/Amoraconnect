@@ -236,3 +236,14 @@ The four social feature flags are still enabled in production, while the feature
 - [x] Preview source assets are now `app.js?v=63`, `styles.css?v=54`, service-worker cache `amora-auth-v77`, registration URL `service-worker.js?v=28`.
 - [ ] A new preview deployment for the latest branch was attempted but Vercel returned `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). Do not retry until the quota window resets.
 - [ ] Existing READY preview `https://amoraconnect-9dl69diys-amoraconnect.vercel.app` is HTTP 200 but predates the new demo mode; it remains browse-only and does not expose the latest sample member pages. No sign-in, signup or payment on it.
+
+
+## Paystack captured-but-unapplied status reconciliation — 2026-12-24
+
+- [x] Read-only production inspection confirmed the live `membership_payments_status_check` allows `pending`, `successful`, `failed`, `refunded` only; the live `profile_skin_purchases_status_check` allows `pending`, `successful`, `failed` only.
+- [x] The staging Paystack webhook already handles a provider-confirmed payment when the associated Auth account has been deleted by recording `captured_unapplied` rather than granting a membership or skin entitlement. Without the status constraint, that update would fail.
+- [x] Added a baseline preflight to `20261216_group_5_payment_attempt_safeguards_DRAFT.sql`; it extends both payment-ledger status constraints to include `captured_unapplied` while preserving the existing statuses.
+- [x] Updated `20261224_group_5_membership_payment_grants_DRAFT.sql` to require the payment-attempt safeguards first; it no longer duplicates the status constraint alteration.
+- [x] Added disposable assertions that both membership and legacy skin payment ledgers accept and retain `captured_unapplied` without converting it to `successful`.
+- [x] CI run #1092 (`51595436332`) passed all three jobs, including the captured-unapplied payment assertions, full payment/retention/Storage suite, social features/Realtime suite, and Deno/browser checks.
+- [ ] These payment status changes remain DRAFT ONLY. Production constraints are unchanged; no real payment was initiated and no Paystack secret/configuration was read or changed.
