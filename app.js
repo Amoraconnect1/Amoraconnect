@@ -2494,7 +2494,6 @@ async function loadNotifications(user) {
         }
 
         await loadNotifications(user);
-        await loadMemberMembershipBadge(user);
       });
 
       item.append(button);
