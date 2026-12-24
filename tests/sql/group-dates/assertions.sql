@@ -139,6 +139,12 @@ BEGIN
     AND group_date_id=current_setting('test.blocked_group_date_id')::uuid
     AND type='group_date_cancelled'
  ) THEN RAISE EXCEPTION 'Blocked invitee must not receive group date cancellation notice'; END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE user_id='00000000-0000-0000-0000-000000000005'
+    AND group_date_id=current_setting('test.blocked_group_date_id')::uuid
+    AND type='group_date_cancelled'
+ ) THEN RAISE EXCEPTION 'Unblocked participant should receive group date cancellation notice'; END IF;
 END
 $blocked_cancel_notice$;
 
@@ -255,11 +261,11 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.amora_group_dates WHERE id=current_setting('test.group_date_id')::uuid AND status='cancelled') THEN
   RAISE EXCEPTION 'Only the host should be able to cancel their planned group date';
  END IF;
- IF NOT EXISTS (
+ IF EXISTS (
   SELECT 1 FROM public.notifications
   WHERE user_id='00000000-0000-0000-0000-000000000003'
     AND group_date_id=current_setting('test.group_date_id')::uuid
     AND type='group_date_cancelled'
- ) THEN RAISE EXCEPTION 'Group date cancellation must notify participants'; END IF;
+ ) THEN RAISE EXCEPTION 'Blocked participant must not receive cancellation notice'; END IF;
 END
 $cancelled$;
