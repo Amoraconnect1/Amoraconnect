@@ -81,6 +81,8 @@ jobs:
             if (!app.includes(feature)) throw new Error(`Profile media client is missing required compatibility: ${feature}`);
           }
           if (app.includes('.from("member_match_profiles").select("voice_intro_path")')) throw new Error("Voice intro replacement must read from member_profile_public_details");
+          if (!app.includes('createSignedUrl(photo.storage_path, 3600)') || !app.includes('createSignedUrl(details.voice_intro_path, 3600)')) throw new Error("Profile media must use signed URLs");
+          if (app.includes('.from("profile-media").getPublicUrl')) throw new Error("Profile media bucket must not use public object URLs");
           console.log("Release client product-scope and cache checks passed.");
           NODE
       - name: Set up Deno
