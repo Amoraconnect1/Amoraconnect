@@ -40,7 +40,7 @@ function fixture(options: {
       return query;
     },
     auth: { admin: { async getUserById() { return { data: { user: { email } }, error: null }; } } },
-    async rpc() { calls.rpc++; return { data: options.rpcResult ?? true, error: null }; },
+    async rpc() { calls.rpc++; return { data: options.rpcResult ?? (calls.rpc === 1), error: null }; },
   };
   const handler = createPaystackWebhookHandler({
     getEnv: (name) => name === "PAYSTACK_SECRET_KEY" ? secret : "test-config",
@@ -97,10 +97,10 @@ Deno.test("returns retryable response while Paystack reports a pending transacti
   assertEquals(calls.rpc, 0);
 });
 
-Deno.test("verifies and processes a matching membership payment exactly once per callback", async () => {
+Deno.test("replayed callbacks defer duplicate protection to the idempotent database RPC", async () => {
   const { handler, calls } = fixture();
-  assertEquals((await send(handler)).status, 200);
-  assertEquals((await send(handler)).status, 200);
+  assertEquals(await (await send(handler)).text(), "Payment processed");
+  assertEquals(await (await send(handler)).text(), "Already processed");
   assertEquals(calls.rpc, 2);
 });
 
