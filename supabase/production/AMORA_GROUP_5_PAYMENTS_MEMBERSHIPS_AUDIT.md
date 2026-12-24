@@ -265,3 +265,13 @@ A cross-domain account-deletion review found that the new owner-managed staff au
 - [ ] Await CI validation of the updated migration and assertion.
 
 The older legacy `amora_admin_staff_permission_audit` table stores actor/target UUIDs without Auth foreign keys and is already nullable, so it does not block Auth deletion. The support-ticket member link intentionally cascades, matching deletion of private support content. No production schema was changed.
+
+## Deleted-account payment processing guard — 2026-12-24
+
+Added defense in depth to `process_amora_membership_payment(text,timestamptz)`: after loading a pending payment, the routine explicitly rejects a NULL `user_id` before any subscription mutation. The webhook already records a verified late success as `captured_unapplied`; this SQL guard prevents alternate server-side invocation from creating an unintended entitlement.
+
+- [x] Added a NULL-owner pending payment fixture to the disposable renewal bootstrap.
+- [x] Added an assertion that the renewal RPC rejects it and creates no subscription.
+- [ ] Await CI on the updated SQL and test.
+
+Source/test only; no production function or payment was changed.
