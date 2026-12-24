@@ -4,6 +4,7 @@ const nav = document.getElementById("mainNav");
 const menuToggle = document.getElementById("menuToggle");
 const toast = document.getElementById("toast");
 let amoraAuthenticated = false;
+let amoraPreviewMode = false;
 let amoraIsAdmin = false;
 let amoraCanViewAnalytics = false;
 let amoraCanReviewReports = false;
@@ -11,7 +12,7 @@ let amoraCanHandleSupport = false;
 let amoraActivityHeartbeat = null;
 
 function updateAmoraAccess(user) {
-  amoraAuthenticated = !!user;
+  amoraAuthenticated = !!user || amoraPreviewMode;
   if (!amoraAuthenticated) amoraIsAdmin = false;
   const memberQuickNav = document.querySelector(".global-feature-nav");
   if (memberQuickNav) memberQuickNav.hidden = !amoraAuthenticated;
@@ -4243,23 +4244,124 @@ async function startPresence(user) {
     });
 }
 // SUPABASE AUTHENTICATION
+function renderAmoraPreviewDemo() {
+  const setText = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  };
+  const addDemoCard = (parentId, className, titleText, metaText, bodyText, actionText = "") => {
+    const parent = document.getElementById(parentId);
+    if (!parent) return;
+    const card = document.createElement("article");
+    card.className = className;
+    const title = document.createElement("h3");
+    title.textContent = titleText;
+    const meta = document.createElement("small");
+    meta.textContent = metaText;
+    const body = document.createElement("p");
+    body.textContent = bodyText;
+    card.append(title, meta, body);
+    if (actionText) {
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "btn secondary";
+      action.textContent = actionText;
+      action.disabled = true;
+      card.append(action);
+    }
+    parent.append(card);
+  };
+
+  setText("discoverStatus", "Demo preview — sample profiles only. Real member data is not connected.");
+  const invitees = document.getElementById("groupDateInvitees");
+  if (invitees) {
+    invitees.replaceChildren();
+    for (const name of ["Amina K.", "Brian M.", "Wanjiku N."]) {
+      const label = document.createElement("label");
+      label.className = "group-date-invitee";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.disabled = true;
+      const span = document.createElement("span");
+      span.textContent = name;
+      label.append(input, span);
+      invitees.append(label);
+    }
+  }
+  const groupDates = document.getElementById("groupDateList");
+  if (groupDates) {
+    groupDates.replaceChildren();
+    addDemoCard("groupDateList","group-date-card","Coffee & conversation","Nairobi · Sample date · Planned","A relaxed public meetup with a few matched members.","Demo action disabled");
+    addDemoCard("groupDateList","group-date-card","Sunday brunch","Mombasa · Sample date · Invitation","A friendly brunch plan. Sample invitation only.","Demo action disabled");
+  }
+
+  const communities = document.getElementById("communityList");
+  if (communities) {
+    communities.replaceChildren();
+    addDemoCard("communityList","community-card","Anime & Movie Fans","Movies & Anime · Sample community","Share recommendations, favourite characters and movie nights.","Join disabled in preview");
+    addDemoCard("communityList","community-card","Travel & Adventure","Travel · 128 sample members","Talk about destinations, trips and new experiences.","Join disabled in preview");
+    addDemoCard("communityList","community-card","Foodies Corner","Food & Cooking · 86 sample members","Recipes, restaurants and favourite meals.","Join disabled in preview");
+  }
+
+  const events = document.getElementById("eventList");
+  if (events) {
+    events.replaceChildren();
+    addDemoCard("eventList","event-card","Nairobi sunset walk","Outdoor & Adventure · Nairobi · Sample event","Meet new people for a relaxed group walk in a public place.","RSVP disabled in preview");
+    addDemoCard("eventList","event-card","Coffee & board games","Social & Coffee · Nairobi · Sample event","A casual afternoon of coffee and board games.","RSVP disabled in preview");
+  }
+
+  const music = document.getElementById("musicFeed");
+  if (music) {
+    music.replaceChildren();
+    addDemoCard("musicFeed","music-share-card","Golden Hour","JVKE · Sample member","A bright, feel-good track shared with the community.");
+    addDemoCard("musicFeed","music-share-card","Calm Down","Rema · Sample member","A favourite for a relaxed playlist.");
+    addDemoCard("musicFeed","music-share-card","Essence","Wizkid · Sample member","A sample music share. No external link is connected.");
+  }
+
+  const notifications = document.getElementById("notificationsList");
+  if (notifications) {
+    notifications.replaceChildren();
+    addDemoCard("notificationsList","community-card","Welcome to Amora","Sample notification","This is how updates and invitations will appear.");
+  }
+  const moments = document.getElementById("momentsFeed");
+  if (moments) {
+    moments.replaceChildren();
+    addDemoCard("momentsFeed","community-card","Moments preview","Sample post","Member moments will appear here after a real sign-in.");
+  }
+  const conversations = document.getElementById("conversationsList");
+  if (conversations) {
+    conversations.replaceChildren();
+    addDemoCard("conversationsList","community-card","Sample conversation","Demo only","Real messages are never loaded in preview.");
+  }
+}
+
 async function startAuth() {
   // Vercel branch previews must never connect to the live production Supabase project.
   // Only the canonical production hostname is allowed to initialize the live client.
   if (window.location.hostname !== "amoraconnect.vercel.app") {
     authReady = true;
+    amoraPreviewMode = true;
     document.body.classList.add("amora-read-only-preview");
     const previewNotice = document.getElementById("previewModeNotice");
-    if (previewNotice) previewNotice.hidden = false;
-    updateAmoraAccess(null);
+    if (previewNotice) {
+      previewNotice.hidden = false;
+      previewNotice.textContent = "Demo preview: sample content only. Sign-in, messaging, posting, RSVPs, account changes and payments are disabled. This preview never connects to the live database.";
+    }
+    // A synthetic UI-only identity opens the member pages without creating a session
+    // or initializing Supabase. All data shown below is static sample content.
+    updateAmoraAccess({ id: "preview-demo" });
     document.querySelectorAll('[data-page="signup"], [data-page="login"]').forEach(control => {
       control.hidden = true;
       control.setAttribute("aria-hidden", "true");
     });
-    document.querySelectorAll("#signupForm input, #signupForm button, #loginForm input, #loginForm button, .plan-card button").forEach(control => {
+    document.querySelectorAll("form input, form textarea, form select, form button, .plan-card button").forEach(control => {
       control.disabled = true;
     });
-    navigate("home");
+    document.querySelectorAll("button:not([data-page]):not(#installAppButton)").forEach(control => {
+      control.disabled = true;
+    });
+    navigate("discover");
+    renderAmoraPreviewDemo();
     return;
   }
 
@@ -4701,7 +4803,7 @@ if (
 ) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-     .register("./service-worker.js?v=27") 
+     .register("./service-worker.js?v=28") 
       .catch(() => {});
   });
 }
