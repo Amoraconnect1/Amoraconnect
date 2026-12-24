@@ -355,3 +355,10 @@ Latest staging-branch head `31867d07c8c5b0b95038bb70ce0b211e28281abc` passed [re
 - Disposable PostgreSQL feature, privacy, skin, Super Like, Priority Like and TURN tests passed.
 
 This is disposable CI evidence only. It does not prove the live database has been migrated, does not replace a restored production-shaped baseline, and does not authorize production DDL or Edge Function deployment. No production schema, secrets, payment records or deployed functions were changed.
+
+
+### Migration-history comparison — 2026-12-24
+
+The read-only `supabase_migrations.schema_migrations` comparison returned 20 production rows and 81 development rows, with **zero exact version-ID matches**. Two migration names exist on both sides but use different version IDs: `visible_profile_membership_labels` and `add_missing_foreign_key_indexes`. All other recorded migration names are unique to their respective history.
+
+This confirms that the two projects do not share a replayable migration sequence. Do not run `supabase db push`, replay all development migrations, or assume that matching migration names imply matching applied SQL. The production and development histories must be reconciled against the actual catalog and repository migration files, then rebuilt as a reviewed ordered migration chain on the restored disposable production baseline.
