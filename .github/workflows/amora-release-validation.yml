@@ -100,7 +100,7 @@ jobs:
           if (!app.includes('pageId === "admin" && (!amoraAuthenticated || !amoraIsAdmin)')) throw new Error("Admin page navigation is not protected by the verified admin state");
           if (app.includes('.from("amora_global_settings")') || app.includes('.from("member_reports").update(')) throw new Error("Admin client must use guarded RPCs, not direct table writes");
           if (!app.includes("loadAdminStaff") || !app.includes("admin_list_amora_staff") || !app.includes("admin_set_amora_staff") || !app.includes("admin_revoke_amora_staff")) throw new Error("Owner staff management client is missing");
-console.log("Release client product-scope and cache checks passed.");
+          console.log("Release client product-scope and cache checks passed.");
           NODE
       - name: Set up Deno
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
