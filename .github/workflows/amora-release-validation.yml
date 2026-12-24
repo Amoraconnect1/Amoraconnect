@@ -123,6 +123,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
       - name: Assert skin purchase grants are least-privilege
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/skin-purchase-grants.sql
+      - name: Assert membership payment grants are least-privilege
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/membership-payment-grants.sql
       - name: Build disposable renewal and Premium skin fixture
         run: |
           createdb amora_payment_renewal_test
