@@ -1089,3 +1089,14 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [ ] Remaining social release work: add content-report/moderation paths for community posts and events; reconcile notification Realtime delivery; validate final Storage/Realtime policies and feature gates against the production schema.
 - [ ] Preview remains behind Vercel deployment quota. The existing READY preview is stale relative to the current branch and remains browse-only; do not sign up, log in or pay on it.
 - [ ] Production remains unchanged and unreleased. PR #7 remains draft/unmerged; production SQL, flags, Edge Functions, Paystack configuration and live payments remain untouched.
+
+
+### 2026-12-24 social Realtime and preview mode
+
+- [x] Added a production-specific Realtime publication draft for notifications, Group Dates, Communities, community posts, Events and Music shares; existing messages publication entry is preserved.
+- [x] Added isolated ordered fixture verifying publication membership, RLS, member-scoped notification reads and idempotent application.
+- [x] Full CI run #1066 (`51593757040`) passed all three jobs, including social Realtime, all social actor tests, payment/retention/Storage/messaging tests, browser syntax and Edge Function checks.
+- [x] Staging preview source now supports a sample-data member UI without Supabase initialization. Forms and data-changing controls are disabled; navigation and PWA installation remain available.
+- [x] Current staging assets: `app.js?v=63`, `styles.css?v=54`, `amora-auth-v77`, service worker registration `?v=28`.
+- [ ] Vercel preview deployment for the latest branch is blocked by the 100-deployments-per-day limit (retry after 24 hours). Existing READY preview `https://amoraconnect-9dl69diys-amoraconnect.vercel.app` is stale and remains browse-only; it does not contain the new demo member pages.
+- [ ] Production still contains only `messages` in Realtime. No social publication, schema, flags, Edge Functions or client deployment has been applied to production.
