@@ -1,7 +1,7 @@
 -- AMORA GROUP 1 — PROFILE MEDIA FOUNDATION
 -- DRAFT ONLY. Production-shaped schema candidate; not applied to production.
 -- Gallery positions are 0..11 to match the current 12-photo client limit.
--- profile-media is deliberately public for profile photos and voice introductions.
+-- profile-media is private; Storage SELECT policies enforce profile visibility.
 -- Never store private safety information in this bucket.
 
 begin;
@@ -51,7 +51,6 @@ create table if not exists public.member_profile_gallery (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   storage_path text not null unique,
-  public_url text not null,
   caption text not null default '',
   position integer not null default 0,
   created_at timestamptz not null default now(),
@@ -116,11 +115,26 @@ using (user_id = (select auth.uid()));
 
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'profile-media', 'profile-media', true, 10485760,
+  'profile-media', 'profile-media', false, 10485760,
   array['image/jpeg','image/png','image/webp','audio/webm','audio/ogg','audio/mpeg','audio/mp4']
 )
 on conflict (id) do nothing;
 
+drop policy if exists "Amora profile media visible members can read" on storage.objects;
+create policy "Amora profile media visible members can read"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'profile-media'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (
+      select 1 from public.profiles p
+      where p.id::text = (storage.foldername(name))[1]
+        and p.is_discoverable = true
+        and p.visibility in ('public','members')
+    )
+  )
+);
 drop policy if exists "Amora profile media upload own folder" on storage.objects;
 create policy "Amora profile media upload own folder"
 on storage.objects for insert to authenticated
