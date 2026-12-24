@@ -49,6 +49,17 @@ BEGIN
    WHERE user_id='00000000-0000-0000-0000-000000000003' AND status='active') <> 1 THEN
    RAISE EXCEPTION 'Expired subscription did not create a fresh active subscription';
  END IF;
+
+ -- A retained payment with a NULL owner link must never create a subscription.
+ BEGIN
+  PERFORM public.process_amora_membership_payment('renewal-deleted-account',v_paid);
+  RAISE EXCEPTION 'Deleted-account payment unexpectedly created membership';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM = 'Deleted-account payment unexpectedly created membership' THEN RAISE; END IF;
+ END;
+ IF EXISTS (SELECT 1 FROM public.membership_subscriptions WHERE user_id IS NULL) THEN
+  RAISE EXCEPTION 'Deleted-account payment created an ownerless subscription';
+ END IF;
 END $$;
 
 CREATE TRIGGER profile_skin_membership_guard
