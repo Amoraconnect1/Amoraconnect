@@ -46,7 +46,7 @@ async function refreshAmoraAdminAccess(user) {
     return false;
   }
   try {
-    const [owner, analytics, reports] = await Promise.all([
+    const [owner, analytics, reports, support] = await Promise.all([
       supabase.rpc("is_amora_admin"),
       supabase.rpc("is_amora_staff", { p_permission: "analytics" }),
       supabase.rpc("is_amora_staff", { p_permission: "reports" }),
