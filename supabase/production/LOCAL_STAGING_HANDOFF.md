@@ -22,8 +22,8 @@
 3. In GitHub repository Settings → Secrets and variables → Actions → Variables, add:
    - Name: `AMORA_EXPORT_AGE_RECIPIENT`
    - Value: the public recipient printed above.
-4. PR #6 has already been merged into `main`; the manual, confirmation-gated, encrypted schema-only export workflow is available in the repository Actions tab. The database URL secret is present, but its format is currently unresolved. Never reveal or paste it.
-5. The export has been attempted several times and is intentionally paused. The latest safe diagnostic reported that GitHub received a 103-character value containing the word `postgres`, but not a value beginning with `postgres://` or `postgresql://`. The workflow stopped before opening a database connection. Do not keep re-running it or repeatedly replacing the secret; resume this investigation later by checking repository-vs-environment secret scope and the exact saved value locally without sharing it.
+4. PR #6 has already been merged into `main`; the manual, confirmation-gated, encrypted schema-only export workflow is available in the repository Actions tab. Never reveal or paste the database URL secret.
+5. The latest recorded export attempt (run #22, 2026-12-22) passed URI parsing and reached the Supabase pooler, but `pg_dump` failed with PostgreSQL `FATAL: password authentication failed` for the configured database user. No schema dump, catalog metadata or encrypted artifact was produced. Earlier 103-character/no-URI-prefix diagnostics belong to older attempts and are not the current failure. Do not keep re-running the workflow, repeatedly replacing the secret, or resetting the database password. The current interim route is read-only catalog comparison through the connected database tools; resume direct export only if a concrete, safe credential-resolution path is established without exposing the secret.
 6. Only after the URI issue is resolved and a new run produces an encrypted artifact should the owner download it to a trusted local machine. Decrypt and extract:
    ```sh
    age --decrypt --identity amora-export-key.txt \
@@ -98,7 +98,14 @@ Staging is not passed until all of the following are evidenced:
 ## Current hold points
 
 - PR #6 is merged. The schema-only workflow is present on `main`.
-- The export workflow is paused at safe URI-format detection; it has not connected to production or produced an artifact.
+- The export workflow is paused after a database password-authentication failure at the Supabase pooler; it produced no artifact. Do not repeat password resets or secret replacements.
 - The current workflow includes an age recipient value; keep the age private identity local/offline.
 - The local decrypt/restore steps still require the owner's machine.
 - Production DDL, Edge Function deployment and release merge remain blocked pending successful staging and explicit owner approval.
+
+
+## Updated export status — 2026-12-24
+
+The previous URI-format issue is no longer the latest observed failure. The latest recorded run parsed the saved URI and reached the pooler, then failed authentication for the configured database user. No export was created. Keep the age private identity local and do not ask the owner to share the database URL or private key.
+
+Read-only catalog comparison is available as an interim path. Latest counts remain materially different (production: 18 tables, 106 columns, 88 constraints, 47 indexes, 37 RLS policies, 6 routines, 4 triggers; development: 49 tables, 339 columns, 253 constraints, 133 indexes, 70 RLS policies, 74 routines, 16 triggers). These counts do not replace a complete schema-only restore, and they do not authorize applying development migrations to production.
