@@ -5,30 +5,26 @@
 
 do $preflight$
 begin
+  -- The earlier payment-attempt safeguards migration owns this status change.
+  -- Refuse to harden grants until both ledgers can retain a captured payment
+  -- that cannot receive an entitlement after account deletion.
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.membership_payments'::regclass
       and conname='membership_payments_status_check'
       and contype='c'
-      and position('pending' in pg_get_constraintdef(oid))>0
-      and position('successful' in pg_get_constraintdef(oid))>0
-      and position('failed' in pg_get_constraintdef(oid))>0
-      and position('refunded' in pg_get_constraintdef(oid))>0
-      and position('captured_unapplied' in pg_get_constraintdef(oid))=0
+      and position('captured_unapplied' in pg_get_constraintdef(oid))>0
   ) then
-    raise exception 'Expected production membership_payments status constraint was not found';
+    raise exception 'Apply payment-attempt safeguards before membership payment grants';
   end if;
   if not exists (
     select 1 from pg_constraint
     where conrelid='public.profile_skin_purchases'::regclass
       and conname='profile_skin_purchases_status_check'
       and contype='c'
-      and position('pending' in pg_get_constraintdef(oid))>0
-      and position('successful' in pg_get_constraintdef(oid))>0
-      and position('failed' in pg_get_constraintdef(oid))>0
-      and position('captured_unapplied' in pg_get_constraintdef(oid))=0
+      and position('captured_unapplied' in pg_get_constraintdef(oid))>0
   ) then
-    raise exception 'Expected production profile_skin_purchases status constraint was not found';
+    raise exception 'Apply payment-attempt safeguards before skin purchase grants';
   end if;
 end;
 $preflight$;
@@ -39,18 +35,6 @@ $preflight$;
 -- RLS does not protect TRUNCATE, REFERENCES, or TRIGGER privileges.
 
 begin;
-
--- A provider-confirmed payment can outlive its member account. Preserve the
--- captured audit row without granting a subscription or skin entitlement.
-alter table public.membership_payments
-  drop constraint membership_payments_status_check,
-  add constraint membership_payments_status_check
-  check (status in ('pending','successful','failed','refunded','captured_unapplied'));
-
-alter table public.profile_skin_purchases
-  drop constraint profile_skin_purchases_status_check,
-  add constraint profile_skin_purchases_status_check
-  check (status in ('pending','successful','failed','captured_unapplied'));
 
 revoke all privileges on table public.membership_payments
   from public, anon, authenticated, service_role;
