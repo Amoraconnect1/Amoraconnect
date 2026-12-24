@@ -14,7 +14,7 @@ revoke all privileges (
   id, user_id, subscription_id, plan, amount_kes, currency,
   provider, reference, status, paid_at, created_at
 ) on table public.membership_payments
-  from anon, authenticated, service_role;
+  from public, anon, authenticated, service_role;
 
 grant select, insert, update on table public.membership_payments
   to service_role;
