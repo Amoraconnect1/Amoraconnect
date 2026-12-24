@@ -92,6 +92,9 @@ jobs:
           const realtimeDraft = readFileSync("supabase/production/drafts/20261224_social_realtime_publication_DRAFT.sql", "utf8");
           const realtimeTests = readFileSync("tests/sql/social-realtime/assertions.sql", "utf8");
           if (!realtimeDraft.includes("supabase_realtime") || !realtimeDraft.includes("'notifications'") || !realtimeTests.includes("Notifications Realtime must retain member-scoped SELECT RLS")) throw new Error("Social Realtime publication must preserve notification RLS");
+          const contentReportDraft = readFileSync("supabase/production/drafts/20261224_content_reports_foundation_DRAFT.sql", "utf8");
+          const contentReportTests = readFileSync("tests/sql/admin-foundation/content-reports-assertions.sql", "utf8");
+          if (!contentReportDraft.includes("submit_amora_content_report") || !contentReportDraft.includes("admin_list_content_reports") || !contentReportDraft.includes("admin_get_reported_content") || !contentReportTests.includes("Analyst must not access content reports") || !app.includes("submit_amora_content_report") || !html.includes('id="adminContentReportsPanel"')) throw new Error("Content reporting must be visible to moderators and denied to analysts");
           if (!sw.includes('const CACHE_NAME = "amora-auth-v77"') || !sw.includes("./app.js?v=63") || !sw.includes("./styles.css?v=54")) throw new Error("PWA cache must include Events and Music assets");
           if (!html.includes("styles.css?v=54") || !sw.includes("./styles.css?v=54")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
@@ -448,6 +451,20 @@ jobs:
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_analytics_DRAFT.sql
       - name: Assert owner analytics privacy and aggregates
         run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/analytics-assertions.sql
+      - name: Prepare social content moderation admin fixture
+        run: |
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -c "ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url text"
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -c "DROP TABLE IF EXISTS public.amora_music_shares CASCADE; DROP TABLE IF EXISTS public.amora_event_rsvps CASCADE; DROP TABLE IF EXISTS public.amora_events CASCADE; DROP TABLE IF EXISTS public.amora_community_posts CASCADE; DROP TABLE IF EXISTS public.amora_community_members CASCADE; DROP TABLE IF EXISTS public.amora_communities CASCADE; DROP TABLE IF EXISTS public.amora_group_date_members CASCADE; DROP TABLE IF EXISTS public.amora_group_dates CASCADE"
+      - name: Apply social modules for content moderation
+        run: |
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Apply content report foundation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_content_reports_foundation_DRAFT.sql
+      - name: Assert content reporting and moderator review privacy
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/content-reports-assertions.sql
       - name: Build isolated Group Dates production-baseline fixture
         run: |
           createdb amora_group_dates_test
