@@ -30,8 +30,8 @@ VALUES
  ('00000000-0000-0000-0000-000000000005','vip','active',now()-interval '1 day',now()+interval '29 days');
 INSERT INTO public.membership_payments(user_id,plan,amount_kes,currency,provider,reference,status,paid_at)
 VALUES
- ('00000000-0000-0000-0000-000000000002','plus',299,'KES','paystack','analytics-fixture-plus','success',now()),
- ('00000000-0000-0000-0000-000000000005','vip',499,'KES','paystack','analytics-fixture-vip','success',now()),
+ ('00000000-0000-0000-0000-000000000002','plus',299,'KES','paystack','analytics-fixture-plus','successful',now()),
+ ('00000000-0000-0000-0000-000000000005','vip',499,'KES','paystack','analytics-fixture-vip','successful',now()),
  ('00000000-0000-0000-0000-000000000005','premium',799,'KES','paystack','analytics-fixture-failed','failed',now());
 INSERT INTO public.matches(user_a,user_b,created_at)
 VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000005',now());
