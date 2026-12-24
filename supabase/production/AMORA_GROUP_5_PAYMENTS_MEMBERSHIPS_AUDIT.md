@@ -224,3 +224,12 @@ Release validation run 140 additionally passed the expanded shared-context tests
 - Disposable PostgreSQL tests deliberately grant excessive privileges to PUBLIC, anon, authenticated and service_role, apply the draft, then verify direct table access is removed, service_role retains only required operations, the owner can retrieve their own payment status, another member receives no row, and anon cannot execute the RPC.
 - GitHub Actions run 728 passed on candidate commit `a1bf98fc8d6c57d8e6a8fbd4d62ccb555030ae62`, including the membership payment grants/RPC assertions, all other payment/retention/Storage checks, admin staff-role tests, and Edge Function type checks.
 - **Release boundary:** the SQL remains a DRAFT and has not been applied to production. No live payment was initiated, no production database permissions were changed, and no production Edge Function was deployed. Provider live-mode/settlement verification remains outstanding.
+
+
+## Admin aggregate payment reporting follow-up — 2026-12-24
+
+- The staging admin analytics draft now reports active paid members, successful membership payments, KSh revenue, and a one-member/one-tier breakdown across Free, Plus, VIP and Premium. It also reports registrations, activity, matches, likes and messages.
+- Owner access is full; the Analyst staff role can view analytics only. Moderator and Support roles are scoped to their respective report-review and support-inbox sections.
+- The analytics and staff permission drafts passed disposable PostgreSQL privacy/aggregate assertions in GitHub Actions run 704; the expanded role boundary and payment status RPC checks passed in run 728.
+- This is aggregate operational reporting, not a transaction-level payment ledger UI. No provider references or payment secrets are exposed in the analytics cards.
+- The analytics and staff SQL remain un-applied drafts. No production reporting tables/functions were changed.
