@@ -205,6 +205,7 @@ jobs:
       # Profile-media assertions include a race-safe 12-row gallery cap.
       # Preserve the standard Supabase storage.foldername(p_name) signature in the fixture.
       # Use a named dollar-quote delimiter in the gallery-cap trigger body.
+      # Set the gallery owner profile private to test cross-member privacy correctly.
       - name: Build isolated profile-media fixture
         run: |
           createdb amora_profile_media_test
