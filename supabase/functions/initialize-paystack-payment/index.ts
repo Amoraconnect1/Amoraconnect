@@ -7,7 +7,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = [
   "https://amoraconnect1.github.io",
   "https://amoraconnect.vercel.app",
-  "https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app",
 ];
 const corsHeaders = (origin: string) => ({
   "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : "https://amoraconnect1.github.io",
