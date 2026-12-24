@@ -10,6 +10,19 @@ ALTER TABLE public.member_reports
   DROP COLUMN IF EXISTS reviewed_by,
   DROP COLUMN IF EXISTS review_note;
 
+-- Preserve one pre-existing report so the additive moderation migration proves
+-- it leaves legacy report data untouched.
+INSERT INTO public.member_reports
+  (id, reporter_id, reported_user_id, reason, details, status, created_at, reviewed_at)
+VALUES
+  ('dddddddd-dddd-4ddd-8ddd-ddddddddddd1',
+   '00000000-0000-0000-0000-000000000002',
+   '00000000-0000-0000-0000-000000000003',
+   'other',
+   'legacy report before migration',
+   'pending',
+   now() - interval '2 days',
+   NULL);
 
 -- Analytics fixture: match timestamps and payment ledger columns used by the
 -- production-shaped analytics RPC.
