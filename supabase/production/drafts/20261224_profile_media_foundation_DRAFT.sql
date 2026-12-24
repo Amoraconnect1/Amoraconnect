@@ -60,6 +60,8 @@ create table if not exists public.member_profile_gallery (
 );
 create index if not exists member_profile_gallery_user_position_idx
 on public.member_profile_gallery(user_id, position, created_at);
+create unique index if not exists member_profile_gallery_user_position_uidx
+on public.member_profile_gallery(user_id, position);
 
 create or replace function public.enforce_member_profile_gallery_limit()
 returns trigger
