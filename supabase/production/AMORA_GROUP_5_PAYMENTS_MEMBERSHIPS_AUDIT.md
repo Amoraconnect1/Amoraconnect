@@ -275,3 +275,19 @@ Added defense in depth to `process_amora_membership_payment(text,timestamptz)`: 
 - [ ] Await CI on the updated SQL and test.
 
 Source/test only; no production function or payment was changed.
+
+## Report moderation and account-deletion compatibility — 2026-12-24
+
+A deeper review of the final migration order found two retention gaps in the account-deletion draft:
+- The retention draft replaced admin_list_member_reports() with an owner-only is_amora_admin() check, which would have silently removed the newer moderator staff role's report queue access after migration.
+- Moderator free-text notes are stored in the private member_report_reviews audit table as well as the older member_reports.review_note column. Clearing only the latter would have retained free-text PII in the private audit table.
+
+Corrections:
+- [x] Retention queue now uses is_amora_staff('reports'), retains the dashboard's pending-first ordering and 100-row cap, and labels NULL participants as Deleted member.
+- [x] Retention preflight requires the private member_report_reviews table and staff authorization helper.
+- [x] The Auth BEFORE DELETE trigger clears private review-note text only for reports involving the deleted participant or written by the deleted reviewer; non-identifying review event metadata remains.
+- [x] Disposable account-deletion tests now seed both report-review-note locations and assert all free-text notes are erased while report category/status/timestamps and private audit events remain.
+- [x] Release CI static assertions check that moderator access and private note erasure cannot regress.
+- [ ] Await CI validation of the updated retention draft and fixture.
+
+No production schema, account or payment was changed.
