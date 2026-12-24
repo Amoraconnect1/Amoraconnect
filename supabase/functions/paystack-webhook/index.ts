@@ -3,7 +3,12 @@
 // Not deployed. Do not deploy until migration and integration tests pass.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isValidPaystackSignature, matchesVerifiedPaymentDetails } from "./paystack-webhook-utils.ts";
+import {
+  isTerminalPaystackStatus,
+  isValidPaystackSignature,
+  matchesVerifiedPaymentDetails,
+  parsePaystackWebhookPayload,
+} from "./paystack-webhook-utils.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -17,21 +22,15 @@ Deno.serve(async (req) => {
     return new Response("Invalid signature", { status: 401 });
   }
 
-  try {
-    const parsedEvent: unknown = JSON.parse(rawBody);
-    if (!parsedEvent || typeof parsedEvent !== "object" || Array.isArray(parsedEvent)) {
-      return new Response("Invalid webhook payload", { status: 400 });
-    }
-    const event = parsedEvent as Record<string, unknown>;
-    const eventName = String(event.event || "");
-    const eventData = event.data && typeof event.data === "object" && !Array.isArray(event.data)
-      ? event.data as Record<string, unknown> : {};
-    if (eventName !== "charge.success" && eventName !== "charge.failed") {
-      return new Response("Event ignored", { status: 200 });
-    }
-    const reference = String(eventData.reference || "");
-    if (!reference) return new Response("Missing reference", { status: 400 });
+  const parsedEvent = parsePaystackWebhookPayload(rawBody);
+  if (!parsedEvent) return new Response("Invalid webhook payload", { status: 400 });
+  const { eventName, reference } = parsedEvent;
+  if (eventName !== "charge.success" && eventName !== "charge.failed") {
+    return new Response("Event ignored", { status: 200 });
+  }
+  if (!reference) return new Response("Missing reference", { status: 400 });
 
+  try {
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${secret}` },
     });
@@ -42,11 +41,8 @@ Deno.serve(async (req) => {
       return new Response("Verified payment reference mismatch", { status: 400 });
     }
 
-    const providerStatus = String(verified.data.status || "").toLowerCase();
-    const isSuccessful = providerStatus === "success";
-    const isTerminalFailure = providerStatus === "failed" || providerStatus === "abandoned";
-    if (!isSuccessful && !isTerminalFailure) {
-      // Do not guess based on event name or local age. Leave it pending for a later retry/reconciliation.
+    const providerOutcome = isTerminalPaystackStatus(verified.data.status);
+    if (providerOutcome === "pending") {
       return new Response("Provider transaction is not in a terminal state", { status: 503 });
     }
 
@@ -54,14 +50,13 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-    if (isTerminalFailure) {
+    if (providerOutcome === "failure") {
       const { data: failedMembership, error: membershipFailError } = await admin.from("membership_payments")
         .update({ status: "failed" })
         .eq("reference", reference).eq("status", "pending")
         .select("id").maybeSingle();
       if (membershipFailError) throw membershipFailError;
 
-      // Only legacy, already-created skin checkouts are eligible for reconciliation.
       const { data: failedLegacySkin, error: legacySkinFailError } = await admin.from("profile_skin_purchases")
         .update({ status: "failed" })
         .eq("reference", reference).eq("status", "pending")
@@ -74,7 +69,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Membership purchase path.
     const { data: payment, error: findError } = await admin.from("membership_payments")
       .select("id,user_id,plan,amount_kes,currency,status")
       .eq("reference", reference).maybeSingle();
@@ -97,8 +91,6 @@ Deno.serve(async (req) => {
         return new Response("Already reconciled", { status: 200 });
       }
 
-      // Account deletion nulls the owner link but retains the provider payment row.
-      // A verified late charge is recorded without creating a subscription for a deleted member.
       if (payment.user_id === null) {
         const { data: captured, error: captureError } = await admin.from("membership_payments")
           .update({ status: "captured_unapplied", paid_at: verified.data.paid_at || new Date().toISOString() })
@@ -123,7 +115,6 @@ Deno.serve(async (req) => {
       return new Response(processed ? "Payment processed" : "Already processed", { status: 200 });
     }
 
-    // Backward compatibility for a pre-migration skin checkout already in flight.
     const { data: legacySkin, error: legacySkinError } = await admin.from("profile_skin_purchases")
       .select("id,user_id,skin_id,amount_kes,currency,status")
       .eq("reference", reference).maybeSingle();
