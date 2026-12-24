@@ -25,7 +25,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 SELECT public.create_amora_music_share(
- 'Golden Hour','JVKE','https://music.example.com/track/golden-hour','On repeat lately.'
+ 'Golden Hour','JVKE','https://open.spotify.com/track/golden-hour','On repeat lately.'
 ) AS share_id \gset
 RESET ROLE;
 RESET request.jwt.claim.role;
@@ -96,6 +96,11 @@ BEGIN
  BEGIN
   PERFORM public.create_amora_music_share('Unsafe link','Artist','http://music.example.com/song',null);
   RAISE EXCEPTION 'HTTP music links must be rejected';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+ BEGIN
+  PERFORM public.create_amora_music_share('Untrusted host','Artist','https://fake.example.com/song',null);
+  RAISE EXCEPTION 'Untrusted HTTPS hosts must be rejected';
  EXCEPTION WHEN invalid_parameter_value THEN NULL;
  END;
 END
