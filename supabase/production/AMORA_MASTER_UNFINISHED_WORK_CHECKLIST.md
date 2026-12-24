@@ -1046,3 +1046,13 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [ ] Finish production-shaped migration replay and actor tests using the refreshed baseline; no production DDL, Edge Function deployment, payment config, secrets or live payment changes until the full gate and owner approval.
 
 Important correction: earlier checklist references to 18 applied migrations and 6 or fewer production tables/migrations were stale. The read-only live catalog is now authoritative.
+
+### 2026-12-24 member navigation cleanup and preview limit
+
+- [x] Removed the regular member Dashboard page and its nav link; the permission-gated owner/staff Admin page remains separate.
+- [x] Replaced the member dashboard data loader with a minimal membership badge refresh on My Profile; removed the unused dashboard notifications handler.
+- [x] Added fallback from stale saved `dashboard` routes to Discover for signed-in members (or landing for signed-out users).
+- [x] Updated PWA assets to `app.js?v=55` and service-worker cache `amora-auth-v68`.
+- [x] Static release checks and all three CI jobs passed on commit `725169a55e304dadeb19ac819fcc3e09bef12d1d` (run `51549127719`).
+- [ ] Vercel preview for the current UI commit is not yet available. The latest READY preview remains on earlier commit `4416a0e`; a new preview deployment was blocked by Vercel's `api-deployments-free-per-day` limit (over 100 deployments, retry after 24 hours). No production deployment was attempted.
+- [ ] Re-open a fresh preview after Vercel's deployment limit resets, then visually verify the updated navigation on phone and desktop.
