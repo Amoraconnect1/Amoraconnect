@@ -87,6 +87,7 @@ jobs:
           }
           if (!sw.includes("app.js?v=55") || !sw.includes("amora-auth-v68") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
           if (html.includes('id="dashboard"') || html.includes('data-page="dashboard"') || app.includes("loadMemberDashboard")) throw new Error("Regular member dashboard page must be removed; admin dashboard remains separate");
+          if (!app.includes("A saved route from an older build") || !app.includes('pageId = amoraAuthenticated ? "discover" : "home"')) throw new Error("Retired saved member routes must safely fall back after the dashboard is removed");
           if (!html.includes('id="chatAttachButton"') || !html.includes('id="voiceMessageButton"') || !html.includes("chat-media.css?v=1")) throw new Error("Rich chat controls or styles are missing from the release page");
           if (!html.includes('id="profileGalleryInput"') || !html.includes('id="profileVoiceIntro"') || !html.includes("profile-media.css?v=1")) throw new Error("Profile gallery or voice introduction controls are missing");
           for (const feature of ["message_type, media_path, media_mime_type, duration_seconds, read_at", "createSignedUrl(message.media_path, 3600)", "mark_amora_conversation_read", "message_reactions", "chat-media"]) {
