@@ -10,7 +10,7 @@ begin;
 create table if not exists public.member_report_reviews (
   id uuid primary key default gen_random_uuid(),
   report_id uuid not null references public.member_reports(id) on delete cascade,
-  reviewer_id uuid not null references auth.users(id) on delete restrict,
+  reviewer_id uuid references auth.users(id) on delete set null,
   previous_status text not null check (previous_status in ('pending','reviewing')),
   new_status text not null check (new_status in ('reviewing','resolved','dismissed')),
   review_note text,
