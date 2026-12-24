@@ -176,6 +176,50 @@ exception
 end;
 $fn$;
 
+-- Keep the existing member-report queue focused on member-to-member reports.
+-- Content-target reports are shown in the separate content moderation queue.
+-- Preserve anonymized labels from the account-retention migration.
+create or replace function public.admin_list_member_reports()
+returns table(
+  report_id uuid,
+  reported_user_id uuid,
+  reported_username text,
+  reported_display_name text,
+  reporter_username text,
+  reporter_display_name text,
+  reason text,
+  details text,
+  status text,
+  created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  if not public.is_amora_staff('reports') then
+    raise exception 'Administrator access required' using errcode='42501';
+  end if;
+  return query
+  select r.id,r.reported_user_id,
+    coalesce(reported.username,'deleted-member'),
+    coalesce(reported.display_name,'Deleted member'),
+    coalesce(reporter.username,'deleted-member'),
+    coalesce(reporter.display_name,'Deleted member'),
+    r.reason,r.details,r.status,r.created_at
+  from public.member_reports r
+  left join public.profiles reported on reported.id=r.reported_user_id
+  left join public.profiles reporter on reporter.id=r.reporter_id
+  where r.target_type is null
+    and r.status in ('pending','reviewing')
+  order by case when r.status='pending' then 0 else 1 end,r.created_at asc
+  limit 100;
+end;
+$fn$;
+revoke all on function public.admin_list_member_reports() from public,anon;
+grant execute on function public.admin_list_member_reports() to authenticated;
+
 create or replace function public.admin_list_content_reports()
 returns table(
   report_id uuid,
