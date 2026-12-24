@@ -83,7 +83,7 @@ DECLARE v_plan text; v_status text;
 BEGIN
  SELECT plan,status INTO v_plan,v_status
  FROM public.get_amora_membership_payment_status('fixture-membership-pending');
- IF v_plan <> 'plus' OR v_status <> 'successful' THEN
+ IF v_plan IS DISTINCT FROM 'plus' OR v_status IS DISTINCT FROM 'successful' THEN
   RAISE EXCEPTION 'Member payment status RPC must return only the caller payment state';
  END IF;
  IF has_table_privilege('authenticated','public.membership_payments','SELECT') THEN
