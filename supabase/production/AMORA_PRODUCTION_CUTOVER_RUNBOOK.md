@@ -71,6 +71,38 @@ Do not ship a client that advertises enabled features whose backend contracts do
 - PWA install/update/cache behavior on Android and desktop.
 - Confirm logs, rollback artifact and production deployment health.
 
+### First production-specific wave — exact files and verified state
+
+The current live catalog was rechecked after this runbook was created:
+
+- `is_amora_admin()`, `admin_list_amora_settings()`, `admin_update_amora_setting(text,boolean)`, `admin_list_member_reports()`, and `admin_review_member_report(uuid,text,text)` already exist.
+- `amora_admin_staff`, `amora_admin_staff_audit`, `is_amora_staff(text)`, `admin_get_amora_analytics(integer)`, and `amora_member_activity` do not exist.
+- `amora_admin_staff_permissions` and the support inbox tables do not exist.
+- The four base analytics tables (`matches`, `profile_likes`, `messages`, `membership_subscriptions`) and `membership_payments` exist.
+- The report moderation columns `reviewed_by` and `review_note` are absent; the additive moderation foundation preflight matches the current live foreign keys and timestamp column.
+
+**Wave 1A — report moderation and staff permission boundary**
+1. `20261224_member_report_moderation_foundation_DRAFT.sql`
+2. `20261224_admin_staff_management_DRAFT.sql` — creates staff roles/audit and replaces the live report queue/review RPCs to use `is_amora_staff('reports')`; owner remains included.
+3. `20261224_admin_staff_scope_bridge_DRAFT.sql` — only needed when the support inbox is installed; it preserves any legacy scope registry if present and maps the new support role to the support scope.
+
+Do **not** apply `20261224_admin_dashboard_core_DRAFT.sql`: its core settings and report-audit objects already exist in production. It is a test-fixture bootstrap candidate, not a production migration for this live baseline.
+
+**Wave 1B — owner analytics**
+4. `20261224_admin_analytics_DRAFT.sql` — creates the activity heartbeat and analytics RPC after the staff permission function exists. Before applying, verify all referenced analytics columns and ensure the app heartbeat call is present and rate-limited.
+
+**Wave 2 — payment/member lifecycle**
+5. `20261224_group_5_membership_payment_grants_DRAFT.sql` — removes browser access to the payment ledger and installs the caller-scoped status RPC.
+6. `20261216_group_5_payment_attempt_safeguards_DRAFT.sql` — adds the captured-unapplied status and single-pending-payment guard; preflight must reject duplicate pending attempts without modifying them.
+7. `20261216_group_5_renewal_expiry_DRAFT.sql` — renewal extension, idempotency, expiry and Premium skin entitlements.
+8. `20261216_account_deletion_payment_retention_DRAFT.sql` — last, after moderation/staff/payment prerequisites, to preserve non-identifying audit rows on account deletion.
+
+The staff/moderation and payment SQL above has passed the relevant disposable CI suites, but not a faithful restored production-baseline run. No item in this manifest is production-applied.
+
+### Known scope gap: support inbox
+
+The live production catalog does not contain the support inbox tables. The current draft directory has the staff-scope bridge but no standalone support-inbox production draft. The CI fixture's private support-ticket schema is currently defined in its test workflow, not yet extracted into a reviewed production-specific draft. Therefore, do not promise or assign operational support access until that schema/RPC package is extracted, reviewed and tested. Analyst and moderator staff roles can be prepared independently of support.
+
 ## Approval boundaries
 
 The current authorization covers planning and staging work only. Explicit approval is still required before:
