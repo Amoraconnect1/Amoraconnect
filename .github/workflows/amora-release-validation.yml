@@ -35,7 +35,7 @@ jobs:
           if (!app.includes('window.location.hostname !== "amoraconnect.vercel.app"') ||
               !app.includes("Payments are disabled on preview deployments.") ||
               !html.includes('id="previewModeNotice"') ||
-              !sw.includes('const CACHE_NAME = "amora-auth-v71"') ||
+              !sw.includes('const CACHE_NAME = "amora-auth-v72"') ||
               !sw.includes('"./app.js?v=58"')) {
             throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
           }
@@ -57,6 +57,7 @@ jobs:
           if (!payment.includes('const admin = createClient(url, serviceKey') || !payment.includes('.from("membership_payments")')) throw new Error("Membership payment initializer must use the server-side service client");
           if (!html.includes('id="memberSupportForm"') || !app.includes('from("amora_support_tickets")') || !app.includes('loadMySupportTickets') || html.includes("Support form to be added")) throw new Error("Member support form must be wired to private own-ticket access");
           if (!html.includes('id="group-dates"') || !html.includes('data-page="group-dates"') || !app.includes('create_amora_group_date') || !app.includes('respond_amora_group_date') || !app.includes('get_amora_group_date_roster')) throw new Error("Group Dates page and secure RPC client integration are missing");
+          if (!html.includes("styles.css?v=52") || !sw.includes("./styles.css?v=52")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
           if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
           if (!paystackWebhook.includes("SUPABASE_SERVICE_ROLE_KEY") || !paystackWebhook.includes("createClient(url, serviceKey")) throw new Error("Paystack webhook must use the server-side service client");
           if (app.includes('.from("membership_payments")') || !app.includes("get_amora_membership_payment_status")) throw new Error("Browser client must use the member-scoped payment status RPC, not direct ledger access");
@@ -106,7 +107,7 @@ jobs:
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "amora_communities_read_feature_gate", "amora_community_posts_read_feature_gate", "amora_community_members_read_feature_gate", "amora_group_dates_read_feature_gate", "amora_group_date_members_read_feature_gate", "amora_events_read_feature_gate", "amora_event_rsvps_read_feature_gate", "amora_music_shares_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
-          if (!sw.includes("app.js?v=58") || !sw.includes("amora-auth-v71") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
+          if (!sw.includes("app.js?v=58") || !sw.includes("amora-auth-v72") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
           if (html.includes('id="dashboard"') || html.includes('data-page="dashboard"') || app.includes("loadMemberDashboard")) throw new Error("Regular member dashboard page must be removed; admin dashboard remains separate");
           if (!app.includes("A saved route from an older build") || !app.includes('pageId = amoraAuthenticated ? "discover" : "home"')) throw new Error("Retired saved member routes must safely fall back after the dashboard is removed");
           if (!html.includes('id="chatAttachButton"') || !html.includes('id="voiceMessageButton"') || !html.includes("chat-media.css?v=1")) throw new Error("Rich chat controls or styles are missing from the release page");
