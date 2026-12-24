@@ -86,19 +86,25 @@ BEGIN
  IF EXISTS (SELECT 1 FROM public.admin_list_member_reports() WHERE report_id=v_report_id) THEN
   RAISE EXCEPTION 'Moderator-reviewed report must leave the pending queue';
  END IF;
- IF NOT EXISTS (
-  SELECT 1 FROM public.member_report_reviews
-  WHERE report_id=v_report_id
-    AND reviewer_id='00000000-0000-0000-0000-000000000002'
-    AND review_note='moderator review test'
- ) THEN
-  RAISE EXCEPTION 'Moderator review must write private audit record';
- END IF;
 END
 $moderator_rpcs$;
 RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
+
+-- Private review audit remains inaccessible to staff but is verified by the
+-- fixture owner after the moderator RPC call completes.
+DO $moderator_audit$
+BEGIN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.member_report_reviews
+  WHERE reviewer_id='00000000-0000-0000-0000-000000000002'
+    AND review_note='moderator review test'
+ ) THEN
+  RAISE EXCEPTION 'Moderator review must write private audit record';
+ END IF;
+END
+$moderator_audit$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.role','authenticated',false);
