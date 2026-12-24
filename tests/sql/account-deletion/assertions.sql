@@ -29,19 +29,21 @@ VALUES
 
 -- A participant deletion anonymizes the entire report, not just the deleted side.
 INSERT INTO public.member_reports
-  (id, reporter_id, reported_user_id, reason, details, status, reviewed_at, reviewed_by, review_note)
+  (id, reporter_id, reported_user_id, reason, details, status, reviewed_at, reviewed_by, review_note, target_type, target_id)
 VALUES
   ('20000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000002',
    'harassment', 'private details that must be erased', 'reviewing', now(),
-   '10000000-0000-0000-0000-000000000003', 'moderator note containing PII'),
-  -- Reviewer-only deletion preserves the report participants but clears reviewer-authored text.
+   '10000000-0000-0000-0000-000000000003', 'moderator note containing PII',
+   'community_post','30000000-0000-0000-0000-000000000001'),
+  -- Reviewer-only deletion preserves the report participants and content target.
   ('20000000-0000-0000-0000-000000000002',
    '10000000-0000-0000-0000-000000000002',
    '10000000-0000-0000-0000-000000000003',
    'spam', 'keep report details', 'reviewing', null,
-   '10000000-0000-0000-0000-000000000001', 'reviewer private note');
+   '10000000-0000-0000-0000-000000000001', 'reviewer private note',
+   'event','30000000-0000-0000-0000-000000000002');
 
 -- Private review history may remain, but free-text notes are also erased.
 INSERT INTO public.member_report_reviews
@@ -115,6 +117,8 @@ BEGIN
      OR v_report.details <> ''
      OR v_report.review_note IS NOT NULL
      OR v_report.reviewed_by IS NOT NULL
+     OR v_report.target_type IS NOT NULL
+     OR v_report.target_id IS NOT NULL
      OR v_report.anonymized_at IS NULL
      OR v_report.reason <> 'harassment'
      OR v_report.status <> 'reviewing'
@@ -132,6 +136,8 @@ BEGIN
      OR v_report.reviewed_by IS NOT NULL
      OR v_report.review_note IS NOT NULL
      OR v_report.details <> 'keep report details'
+     OR v_report.target_type <> 'event'
+     OR v_report.target_id <> '30000000-0000-0000-0000-000000000002'
      OR v_report.anonymized_at IS NOT NULL THEN
     RAISE EXCEPTION 'Reviewer-only deletion should clear reviewer data but preserve report participants';
   END IF;
