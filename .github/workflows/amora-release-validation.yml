@@ -106,9 +106,9 @@ jobs:
           if (!paymentGrantDraft.includes("from public, anon, authenticated, service_role") || !paymentGrantDraft.includes("to service_role")) throw new Error("Membership payment grants must revoke public/client access and retain the server role");
           const paymentGrantTests = readFileSync("tests/sql/payment-migration/membership-payment-grants.sql", "utf8");
           if (!paymentGrantDraft.includes("captured_unapplied") || !paymentGrantDraft.includes("profile_skin_purchases_status_check") || !paymentGrantTests.includes("captured_unapplied")) throw new Error("Both payment ledgers must support the captured-unapplied audit state");
-          const retentionDraft = readFileSync("supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql", "utf8");
-          const retentionTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
-          if (!retentionDraft.includes("target_type=null,target_id=null") || !retentionTests.includes("v_report.target_type")) throw new Error("Account deletion must erase content target references while retaining anonymized audit metadata");
+          const retentionTargetDraft = readFileSync("supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql", "utf8");
+          const retentionTargetTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
+          if (!retentionTargetDraft.includes("target_type=null,target_id=null") || !retentionTargetTests.includes("v_report.target_type")) throw new Error("Account deletion must erase content target references while retaining anonymized audit metadata");
           const paymentAttemptDraft = readFileSync("supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql", "utf8");
           if (!paymentAttemptDraft.includes("status_preflight") || !paymentAttemptDraft.includes("captured_unapplied") || !paymentGrantDraft.includes("Apply payment-attempt safeguards before membership payment grants")) throw new Error("Captured-unapplied status must be installed and preflighted before payment grants");
           const discoverSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql", "utf8");
