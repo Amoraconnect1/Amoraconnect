@@ -1228,7 +1228,7 @@ async function loadAdminAnalytics() {
   const title = document.createElement("h3");
   title.textContent = "Active membership breakdown";
   tiers.append(title);
-  const names = [["plus","Plus"],["vip","VIP"],["premium","Premium"]];
+  const names = [["free","Free"],["plus","Plus"],["vip","VIP"],["premium","Premium"]];
   for (const [key,label] of names) {
     const row = document.createElement("div");
     row.className = "admin-analytics-tier-row";
