@@ -1110,3 +1110,14 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [x] Added isolated tests that write and verify `captured_unapplied` in both ledgers, then restore the membership fixture to `successful` for the member-scoped status RPC test.
 - [x] Full CI run #1092 (`51595436332`) passed all three jobs.
 - [ ] Production payment constraints remain unchanged until approved migration sequence; no live charge/refund/provider configuration changes.
+
+
+### 2026-12-24 social content moderation
+
+- [x] Added content-target reporting for Community posts, Events, Group Dates and Music shares, with block/visibility/membership/feature checks and duplicate-report protection.
+- [x] Added moderator-only content report list/detail RPCs and a separate admin content moderation panel; analyst access is denied and owner access retained.
+- [x] Added Report actions on the four social content types. Existing member-report insert remains supported but direct client inserts cannot forge content targets.
+- [x] Account deletion clears optional content target IDs/types when a report participant deletes their account; reviewer-only deletion preserves the target.
+- [x] Added tests for all four content types, duplicate reports, blocked content, direct-write rejection, moderator review audit and role separation.
+- [x] CI run #1141 (`51597983716`) passed all three jobs.
+- [ ] This moderation foundation and its UI are staging-only; production remains unchanged.
