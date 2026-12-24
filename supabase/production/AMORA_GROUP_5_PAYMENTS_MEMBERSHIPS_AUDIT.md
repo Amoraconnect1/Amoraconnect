@@ -336,3 +336,11 @@ No production DDL, data, Edge Function, payment setting, secret or deployment wa
 - [x] `cron.job` is absent; no database cron scheduler is installed/configured for membership expiry or other Amora cleanup.
 - [ ] Before client cutover, create and actor-test private `chat-media` and `profile-media` buckets/policies, and add only the required Realtime tables after their schema/RLS are installed.
 - [ ] Decide whether expiry requires a scheduled cleanup job or whether period-end timestamp gating is sufficient for launch. Do not assume a cron job exists.
+
+## Duplicate report index cleanup candidate — 2026-12-24
+
+Read-only catalog inspection confirmed `member_reports_admin_queue_idx` and `member_reports_status_created_idx` are identical B-tree indexes on `(status, created_at DESC)`. At inspection, the retained candidate `member_reports_admin_queue_idx` had recorded scans while `member_reports_status_created_idx` had zero scans.
+
+- [x] Added `20261224_duplicate_member_report_index_cleanup_DRAFT.sql`; it checks both exact live index definitions and refuses to drop if they differ.
+- [x] Added disposable PostgreSQL setup/assertions and release CI coverage.
+- [ ] Await CI validation. This draft is not applied to production.
