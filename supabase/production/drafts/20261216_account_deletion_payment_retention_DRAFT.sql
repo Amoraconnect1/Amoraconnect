@@ -200,7 +200,7 @@ for each row execute function public.amora_anonymize_member_reports_before_user_
 
 -- Keep anonymized reports visible to authorized moderators without exposing a
 -- deleted member's identity. The moderation foundation must already provide
--- the same return signature and the trusted is_amora_admin() check.
+-- the same return signature and the trusted is_amora_staff('reports') check.
 create or replace function public.admin_list_member_reports()
 returns table(
   report_id uuid,
