@@ -34,10 +34,14 @@ $existing_settings_contract$;
 DO $helper_security_contract$
 DECLARE item record;
 BEGIN
-  IF has_table_privilege('anon','public.amora_admins','SELECT')
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_class
+       WHERE oid='public.amora_admins'::regclass AND relrowsecurity=true
+     )
+     OR has_table_privilege('anon','public.amora_admins','SELECT')
      OR has_table_privilege('authenticated','public.amora_admins','SELECT')
      OR NOT has_table_privilege('service_role','public.amora_admins','SELECT') THEN
-    RAISE EXCEPTION 'Admin registry table grants are not least-privilege';
+    RAISE EXCEPTION 'Admin registry RLS/grants are not least-privilege';
   END IF;
   FOR item IN
     SELECT p.proname,p.prosecdef,p.proconfig,p.oid::regprocedure AS signature
@@ -55,7 +59,9 @@ BEGIN
      OR NOT has_function_privilege('authenticated','public.is_amora_admin()','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.is_amora_feature_enabled(text)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.is_amora_app_available()','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.is_amora_feature_enabled(text)','EXECUTE') THEN
+     OR NOT has_function_privilege('service_role','public.is_amora_admin()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.is_amora_feature_enabled(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.is_amora_app_available()','EXECUTE') THEN
     RAISE EXCEPTION 'Admin/feature helper function ACLs are incorrect';
   END IF;
 END
