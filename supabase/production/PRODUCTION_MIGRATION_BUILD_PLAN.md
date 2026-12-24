@@ -480,3 +480,26 @@ The earlier proposed P30 account-deletion / P40 TURN sequence above is supersede
 - The old six-item order above is retained as historical context only; this section is authoritative for future release assembly.
 
 All items remain drafts/source until the full production-shaped Supabase baseline, migration replay, Auth/Storage integration and owner approval gates pass. No production changes are authorized by this documentation update.
+
+## Production baseline refresh — 2026-12-24 (read-only Supabase inspection)
+
+Live Supabase inspection supersedes earlier baseline counts in this plan:
+- Project `jxhisqoyacqxpgcadsom` is ACTIVE_HEALTHY on PostgreSQL 17.12.
+- Supabase migration history has 22 applied rows (first `20261212074634`, latest `20261224072218`), not the previously recorded 18.
+- Public schema has 20 tables with RLS enabled, including `amora_admins`, `amora_global_settings`, and `member_report_reviews`.
+- Applied migration history includes `20261224072204` `amora_admin_helper_foundation` and `20261224072218` `amora_admin_dashboard_core`. Their exact migration SQL files are absent from the repo's main migration directory; do not replay the similarly named drafts. Reconcile live catalog definitions and treat these as already applied.
+- `amora_admin_staff` and `is_amora_staff(text)` are not yet present; the new staff-management layer remains a candidate step after the live admin root/dashboard.
+- Production payment renewal, member-scoped payment-status RPC, payment ledger grants, and account-deletion retention are still pending. The live payment processor retains the early-renewal reset defect and lacks a NULL-owner guard.
+- The current live app source on `main` still reads `membership_payments` directly; the release branch app calls the member-scoped RPC. The production initializer/webhook are versions 7/6 and are older than the current hardened release source.
+
+### Updated order from the actual live baseline
+1. P00 — Complete a schema/catalog + Auth/Storage/Realtime inventory and recovery proof. Read-only MCP inventory is now available; continue filling the gaps without changing production.
+2. P05 — Apply only missing shared compatibility changes after checking the live catalog; do not reapply the already-applied admin helper/dashboard migrations.
+3. P10 — Admin root/dashboard are already in migration history. Verify owner roster and live RPC definitions; then apply the owner-managed staff-role layer as a separate reviewed step.
+4. P15–P35 — Complete member, messaging, social, safety and notification foundations in dependency order, only where absent from the live schema.
+5. P40 — Install validated payment renewal/expiry and pending-attempt safeguards, then member-scoped payment-status RPC, then least-privilege payment grants. Keep app and Edge Function source aligned with these changes.
+6. P45 — Install staff scope bridge, owner analytics/activity, and staff operations after all dependencies exist. The dashboard core is already live; avoid duplicate CREATE/REPLACE assumptions without verifying signatures.
+7. P60 — Install account deletion/payment/report retention after payment safeguards, staff roles and report-review dependencies. The retention draft must clear private review-note text from both report tables and preserve moderator queue access.
+8. P70 — Reconcile ACLs/RLS/Storage/Realtime, remove verified duplicate indexes, regenerate types, run full actor matrix, then owner-approved matching app/Edge Function deployment.
+
+Production changes remain blocked on faithful replay/actor validation and explicit owner approval. Read-only inspection is not authorization to apply DDL, deploy functions or run live payments.
