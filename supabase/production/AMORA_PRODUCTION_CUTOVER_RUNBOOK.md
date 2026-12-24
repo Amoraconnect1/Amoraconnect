@@ -190,3 +190,37 @@ The staging Paystack initializer previously accepted a named branch-preview orig
 - [x] Added member-facing Group Dates page, matched-member picker, create form, invitation response controls, host cancellation and participant roster view.
 - [x] CI run [#950](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51589841238) passed all three jobs. The Group Dates isolated fixture applied both production drafts and passed the complete actor/feature/notification assertions; browser syntax, PWA cache and all existing payment/admin/media tests also passed.
 - [ ] These are staging drafts and staging client changes only. The production feature flag remains enabled, but neither Group Dates schema nor its notifications are production-applied. Do not deploy the Group Dates client before the two database drafts are approved and applied together.
+
+
+## Social feature foundations — validated on 2026-12-24
+
+The four social feature flags are still enabled in production, while the feature tables were absent. The following production-specific drafts and member pages are now implemented on the staging branch:
+
+1. **Group Dates**
+   - `20261224_group_dates_foundation_DRAFT.sql`
+   - `20261224_group_date_notifications_DRAFT.sql`
+   - Member page supports match selection, create, invitation accept/decline, host cancellation and participant roster.
+   - Match-only invitations, block-aware group composition/rosters, participant RLS and host-only cancellation are tested. Invite, response and cancellation notices respect block state.
+
+2. **Communities**
+   - `20261224_communities_foundation_DRAFT.sql`
+   - `20261224_community_notifications_DRAFT.sql`
+   - Member page supports starter communities, create, join/leave, member counts and posts.
+   - Posts are member-only, blocked authors are hidden, join checks the creator and existing members for blocks, and post notices go only to unblocked members.
+
+3. **Events**
+   - `20261224_events_foundation_DRAFT.sql`
+   - `20261224_event_notifications_DRAFT.sql`
+   - Member page supports event creation, upcoming-event list, RSVP, leave and host cancellation.
+   - RSVP capacity is serialized by locking the event row; blocked hosts/attendees are rejected; event RSVP/cancellation notices respect block state.
+
+4. **Music Discovery**
+   - `20261224_music_discovery_foundation_DRAFT.sql`
+   - Member page supports song/artist link sharing and owner deletion.
+   - Shares are visible only when the author is discoverable and unblocked. Links are HTTPS-only and restricted to Spotify, YouTube, Apple Music, SoundCloud, Deezer or Tidal; arbitrary HTTPS hosts are rejected.
+
+- [x] Added responsive member pages and navigation for all four features; client asset versions are `app.js?v=61`, `styles.css?v=54`, service-worker cache `amora-auth-v75`.
+- [x] Added isolated production-baseline fixtures and actor/privacy/feature/notification tests for the social modules.
+- [x] CI run [#1036](https://github.com/Amoraconnect1/Amoraconnect/actions/runs/51592255599) passed all three jobs: browser syntax and Edge Function type checks, all social/admin/privacy/feature tests, and payment/retention/Storage/messaging tests.
+- [ ] These drafts and pages remain staging-only. No social feature schema, notification trigger or app client change has been applied/deployed to production.
+- [ ] Before release, add moderation/report paths for community content and events, reconcile notification Realtime delivery, and verify Storage/Realtime policies against the final feature clients.
