@@ -4,21 +4,21 @@
 -- Built against the live production baseline checked 2026-12-17:
 --   public.amora_global_settings exists with setting_key text,
 --   setting_value boolean, updated_by uuid, updated_at timestamptz.
---   public.amora_admins and public.amora_public_feature_flags are absent.
+--   public.amora_admins is absent. The public feature-flags view and settings RPC already exist and are invoker-secure.
 --   is_amora_admin(), is_amora_feature_enabled(text), and
 --   is_amora_app_available() are absent.
 --
 -- This is intentionally only the helper foundation. It does NOT seed an owner
--- admin account, create the missing admin/support tables, or apply the
+-- admin account, create staff/verification tables, or apply the
 -- feature/maintenance restrictive policies. Those require their own reviewed
 -- migration wave and an explicit verified owner account bootstrap.
 --
 -- Preconditions for isolated staging:
 --   1. Confirm the exact amora_global_settings columns and key constraints.
---   2. Confirm no concurrent release migration creates amora_admins or the view.
+--   2. Confirm no concurrent release migration creates amora_admins.
 --   3. Confirm the intended owner Auth user exists before the separate admin
 --      bootstrap step. Never guess or hardcode an Auth UUID in this migration.
---   4. Run anonymous/authenticated/service_role view tests and function ACL tests.
+--   4. Run anonymous/authenticated/service_role tests for the existing view/RPC and new helper function ACLs.
 --   5. Confirm maintenance banner reads remain available while member tables
 --      are gated; do not put the maintenance gate on amora_global_settings.
 --
@@ -99,70 +99,9 @@ $function$;
 revoke all on function public.is_amora_app_available() from public, anon;
 grant execute on function public.is_amora_app_available() to authenticated, service_role;
 
--- Expose only the eight public boolean settings. The view runs with caller
--- privileges, so the base-table column grants and allowlist RLS policy are
--- required and must be installed before the public RPC is switched to invoker.
-grant select (setting_key, setting_value)
-  on public.amora_global_settings to anon, authenticated;
-grant select on public.amora_global_settings to service_role;
-
-drop policy if exists amora_public_settings_read on public.amora_global_settings;
-create policy amora_public_settings_read
-  on public.amora_global_settings
-  for select to anon, authenticated
-  using (
-    setting_key in (
-      'discover_enabled',
-      'moments_enabled',
-      'communities_enabled',
-      'group_dates_enabled',
-      'events_enabled',
-      'music_enabled',
-      'premium_memberships_enabled',
-      'maintenance_mode'
-    )
-  );
-
-create or replace view public.amora_public_feature_flags
-with (security_invoker = true)
-as
-select setting_key, setting_value
-from public.amora_global_settings
-where setting_key in (
-  'discover_enabled',
-  'moments_enabled',
-  'communities_enabled',
-  'group_dates_enabled',
-  'events_enabled',
-  'music_enabled',
-  'premium_memberships_enabled',
-  'maintenance_mode'
-);
-
-revoke all on public.amora_public_feature_flags from public;
-grant select on public.amora_public_feature_flags to anon, authenticated, service_role;
-
-create or replace function public.get_amora_public_settings()
-returns jsonb
-language sql
-stable
-security invoker
-set search_path = ''
-as $function$
-  select jsonb_build_object(
-    'discover_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='discover_enabled'), true),
-    'moments_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='moments_enabled'), true),
-    'communities_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='communities_enabled'), true),
-    'group_dates_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='group_dates_enabled'), true),
-    'events_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='events_enabled'), true),
-    'music_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='music_enabled'), true),
-    'premium_memberships_enabled', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='premium_memberships_enabled'), true),
-    'maintenance_mode', coalesce((select setting_value from public.amora_public_feature_flags where setting_key='maintenance_mode'), false)
-  );
-$function$;
-
-revoke all on function public.get_amora_public_settings() from public;
-grant execute on function public.get_amora_public_settings() to anon, authenticated, service_role;
+-- The existing amora_public_feature_flags view and get_amora_public_settings()
+-- RPC are already invoker-secure in production. Do not recreate them or alter
+-- their grants/policies in this helper-only migration.
 
 commit;
 
