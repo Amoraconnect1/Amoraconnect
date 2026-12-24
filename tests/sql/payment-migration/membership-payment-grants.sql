@@ -104,6 +104,24 @@ BEGIN
 END
 $captured_unapplied$;
 
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $owner_reconciliation$
+DECLARE v_count integer; v_amount integer; v_reference text;
+BEGIN
+ SELECT count(*),coalesce(sum(amount_kes),0),min(reference)
+ INTO v_count,v_amount,v_reference
+ FROM public.admin_list_captured_unapplied_payments();
+ IF v_count<>1 OR v_amount<>299 OR v_reference<>'fixture-membership-pending' THEN
+  RAISE EXCEPTION 'Owner reconciliation RPC must list the captured-unapplied membership payment without account details';
+ END IF;
+END
+$owner_reconciliation$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
 SET ROLE service_role;
 UPDATE public.membership_payments
 SET status='successful', paid_at=now()
