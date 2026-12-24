@@ -26,3 +26,7 @@ The draft adds typed message metadata, a private 20 MB chat-media bucket, partic
 1. Pass isolated SQL/RLS/Storage tests.
 2. Confirm active release client branch and deliberately port the old chat UI only after schema and RPC compatibility is validated.
 3. Keep production unchanged until separately approved.
+
+## Active release client status
+
+The current `main` and `amora/release-prep-2026-12-18` `app.js` files do not contain the richer media/reaction/read-receipt client calls found on `amora-prelaunch`. Therefore this database draft does not by itself enable rich chat in the active release. The client must be ported deliberately to the release branch after the isolated backend tests pass; do not assume the older prelaunch client is already part of the release candidate.
