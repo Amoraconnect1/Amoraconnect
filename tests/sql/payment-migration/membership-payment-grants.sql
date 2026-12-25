@@ -110,13 +110,17 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001'
 DO $owner_reconciliation$
 DECLARE v_count integer; v_amount integer; v_membership integer; v_skin integer;
 BEGIN
+ -- Other legitimate captured records are seeded by the preceding safeguards
+ -- assertions. Validate these two exact test records without assuming the
+ -- owner queue is otherwise empty.
  SELECT count(*),coalesce(sum(amount_kes),0),
    count(*) FILTER (WHERE payment_kind='membership' AND reference='fixture-membership-pending'),
    count(*) FILTER (WHERE payment_kind='skin' AND reference='fixture-skin-captured')
  INTO v_count,v_amount,v_membership,v_skin
- FROM public.admin_list_captured_unapplied_payments();
+ FROM public.admin_list_captured_unapplied_payments()
+ WHERE reference IN ('fixture-membership-pending','fixture-skin-captured');
  IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
-  RAISE EXCEPTION 'Owner reconciliation RPC mismatch: count=%, amount=%, membership=%, skin=%; expected 2, 369, 1, 1', v_count, v_amount, v_membership, v_skin;
+  RAISE EXCEPTION 'Owner reconciliation RPC missing expected records: count=%, amount=%, membership=%, skin=%; expected 2, 369, 1, 1', v_count, v_amount, v_membership, v_skin;
  END IF;
 END
 $owner_reconciliation$;
