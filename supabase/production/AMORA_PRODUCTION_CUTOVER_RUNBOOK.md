@@ -262,3 +262,17 @@ The four social feature flags are still enabled in production, while the feature
 - [x] Added isolated tests for all four content target types, duplicate reporting, block enforcement, direct target-write rejection, ordinary member-report compatibility, moderator access, analyst denial, owner access, content detail privacy and review audit.
 - [x] CI run #1141 (`51597983716`) passed the content moderation test and all three jobs: feature/privacy/skin/TURN/social Realtime, payment/retention/Storage/messaging, and Deno/browser checks.
 - [ ] Content report schema/RPCs and UI remain staging-only. They have not been applied or deployed to production.
+
+
+## Group 1 closeout checkpoint — 2026-12-25
+
+- [x] Latest Group 1 staging validation run #1189 completed successfully on commit `0dccf6f941f567f2f70f4413189a676a904c0bd1`: all three jobs passed (payment/retention/Storage, feature/privacy/skin/TURN, and Deno Edge Function type-check).
+- [x] Payment reconciliation and account-deletion retention assertions now scope their checks to the intended synthetic payment references rather than incorrectly assuming the global owner queue contains no other legitimate records.
+- [x] Re-ran a read-only production catalog checkpoint after the staging pass. Production remains at 22 migrations through `20261224072218`, 20/20 public tables with RLS enabled.
+- [x] Reconfirmed production payment cutover prerequisites are not installed: member payment user references remain non-nullable; captured_unapplied status and pending-payment unique guard are absent; member-scoped payment-status RPC is absent.
+- [x] Reconfirmed production staff/analytics RPCs are absent; the four social feature tables are absent; only `avatars` and `moments` storage buckets exist; Realtime publishes only `messages`.
+- [x] Reconfirmed social feature flags remain enabled and maintenance mode remains disabled. No production flags were changed.
+- [ ] Group 1 staging validation is green, but production cutover is not complete. The remaining work is a faithful restored-production-baseline migration test, final migration ordering/preflight, Paystack configuration and webhook review without reading secrets or initiating live payments, and explicit owner approval before production DDL/function/app deployment.
+- [ ] Do not merge PR #7 or deploy the release as part of this checkpoint. PR #7 remains a draft and production remains untouched.
+
+This checkpoint records read-only observations and disposable CI results only; it is not a production release approval.
