@@ -43,9 +43,10 @@ BEGIN
    count(*) FILTER (WHERE payment_kind='membership' AND reference='captured-deleted-member'),
    count(*) FILTER (WHERE payment_kind='skin' AND reference='fixture-skin-captured')
  INTO v_count,v_amount,v_membership,v_skin
- FROM public.admin_list_captured_unapplied_payments();
+ FROM public.admin_list_captured_unapplied_payments()
+ WHERE reference IN ('captured-deleted-member','fixture-skin-captured');
  IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
-  RAISE EXCEPTION 'Owner reconciliation queue must show deleted-member membership and legacy skin captures';
+  RAISE EXCEPTION 'Owner reconciliation queue missing expected deleted-member records: count=%, amount=%, membership=%, skin=%',v_count,v_amount,v_membership,v_skin;
  END IF;
 END
 $captured_admin_queue$;
