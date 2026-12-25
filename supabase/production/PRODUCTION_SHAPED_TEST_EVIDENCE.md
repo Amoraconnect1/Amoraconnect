@@ -93,3 +93,14 @@ There is no isolated production-shaped database available. The existing developm
 - [x] No production member rows, payment records, Storage objects or secrets were copied or used by these jobs.
 
 **Boundary:** These are feature-specific disposable PostgreSQL 17.12 tests. They do not reconstruct the complete live production schema, Supabase Auth/Storage behavior, all production ACLs or the complete migration chain. They are useful regression evidence, not a production-shaped staging pass and not approval to apply the remaining migration bundles.
+
+
+## 8. Latest release-validation and preview evidence — 2026-12-25
+
+- [x] Group 1 CI run #1189 (51748172516) completed successfully across all three jobs on commit 0dccf6f941f567f2f70f4413189a676a904c0bd1.
+- [x] Follow-up full release-validation run (51748647907) completed successfully across all three jobs on commit 53508c070f0ec86e4884444d223616cb5529a444: disposable PostgreSQL feature/privacy/skin/TURN checks; disposable PostgreSQL payment/retention/Storage checks; Deno Edge Function type-check.
+- [x] Latest deployed branch preview at https://amoraconnect-4aoawm2ue-amoraconnect.vercel.app returned the preview app and app.js?v=67. Static inspection verified that the non-production hostname exits before importing/initializing Supabase, uses only a synthetic preview identity, hides login/signup, disables write/payment controls and renders sample-only content.
+- [x] Deployed preview bundle no longer directly queries membership_payments; the production-only code path uses the member-scoped RPC contract.
+- [ ] These disposable CI checks do not replay the complete live Supabase schema and migration chain. The preview is not a production smoke test and must not be used with real credentials or payments.
+- [ ] A faithful isolated production baseline remains unavailable: Supabase branching is blocked on the Free plan, and the schema-only export workflow still requires a usable protected database URL secret. No secret value was read or exposed.
+- [ ] Production migrations, feature flags, Edge Functions, payment settings and canonical deployment remain unchanged. No production rollout approval has been requested or inferred.
