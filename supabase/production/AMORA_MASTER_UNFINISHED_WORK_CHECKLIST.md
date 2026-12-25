@@ -1121,3 +1121,16 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [x] Added tests for all four content types, duplicate reports, blocked content, direct-write rejection, moderator review audit and role separation.
 - [x] CI run #1141 (`51597983716`) passed all three jobs.
 - [ ] This moderation foundation and its UI are staging-only; production remains unchanged.
+
+
+## 2026-12-25 release verification checkpoint
+
+- [x] Group 1 staging CI run #1189 (51748172516) passed all three jobs: payment/retention/Storage, feature/privacy/skin/TURN, and Deno Edge Function type-check.
+- [x] Follow-up release-validation run 51748647907 also passed all three jobs after the latest cutover-runbook update.
+- [x] Verified the current READY Vercel branch preview https://amoraconnect-4aoawm2ue-amoraconnect.vercel.app: app bundle returns successfully, preview guard executes before Supabase initialization, only synthetic sample identity is used, and sign-in/signup/write/payment controls are disabled.
+- [x] Updated the cutover runbook with the latest read-only production catalog checkpoint and preview verification.
+- [ ] Group 1 is NOT production-complete. A faithful isolated replay of the complete production schema/migration chain, Auth/Storage integration and actor/data-preservation matrix remains outstanding.
+- [ ] Supabase staging branch creation is blocked on the current Free plan. The schema-only export workflow needs a valid protected AMORA_PRODUCTION_DB_URL secret; do not print or request its value in chat.
+- [ ] Production payment safeguards/RPC/grants, social feature foundations, Storage buckets, notification Realtime publication, staff roles and other missing migration waves remain unapplied.
+- [ ] PR #7 remains draft/unmerged. No production SQL, feature flag, Edge Function, Paystack configuration or canonical production deployment was changed by this checkpoint.
+- [ ] Next safe step: resolve the approved read-only schema export credential path or establish a no-cost isolated environment capable of importing a full schema-only baseline; then replay the ordered production-specific migration candidates and run Auth/Storage/RLS/payment/account-deletion actor tests before asking for production-change approval.
