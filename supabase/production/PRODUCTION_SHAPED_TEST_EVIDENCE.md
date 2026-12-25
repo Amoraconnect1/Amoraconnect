@@ -104,3 +104,25 @@ There is no isolated production-shaped database available. The existing developm
 - [ ] These disposable CI checks do not replay the complete live Supabase schema and migration chain. The preview is not a production smoke test and must not be used with real credentials or payments.
 - [ ] A faithful isolated production baseline remains unavailable: Supabase branching is blocked on the Free plan, and the schema-only export workflow still requires a usable protected database URL secret. No secret value was read or exposed.
 - [ ] Production migrations, feature flags, Edge Functions, payment settings and canonical deployment remain unchanged. No production rollout approval has been requested or inferred.
+
+
+## 9. Expanded live catalog snapshot — 2026-12-25
+
+A fresh read-only catalog query was executed against production after the CI/preview checkpoint. It returned PostgreSQL 17.12, 22 rows in `supabase_migrations.schema_migrations`, latest migration `20261224072218`, and the following schema-level object counts:
+
+| Schema | Tables | Views | Routines |
+|---|---:|---:|---:|
+| auth | 27 | 0 | 4 |
+| extensions | 0 | 2 | 55 |
+| graphql | 0 | 0 | 0 |
+| graphql_public | 0 | 0 | 1 |
+| private | 0 | 0 | 3 |
+| public | 20 | 1 | 13 |
+| realtime | 10 | 0 | 19 |
+| storage | 10 | 0 | 24 |
+| supabase_migrations | 1 | 0 | 0 |
+| vault | 1 | 1 | 5 |
+
+All 20 public base tables currently have RLS enabled. None currently has FORCE ROW LEVEL SECURITY. Public table policy counts range from zero to three; in particular, the live admin root table `amora_admins` and `member_report_reviews` have zero table policies and therefore require their existing RPC/privilege boundary to remain intact during any migration work. The live public schema also contains one view.
+
+**Boundary:** This is a live catalog count snapshot only. It does not constitute a schema dump, restore test, complete ACL/policy/function-definition export, or isolated production baseline. It does not remove the need to obtain and restore the encrypted schema-only export before Group 1 can be marked production-shaped complete. No production object was changed.
