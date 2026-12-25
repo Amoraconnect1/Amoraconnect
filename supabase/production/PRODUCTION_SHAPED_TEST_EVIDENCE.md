@@ -126,3 +126,12 @@ A fresh read-only catalog query was executed against production after the CI/pre
 All 20 public base tables currently have RLS enabled. None currently has FORCE ROW LEVEL SECURITY. Public table policy counts range from zero to three; in particular, the live admin root table `amora_admins` and `member_report_reviews` have zero table policies and therefore require their existing RPC/privilege boundary to remain intact during any migration work. The live public schema also contains one view.
 
 **Boundary:** This is a live catalog count snapshot only. It does not constitute a schema dump, restore test, complete ACL/policy/function-definition export, or isolated production baseline. It does not remove the need to obtain and restore the encrypted schema-only export before Group 1 can be marked production-shaped complete. No production object was changed.
+
+
+## 10. Schema export authentication root cause — 2026-12-25
+
+The workflow run on main commit `f8f73ac104c798f5dac9a55250a5cc689c3c68a2` is run #22, ID `51023641846`. Its job completed the secret-presence check and URI parsing, then failed at the first `pg_dump` connection with PostgreSQL password-authentication failure. The job log shows that the environment received a literal placeholder string as the password value, not an actual database password. The exact value is intentionally not repeated here.
+
+This corrects earlier checklist wording that implied the protected secret was a valid connection credential. The secret name exists and is injected, but its current value is unusable. The failure is not caused by the URI parser, PostgreSQL client installation, Supabase Free-plan branching, or missing age recipient. Catalog metadata export and encryption were skipped because the initial database connection failed.
+
+**Next prerequisite:** the project owner must privately replace the placeholder with the actual database connection URI in GitHub Actions repository secrets, without posting it in chat. No password was requested, displayed in this evidence, or changed by this work. After the owner updates it, rerun the existing manual, confirmation-gated, schema-only workflow. Do not retry before that correction. No production data or schema was changed by the failed run.
