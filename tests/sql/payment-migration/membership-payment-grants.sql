@@ -116,7 +116,7 @@ BEGIN
  INTO v_count,v_amount,v_membership,v_skin
  FROM public.admin_list_captured_unapplied_payments();
  IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
-  RAISE EXCEPTION 'Owner reconciliation RPC must list captured membership and legacy skin payments without account details';
+  RAISE EXCEPTION 'Owner reconciliation RPC mismatch: count=%, amount=%, membership=%, skin=%; expected 2, 369, 1, 1', v_count, v_amount, v_membership, v_skin;
  END IF;
 END
 $owner_reconciliation$;
