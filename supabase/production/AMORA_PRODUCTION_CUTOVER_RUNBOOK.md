@@ -276,3 +276,13 @@ The four social feature flags are still enabled in production, while the feature
 - [ ] Do not merge PR #7 or deploy the release as part of this checkpoint. PR #7 remains a draft and production remains untouched.
 
 This checkpoint records read-only observations and disposable CI results only; it is not a production release approval.
+
+
+## Latest preview deployment verification — 2026-12-25
+
+- [x] Vercel reports the branch deployment for commit `68397c5edf5e70345d1bbe50d16b758df3ce6cbd` as READY: `https://amoraconnect-4aoawm2ue-amoraconnect.vercel.app`.
+- [x] Fetched the deployed HTML successfully (HTTP 200); it contains the explicit sample-only preview notice.
+- [x] Fetched the deployed `app.js?v=67` and verified the preview guard runs before the Supabase client import/initialization, assigns only a synthetic preview identity, hides login/signup controls, disables forms and write controls, navigates to Discover, renders static sample content, and returns before the live-client code.
+- [x] Confirmed the deployed browser bundle no longer directly queries `membership_payments`; payment status is routed through the member-scoped RPC in the production-only code path.
+- [ ] This is a safe read-only preview, not production. Do not use real credentials or attempt sign-in, posting, messaging, RSVPs, account changes or payments on this preview.
+- [ ] Canonical production deployment remains unchanged; PR #7 remains draft/unmerged. No production schema, flags, Edge Functions or payment settings were changed.
