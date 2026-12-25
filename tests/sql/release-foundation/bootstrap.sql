@@ -5,6 +5,15 @@
 ALTER TABLE public.profiles
   ADD COLUMN visibility text NOT NULL DEFAULT 'public',
   ADD COLUMN is_discoverable boolean NOT NULL DEFAULT true;
+ALTER TABLE public.member_reports ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.member_reports TO authenticated;
+CREATE POLICY "Members can view reports they submitted"
+ON public.member_reports FOR SELECT TO authenticated
+USING (reporter_id=(SELECT auth.uid()));
+CREATE POLICY "Members can submit reports about other users"
+ON public.member_reports FOR INSERT TO authenticated
+WITH CHECK (reporter_id=(SELECT auth.uid()) AND reporter_id<>reported_user_id);
+
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, UPDATE ON public.profiles TO authenticated;
 CREATE POLICY "Members can read public profiles"
@@ -163,6 +172,44 @@ INSERT INTO public.amora_global_settings(setting_key,setting_value) VALUES
 ('music_enabled',true),
 ('premium_memberships_enabled',true),
 ('maintenance_mode',false);
+
+-- Mirror the already-existing production invoker-secure public settings path.
+GRANT SELECT (setting_key,setting_value) ON public.amora_global_settings TO anon,authenticated;
+CREATE POLICY amora_public_settings_read ON public.amora_global_settings
+  FOR SELECT TO anon,authenticated
+  USING (setting_key IN (
+    'discover_enabled','moments_enabled','communities_enabled','group_dates_enabled',
+    'events_enabled','music_enabled','premium_memberships_enabled','maintenance_mode'
+  ));
+CREATE VIEW public.amora_public_feature_flags
+WITH (security_invoker=true)
+AS
+SELECT setting_key,setting_value
+FROM public.amora_global_settings
+WHERE setting_key IN (
+  'discover_enabled','moments_enabled','communities_enabled','group_dates_enabled',
+  'events_enabled','music_enabled','premium_memberships_enabled','maintenance_mode'
+);
+REVOKE ALL ON public.amora_public_feature_flags FROM public;
+GRANT SELECT ON public.amora_public_feature_flags TO anon,authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.get_amora_public_settings()
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER
+SET search_path=''
+AS $public_settings$
+  SELECT jsonb_build_object(
+    'discover_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='discover_enabled'),true),
+    'moments_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='moments_enabled'),true),
+    'communities_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='communities_enabled'),true),
+    'group_dates_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='group_dates_enabled'),true),
+    'events_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='events_enabled'),true),
+    'music_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='music_enabled'),true),
+    'premium_memberships_enabled',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='premium_memberships_enabled'),true),
+    'maintenance_mode',coalesce((SELECT setting_value FROM public.amora_public_feature_flags WHERE setting_key='maintenance_mode'),false)
+  )
+$public_settings$;
+REVOKE ALL ON FUNCTION public.get_amora_public_settings() FROM public;
+GRANT EXECUTE ON FUNCTION public.get_amora_public_settings() TO anon,authenticated,service_role;
 
 CREATE TABLE public.membership_subscriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

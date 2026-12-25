@@ -8,12 +8,16 @@
   <title>Amora — Connect • Date • Belong</title>
   <link rel="icon" href="amora-launch.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=54">
   <link rel="stylesheet" href="premium.css?v=28">
   <link rel="stylesheet" href="amora-homepage.css">
   <link rel="stylesheet" href="discover.css?v=3">
+  <link rel="stylesheet" href="chat-media.css?v=1">
+  <link rel="stylesheet" href="profile-media.css?v=1">
+  <link rel="stylesheet" href="admin-dashboard.css?v=5">
 </head>
 <body>
+  <div id="previewModeNotice" class="notice" role="status" hidden style="margin:12px auto;max-width:1100px;">Demo preview: sample content only. Sign-in, messaging, posting, RSVPs, account changes and payments are disabled. This preview never connects to the live database.</div>
   <header class="topbar">
     <a class="brand" href="#" data-page="home" aria-label="Amora home">
       <img src="amora-icon-192.png" alt="" class="brand-mark">
@@ -23,8 +27,12 @@
     <nav id="mainNav" class="nav">
       <button data-page="discover" class="nav-link">Discover</button>
       <button data-page="moments" class="nav-link">Moments</button>
+      <button data-page="group-dates" class="nav-link">Group Dates</button>
+      <button data-page="communities" class="nav-link">Communities</button>
+      <button data-page="events" class="nav-link">Events</button>
+      <button data-page="music" class="nav-link">Music</button>
        <button data-page="profile" class="nav-link">My Profile</button>
-      <button data-page="dashboard" class="nav-link">Dashboard</button>
+       <button data-page="admin" data-admin-only="true" class="nav-link" hidden>Admin</button>
       <button data-page="messages" class="nav-link">Messages</button>
       <button data-page="plans" class="nav-link">Membership</button>
       <button data-page="login" class="nav-link">Log in</button>
@@ -38,7 +46,12 @@
   <nav class="discover-quicknav global-feature-nav" aria-label="Member features">
     <button type="button" data-page="discover" class="selected" aria-current="page">◉ <span>Discover</span></button>
     <button type="button" data-page="messages">☏ <span>Messages</span></button>
+    <button type="button" data-page="group-dates">👥 <span>Group Dates</span></button>
+    <button type="button" data-page="communities">✦ <span>Community</span></button>
+    <button type="button" data-page="events">📅 <span>Events</span></button>
+    <button type="button" data-page="music">♫ <span>Music</span></button>
     <button type="button" data-page="profile">♡ <span>My Profile</span></button>
+    <button type="button" data-page="admin" data-admin-only="true" hidden>⚙ <span>Admin</span></button>
     <button type="button" data-page="settings">⚙ <span>Settings</span></button>
     <button type="button" class="notification-icon" data-page="notifications" aria-label="Notifications" title="Notifications">🔕</button>
   </nav>
@@ -107,53 +120,6 @@
   </section>
 </section>
 
-    <section class="page section-wrap" id="dashboard">
-  <div class="section-heading">
-    <span class="eyebrow">Your Amora space</span>
-   <h1 id="dashboardWelcome">Welcome back!</h1> 
-    <p>Your connections and activity at a glance.</p>
-  </div>
-
-  <div class="feature-grid">
-    <article class="feature-card">
-      <h3>My Membership</h3>
-      <p id="dashboardPlan">Free Member</p>
-      <span id="dashboardBadge">Free</span>
-    </article>
-
-    <article class="feature-card">
-      <h3>My Matches</h3>
-      <p id="dashboardMatches">0 matches</p>
-      <button class="btn secondary" data-page="discover">Discover Members</button>
-    </article>
-
-<article class="feature-card">
-  <h3>My Messages</h3>
-  <p id="dashboardMessages">No new messages</p>
-  <button class="btn primary" data-page="messages">
-    Open Messages
-  </button>
-</article>
-
-    </article>
-
-    <article class="feature-card" id="notificationsCard">
-      <h3>Notifications</h3>
-      <p id="dashboardNotifications">You're all caught up.</p>
-      <button class="btn secondary" id="viewNotificationsButton">
-  View Notifications
-</button>
-
-
-    </article>
-
-    <article class="feature-card">
-      <h3>Profile Skins</h3>
-      <p>Make your profile stand out.</p>
-      <button class="btn secondary" data-page="skins">Explore Skins</button>
-    </article>
-  </div>
-    </section>
     <section class="page section-wrap amora-notifications-page" id="notifications">
   <div class="section-heading">
     <span class="eyebrow">Your activity</span>
@@ -191,6 +157,11 @@
         </header>
         <div id="chatMessages" class="amora-chat-messages"></div>
         <p id="typingIndicator" class="chat-typing-indicator" hidden>Typing…</p>
+        <div class="chat-media-toolbar" aria-label="Chat attachments">
+          <input id="chatMediaInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
+          <button type="button" id="chatAttachButton" class="chat-tool-button" aria-label="Attach photo or video" title="Attach photo or video">＋</button>
+          <button type="button" id="voiceMessageButton" class="chat-tool-button" aria-label="Record voice message" title="Record voice message">🎙</button>
+        </div>
         <form id="sendMessageForm" class="amora-message-composer">
           <small id="messageCharacterCount" class="message-character-count">0 / 5000</small>
           <input type="text" id="messageInput" placeholder="Type a message…" maxlength="5000" autocomplete="off" required>
@@ -218,8 +189,7 @@
   </div>
 
   <div class="notice premium-skin-note">
-    All six luxury skins are in the Premium collection. Five are included with Premium membership.
-    <strong>Obsidian Diamond is a separate one-time KSh70 purchase.</strong>
+    All six luxury skins, including Obsidian Diamond, are included with an active Premium membership.
   </div>
   <div class="section-heading">
     <h2>Premium Luxury Collection</h2>
@@ -396,6 +366,33 @@
         </form>
       </div>
 
+      <div class="profile-panel profile-media-panel">
+        <div class="profile-panel-heading">
+          <div>
+            <span class="eyebrow">SHOW MORE OF YOU</span>
+            <h2>Photo Gallery</h2>
+            <p>Add up to 12 extra photos to your profile.</p>
+          </div>
+        </div>
+        <label class="profile-media-upload">
+          <span>＋ Add photos</span>
+          <input type="file" id="profileGalleryInput" accept="image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <div id="profileGalleryGrid" class="profile-gallery-grid" aria-live="polite">
+          <p class="profile-media-empty">Your extra photos will appear here.</p>
+        </div>
+        <div class="profile-voice-section">
+          <span class="eyebrow">LET THEM HEAR YOU</span>
+          <h3>Voice Introduction</h3>
+          <p>Share a short introduction, up to 30 seconds.</p>
+          <label class="profile-media-upload">
+            <span>＋ Choose voice introduction</span>
+            <input type="file" id="profileVoiceIntro" accept="audio/webm,audio/ogg,audio/mpeg,audio/mp4">
+          </label>
+          <audio id="profileVoicePreview" controls preload="none" hidden></audio>
+        </div>
+      </div>
+
     </div>
 
     <aside class="profile-side-column">
@@ -427,6 +424,228 @@
   </div>
 </section>
 
+<section class="page section-wrap admin-dashboard-page" id="admin">
+  <div class="admin-dashboard-heading">
+    <div>
+      <span class="eyebrow">OWNER CONTROL CENTRE</span>
+      <h1>Amora Admin</h1>
+      <p>Manage platform availability, feature switches and member reports.</p>
+    </div>
+    <button type="button" class="btn secondary" id="adminRefreshButton">Refresh</button>
+  </div>
+  <section class="admin-dashboard-panel admin-analytics-panel" id="adminAnalyticsPanel">
+    <div class="admin-panel-heading admin-analytics-heading">
+      <div>
+        <h2>Amora performance</h2>
+        <p>Live platform totals and activity measured from member records.</p>
+      </div>
+      <label class="admin-analytics-filter">Period
+        <select id="adminAnalyticsRange">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="0">All time</option>
+        </select>
+      </label>
+    </div>
+    <div id="adminAnalyticsContent" class="admin-analytics-content">Loading performance…</div>
+  </section>
+  <div class="admin-dashboard-grid">
+    <section class="admin-dashboard-panel" id="adminSettingsPanel">
+      <div class="admin-panel-heading">
+        <h2>Platform settings</h2>
+        <p>Changes are saved securely through administrator-only database functions.</p>
+      </div>
+      <div id="adminSettingsList" class="admin-settings-list">Loading settings…</div>
+    </section>
+    <section class="admin-dashboard-panel" id="adminReportsPanel">
+      <div class="admin-panel-heading">
+        <h2>Member reports</h2>
+        <p>Review reports privately. Internal notes are visible only to administrators.</p>
+      </div>
+      <div id="adminReportsList" class="admin-reports-list">Loading reports…</div>
+    </section>
+    <section class="admin-dashboard-panel" id="adminContentReportsPanel" hidden>
+      <div class="admin-panel-heading">
+        <h2>Community & event content reports</h2>
+        <p>Review reported posts, events, group dates and music shares. Reported content is shown only to authorized moderators.</p>
+      </div>
+      <div id="adminContentReportsList" class="admin-reports-list">Loading content reports…</div>
+    </section>
+    <section class="admin-dashboard-panel" id="adminCapturedPaymentsPanel" hidden>
+      <div class="admin-panel-heading">
+        <h2>Captured payments needing reconciliation</h2>
+        <p>Provider-confirmed membership or legacy skin payments that did not grant an entitlement. Verify the reference in Paystack and reconcile manually; do not ask the member to pay again.</p>
+      </div>
+      <div id="adminCapturedPaymentsList" class="admin-reports-list">Loading captured payments…</div>
+    </section>
+  </div>
+  <section class="admin-dashboard-panel admin-support-panel" id="adminSupportPanel" hidden>
+    <div class="admin-panel-heading"><h2>Member support inbox</h2><p>Handle private account, membership, payment and technical support requests.</p></div>
+    <label class="admin-support-filter">Status
+      <select id="adminSupportStatus"><option value="all">All requests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+    </label>
+    <div id="adminSupportList" class="admin-support-list">Loading support requests…</div>
+  </section>
+  <section class="admin-dashboard-panel admin-staff-panel" id="adminStaffPanel" hidden>
+    <div class="admin-panel-heading">
+      <h2>Staff access</h2>
+      <p>Only the owner can grant, change or revoke staff permissions. Use the member's account UUID.</p>
+    </div>
+    <form id="adminStaffForm" class="admin-staff-form">
+      <label>Member account UUID<input name="user_id" type="text" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required></label>
+      <label>Staff role<select name="staff_role"><option value="analyst">Analyst — view analytics</option><option value="moderator">Moderator — review reports</option><option value="support">Support — support access</option></select></label>
+      <button class="btn primary" type="submit">Grant staff access</button>
+    </form>
+    <div id="adminStaffList" class="admin-staff-list">Loading staff…</div>
+  </section>
+</section>
+
+<section class="page section-wrap" id="group-dates">
+  <div class="section-heading">
+    <span class="eyebrow">Make it a shared moment</span>
+    <h1>Group Dates</h1>
+    <p>Plan a small group date with people you have already matched with. Invitations and rosters stay private to participants.</p>
+  </div>
+  <div class="group-date-layout">
+    <section class="profile-panel group-date-create-panel">
+      <h2>Plan a group date</h2>
+      <form id="groupDateForm" class="profile-form group-date-form">
+        <label for="groupDateTitle">Date name</label>
+        <input id="groupDateTitle" name="title" type="text" minlength="2" maxlength="80" required placeholder="Coffee and conversation">
+        <label for="groupDateVenue">Venue</label>
+        <input id="groupDateVenue" name="venue" type="text" minlength="2" maxlength="160" required placeholder="A public meeting place">
+        <label for="groupDateStartsAt">Date and time</label>
+        <input id="groupDateStartsAt" name="starts_at" type="datetime-local" required>
+        <label for="groupDateDescription">Details (optional)</label>
+        <textarea id="groupDateDescription" name="description" rows="3" maxlength="500" placeholder="Share a little about the plan."></textarea>
+        <fieldset class="group-date-invite-fieldset">
+          <legend>Invite 1–5 of your matches</legend>
+          <div id="groupDateInvitees" class="group-date-invitees">Loading your available matches…</div>
+        </fieldset>
+        <button class="btn primary" type="submit">Create group date</button>
+        <p id="groupDateFormStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel group-date-list-panel">
+      <h2>Your group dates</h2>
+      <p>Invitations, upcoming plans and replies appear here.</p>
+      <div id="groupDateList" class="group-date-list">Loading your group dates…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="communities">
+  <div class="section-heading">
+    <span class="eyebrow">Find your people</span>
+    <h1>Communities</h1>
+    <p>Join conversations around shared interests, meet members and share what you enjoy.</p>
+  </div>
+  <div class="community-layout">
+    <section class="profile-panel community-create-panel">
+      <h2>Create a community</h2>
+      <form id="communityCreateForm" class="profile-form community-create-form">
+        <label for="communityName">Community name</label>
+        <input id="communityName" name="name" type="text" minlength="3" maxlength="60" required placeholder="Nairobi creatives">
+        <label for="communityTopic">Topic</label>
+        <select id="communityTopic" name="topic" required>
+          <option value="Music">Music</option>
+          <option value="Movies & Anime">Movies & Anime</option>
+          <option value="Food & Cooking">Food & Cooking</option>
+          <option value="Travel">Travel</option>
+          <option value="Fitness & Wellness">Fitness & Wellness</option>
+          <option value="Books & Learning">Books & Learning</option>
+          <option value="Gaming">Gaming</option>
+          <option value="Photography & Art">Photography & Art</option>
+          <option value="Faith & Values">Faith & Values</option>
+          <option value="Other">Other</option>
+        </select>
+        <label for="communityDescription">Description</label>
+        <textarea id="communityDescription" name="description" rows="3" minlength="10" maxlength="300" required placeholder="What brings people together here?"></textarea>
+        <button class="btn primary" type="submit">Create community</button>
+        <p id="communityCreateStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel community-explore-panel">
+      <h2>Explore communities</h2>
+      <p>Join a community to read and share posts.</p>
+      <div id="communityList" class="community-list">Loading communities…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="events">
+  <div class="section-heading">
+    <span class="eyebrow">Meet beyond the screen</span>
+    <h1>Events</h1>
+    <p>Discover local meetups and shared experiences. RSVP places are capacity-limited and block-aware.</p>
+  </div>
+  <div class="events-layout">
+    <section class="profile-panel event-create-panel">
+      <h2>Host an event</h2>
+      <form id="eventCreateForm" class="profile-form event-create-form">
+        <label for="eventTitle">Event name</label>
+        <input id="eventTitle" name="title" type="text" minlength="3" maxlength="80" required placeholder="Community coffee">
+        <label for="eventCategory">Category</label>
+        <select id="eventCategory" name="category" required>
+          <option value="Social & Coffee">Social & Coffee</option>
+          <option value="Food & Dining">Food & Dining</option>
+          <option value="Outdoor & Adventure">Outdoor & Adventure</option>
+          <option value="Sports & Fitness">Sports & Fitness</option>
+          <option value="Music & Entertainment">Music & Entertainment</option>
+          <option value="Arts & Culture">Arts & Culture</option>
+          <option value="Learning & Networking">Learning & Networking</option>
+          <option value="Other">Other</option>
+        </select>
+        <label for="eventVenue">Venue</label>
+        <input id="eventVenue" name="venue" type="text" minlength="3" maxlength="180" required placeholder="A public venue or meeting point">
+        <label for="eventStartsAt">Date and time</label>
+        <input id="eventStartsAt" name="starts_at" type="datetime-local" required>
+        <label for="eventDescription">Details</label>
+        <textarea id="eventDescription" name="description" rows="3" minlength="5" maxlength="600" required placeholder="What should attendees know?"></textarea>
+        <label for="eventCapacity">Capacity (optional, 2–200)</label>
+        <input id="eventCapacity" name="capacity" type="number" min="2" max="200" placeholder="No limit">
+        <button class="btn primary" type="submit">Create event</button>
+        <p id="eventCreateStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel event-explore-panel">
+      <h2>Upcoming events</h2>
+      <div id="eventList" class="event-list">Loading events…</div>
+    </section>
+  </div>
+</section>
+
+<section class="page section-wrap" id="music">
+  <div class="section-heading">
+    <span class="eyebrow">Share what moves you</span>
+    <h1>Music Discovery</h1>
+    <p>Share a song or artist with the community using a secure HTTPS music link.</p>
+  </div>
+  <div class="music-layout">
+    <section class="profile-panel music-share-panel">
+      <h2>Share a song</h2>
+      <form id="musicShareForm" class="profile-form music-share-form">
+        <label for="musicTitle">Song title</label>
+        <input id="musicTitle" name="title" type="text" minlength="1" maxlength="100" required placeholder="Golden Hour">
+        <label for="musicArtist">Artist</label>
+        <input id="musicArtist" name="artist" type="text" minlength="1" maxlength="100" required placeholder="Artist name">
+        <label for="musicUrl">Music link (optional, HTTPS only)</label>
+        <input id="musicUrl" name="music_url" type="url" maxlength="500" placeholder="https://…">
+        <label for="musicNote">Your note (optional)</label>
+        <textarea id="musicNote" name="note" rows="3" maxlength="240" placeholder="Why are you sharing this song?"></textarea>
+        <button class="btn primary" type="submit">Share music</button>
+        <p id="musicShareStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="profile-panel music-feed-panel">
+      <h2>Recently shared</h2>
+      <div id="musicFeed" class="music-feed">Loading music shares…</div>
+    </section>
+  </div>
+</section>
+
 <section class="page section-wrap amora-settings-page" id="settings">
   <div class="section-heading">
     <span class="eyebrow">MAKE AMORA YOURS</span>
@@ -449,7 +668,7 @@
         <div class="amora-settings-row"><div><strong>Likes and matches</strong><small>When someone likes you or you get a match.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
         <div class="amora-settings-row"><div><strong>Moments activity</strong><small>Likes and comments on your Moments.</small></div><span class="amora-settings-status">Preference controls coming next</span></div>
         <div class="amora-settings-row"><div><strong>Membership and payments</strong><small>Important plan and payment updates.</small></div><span class="amora-settings-status">Always keep essential alerts</span></div>
-        <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="dashboard">View</button></div>
+        <div class="amora-settings-row"><div><strong>All notifications</strong><small>Open your Amora notifications.</small></div><button type="button" class="btn secondary" data-page="notifications">View</button></div>
       </div>
     </details>
 
@@ -505,11 +724,32 @@
     <details class="profile-panel amora-settings-group" id="settings-support">
       <summary class="amora-settings-group-heading"><span class="amora-settings-icon">⌄</span><h2>Help and support</h2></summary>
       <div class="amora-settings-list">
-        <div class="amora-settings-row"><div><strong>Report a problem</strong><small>Tell us about a technical issue.</small></div><span class="amora-settings-status">Support form to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Contact Amora support</strong><small>Get help with your account or membership.</small></div><span class="amora-settings-status">Support contact to be added</span></div>
-        <div class="amora-settings-row"><div><strong>Safety guidelines</strong><small>Learn how to stay safe while meeting people.</small></div><span class="amora-settings-status">Safety page to be added</span></div>
+        <div class="amora-settings-row"><div><strong>Safety guidelines</strong><small>Learn how to stay safe while meeting people.</small></div><span class="amora-settings-status">Safety guidance</span></div>
         <div class="amora-settings-row"><div><strong>Terms and privacy policy</strong><small>Read the rules and how your information is handled.</small></div><button type="button" class="btn secondary" data-page="terms">Read</button></div>
         <div class="amora-settings-row"><div><strong>App version</strong><small>AmoraConnect</small></div><span class="amora-settings-status">Current release</span></div>
+      </div>
+      <div class="amora-support-request">
+        <h3>Contact Amora support</h3>
+        <p>Send a private request about your account, membership, payment, privacy or a technical issue.</p>
+        <form id="memberSupportForm" class="amora-support-request-form">
+          <label for="memberSupportCategory">Topic</label>
+          <select id="memberSupportCategory" name="category" required>
+            <option value="technical">Technical issue</option>
+            <option value="account">Account</option>
+            <option value="membership">Membership</option>
+            <option value="payment">Payment</option>
+            <option value="privacy">Privacy</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="memberSupportSubject">Subject</label>
+          <input id="memberSupportSubject" name="subject" type="text" minlength="4" maxlength="100" required placeholder="Briefly describe the issue">
+          <label for="memberSupportMessage">Message</label>
+          <textarea id="memberSupportMessage" name="message" rows="4" minlength="15" maxlength="3000" required placeholder="Tell us what happened and how we can help."></textarea>
+          <button class="btn primary" type="submit">Send support request</button>
+          <p id="memberSupportStatus" role="status" aria-live="polite"></p>
+        </form>
+        <h3>Your support requests</h3>
+        <div id="memberSupportTickets" class="amora-member-support-tickets">Sign in to view your requests.</div>
       </div>
     </details>
   </div>
@@ -640,7 +880,6 @@
   <div id="momentsFeed" class="moments-feed"></div>
 
   <nav class="moments-mobile-nav" aria-label="Amora navigation">
-    <button type="button" data-page="home">⌂<span>Home</span></button>
     <button type="button" data-page="discover">⌕<span>Discover</span></button>
     <button type="button" data-page="moments" class="active">📸<span>Moments</span></button>
     <button type="button" data-page="messages">☏<span>Messages</span></button>
@@ -659,6 +898,6 @@
     <small>© <span id="year"></span> Amora. All rights reserved.</small>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=42"></script>
+  <script src="app.js?v=67"></script>
 </body>
                                                                                                 </html>

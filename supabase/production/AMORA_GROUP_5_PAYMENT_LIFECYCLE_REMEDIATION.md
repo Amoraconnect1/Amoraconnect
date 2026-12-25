@@ -123,3 +123,14 @@ The following candidate changes are present on `production-release-2026-12-16`; 
 ## Product scope correction — 2026-12-17
 
 The earlier candidate supported a standalone KSh 70 `obsidian-diamond` skin checkout. This is now disabled to preserve the original membership-tier skin model: Obsidian Diamond is treated as Premium-included, and the membership initializer rejects any standalone skin product request. The release client no longer calls `beginSkinCheckout` or queries paid ownership to unlock the skin; it applies the normal Premium entitlement check. The webhook retains legacy skin-payment reconciliation code only for already-created/in-flight historical references. No new standalone paid-skin checkout should be exposed. This aligns with the prior product decision to pause add-on skin purchases.
+
+
+## Superseding product-scope correction — 2026-12-22
+
+The 2026-12-17 product-scope decision supersedes the earlier standalone Obsidian attempt-ledger design. Obsidian Diamond is Premium-included; new standalone KSh 70 skin checkout is disabled. The corrected Group 5 migration draft therefore no longer creates profile_skin_payment_attempts or process_amora_skin_payment(). The corrected webhook no longer reads or writes that proposed ledger. It retains only narrow compatibility handling for an exact reference already present in the legacy profile_skin_purchases table, because historical in-flight references may still need reconciliation. Do not create new standalone skin payment attempts.
+
+The payment migration assertion file was updated to enforce this scope: no standalone skin ledger/RPC, one pending membership payment per user, captured_unapplied audit states, and service-role access for legacy reconciliation. The earlier assertions that required the standalone skin ledger/RPC are obsolete and must not be used.
+
+The latest validation run 50980231072 (run #280) completed the feature/privacy PostgreSQL job and Deno type-check successfully. Its payment PostgreSQL job failed because it checked out the prior assertion file that still required the now-removed standalone skin ledger/RPC. The assertion file was corrected in subsequent commits; those corrections have not yet been validated by a new run. This failure is a stale-test expectation, not evidence that the corrected migration passed.
+
+A separate pending-checkout recovery gap remains: an ambiguous Paystack initialization outcome must never be marked failed solely from an HTTP/network error. A safe reconciliation process must verify the exact reference with Paystack and only release the pending slot after a provider-confirmed terminal failure. A scheduled worker is not currently part of this candidate. Until one is implemented and tested, unresolved attempts require a protected operator recovery path; never clear pending attempts by age alone.

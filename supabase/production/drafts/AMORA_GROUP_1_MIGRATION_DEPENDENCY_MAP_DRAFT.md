@@ -754,3 +754,107 @@ Draft `20261216_storage_account_deletion_inventory_DRAFT.sql` updates the servic
 ### Exact 68-routine development contract captured
 
 A read-only PostgreSQL 17.12 catalog export now records all 68 missing routines with their full argument list (including defaults), identity signature, return type, SECURITY DEFINER flag, search_path and EXECUTE ACL in `supabase/production/AMORA_GROUP_1_ROUTINE_CONTRACT.md` (commit `92dc12932e2aa7ee5b94433fda978bf92e86c692`). All 68 names resolved to exactly one development catalog row. This closes the signature inventory step; final source-definition equivalence, client argument/return compatibility, admin scope and runtime actor tests remain open.
+
+
+## Live production catalog refresh — 2026-12-24 (read-only)
+
+This section supersedes older object-count statements where they conflict. It is a point-in-time catalog read of project `jxhisqoyacqxpgcadsom`; no DDL or data was changed.
+
+### Confirmed public baseline
+
+**18 public tables:**
+`amora_global_settings`, `conversations`, `matches`, `member_reports`, `membership_payments`, `membership_subscriptions`, `messages`, `moment_comments`, `moment_likes`, `moments`, `notifications`, `private_user_details`, `profile_likes`, `profile_passes`, `profile_skin_purchases`, `profile_skin_selections`, `profiles`, `user_blocks`.
+
+**6 public functions:**
+- `are_users_blocked(uuid, uuid)`
+- `create_match_after_profile_like()`
+- `enforce_profile_skin_membership()`
+- `get_amora_public_settings()`
+- `get_amora_visible_profile_memberships(uuid[])`
+- `process_amora_membership_payment(text, timestamptz)`
+
+The live `are_users_blocked(uuid,uuid)` is SECURITY DEFINER with an empty search_path. Its security mode differs from the development version recorded in the earlier security comparison; this must be resolved by comparing the exact function bodies and every caller before any replacement. Do not change its SECURITY DEFINER setting based on name or parity alone.
+
+### Confirmed live migration metadata and feature flags
+
+- Live `supabase_migrations.schema_migrations` contains 20 rows, versions from `20261212074634` through `20261218031020`.
+- `communities_enabled`, `events_enabled`, `group_dates_enabled`, and `music_enabled` are all currently `true`.
+- The production catalog still lacks the feature tables/RPC contracts for those four areas. This is a release compatibility blocker: client exposure must remain withheld until the complete server-side contract is installed and tested. Do not toggle production flags in this planning task.
+
+### Dependency-first migration slices (planning only)
+
+The current inventory supports the following order. Each slice must be built as a production-specific migration, not replayed as a raw development migration:
+
+1. **Shared authorization foundation:** compare and reconcile `is_amora_admin`, feature/maintenance helpers, trusted-admin bootstrap, and caller-scoped block-check behavior. Source anchors: `20261214204316_identity_verification_admin_review.sql`, `20261215044803_feature_flag_row_level_enforcement.sql`, `20261215044829_maintenance_row_level_gate.sql`, `20261215045013_support_staff_scope_enforcement.sql`. This slice is a hard prerequisite for admin-reviewed verification, support, feature RPCs, and final RLS.
+2. **Shared member data and safety:** add only required profile/preference/verification/safety objects and shared-column deltas after checking live definitions. Source anchors: `20261214204311_identity_verification.sql`, `20261214204321_lock_verification_member_updates.sql`, `20261214204326_phone_and_risk_signals.sql`, `20261214204333_compatibility_matching.sql`, `20261214204434_better_profiles.sql`, `20261214204439_safety_tools.sql`.
+3. **Messaging and Moments compatibility:** reconcile existing `messages` and `moments` columns first; then reactions/read receipts, expiry backfill, final block/incognito policies, private storage policies, and notification event constraints. Source anchors: `20261214204422_advanced_messaging.sql`, `20261214204455_moments_24_hour_stories.sql`, `20261214204621_notification_event_triggers.sql`, `20261214204625_moment_notification_events.sql`, `20261215213029_tighten_media_storage_policies.sql`.
+4. **Membership entitlements and payments:** reconcile existing payment tables and the exact current `process_amora_membership_payment` function before any payment migration. Apply immutable attempt/idempotency and retention changes only as a coordinated set; then webhook/initializer code. Source anchors: `20261214204600_membership_entitlements.sql` plus the current Group 5 candidate drafts and payment assertions. Obsidian Diamond remains Premium-included; do not introduce standalone skin checkout.
+5. **Social feature slices independently:** Group Dates, Communities, Events, Music, Boosts, Priority Likes, Speed Dating and Astrology each require their own table/RPC/RLS/grant/Realtime/storage/client-contract tests. Keep each feature disabled in the release client until its own slice passes. Relevant anchors are listed in Phase 4 above.
+6. **Admin/support and cross-cutting controls:** only after trusted-admin helpers, create support/admin audit and staff-scope tables; then install notification triggers, storage policies, final policy consolidation, ACL/default-privilege hardening, Realtime publication changes and FK indexes. Do not install triggers before their functions/columns and event-type constraints exist.
+
+### Mandatory pre-migration gate
+
+For every object in a proposed slice, record: current live definition, source migration(s), dependent objects, client call sites, data backfill, RLS actor matrix, grants/EXECUTE ACL, SECURITY DEFINER/search_path, rollback strategy, and test evidence. Mark each operation as **already present**, **absent**, or **conflicting**. A slice is not ready merely because a matching object name exists.
+
+**Status:** This refreshed catalog inventory and dependency order are planning evidence only. No production SQL, feature flags, Edge Functions, secrets, or payments were changed.
+
+
+## Live production reconciliation — 2026-12-24 (read-only verification)
+
+This section supersedes older assumptions in the preliminary map where they conflict with the live catalog. The checks below were run against production project `jxhisqoyacqxpgcadsom`; they were read-only. No production DDL, data updates, feature-flag changes, Edge Function deployment, payment or Vercel production deployment was performed.
+
+### Confirmed baseline
+
+- Production migration history contains **22 applied migrations**, latest `20261224072218`.
+- `20261224072204 amora_admin_helper_foundation` and `20261224072218 amora_admin_dashboard_core` are already applied. Do not replay either foundation/core draft.
+- `amora_admins` and `member_report_reviews` exist; there is one owner-admin record (identity intentionally omitted).
+- `member_reports` currently has neither `review_note` nor `reviewed_by`. It has no `anonymized_at` column either.
+- `member_report_reviews` exists with nullable reviewer_id and review_note; report_id cascades on report deletion.
+- `amora_admin_staff` does not exist and `is_amora_staff(text)` is absent. The currently live report-list/review RPCs remain owner-admin-only.
+- `membership_payments.user_id` is NOT NULL and the account FK still cascades. The member-scoped `get_amora_membership_payment_status(text)` RPC is absent. The browser payment-status lookup has been changed in staging to use that RPC, so do not deploy that browser code before the payment grant/RPC migration.
+- The live feature settings table uses `setting_key` / `setting_value`. Current values: `communities_enabled`, `group_dates_enabled`, `events_enabled`, and `music_enabled` are all TRUE; `maintenance_mode` is FALSE. These four feature areas do not yet have their expected production tables. Do not leave these flags enabled at a client cutover unless the full feature schema, RPCs, RLS, Storage/Realtime and notification dependencies are installed and tested.
+- Live schema includes 20 public tables, including the admin foundations; production has 22 migration-history rows. Do not confuse these counts with the larger development schema.
+
+### Corrected production rollout dependency order (still approval-gated)
+
+1. **Shared moderation foundation:** reconcile and install the production-specific report moderation columns and constraints (`reviewed_by`, `review_note`, reviewer FK and note limit) against the live `member_reports` definition. The older `20261216_safety_moderation_blocking_DRAFT.sql` is not sufficient by itself: it assumes those columns already exist.
+2. **Staff permission registry:** apply the tested `20261224_admin_staff_management_DRAFT.sql` only after the shared moderation columns and the live admin foundation are confirmed. This creates staff/audit tables, `is_amora_staff(text)`, and replaces the live owner-only report RPC authorization with report-scoped staff checks.
+3. **Support scope bridge and support inbox:** install only after checking whether the legacy support permission table and support inbox prerequisites exist; preserve owner-only staff management.
+4. **Payment safeguards:** apply payment attempt safeguards, then the member-scoped payment grant/RPC draft, then the renewal/expiry draft in the exact tested order. Reconcile existing production routine definitions and constraints before execution. The browser client must not be deployed before the status RPC exists.
+5. **Account deletion retention:** apply only after report moderation, staff permissions, payment safeguards and exact FK preflight are in place. Current production lacks the report columns required by this retention draft, so it is not presently executable.
+6. **Remaining member foundations:** reconcile profile verification, Moments expiry, messaging media/reactions/receipts, safety tools, storage buckets and notification contracts as separate tested slices. Do not apply development migrations wholesale.
+7. **Social feature modules:** group dates, communities, events and music must each be installed as complete feature slices (tables, constraints, RPCs, RLS/grants, storage/realtime/notifications and client gates). Until then, keep their public feature flags disabled before enabling the corresponding UI/client paths.
+8. **Client and Edge Function cutover:** deploy only the matching app and function versions after every database RPC/column/bucket/constraint contract they call has been installed and verified. Production currently has initializer v7 and webhook v6; the staging client and newer webhook behavior are not production-live.
+
+### Validation evidence and boundaries
+
+- GitHub Actions run `51549458103` passed all three jobs: Edge Function type-check/browser checks, disposable feature/privacy/skin/TURN PostgreSQL checks, and disposable payment/retention/Storage checks.
+- Passing disposable CI proves the candidate slices against their fixtures; it does **not** prove production migrations were applied or that production cutover is complete.
+- Vercel preview deployment remains blocked by the free-tier daily deployment quota; the available READY preview is stale relative to the current branch head.
+- PR #7 remains draft/unmerged. Production DB, payment settings and production deployment remain unchanged.
+
+**Next safe work:** create and test a narrowly scoped production moderation-foundation migration (including a preflight against the exact live report constraints/FKs), then rerun the complete disposable suite. No live migration should be run without explicit owner approval.
+
+
+### Report moderation foundation candidate added — 2026-12-24
+
+- Added `20261224_member_report_moderation_foundation_DRAFT.sql`. It is deliberately narrower than the older shared-profile draft: it adds only nullable `member_reports.reviewed_by` (UUID FK to Auth users with ON DELETE SET NULL) and nullable `review_note` (maximum 500 characters).
+- The candidate has a production-baseline preflight for the existing `member_reports`, `member_report_reviews`, profile label fields, `reviewed_at`, and both participant cascade FKs. It rejects unexpected pre-existing column types or mismatched constraint definitions.
+- It does not replace report RPCs, alter RLS/grants, modify report rows, or anonymize existing data. The live report RPCs therefore remain owner-only until the separate tested staff-management migration is installed.
+- Added disposable assertions that require the fixture to begin without these two columns, apply the candidate, preserve the legacy report row, verify nullable types and the reviewer FK, accept a 500-character note, reject a 501-character note, and confirm authenticated users have no direct UPDATE privilege.
+- CI now applies this candidate before the staff-management draft in the disposable admin dashboard fixture. The latest workflow run after the psql escaping correction is `51584331324` (in progress at last check); do not claim this candidate passed until that run completes successfully.
+- This remains a DRAFT only. No production migration was executed. Once CI passes, the next prerequisite is a reviewed production-specific rollout script/order, not a direct click/run against the live project.
+
+
+## Content-report extension — 2026-12-24 (staging candidate)
+
+The new production-specific draft `20261224_content_reports_foundation_DRAFT.sql` depends on:
+- the existing production `member_reports` and `member_report_reviews` tables;
+- the moderation foundation columns `reviewed_by` and `review_note`;
+- `is_amora_staff(text)` and the staff-authorized `admin_review_member_report(uuid,text,text)` RPC;
+- block and feature helper functions;
+- all four social target tables: Group Dates, Communities/posts, Events and Music shares.
+
+It adds nullable `target_type`/`target_id` fields, a duplicate-target index, a member-scoped submission RPC, and staff-only list/detail RPCs. Direct member-report inserts remain supported but are constrained to null content targets. The admin member-report queue filters out content targets and preserves anonymized member labels. Account deletion dynamically clears optional content targets when either report participant deletes their account; the retention test fixture covers participant deletion and reviewer-only deletion separately.
+
+The corresponding `tests/sql/admin-foundation/content-reports-assertions.sql` exercises all four target types, duplicate rejection, block enforcement, direct-write rejection, ordinary member-report compatibility, moderator/owner access, analyst denial, content detail visibility and audit review. Latest full CI run `51597983716` passed this test and all three validation jobs. This draft and its UI are staging-only; production remains unchanged.

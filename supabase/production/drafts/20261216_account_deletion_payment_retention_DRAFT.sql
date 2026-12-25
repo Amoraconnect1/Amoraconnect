@@ -39,8 +39,13 @@ begin
   end if;
 
   if to_regprocedure('public.is_amora_admin()') is null
+     or to_regprocedure('public.is_amora_staff(text)') is null
      or to_regprocedure('public.admin_list_member_reports()') is null then
-    raise exception 'Apply the trusted admin authorization and report moderation foundation before report anonymization';
+    raise exception 'Apply the trusted admin/staff authorization and report moderation foundation before report anonymization';
+  end if;
+
+  if to_regclass('public.member_report_reviews') is null then
+    raise exception 'Apply the private report review audit table before account-deletion retention';
   end if;
 
   if not exists (
@@ -153,9 +158,40 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Clear private review notes before unlinking report participants. Keep
+  -- reviewer identity unlinking to the FK's ON DELETE SET NULL action.
+  update public.member_report_reviews rr
+     set review_note = null
+   where rr.reviewer_id = old.id
+      or rr.report_id in (
+        select r.id
+        from public.member_reports r
+        where r.reporter_id = old.id
+           or r.reported_user_id = old.id
+      );
+
+  -- If content-target columns have been installed, erase the target reference
+  -- before participant IDs are nulled. Dynamic SQL keeps this retention trigger
+  -- compatible with deployments where the optional content-report migration is later.
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='target_type'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name='target_id'
+  ) then
+    execute 'update public.member_reports set target_type=null,target_id=null where reporter_id=$1 or reported_user_id=$1'
+      using old.id;
+  elsif exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='member_reports' and column_name in ('target_type','target_id')
+  ) then
+    raise exception 'Member report content-target columns are incomplete';
+  end if;
+
+  -- Once either participant deletes their account, unlink BOTH participants.
+  -- This prevents the surviving participant from being identifiable through the retained report.
   update public.member_reports
-     -- Once either participant deletes their account, unlink BOTH participants.
-     -- This prevents the surviving participant from being identifiable through the retained report.
      set reporter_id = null,
          reported_user_id = null,
          details = '',
@@ -183,7 +219,7 @@ for each row execute function public.amora_anonymize_member_reports_before_user_
 
 -- Keep anonymized reports visible to authorized moderators without exposing a
 -- deleted member's identity. The moderation foundation must already provide
--- the same return signature and the trusted is_amora_admin() check.
+-- the same return signature and the trusted is_amora_staff('reports') check.
 create or replace function public.admin_list_member_reports()
 returns table(
   report_id uuid,
@@ -203,7 +239,7 @@ security definer
 set search_path = ''
 as $admin_list$
 begin
-  if not public.is_amora_admin() then
+  if not public.is_amora_staff('reports') then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
@@ -218,7 +254,8 @@ begin
   left join public.profiles reported on reported.id = r.reported_user_id
   left join public.profiles reporter on reporter.id = r.reporter_id
   where r.status in ('pending','reviewing')
-  order by r.created_at asc;
+  order by case when r.status='pending' then 0 else 1 end, r.created_at asc
+  limit 100;
 end;
 $admin_list$;
 

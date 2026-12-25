@@ -1,9 +1,10 @@
-name: Amora Release Validation
+name: Amora Release Validation # analytics payment status fixture aligned
 
 on:
   push:
     branches:
       - "production-release-*"
+      - "production-shaped-staging-harness"
   pull_request:
     branches:
       - "production-release-*"
@@ -18,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - name: Check release browser client syntax and product scope
@@ -31,14 +32,95 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const html = readFileSync("index.html", "utf8");
           const sw = readFileSync("service-worker.js", "utf8");
+          if (!app.includes('window.location.hostname !== "amoraconnect.vercel.app"') ||
+              !app.includes("Payments are disabled on preview deployments.") ||
+              !html.includes('id="previewModeNotice"') ||
+              !html.includes("Demo preview: sample content only.") ||
+              !sw.includes('const CACHE_NAME = "amora-auth-v81"') ||
+              !sw.includes('"./app.js?v=67"') ||
+              !app.includes('navigator.serviceWorker') ||
+              !app.includes('service-worker.js?v=31')) {
+            throw new Error("Preview deployments must stay read-only and must cache the guarded browser client");
+          }
+          const previewGuardStart = app.indexOf("// Vercel branch previews must never connect");
+          const previewGuardEnd = app.indexOf("\n  try {", previewGuardStart);
+          const previewGuard = app.slice(previewGuardStart, previewGuardEnd);
+          const previewIdentity = previewGuard.indexOf('updateAmoraAccess({ id: "preview-demo" })');
+          const previewHideControls = previewGuard.indexOf("querySelectorAll('[data-page=");
+          if (previewGuardStart < 0 ||
+              !app.includes("let amoraPreviewMode = false;") ||
+              previewIdentity < 0 || previewIdentity > previewHideControls ||
+              !previewGuard.includes("renderAmoraPreviewDemo()") ||
+              !previewGuard.includes("form input, form textarea, form select, form button") ||
+              !previewGuard.includes("not(#menuToggle)") ||
+              !app.includes("function renderAmoraPreviewDemo()") ||
+              !app.includes("Demo Member") ||
+              !app.includes("This preview never connects to the live database.")) {
+            throw new Error("Preview must show sample member pages without Supabase or enabled write controls");
+          }
+          if (html.includes('data-page="home">⌂<span>Home') ||
+              !html.includes("All six luxury skins, including Obsidian Diamond, are included with an active Premium membership.")) {
+            throw new Error("Member navigation and Premium skin copy do not match the agreed product rules");
+          }
           const payment = readFileSync("supabase/functions/initialize-paystack-payment/index.ts", "utf8");
           const paystackWebhook = readFileSync("supabase/functions/paystack-webhook/index.ts", "utf8");
+          const paystackWebhookHandler = readFileSync("supabase/functions/paystack-webhook/paystack-webhook-handler.ts", "utf8");
+          const paymentGrantDraft = readFileSync("supabase/production/drafts/20261224_group_5_membership_payment_grants_DRAFT.sql", "utf8");
+          if (!payment.includes('const admin = createClient(url, serviceKey') || !payment.includes('.from("membership_payments")')) throw new Error("Membership payment initializer must use the server-side service client");
+          if (!html.includes('id="memberSupportForm"') || !app.includes('from("amora_support_tickets")') || !app.includes('loadMySupportTickets') || html.includes("Support form to be added")) throw new Error("Member support form must be wired to private own-ticket access");
+          if (!html.includes('id="group-dates"') || !html.includes('data-page="group-dates"') || !app.includes('create_amora_group_date') || !app.includes('respond_amora_group_date') || !app.includes('get_amora_group_date_roster')) throw new Error("Group Dates page and secure RPC client integration are missing");
+          const groupDatesDraft = readFileSync("supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql", "utf8");
+          const groupDatesTests = readFileSync("tests/sql/group-dates/assertions.sql", "utf8");
+          if (!groupDatesDraft.includes("public.are_users_blocked") || !groupDatesDraft.includes("public.is_amora_feature_enabled('group_dates_enabled')") || !groupDatesDraft.includes("Some selected matches cannot be invited together") || !groupDatesTests.includes("Blocked pair") || !groupDatesTests.includes("blocked_participant")) throw new Error("Group Dates must enforce match, pairwise block, feature and response safety checks");
+          const groupDateNotifications = readFileSync("supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql", "utf8");
+          if (!groupDateNotifications.includes("group_date_invite") || !groupDateNotifications.includes("group_date_response") || !groupDateNotifications.includes("group_date_cancelled") || !groupDateNotifications.includes("not public.are_users_blocked(new.host_user_id,m.user_id)") || !groupDatesTests.includes("invite_notification") || !groupDatesTests.includes("blocked_cancel_notice")) throw new Error("Group Dates invitation, response and block-aware cancellation notifications are incomplete");
+          const communitiesDraft = readFileSync("supabase/production/drafts/20261224_communities_foundation_DRAFT.sql", "utf8");
+          const communitiesTests = readFileSync("tests/sql/communities/assertions.sql", "utf8");
+          if (!communitiesDraft.includes("public.are_users_blocked") || !communitiesDraft.includes("public.is_amora_feature_enabled('communities_enabled')") || !communitiesTests.includes("blocked_existing_member") || !communitiesTests.includes("Blocked author posts must be hidden")) throw new Error("Communities must enforce membership, block privacy and feature gates");
+          const communityNotifications = readFileSync("supabase/production/drafts/20261224_community_notifications_DRAFT.sql", "utf8");
+          if (!communityNotifications.includes("community_post") || !communityNotifications.includes("public.are_users_blocked") || !communitiesTests.includes("community_notice") || !communitiesTests.includes("blocked_notice")) throw new Error("Community post notifications must respect member block privacy");
+          if (!sw.includes('const CACHE_NAME = "amora-auth-v81"') || !sw.includes("./app.js?v=67")) throw new Error("PWA cache must include the Communities client build");
+          const eventsDraft = readFileSync("supabase/production/drafts/20261224_events_foundation_DRAFT.sql", "utf8");
+          const eventsTests = readFileSync("tests/sql/events/assertions.sql", "utf8");
+          if (!eventsDraft.includes("public.are_users_blocked") || !eventsDraft.includes("public.is_amora_feature_enabled('events_enabled')") || !eventsTests.includes("This event is full.") || !eventsTests.includes("blocked_attendee")) throw new Error("Events must enforce capacity, block safety and feature gates");
+          const eventNotifications = readFileSync("supabase/production/drafts/20261224_event_notifications_DRAFT.sql", "utf8");
+          const eventNotificationTests = readFileSync("tests/sql/event-notifications/assertions.sql", "utf8");
+          if (!eventNotifications.includes("event_rsvp") || !eventNotifications.includes("event_cancelled") || !eventNotificationTests.includes("Blocked attendee must not receive event cancellation notice")) throw new Error("Event notifications must be block-aware");
+          const musicDraft = readFileSync("supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql", "utf8");
+          const musicTests = readFileSync("tests/sql/music/assertions.sql", "utf8");
+          if (!musicDraft.includes("public.are_users_blocked") || !musicDraft.includes("public.is_amora_feature_enabled('music_enabled')") || !musicDraft.includes("open\\.spotify\\.com") || !musicTests.includes("Private/non-discoverable authors") || !musicTests.includes("fake.example.com") || !app.includes("trustedHosts")) throw new Error("Music Discovery must enforce visibility, trusted HTTPS hosts and block privacy");
+          const realtimeDraft = readFileSync("supabase/production/drafts/20261224_social_realtime_publication_DRAFT.sql", "utf8");
+          const realtimeTests = readFileSync("tests/sql/social-realtime/assertions.sql", "utf8");
+          if (!realtimeDraft.includes("supabase_realtime") || !realtimeDraft.includes("'notifications'") || !realtimeTests.includes("Notifications Realtime must retain member-scoped SELECT RLS")) throw new Error("Social Realtime publication must preserve notification RLS");
+          const contentReportDraft = readFileSync("supabase/production/drafts/20261224_content_reports_foundation_DRAFT.sql", "utf8");
+          const contentReportTests = readFileSync("tests/sql/admin-foundation/content-reports-assertions.sql", "utf8");
+          if (!contentReportDraft.includes("submit_amora_content_report") || !contentReportDraft.includes("admin_list_content_reports") || !contentReportDraft.includes("admin_get_reported_content") || !contentReportTests.includes("Analyst must not access content reports") || !app.includes("submit_amora_content_report") || !app.includes("createAmoraContentReportButton") || !app.includes("admin_get_reported_content") || !html.includes('id="adminContentReportsPanel"')) throw new Error("Content reporting must be visible to moderators and denied to analysts");
+          if (!sw.includes('const CACHE_NAME = "amora-auth-v81"') || !sw.includes("./app.js?v=67") || !sw.includes("./styles.css?v=54")) throw new Error("PWA cache must include Events and Music assets");
+          if (!html.includes("styles.css?v=54") || !sw.includes("./styles.css?v=54")) throw new Error("Group Dates responsive styles must be included in the PWA cache");
+          if (!html.includes('id="communities"') || !html.includes('data-page="communities"') || !app.includes('create_amora_community') || !app.includes('join_amora_community') || !app.includes('create_amora_community_post') || !app.includes('get_amora_community_member_counts')) throw new Error("Communities page and secure member RPC integration are missing");
+          if (!html.includes('id="events"') || !html.includes('data-page="events"') || !app.includes('create_amora_event') || !app.includes('rsvp_amora_event') || !app.includes('cancel_amora_event')) throw new Error("Events page and secure RSVP client integration are missing");
+          if (!html.includes('id="music"') || !html.includes('data-page="music"') || !app.includes('create_amora_music_share') || !app.includes('delete_amora_music_share')) throw new Error("Music page and secure share client integration are missing");
+          if (payment.includes("amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app")) throw new Error("Branch preview origins must not be accepted by the payment initializer");
+          if (!paystackWebhook.includes("SUPABASE_SERVICE_ROLE_KEY") || !paystackWebhook.includes("createClient(url, serviceKey")) throw new Error("Paystack webhook must use the server-side service client");
+          if (app.includes('.from("membership_payments")') || !app.includes("get_amora_membership_payment_status")) throw new Error("Browser client must use the member-scoped payment status RPC, not direct ledger access");
+          if (!paymentGrantDraft.includes("from public, anon, authenticated, service_role") || !paymentGrantDraft.includes("to service_role")) throw new Error("Membership payment grants must revoke public/client access and retain the server role");
+          const paymentGrantTests = readFileSync("tests/sql/payment-migration/membership-payment-grants.sql", "utf8");
+          if (!paymentGrantDraft.includes("captured_unapplied") || !paymentGrantDraft.includes("profile_skin_purchases_status_check") || !paymentGrantTests.includes("captured_unapplied")) throw new Error("Both payment ledgers must support the captured-unapplied audit state");
+          if (!paymentGrantDraft.includes("admin_list_captured_unapplied_payments") || !paymentGrantTests.includes("owner_reconciliation") || !app.includes("admin_list_captured_unapplied_payments") || !html.includes('id="adminCapturedPaymentsPanel"')) throw new Error("Owner dashboard must surface captured-but-unapplied membership payments");
+          if (!paymentGrantDraft.includes("profile_skin_purchases s") || !paymentGrantDraft.includes("payment_kind") || !app.includes("plan_or_skin")) throw new Error("Captured payment reconciliation must include legacy skin payment records");
+          const retentionTargetDraft = readFileSync("supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql", "utf8");
+          const retentionTargetTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
+          if (!retentionTargetDraft.includes("target_type=null,target_id=null") || !retentionTargetTests.includes("v_report.target_type")) throw new Error("Account deletion must erase content target references while retaining anonymized audit metadata");
+          const paymentAttemptDraft = readFileSync("supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql", "utf8");
+          if (!paymentAttemptDraft.includes("status_preflight") || !paymentAttemptDraft.includes("captured_unapplied") || !paymentGrantDraft.includes("Apply payment-attempt safeguards before membership payment grants")) throw new Error("Captured-unapplied status must be installed and preflighted before payment grants");
           const discoverSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql", "utf8");
           const speedDateSource = readFileSync("supabase/production/drafts/20261216_candidate_bundle_07_DRAFT.sql", "utf8");
           const accessGates = readFileSync("supabase/production/drafts/20261216_direct_write_feature_maintenance_gates_DRAFT.sql", "utf8");
           const foundation = readFileSync("tests/sql/release-foundation/bootstrap.sql", "utf8");
           if (!foundation.includes("CREATE OR REPLACE FUNCTION public.are_users_blocked(user_one uuid,user_two uuid)")) throw new Error("Disposable fixture must include participant-guarded block helper");
           const tierSkin = readFileSync("supabase/production/drafts/20261217_tier_based_skin_entitlements_DRAFT.sql", "utf8");
+          const skinTests = readFileSync("tests/sql/release-foundation/skin-entitlements.sql", "utf8");
+          if (!app.includes('"get_amora_visible_profile_skins"') || !tierSkin.includes("function public.get_amora_visible_profile_skins(p_user_ids uuid[])") || !skinTests.includes("get_amora_visible_profile_skins(")) throw new Error("Browser, secure skin RPC migration and privacy tests must share the same function contract");
           const deleteAccount = readFileSync("supabase/functions/delete-account/index.ts", "utf8");
           const pushSender = readFileSync("supabase/functions/send-push-notification/index.ts", "utf8");
           const pushSubscriptions = readFileSync("supabase/functions/manage-push-subscription/index.ts", "utf8");
@@ -49,7 +131,20 @@ jobs:
           if (!payment.includes("One-time paid skin purchases are paused.")) throw new Error("Payment initializer must reject new skin checkout");
           if (payment.includes("isSkinPurchase") || payment.includes("profile_skin_purchases") || payment.includes("profile_skin_payment_attempts")) throw new Error("Dead standalone skin payment branch remains");
           if (!payment.includes("One-time paid skin purchases are paused") || !payment.includes("rawBody.length > 4096")) throw new Error("Membership initializer must reject standalone skin products and bound request payloads");
-          if (!paystackWebhook.includes("rawBody.length > 32768") || !paystackWebhook.includes("charge.failed") || !paystackWebhook.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
+          if (!payment.includes("transaction/verify/") || !payment.includes('providerStatus === "failed"') || !payment.includes("process_amora_membership_payment")) throw new Error("Existing pending membership checkouts must be reconciled against Paystack before retry");
+          if (!payment.includes('providerStatus === "abandoned"') || !payment.includes("provider outcome is still ambiguous") || !payment.includes("Keep pending")) throw new Error("Ambiguous Paystack initialization must not release a pending payment");
+          const renewal = readFileSync("supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql", "utf8");
+          const retention = readFileSync("supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql", "utf8");
+          const retentionTests = readFileSync("tests/sql/account-deletion/assertions.sql", "utf8");
+          if (!retention.includes("public.is_amora_staff('reports')") || !retention.includes("public.member_report_reviews") || !retention.includes("update public.member_report_reviews rr")) throw new Error("Account retention must preserve moderator-role queue access and erase private review notes");
+          if (!retentionTests.includes("Private moderator free-text notes must be erased") || !retentionTests.includes("Deleted member")) throw new Error("Account retention tests must cover private moderator-note erasure and anonymized moderator queue labels");
+          const indexCleanup = readFileSync("supabase/production/drafts/20261224_duplicate_member_report_index_cleanup_DRAFT.sql", "utf8");
+          const indexTests = readFileSync("tests/sql/release-foundation/duplicate-report-index-assertions.sql", "utf8");
+          if (!indexCleanup.includes("v_keep is distinct from v_drop") || !indexCleanup.includes("drop index public.member_reports_status_created_idx")) throw new Error("Duplicate index cleanup must verify exact definitions before dropping");
+          if (!indexTests.includes("member_reports_status_created_idx") || !indexTests.includes("member_reports_admin_queue_idx")) throw new Error("Duplicate index cleanup assertions are incomplete");
+          if (!renewal.includes("active_plan <> 'premium' and not owns_obsidian") || !renewal.includes("ap.plan = 'premium'")) throw new Error("Obsidian must be Premium-included in renewal skin entitlement paths");
+          if (paystackWebhookHandler.includes("profile_skin_payment_attempts") || paystackWebhookHandler.includes("process_amora_skin_payment")) throw new Error("Paused standalone skin attempt processing remains in the webhook");
+          if (!paystackWebhookHandler.includes("rawBody.length > 32768") || !paystackWebhookHandler.includes("charge.failed") || !paystackWebhookHandler.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
           if (!discoverSource.includes("and coalesce(p.incognito_enabled,false) = false")) throw new Error("Recommendation RPC must exclude incognito profiles");
           if (!speedDateSource.includes("and public.is_amora_app_available()\n    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))")) throw new Error("Astrology compatibility RPC must respect Discover and maintenance gates");
           for (const gate of ["amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee", "not public.are_users_blocked"]) {
@@ -63,13 +158,52 @@ jobs:
           for (const gate of ["amora_profile_discover_privacy_gate", "get_amora_visible_profile_memberships", "send_amora_like", "send_amora_super_like", "undo_last_amora_pass", "activate_amora_profile_boost", "get_amora_boosted_profile_ids", "amora_conversation_insert_maintenance_gate", "amora_moments_read_feature_gate", "amora_moment_comments_read_feature_gate", "amora_moment_likes_read_feature_gate", "amora_moments_media_read_feature_gate", "amora_communities_read_feature_gate", "amora_community_posts_read_feature_gate", "amora_community_members_read_feature_gate", "amora_group_dates_read_feature_gate", "amora_group_date_members_read_feature_gate", "amora_events_read_feature_gate", "amora_event_rsvps_read_feature_gate", "amora_music_shares_read_feature_gate", "are_users_blocked", "amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee"]) {
             if (!accessGates.includes(gate)) throw new Error(`Missing Discover privacy/maintenance gate: ${gate}`);
           }
-          if (!sw.includes("app.js?v=42") || !sw.includes("amora-auth-v56")) throw new Error("Release PWA cache is not aligned");
+          if (!sw.includes("app.js?v=67") || !sw.includes("amora-auth-v81") || !sw.includes("chat-media.css?v=1") || !sw.includes("profile-media.css?v=1")) throw new Error("Release PWA cache is not aligned");
+          if (html.includes('id="dashboard"') || html.includes('data-page="dashboard"') || app.includes("loadMemberDashboard")) throw new Error("Regular member dashboard page must be removed; admin dashboard remains separate");
+          if (!app.includes("A saved route from an older build") || !app.includes('pageId = amoraAuthenticated ? "discover" : "home"')) throw new Error("Retired saved member routes must safely fall back after the dashboard is removed");
+          if (!html.includes('id="chatAttachButton"') || !html.includes('id="voiceMessageButton"') || !html.includes("chat-media.css?v=1")) throw new Error("Rich chat controls or styles are missing from the release page");
+          if (!html.includes('id="profileGalleryInput"') || !html.includes('id="profileVoiceIntro"') || !html.includes("profile-media.css?v=1")) throw new Error("Profile gallery or voice introduction controls are missing");
+          for (const feature of ["message_type, media_path, media_mime_type, duration_seconds, read_at", "createSignedUrl(message.media_path, 3600)", "mark_amora_conversation_read", "message_reactions", "chat-media"]) {
+            if (!app.includes(feature)) throw new Error(`Rich chat client is missing required compatibility: ${feature}`);
+          }
+          if (app.includes('storage.from("chat-media").getPublicUrl')) throw new Error("Private chat media must use signed URLs, not public URLs");
+          for (const feature of ["member_profile_gallery", "member_profile_public_details", "voice_intro_path", "getProfileVoiceDuration(file)", "30 seconds or shorter"]) {
+            if (!app.includes(feature)) throw new Error(`Profile media client is missing required compatibility: ${feature}`);
+          }
+          if (app.includes('.from("member_match_profiles").select("voice_intro_path")')) throw new Error("Voice intro replacement must read from member_profile_public_details");
+          if (!app.includes('createSignedUrl(photo.storage_path, 3600)') || !app.includes('createSignedUrl(details.voice_intro_path, 3600)')) throw new Error("Profile media must use signed URLs");
+          if (app.includes('.from("profile-media").getPublicUrl')) throw new Error("Profile media bucket must not use public object URLs");
+          if (!html.includes('id="admin"') || !html.includes('data-admin-only="true"') || !html.includes('id="adminSettingsList"') || !html.includes('id="adminReportsList"') || !html.includes("admin-dashboard.css?v=5") || !html.includes('id="adminStaffPanel"') || !html.includes('id="adminSupportPanel"') || !html.includes('id="adminStaffForm"')) throw new Error("Owner admin dashboard or staff UI is missing");
+          if (!html.includes('id="adminAnalyticsContent"') || !html.includes('id="adminAnalyticsRange"')) throw new Error("Owner analytics UI is missing");
+          const moderationFoundation = readFileSync("supabase/production/drafts/20261224_member_report_moderation_foundation_DRAFT.sql", "utf8");
+          const moderationTests = readFileSync("tests/sql/admin-foundation/moderation-foundation-assertions.sql", "utf8");
+          if (!moderationFoundation.includes("add column if not exists reviewed_by uuid") || !moderationFoundation.includes("add column if not exists review_note text") || !moderationFoundation.includes("ON DELETE SET NULL") || !moderationTests.includes("501-character moderator note must be rejected")) throw new Error("Production-shaped report moderation foundation or assertions are incomplete");
+          const staffDraft = readFileSync("supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql", "utf8");
+          const staffTests = readFileSync("tests/sql/admin-foundation/staff-management-assertions.sql", "utf8");
+          if ((staffDraft.match(/public\.is_amora_staff\('reports'\)/g) || []).length < 2 || !staffTests.includes("moderator staff queue fixture") || !staffTests.includes("Analyst must not list moderation reports")) throw new Error("Moderator role must use real report queue/review RPCs and analysts must be denied");
+          const analyticsDraft = readFileSync("supabase/production/drafts/20261224_admin_analytics_DRAFT.sql", "utf8");
+          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "membership_tiers", "revenue_kes", "online_5m", "'free'::text"]) {
+            if (!analyticsDraft.includes(feature)) throw new Error("Owner analytics SQL is missing " + feature);
+          }
+          for (const feature of ["admin_get_amora_analytics", "record_amora_member_activity", "adminAnalyticsContent", "adminAnalyticsRange"]) {
+            if (!app.includes(feature) && !html.includes(feature)) throw new Error("Owner analytics client is missing " + feature);
+          }
+          const analyticsFixture = readFileSync("tests/sql/admin-foundation/dashboard-bootstrap.sql", "utf8");
+          if (!analyticsFixture.includes("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS created_at")) throw new Error("Analytics fixture must model Supabase Auth creation timestamps and include diagnostic aggregate payload");
+          for (const rpc of ["refreshAmoraAdminAccess", "admin_list_amora_settings", "admin_update_amora_setting", "admin_list_member_reports", "admin_review_member_report", "admin_list_amora_staff", "admin_set_amora_staff", "admin_revoke_amora_staff", "admin_list_support_tickets", "admin_reply_support_ticket"]) {
+            if (!app.includes(rpc)) throw new Error(`Owner admin client is missing required RPC integration: ${rpc}`);
+          }
+          if (!app.includes('pageId === "admin" && (!amoraAuthenticated || !(amoraIsAdmin || amoraCanViewAnalytics || amoraCanReviewReports || amoraCanHandleSupport))')) throw new Error("Admin page navigation is not protected by role-scoped staff permissions");
+          if (app.includes('.from("amora_global_settings")') || app.includes('.from("member_reports").update(')) throw new Error("Admin client must use guarded RPCs, not direct table writes");
+          if (!app.includes("loadAdminSupportTickets") || !app.includes("is_amora_staff") || !app.includes("amoraCanHandleSupport") || !app.includes("loadAdminStaff") || !app.includes("admin_list_amora_staff") || !app.includes("admin_set_amora_staff") || !app.includes("admin_revoke_amora_staff") || !app.includes("admin_list_support_tickets") || !app.includes("admin_reply_support_ticket")) throw new Error("Owner staff management client is missing");
           console.log("Release client product-scope and cache checks passed.");
           NODE
       - name: Set up Deno
-        uses: denoland/setup-deno@v2
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
+      - name: Test Paystack webhook signature verification
+        run: deno test --no-lock supabase/functions/paystack-webhook/paystack-webhook-utils.test.ts supabase/functions/paystack-webhook/paystack-webhook-handler.test.ts
       - name: Type-check Edge Functions
         run: |
           deno check --no-lock supabase/functions/initialize-paystack-payment/index.ts
@@ -104,7 +238,7 @@ jobs:
       PGDATABASE: amora_payment_test
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -115,10 +249,39 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Assert skin purchase grants are least-privilege
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/skin-purchase-grants.sql
+      - name: Assert membership payment grants are least-privilege
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/membership-payment-grants.sql
+      - name: Build disposable renewal and Premium skin fixture
+        run: |
+          createdb amora_payment_renewal_test
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/bootstrap.sql
+      - name: Apply renewal, expiry and skin entitlement draft
+        run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql
+      - name: Assert early renewal, expiry, duplicate cleanup and Premium Obsidian
+        run: PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/assertions.sql
+      - name: Assert concurrent renewal serialization
+        shell: bash
+        run: |
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/concurrency-setup.sql
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.process_amora_membership_payment('renewal-concurrent-a', now()); SELECT pg_sleep(1); COMMIT;" > /tmp/amora-renewal-a.log 2>&1 &
+          first_pid=$!
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -c "BEGIN; SELECT public.process_amora_membership_payment('renewal-concurrent-b', now()); SELECT pg_sleep(1); COMMIT;" > /tmp/amora-renewal-b.log 2>&1 &
+          second_pid=$!
+          if ! wait "$first_pid"; then cat /tmp/amora-renewal-a.log; cat /tmp/amora-renewal-b.log; exit 1; fi
+          if ! wait "$second_pid"; then cat /tmp/amora-renewal-a.log; cat /tmp/amora-renewal-b.log; exit 1; fi
+          PGDATABASE=amora_payment_renewal_test psql -v ON_ERROR_STOP=1 -f tests/sql/payment-renewal/concurrency-assertions.sql
       - name: Apply account-deletion retention
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/account-deletion/assertions.sql
+      - name: Validate guarded duplicate report index cleanup
+        run: |
+          createdb amora_duplicate_index_test
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/duplicate-report-index-bootstrap.sql
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_duplicate_member_report_index_cleanup_DRAFT.sql
+          PGDATABASE=amora_duplicate_index_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/duplicate-report-index-assertions.sql
       - name: Apply Storage inventory and upload lock
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_storage_account_deletion_inventory_DRAFT.sql
       - name: Assert Storage inventory, upload gate and lock lifecycle
@@ -148,6 +311,48 @@ jobs:
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_notifications_schema_compatibility_DRAFT.sql
       - name: Assert notification type and match-link compatibility
         run: PGDATABASE=amora_notification_test psql -v ON_ERROR_STOP=1 -f tests/sql/notifications/assertions.sql
+      - name: Build isolated Moment expiry fixture
+        run: |
+          createdb amora_moment_expiry_test
+          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -c 'GRANT DELETE ON public.moments TO authenticated'
+          PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -c 'CREATE POLICY "Members can delete their own moments" ON public.moments FOR DELETE TO authenticated USING ((SELECT auth.uid()) = user_id)'
+      - name: Apply production-specific Moment expiry slice
+        run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_moment_expiry_only_DRAFT.sql
+      - name: Assert Moment expiry backfill, RLS and Storage visibility
+        run: PGDATABASE=amora_moment_expiry_test psql -v ON_ERROR_STOP=1 -f tests/sql/moment-expiry/assertions.sql
+      - name: Build isolated private safety-tools fixture
+        run: |
+          createdb amora_safety_tools_test
+          PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/bootstrap.sql
+      - name: Apply private safety-tools foundation
+        run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_private_safety_tools_DRAFT.sql
+      - name: Assert owner-only emergency contact and date-plan access
+        run: PGDATABASE=amora_safety_tools_test psql -v ON_ERROR_STOP=1 -f tests/sql/safety-tools/assertions.sql
+      # Profile-media fixture reuses both identities created by the release foundation bootstrap.
+      # The fixture also updates, rather than reinserts, the seeded profile rows.
+      # The profile fixture creates minimal Storage catalog tables for isolated policy validation.
+      # Storage schema creation is idempotent because base fixtures may pre-create the schema.
+      # Profile-media assertions include a race-safe 12-row gallery cap.
+      # Preserve the standard Supabase storage.foldername(p_name) signature in the fixture.
+      # Use a named dollar-quote delimiter in the gallery-cap trigger body.
+      # Set the gallery owner profile private to test cross-member privacy correctly.
+      - name: Build isolated profile-media fixture
+        run: |
+          createdb amora_profile_media_test
+          PGDATABASE=amora_profile_media_test psql -v ON_ERROR_STOP=1 -f tests/sql/profile-media/bootstrap.sql
+      - name: Apply production-specific profile-media foundation
+        run: PGDATABASE=amora_profile_media_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_profile_media_foundation_DRAFT.sql
+      - name: Assert profile-media owner isolation, gallery bound and Storage policies
+        run: PGDATABASE=amora_profile_media_test psql -v ON_ERROR_STOP=1 -f tests/sql/profile-media/assertions.sql
+      - name: Build isolated messaging compatibility fixture
+        run: |
+          createdb amora_messaging_test
+          PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f tests/sql/messaging/bootstrap.sql
+      - name: Apply production-specific private messaging foundation
+        run: PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_private_chat_media_reactions_DRAFT.sql
+      - name: Assert private chat media, reactions, receipts and block isolation
+        run: PGDATABASE=amora_messaging_test psql -v ON_ERROR_STOP=1 -f tests/sql/messaging/assertions.sql
 
   release-foundation-postgres:
     name: Disposable PostgreSQL feature, privacy, skin and TURN checks
@@ -174,7 +379,7 @@ jobs:
       PGDATABASE: amora_release_foundation_test
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -225,3 +430,134 @@ jobs:
           test -s /tmp/amora-priority-like-function.sql
       - name: Assert Priority Like entitlements, quotas and privacy
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
+      - name: Build isolated owner admin dashboard fixture
+        run: |
+          createdb amora_admin_dashboard_test
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-bootstrap.sql
+      - name: Apply admin helper foundation to dashboard fixture
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply and assert production-shaped report moderation foundation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/moderation-foundation-assertions.sql
+      - name: Apply owner-controlled staff management draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_management_DRAFT.sql
+      - name: Apply owner-managed support scope bridge
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_staff_scope_bridge_DRAFT.sql
+      - name: Apply production-specific private support inbox draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_support_inbox_DRAFT.sql
+      - name: Apply owner admin dashboard core draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_dashboard_core_DRAFT.sql
+      - name: Assert owner admin settings and report moderation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/dashboard-assertions.sql
+      - name: Assert owner-only staff management and role boundaries
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/staff-management-assertions.sql
+      - name: Assert support inbox member privacy and staff scope
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/support-inbox-assertions.sql
+      - name: Apply owner analytics and activity draft
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_admin_analytics_DRAFT.sql
+      - name: Assert owner analytics privacy and aggregates
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/analytics-assertions.sql
+      - name: Prepare social content moderation admin fixture
+        run: |
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -c "ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url text"
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -c "DROP TABLE IF EXISTS public.amora_music_shares CASCADE; DROP TABLE IF EXISTS public.amora_event_rsvps CASCADE; DROP TABLE IF EXISTS public.amora_events CASCADE; DROP TABLE IF EXISTS public.amora_community_posts CASCADE; DROP TABLE IF EXISTS public.amora_community_members CASCADE; DROP TABLE IF EXISTS public.amora_communities CASCADE; DROP TABLE IF EXISTS public.amora_group_date_members CASCADE; DROP TABLE IF EXISTS public.amora_group_dates CASCADE"
+      - name: Apply social modules for content moderation
+        run: |
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+          PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Apply content report foundation
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_content_reports_foundation_DRAFT.sql
+      - name: Assert content reporting and moderator review privacy
+        run: PGDATABASE=amora_admin_dashboard_test psql -v ON_ERROR_STOP=1 -f tests/sql/admin-foundation/content-reports-assertions.sql
+      - name: Build isolated Group Dates production-baseline fixture
+        run: |
+          createdb amora_group_dates_test
+          PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f tests/sql/group-dates/bootstrap.sql
+      - name: Apply feature flag helpers to Group Dates fixture
+        run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Group Dates foundation
+        run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+      - name: Apply Group Dates notification compatibility draft
+        run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
+      - name: Assert Group Dates match, block, membership and feature gates
+        run: PGDATABASE=amora_group_dates_test psql -v ON_ERROR_STOP=1 -f tests/sql/group-dates/assertions.sql
+      - name: Build isolated Communities production-baseline fixture
+        run: |
+          createdb amora_communities_test
+          PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/bootstrap.sql
+      - name: Apply feature flag helpers to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply Group Dates prerequisite to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+      - name: Apply Group Dates notification prerequisite to Communities fixture
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
+      - name: Apply production-specific Communities foundation
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+      - name: Apply Community post notification compatibility
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
+      - name: Assert Communities membership, post privacy, blocks and feature gates
+        run: PGDATABASE=amora_communities_test psql -v ON_ERROR_STOP=1 -f tests/sql/communities/assertions.sql
+      - name: Build isolated Events production-baseline fixture
+        run: |
+          createdb amora_events_test
+          PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f tests/sql/events/bootstrap.sql
+      - name: Apply feature flag helpers to Events fixture
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Events foundation
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+      - name: Assert Events capacity, RSVP, block and feature gates
+        run: PGDATABASE=amora_events_test psql -v ON_ERROR_STOP=1 -f tests/sql/events/assertions.sql
+      - name: Build ordered Event notification production fixture
+        run: |
+          createdb amora_event_notifications_test
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f tests/sql/event-notifications/bootstrap.sql
+      - name: Apply feature helpers to Event notification fixture
+        run: PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply Group Dates prerequisites to Event notification fixture
+        run: |
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
+      - name: Apply Communities prerequisites to Event notification fixture
+        run: |
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
+      - name: Apply Events and Event notification drafts
+        run: |
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+          PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_event_notifications_DRAFT.sql
+      - name: Assert Event RSVP and cancellation notifications respect blocks
+        run: PGDATABASE=amora_event_notifications_test psql -v ON_ERROR_STOP=1 -f tests/sql/event-notifications/assertions.sql
+      - name: Build isolated Music Discovery production-baseline fixture
+        run: |
+          createdb amora_music_test
+          PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f tests/sql/music/bootstrap.sql
+      - name: Apply feature flag helpers to Music fixture
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply production-specific Music Discovery foundation
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Assert Music discoverability, HTTPS, block and feature gates
+        run: PGDATABASE=amora_music_test psql -v ON_ERROR_STOP=1 -f tests/sql/music/assertions.sql
+      - name: Build ordered social Realtime production fixture
+        run: |
+          createdb amora_social_realtime_test
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f tests/sql/social-realtime/bootstrap.sql
+      - name: Apply feature helpers to social Realtime fixture
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
+      - name: Apply Group Dates prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_dates_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_group_date_notifications_DRAFT.sql
+      - name: Apply Communities prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_communities_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_community_notifications_DRAFT.sql
+      - name: Apply Events and Music prerequisites to social Realtime fixture
+        run: |
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_events_foundation_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_event_notifications_DRAFT.sql
+          PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_music_discovery_foundation_DRAFT.sql
+      - name: Apply social Realtime publication draft
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261224_social_realtime_publication_DRAFT.sql
+      - name: Assert social Realtime publication and RLS
+        run: PGDATABASE=amora_social_realtime_test psql -v ON_ERROR_STOP=1 -f tests/sql/social-realtime/assertions.sql

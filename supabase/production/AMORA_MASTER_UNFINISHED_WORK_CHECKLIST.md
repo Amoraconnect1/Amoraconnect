@@ -1032,3 +1032,114 @@ All checks above are source/catalog checks unless explicitly marked read-only li
 - [x] Updated the Security Definer actor-test report to reflect that the database URL secret is already configured and to document the remaining PR #6 review/merge and age-recipient-variable prerequisites.
 - [ ] Owner review and merge of PR #6; add `AMORA_EXPORT_AGE_RECIPIENT`; manually dispatch the confirmation-gated export; decrypt locally; restore into local Supabase and run the production-shaped migration/actor test matrix.
 - [ ] Production release remains blocked on faithful baseline validation, security actor tests, ACL/RLS/Storage reconciliation and owner-approved release sequencing. No further production DDL or Edge Function deployment.
+
+### 2026-12-24 live production inventory refresh
+
+- [x] Used connected read-only Supabase inspection to verify production is ACTIVE_HEALTHY on PostgreSQL 17.12; no password or database URL changes required.
+- [x] Corrected the production migration baseline: 22 applied migration rows through `20261224072218`, 20 public tables with RLS enabled.
+- [x] Confirmed the admin helper and admin dashboard core are already in production migration history. Do not replay their draft SQL; their original migration files are not present in the repository migration directory, so preserve the live catalog definitions.
+- [x] Confirmed owner-managed staff roles are not yet installed (`amora_admin_staff` / `is_amora_staff` absent).
+- [x] Confirmed live payment processor still resets early renewals, has no NULL-owner guard, and production lacks `get_amora_membership_payment_status(text)`.
+- [x] Confirmed live membership/skin payment and report participant foreign keys still cascade account deletion; retention migration remains unapplied.
+- [x] Confirmed production app source still directly reads `membership_payments`; production Paystack functions are versions 7/6 and older than the hardened release source.
+- [x] Recorded live ACL and advisor findings, including excess TRIGGER/TRUNCATE/REFERENCES grants and duplicate member-report indexes, in `AMORA_GROUP_5_PAYMENTS_MEMBERSHIPS_AUDIT.md`.
+- [ ] Finish production-shaped migration replay and actor tests using the refreshed baseline; no production DDL, Edge Function deployment, payment config, secrets or live payment changes until the full gate and owner approval.
+
+Important correction: earlier checklist references to 18 applied migrations and 6 or fewer production tables/migrations were stale. The read-only live catalog is now authoritative.
+
+### 2026-12-24 member navigation cleanup and preview limit
+
+- [x] Removed the regular member Dashboard page and its nav link; the permission-gated owner/staff Admin page remains separate.
+- [x] Replaced the member dashboard data loader with a minimal membership badge refresh on My Profile; removed the unused dashboard notifications handler.
+- [x] Added fallback from stale saved `dashboard` routes to Discover for signed-in members (or landing for signed-out users).
+- [x] Updated PWA assets to `app.js?v=55` and service-worker cache `amora-auth-v68`.
+- [x] Static release checks and all three CI jobs passed on commit `725169a55e304dadeb19ac819fcc3e09bef12d1d` (run `51549127719`).
+- [ ] Vercel preview for the current UI commit is not yet available. The latest READY preview remains on earlier commit `4416a0e`; a new preview deployment was blocked by Vercel's `api-deployments-free-per-day` limit (over 100 deployments, retry after 24 hours). No production deployment was attempted.
+- [ ] Re-open a fresh preview after Vercel's deployment limit resets, then visually verify the updated navigation on phone and desktop.
+
+- [x] Read-only live feature-flag check confirmed communities, group dates, events and music are enabled while their feature tables are absent from the current production schema.
+- [ ] Before the new client is released, either complete those feature schemas and access controls or obtain owner approval to disable those four flags. No production flags were changed.
+
+### 2026-12-24 latest staging validation and preview safety
+
+- [x] Corrected the moderation privacy fixture to use a third member who owns neither the legacy report nor the newly submitted report.
+- [x] Full release validation passed on latest reviewed staging commit `819648f8256beeacccc6a6c371a8366725b564f5`: push run `51585823686` and PR run `51585831561`, each with all three jobs successful (Deno/browser checks, feature/privacy/skin/TURN PostgreSQL, payment/retention/Storage PostgreSQL).
+- [x] Added static checks for read-only preview behavior, Premium-included Obsidian, no Moments Home shortcut, and matching PWA cache versions.
+- [x] Added a preview-host guard: only the canonical production hostname may initialize the live Supabase client; Vercel branch previews do not initialize the production backend. Preview sign-up/login forms and membership checkout are disabled.
+- [x] Verified a READY preview for commit `8273f52eecb5a6690ec909ca0d365d11b72a3581` returns HTTP 200 and serves the read-only preview notice, Premium skin copy, and no Home shortcut.
+- [ ] Vercel reports the latest commits are deployment-rate-limited (retry after 24 hours). The newest safe READY preview predates the final sign-in-control ordering correction and workflow assertion; do not claim the newest commit is deployed. Existing preview is browse-only; do not use sign-up, login or payment.
+- [ ] Production remains unreleased: PR #7 is open/draft/unmerged. No production SQL, Edge Function deployment, feature-flag change, live payment or production deploy was performed.
+- [ ] Full production-shaped release remains blocked on a faithful restored production baseline and recovery proof; missing production staff/payment/retention foundations; missing Group Dates/Communities/Events/Music schemas and dependencies while their flags remain enabled; production Storage/Realtime/expiry reconciliation; and matching app/Edge Function cutover.
+- [ ] Do not bypass these gates. The passing disposable suites validate the candidate SQL against controlled fixtures, not the full live Supabase baseline or provider settlement.
+
+
+### 2026-12-24 social feature foundation and member UI tranche
+
+- [x] Added production-specific Group Dates schema/RPC draft with match-only invites, 1–5 invite limit, host/member block checks, participant-only RLS, roster privacy, host cancellation and feature/maintenance gates.
+- [x] Added Group Dates invite, response and cancellation notifications; cancellation notices are suppressed for blocked participants.
+- [x] Added Communities schema/RPC draft with starter communities, creator auto-membership, join/leave, member counts, member-only posts, block-aware join/post visibility and feature/maintenance gates.
+- [x] Added Community post notifications; blocked members do not receive notices for authors they have blocked or who blocked them.
+- [x] Added Events schema/RPC draft with host RSVP, serialized capacity enforcement, block-aware RSVP checks, leave/cancel and aggregate RSVP counts.
+- [x] Added Event RSVP and cancellation notifications; cancellation notices are sent only to unblocked attendees.
+- [x] Added Music Discovery schema/RPC draft with discoverability/visibility and block-aware reads, owner-only deletion, and HTTPS allowlisting for Spotify, YouTube, Apple Music, SoundCloud, Deezer and Tidal.
+- [x] Added member-facing pages and navigation for Group Dates, Communities, Events and Music, including create/join/post/RSVP/share actions and responsive styling.
+- [x] Updated staging PWA assets to `app.js?v=61`, `styles.css?v=54`, service-worker cache `amora-auth-v75`.
+- [x] Latest full CI run `51592255599` / run #1036 passed all three jobs, including isolated actor/privacy/feature/notification tests for the social modules, browser syntax/Edge Function checks, and existing payment/retention/Storage/messaging checks.
+- [ ] These are staging-only migrations and client changes. None of the social schemas, notification triggers or new client pages has been applied/deployed to production.
+- [ ] Remaining social release work: add content-report/moderation paths for community posts and events; reconcile notification Realtime delivery; validate final Storage/Realtime policies and feature gates against the production schema.
+- [ ] Preview remains behind Vercel deployment quota. The existing READY preview is stale relative to the current branch and remains browse-only; do not sign up, log in or pay on it.
+- [ ] Production remains unchanged and unreleased. PR #7 remains draft/unmerged; production SQL, flags, Edge Functions, Paystack configuration and live payments remain untouched.
+
+
+### 2026-12-24 social Realtime and preview mode
+
+- [x] Added a production-specific Realtime publication draft for notifications, Group Dates, Communities, community posts, Events and Music shares; existing messages publication entry is preserved.
+- [x] Added isolated ordered fixture verifying publication membership, RLS, member-scoped notification reads and idempotent application.
+- [x] Full CI run #1066 (`51593757040`) passed all three jobs, including social Realtime, all social actor tests, payment/retention/Storage/messaging tests, browser syntax and Edge Function checks.
+- [x] Staging preview source now supports a sample-data member UI without Supabase initialization. Forms and data-changing controls are disabled; navigation and PWA installation remain available.
+- [x] Current staging assets: `app.js?v=63`, `styles.css?v=54`, `amora-auth-v77`, service worker registration `?v=28`.
+- [ ] Vercel preview deployment for the latest branch is blocked by the 100-deployments-per-day limit (retry after 24 hours). Existing READY preview `https://amoraconnect-9dl69diys-amoraconnect.vercel.app` is stale and remains browse-only; it does not contain the new demo member pages.
+- [ ] Production still contains only `messages` in Realtime. No social publication, schema, flags, Edge Functions or client deployment has been applied to production.
+
+
+### 2026-12-24 Paystack captured-unapplied hardening
+
+- [x] Confirmed production payment status constraints do not allow `captured_unapplied`, while the staging webhook handles a provider-confirmed charge after account deletion using that status.
+- [x] Added safe preflight and status extension to `20261216_group_5_payment_attempt_safeguards_DRAFT.sql` for both `membership_payments` and `profile_skin_purchases`.
+- [x] Payment grants draft now requires the status safeguards first; no duplicate constraint replacement.
+- [x] Added isolated tests that write and verify `captured_unapplied` in both ledgers, then restore the membership fixture to `successful` for the member-scoped status RPC test.
+- [x] Full CI run #1092 (`51595436332`) passed all three jobs.
+- [ ] Production payment constraints remain unchanged until approved migration sequence; no live charge/refund/provider configuration changes.
+
+
+### 2026-12-24 social content moderation
+
+- [x] Added content-target reporting for Community posts, Events, Group Dates and Music shares, with block/visibility/membership/feature checks and duplicate-report protection.
+- [x] Added moderator-only content report list/detail RPCs and a separate admin content moderation panel; analyst access is denied and owner access retained.
+- [x] Added Report actions on the four social content types. Existing member-report insert remains supported but direct client inserts cannot forge content targets.
+- [x] Account deletion clears optional content target IDs/types when a report participant deletes their account; reviewer-only deletion preserves the target.
+- [x] Added tests for all four content types, duplicate reports, blocked content, direct-write rejection, moderator review audit and role separation.
+- [x] CI run #1141 (`51597983716`) passed all three jobs.
+- [ ] This moderation foundation and its UI are staging-only; production remains unchanged.
+
+
+## 2026-12-25 release verification checkpoint
+
+- [x] Group 1 staging CI run #1189 (51748172516) passed all three jobs: payment/retention/Storage, feature/privacy/skin/TURN, and Deno Edge Function type-check.
+- [x] Follow-up release-validation run 51748647907 also passed all three jobs after the latest cutover-runbook update.
+- [x] Verified the current READY Vercel branch preview https://amoraconnect-4aoawm2ue-amoraconnect.vercel.app: app bundle returns successfully, preview guard executes before Supabase initialization, only synthetic sample identity is used, and sign-in/signup/write/payment controls are disabled.
+- [x] Updated the cutover runbook with the latest read-only production catalog checkpoint and preview verification.
+- [ ] Group 1 is NOT production-complete. A faithful isolated replay of the complete production schema/migration chain, Auth/Storage integration and actor/data-preservation matrix remains outstanding.
+- [ ] Supabase staging branch creation is blocked on the current Free plan. The schema-only export workflow needs a valid protected AMORA_PRODUCTION_DB_URL secret; do not print or request its value in chat.
+- [ ] Production payment safeguards/RPC/grants, social feature foundations, Storage buckets, notification Realtime publication, staff roles and other missing migration waves remain unapplied.
+- [ ] PR #7 remains draft/unmerged. No production SQL, feature flag, Edge Function, Paystack configuration or canonical production deployment was changed by this checkpoint.
+- [ ] Next safe step: resolve the approved read-only schema export credential path or establish a no-cost isolated environment capable of importing a full schema-only baseline; then replay the ordered production-specific migration candidates and run Auth/Storage/RLS/payment/account-deletion actor tests before asking for production-change approval.
+
+
+### 2026-12-25 schema-export credential root cause correction
+
+- [x] Inspected main workflow run #22 (`51023641846`) and its job logs. Secret-presence validation and URI parsing passed; `pg_dump` then failed with PostgreSQL password-authentication failure.
+- [x] Identified that the injected password value is a literal placeholder, not a valid database password. This corrects earlier statements that the secret was already configured correctly. The secret name exists, but its value is unusable.
+- [ ] Owner must privately replace the placeholder in GitHub Actions repository secret `AMORA_PRODUCTION_DB_URL` with the actual connection URI. Never paste the URI/password into chat or commit it.
+- [ ] After that owner-side update, rerun the existing manual confirmation-gated schema-only export, then decrypt/restore the encrypted artifact locally and run the complete production-baseline migration and actor matrix.
+- [ ] Do not rerun the export until the secret has been corrected. No production schema/data, feature flags, Edge Functions, Paystack settings or canonical deployment were changed by this failed run.
