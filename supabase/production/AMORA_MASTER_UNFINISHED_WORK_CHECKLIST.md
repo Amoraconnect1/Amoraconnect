@@ -1134,3 +1134,12 @@ Important correction: earlier checklist references to 18 applied migrations and 
 - [ ] Production payment safeguards/RPC/grants, social feature foundations, Storage buckets, notification Realtime publication, staff roles and other missing migration waves remain unapplied.
 - [ ] PR #7 remains draft/unmerged. No production SQL, feature flag, Edge Function, Paystack configuration or canonical production deployment was changed by this checkpoint.
 - [ ] Next safe step: resolve the approved read-only schema export credential path or establish a no-cost isolated environment capable of importing a full schema-only baseline; then replay the ordered production-specific migration candidates and run Auth/Storage/RLS/payment/account-deletion actor tests before asking for production-change approval.
+
+
+### 2026-12-25 schema-export credential root cause correction
+
+- [x] Inspected main workflow run #22 (`51023641846`) and its job logs. Secret-presence validation and URI parsing passed; `pg_dump` then failed with PostgreSQL password-authentication failure.
+- [x] Identified that the injected password value is a literal placeholder, not a valid database password. This corrects earlier statements that the secret was already configured correctly. The secret name exists, but its value is unusable.
+- [ ] Owner must privately replace the placeholder in GitHub Actions repository secret `AMORA_PRODUCTION_DB_URL` with the actual connection URI. Never paste the URI/password into chat or commit it.
+- [ ] After that owner-side update, rerun the existing manual confirmation-gated schema-only export, then decrypt/restore the encrypted artifact locally and run the complete production-baseline migration and actor matrix.
+- [ ] Do not rerun the export until the secret has been corrected. No production schema/data, feature flags, Edge Functions, Paystack settings or canonical deployment were changed by this failed run.
