@@ -31,12 +31,18 @@ Fourteen routines use `search_path = public, auth` (or equivalent). One helper u
 
 This is a candidate-source finding, not evidence that these functions currently exist in production. The source definitions are staged candidates and must not be deployed as-is.
 
+## EXECUTE privilege finding
+
+A second static pass searched all seven bundles for routine-specific `REVOKE EXECUTE` statements. No matching revoke was found for these 15 routines. The candidate source contains explicit grants to `authenticated` for the 14 member-facing routines and to `service_role` for `amora_list_owned_storage_objects`, but a grant to an intended role does not remove PostgreSQL's default `EXECUTE` grant to `PUBLIC`. Unless a verified default-privilege rule or later revoke outside these bundles changes the result, these functions may remain callable by `anon` through `PUBLIC` inheritance. This must be confirmed from the final staging catalog, not assumed from the grant lines.
+
+Required correction: add explicit routine-specific revokes from `PUBLIC`, `anon`, and `authenticated` before granting only the intended caller role(s). For the storage-object enumeration helper, verify it is service-role-only. For member-facing functions, grant authenticated only after reviewing their internal authorization checks.
+
 ## Required remediation before staging sign-off
 
 1. Rewrite each affected `SECURITY DEFINER` function with `SET search_path = ''`.
 2. Schema-qualify every referenced object and helper, including `auth.uid()`, `storage.objects`, `public.*`, and built-ins where needed.
 3. Review dynamic SQL separately; safely quote identifiers and restrict them to intended schemas.
-4. For every public-schema `SECURITY DEFINER` routine, explicitly revoke default `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`; grant only intended roles.
+4. For every public-schema `SECURITY DEFINER` routine, explicitly revoke default `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`; grant only intended roles. The 15 functions listed above currently have no matching routine-specific revoke in the seven candidate bundles.
 5. Verify authorization, ownership/membership checks, feature gates, row exposure, and caller roles.
 6. Re-run a catalog audit on the final staged schema to confirm function configuration and effective EXECUTE privileges.
 
