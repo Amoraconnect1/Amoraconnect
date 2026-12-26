@@ -1,10 +1,6 @@
 name: Amora production schema-only export
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/amora-production-schema-export.yml
   workflow_dispatch:
     inputs:
       confirm_read_only_export:
@@ -22,7 +18,7 @@ concurrency:
 
 jobs:
   export-production-schema:
-    if: github.event_name == 'push' || inputs.confirm_read_only_export == true
+    if: inputs.confirm_read_only_export == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
