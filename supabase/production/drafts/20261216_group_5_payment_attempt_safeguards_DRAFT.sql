@@ -1,6 +1,6 @@
--- AmoraConnect Group 5 payment attempt safeguards
+-- AmoraConnect Group 5 membership payment safeguards
 -- Draft only: validate on an isolated production-shaped database before applying.
--- Required before deploying the matching Edge Function remediation candidates.
+-- Required before deploying the matching membership payment Edge Function candidate.
 
 DO $$
 BEGIN
@@ -14,7 +14,7 @@ BEGIN
 END $$;
 
 -- A provider-confirmed charge that arrives after account deletion is retained
--- without granting a membership or skin entitlement to a deleted account.
+-- without granting membership access to a deleted account.
 ALTER TABLE public.membership_payments
   DROP CONSTRAINT IF EXISTS membership_payments_status_check;
 ALTER TABLE public.membership_payments
