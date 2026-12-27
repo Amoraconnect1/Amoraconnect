@@ -266,4 +266,10 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Restore the fixture subscription after the expiry assertions so later
+-- release tests can independently exercise the active Premium tier.
+UPDATE public.membership_subscriptions
+SET current_period_end=now()+interval '30 days'
+WHERE user_id='00000000-0000-0000-0000-000000000004';
+
 SELECT 'tier-based skin entitlement assertions passed' AS result;

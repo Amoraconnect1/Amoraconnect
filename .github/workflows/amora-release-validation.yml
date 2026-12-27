@@ -181,6 +181,26 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Build release foundation fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+      - name: Extract corrected signup trigger and test ISO date validation
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/amora-signup-trigger
+          awk '
+            /^create or replace function private.handle_new_amora_user\(/ {
+              capture=1
+              current=""
+            }
+            capture { current=current $0 ORS }
+            capture && /^\$function\$;$/ {
+              last=current
+              capture=0
+            }
+            END { printf "%s", last }
+          ' supabase/production/drafts/20261216_candidate_bundle_07_DRAFT.sql > /tmp/amora-signup-trigger/handle_new_amora_user.sql
+          test -s /tmp/amora-signup-trigger/handle_new_amora_user.sql
+          psql -v ON_ERROR_STOP=1 -c "CREATE SCHEMA private; ALTER TABLE auth.users ADD COLUMN raw_user_meta_data jsonb; CREATE TABLE public.private_user_details (user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, date_of_birth date NOT NULL);"
+          psql -v ON_ERROR_STOP=1 -f /tmp/amora-signup-trigger/handle_new_amora_user.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/signup-trigger.sql
       - name: Apply feature flag and admin helper foundation
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
       - name: Apply private support ticket schema
