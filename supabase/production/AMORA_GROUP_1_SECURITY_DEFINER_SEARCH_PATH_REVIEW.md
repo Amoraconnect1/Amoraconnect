@@ -40,6 +40,10 @@ The first pass searched only for statements written as `REVOKE EXECUTE` and ther
 
 **The earlier statement that these 15 routines lacked routine-specific revokes was incorrect and is withdrawn.** This static source check is not a substitute for checking effective privileges in the final staging catalog, including inherited/default privileges and the final applied migration order.
 
+## Candidate table RLS coverage
+
+A static scan of the seven bundles found 33 `CREATE TABLE` statements representing 32 unique candidate-created public tables (because `profile_super_likes` is declared in both bundles 01 and 02). All 32 unique tables have an explicit `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statement in the candidate sequence. No candidate-created table has an explicit `FORCE ROW LEVEL SECURITY` statement. This confirms presence of RLS enablement in source only; it does not prove that the final policies are restrictive, that table grants are least-privilege, or that owners/SECURITY DEFINER functions cannot bypass the policies. Effective RLS, grants, policies, and actor access still require final catalog and staging tests.
+
 ## Authorization and object-access review
 
 A targeted static review of the affected function bodies found identity/ownership or membership checks on the principal mutating and roster-access operations: group-date creation/cancellation/response/roster, community creation/join/leave/posting, event creation/RSVP/leave/cancellation, and the storage helper's service-role claim check. Count helpers require a non-null authenticated identity and return aggregate counts. This is a source-level review only; it does not prove runtime behavior or replace actor-matrix tests.
