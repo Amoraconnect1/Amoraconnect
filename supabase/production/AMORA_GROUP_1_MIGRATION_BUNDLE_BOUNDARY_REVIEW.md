@@ -26,6 +26,10 @@ PostgreSQL does not create a nested transaction for a second plain `BEGIN`; it e
 
 A standalone `COMMIT` while no transaction is active generally produces a warning rather than rolling back or undoing prior statements. It should still be removed or correctly paired in the assembled artifact so the bundle can be executed with predictable, warning-free transaction behavior.
 
+### Duplicate table definition across bundles 01 and 02
+
+The candidate sequence creates `public.profile_super_likes` in both bundle 01 and bundle 02 using `CREATE TABLE IF NOT EXISTS`. The two definitions have the same columns and equivalent uniqueness/self-like constraints, but use different unique-constraint names: `profile_super_likes_once` in bundle 01 and `profile_super_likes_unique_pair` in bundle 02. Because bundle 01 creates the table first, bundle 02's table declaration is a no-op in the ordered sequence; its subsequent indexes, RLS, grants, policies, and routines still execute. No later source statement was found that depends on either constraint name. This is not a proven migration failure, but it is duplicate schema ownership that should be consolidated or explicitly documented. The final effective table ACL must be checked after all bundles because bundle 02 later revokes direct member table access that bundle 01 initially grants.
+
 ## Required correction and validation
 
 1. Rebuild the candidate bundles from the exact ordered source migration list, preserving each source migration's own transaction boundaries.
@@ -33,8 +37,9 @@ A standalone `COMMIT` while no transaction is active generally produces a warnin
 3. Ensure every top-level `BEGIN` has exactly one matching `COMMIT` or deliberate rollback path, and no unmatched top-level `COMMIT` remains.
 4. Execute each source migration individually and each rebuilt bundle on a disposable PostgreSQL 17 database with `ON_ERROR_STOP` enabled.
 5. Capture warnings and errors; fail validation on unexpected transaction warnings, SQL errors, or migration-order dependency failures.
-6. Compare the resulting schema/catalog from individual ordered migrations with the rebuilt bundle result.
-7. Do not apply any bundle to production until the complete sequence has been tested against a production-shaped database and explicitly approved.
+6. Compare the resulting schema/catalog from individual ordered migrations with the rebuilt bundle result, including the final effective ACLs for `profile_super_likes`.
+7. Consolidate the duplicate `profile_super_likes` table definition or document why both source migrations intentionally retain it.
+8. Do not apply any bundle to production until the complete sequence has been tested against a production-shaped database and explicitly approved.
 
 ## Scope and limitations
 
