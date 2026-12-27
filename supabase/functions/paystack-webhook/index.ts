@@ -73,13 +73,16 @@ Deno.serve(async (req) => {
 
       // Legacy single-row skin checkouts are reconciled only if this exact
       // reference is still current. An older attempt can never fail a newer retry.
-      const { error: legacySkinFailError } = await admin.from("profile_skin_purchases")
+      const { data: failedLegacySkin, error: legacySkinFailError } = await admin.from("profile_skin_purchases")
         .update({ status: "failed" })
-        .eq("reference", reference).eq("status", "pending");
+        .eq("reference", reference).eq("status", "pending")
+        .select("id").maybeSingle();
       if (legacySkinFailError) throw legacySkinFailError;
 
       return new Response(
-        failedMembership ? "Failed membership payment recorded" : "No pending membership attempt to fail",
+        failedMembership || failedLegacySkin
+          ? "Failed payment recorded"
+          : "No pending payment attempt to fail",
         { status: 200 },
       );
     }
