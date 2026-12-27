@@ -128,6 +128,36 @@ RESET ROLE;
 RESET request.jwt.claim.role;
 RESET request.jwt.claim.sub;
 
+-- Verify the owner-only RPC rejects an authenticated non-owner as well.
+CREATE OR REPLACE FUNCTION public.is_amora_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $is_admin$ SELECT false $is_admin$;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+DO $non_owner_reconciliation$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.admin_list_captured_unapplied_payments();
+    RAISE EXCEPTION 'Non-owner must not read captured payment reconciliation';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$non_owner_reconciliation$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
+CREATE OR REPLACE FUNCTION public.is_amora_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $is_admin$ SELECT true $is_admin$;
+
 SET ROLE service_role;
 UPDATE public.membership_payments
 SET status='successful', paid_at=now()
