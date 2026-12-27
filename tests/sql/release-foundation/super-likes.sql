@@ -39,6 +39,33 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000020','super_target_20','Super Target 20'),
 ('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21');
 
+-- Reassert the disposable tier fixtures immediately before quota checks.
+-- Earlier checks may alter membership rows; do not let that leak into quota coverage.
+UPDATE public.membership_subscriptions
+SET plan = CASE user_id
+      WHEN '00000000-0000-0000-0000-000000000002'::uuid THEN 'plus'
+      WHEN '00000000-0000-0000-0000-000000000003'::uuid THEN 'vip'
+      WHEN '00000000-0000-0000-0000-000000000004'::uuid THEN 'premium'
+    END,
+    status = 'active',
+    current_period_start = now() - interval '1 day',
+    current_period_end = now() + interval '30 days'
+WHERE user_id IN (
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004'
+);
+INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end)
+SELECT v.user_id, v.plan, 'active', now() - interval '1 day', now() + interval '30 days'
+FROM (VALUES
+  ('00000000-0000-0000-0000-000000000002'::uuid,'plus'),
+  ('00000000-0000-0000-0000-000000000003'::uuid,'vip'),
+  ('00000000-0000-0000-0000-000000000004'::uuid,'premium')
+) AS v(user_id,plan)
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.membership_subscriptions s WHERE s.user_id = v.user_id AND s.status = 'active'
+);
+
 -- Earlier release-foundation checks use the same synthetic sender IDs.
 -- Reset only their disposable like rows so quota assertions start from zero.
 DELETE FROM public.profile_super_likes
