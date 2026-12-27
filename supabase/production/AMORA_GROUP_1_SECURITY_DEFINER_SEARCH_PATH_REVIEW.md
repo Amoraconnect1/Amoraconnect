@@ -40,6 +40,10 @@ The first pass searched only for statements written as `REVOKE EXECUTE` and ther
 
 **The earlier statement that these 15 routines lacked routine-specific revokes was incorrect and is withdrawn.** This static source check is not a substitute for checking effective privileges in the final staging catalog, including inherited/default privileges and the final applied migration order.
 
+## Signup age-gate limitation
+
+The latest candidate signup trigger validates a date of birth supplied in `new.raw_user_meta_data` and rejects dates that indicate an age under 18. This is a self-declared value supplied by the registering client, not independent age verification; a user can submit a different date. It is suitable only as a self-attested minimum-age gate and must not be described as verified age assurance. Before launch, the owner must decide whether to require an additional age-assurance process appropriate to the markets served, and the product/privacy/legal requirements should be reviewed. Do not collect identity documents or sensitive age-verification data without an approved retention, access, and deletion design.
+
 ## Candidate table RLS coverage
 
 A static scan of the seven bundles found 33 `CREATE TABLE` statements representing 32 unique candidate-created public tables (because `profile_super_likes` is declared in both bundles 01 and 02). All 32 unique tables have an explicit `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statement in the candidate sequence. No candidate-created table has an explicit `FORCE ROW LEVEL SECURITY` statement. This confirms presence of RLS enablement in source only; it does not prove that the final policies are restrictive, that table grants are least-privilege, or that owners/SECURITY DEFINER functions cannot bypass the policies. Effective RLS, grants, policies, and actor access still require final catalog and staging tests.
@@ -47,6 +51,12 @@ A static scan of the seven bundles found 33 `CREATE TABLE` statements representi
 ## Client access to restricted tables
 
 A static scan of the current `amora-prelaunch` `app.js` found no direct Supabase `.from(...)` calls for the ten candidate tables that have no explicit member-facing policies in the candidate bundles: `amora_admins`, `amora_risk_flags`, `member_entitlement_usage`, `amora_profile_boosts`, `amora_push_subscriptions`, `amora_support_ticket_audit`, `amora_admin_activity_log`, `amora_admin_staff_permissions`, `amora_admin_staff_permission_audit`, and `amora_speed_date_queue`. The app appears to use RPC/Edge Function paths rather than direct browser table access for these records. This is a static literal-call scan only; it does not prove that no dynamic query path exists or that the RPC/Edge Function authorization is correct.
+
+## RLS policy static review
+
+A static scan found 71 `CREATE POLICY` statements across the seven candidate bundles. All five explicit `UPDATE` policies include both `USING` and `WITH CHECK`; no use of deprecated `auth.role()` was found. Sixteen repeated policy-name/table pairs were found across the source sequence, and every occurrence in the scan had a nearby matching `DROP POLICY IF EXISTS` before recreation, so the duplicate declarations appear intentionally idempotent rather than immediate duplicate-name failures. This remains a text-level check; final policy definitions and their combined permissive/restrictive behavior must be verified from the staged catalog.
+
+Three read policies intentionally expose currently active community listings, upcoming planned events, and music shares belonging to discoverable profiles to authenticated members. The moments-like policy checks for a moment row visible under the moments table's own RLS, but staging tests should explicitly verify pending, removed, expired, blocked, and non-discoverable content is not exposed through joins or RPCs. The public settings policy is restricted to an explicit allowlist of public feature keys.
 
 ## Authorization and object-access review
 
