@@ -2504,7 +2504,7 @@ async function loadAdminDashboard() {
       } else {
         capturedList.replaceChildren();
         if(!capturedPayments?.length) {
-          capturedList.textContent = "No captured-but-unapplied membership payments.";
+          capturedList.textContent = "No captured-but-unapplied payments.";
         }
         const formatKes = amount => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(Number(amount)||0);
         for(const payment of capturedPayments||[]) {
