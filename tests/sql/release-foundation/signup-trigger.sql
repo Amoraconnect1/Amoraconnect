@@ -3,7 +3,7 @@
 -- Exercise the exact corrected auth.users trigger function extracted from
 -- candidate bundle 07. The valid ISO date must create both profile rows.
 CREATE TRIGGER on_auth_user_created_amora
-BEFORE INSERT ON auth.users
+AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION private.handle_new_amora_user();
 
 INSERT INTO auth.users(id,raw_user_meta_data)
