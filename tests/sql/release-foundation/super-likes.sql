@@ -21,7 +21,34 @@ INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000018'),
 ('00000000-0000-0000-0000-000000000019'),
 ('00000000-0000-0000-0000-000000000020'),
-('00000000-0000-0000-0000-000000000021');
+('00000000-0000-0000-0000-000000000021'),
+('00000000-0000-0000-0000-000000000022'),
+('00000000-0000-0000-0000-000000000023'),
+('00000000-0000-0000-0000-000000000024'),
+('00000000-0000-0000-0000-000000000025'),
+('00000000-0000-0000-0000-000000000026'),
+('00000000-0000-0000-0000-000000000027'),
+('00000000-0000-0000-0000-000000000028'),
+('00000000-0000-0000-0000-000000000029'),
+('00000000-0000-0000-0000-000000000030'),
+('00000000-0000-0000-0000-000000000031');
+-- Use fresh actor accounts: earlier fixture tests may have already consumed likes for IDs 1–4.
+INSERT INTO auth.users(id) VALUES
+('00000000-0000-0000-0000-000000000032'),
+('00000000-0000-0000-0000-000000000033'),
+('00000000-0000-0000-0000-000000000034'),
+('00000000-0000-0000-0000-000000000035');
+INSERT INTO public.profiles(id,username,display_name) VALUES
+('00000000-0000-0000-0000-000000000032','super_actor_free','Super Actor Free'),
+('00000000-0000-0000-0000-000000000033','super_actor_plus','Super Actor Plus'),
+('00000000-0000-0000-0000-000000000034','super_actor_vip','Super Actor VIP'),
+('00000000-0000-0000-0000-000000000035','super_actor_premium','Super Actor Premium');
+INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end)
+VALUES
+('00000000-0000-0000-0000-000000000033','plus','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000034','vip','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000035','premium','active',now()-interval '1 day',now()+interval '30 days');
+
 INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000007','super_target_7','Super Target 7'),
 ('00000000-0000-0000-0000-000000000008','super_target_8','Super Target 8'),
@@ -37,17 +64,27 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000018','super_target_18','Super Target 18'),
 ('00000000-0000-0000-0000-000000000019','super_target_19','Super Target 19'),
 ('00000000-0000-0000-0000-000000000020','super_target_20','Super Target 20'),
-('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21');
+('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21'),
+('00000000-0000-0000-0000-000000000022','super_target_22','Super Target 22'),
+('00000000-0000-0000-0000-000000000023','super_target_23','Super Target 23'),
+('00000000-0000-0000-0000-000000000024','super_target_24','Super Target 24'),
+('00000000-0000-0000-0000-000000000025','super_target_25','Super Target 25'),
+('00000000-0000-0000-0000-000000000026','super_target_26','Super Target 26'),
+('00000000-0000-0000-0000-000000000027','super_target_27','Super Target 27'),
+('00000000-0000-0000-0000-000000000028','super_target_28','Super Target 28'),
+('00000000-0000-0000-0000-000000000029','super_target_29','Super Target 29'),
+('00000000-0000-0000-0000-000000000030','super_target_30','Super Target 30'),
+('00000000-0000-0000-0000-000000000031','super_target_31','Super Target 31');
 
 -- Free receives one Super Like per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000004');
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000032',false);
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000007');
 DO $free_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000008');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -63,15 +100,15 @@ RESET request.jwt.claim.sub;
 
 -- Plus receives three Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000003');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000004');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000009');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000010');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000011');
 DO $plus_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000006');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000012');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -87,17 +124,17 @@ RESET request.jwt.claim.sub;
 
 -- VIP receives five Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000004');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000006');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000010');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000011');
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000034',false);
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000013');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000014');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000015');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000016');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000017');
 DO $vip_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000012');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000018');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -113,22 +150,22 @@ RESET request.jwt.claim.sub;
 
 -- Premium receives ten Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000001');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000002');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000003');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000005');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000006');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000010');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000011');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000012');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000013');
-SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000014');
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000035',false);
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000019');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000020');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000021');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000022');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000023');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000024');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000025');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000026');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000027');
+SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000028');
 DO $premium_limit$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000015');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000029');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -144,14 +181,14 @@ RESET request.jwt.claim.sub;
 
 -- Incognito profiles and blocked pairs cannot receive Super Likes.
 UPDATE public.profiles SET incognito_enabled=true
-WHERE id='00000000-0000-0000-0000-000000000019';
+WHERE id='00000000-0000-0000-0000-000000000030';
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
 DO $incognito_target$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000019');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000030');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
@@ -162,17 +199,17 @@ $incognito_target$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=false
-WHERE id='00000000-0000-0000-0000-000000000019';
+WHERE id='00000000-0000-0000-0000-000000000030';
 
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
-VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000020');
+VALUES ('00000000-0000-0000-0000-000000000033','00000000-0000-0000-0000-000000000031');
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
 DO $blocked_target$
 DECLARE v_denied boolean := false;
 BEGIN
   BEGIN
-    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000020');
+    PERFORM public.send_amora_super_like('00000000-0000-0000-0000-000000000031');
   EXCEPTION WHEN OTHERS THEN
     IF SQLSTATE NOT IN ('P0001','55000') THEN RAISE; END IF;
     v_denied := true;
