@@ -247,7 +247,7 @@ jobs:
           const outerBegin = expected04.findIndex(line => line.trim().toUpperCase() === "BEGIN;");
           if (outerBegin < 0) throw new Error("Bundle 04 synthetic outer BEGIN was not found");
           expected04.splice(outerBegin, 1);
-          if (lines(corrected04).slice(3).join("\\n") !== expected04.join("\\n")) {
+          if (lines(corrected04).slice(3).join("\n") !== expected04.join("\n")) {
             throw new Error("Corrected bundle 04 contains changes beyond the documented outer BEGIN removal");
           }
           if (count(corrected04, "BEGIN") !== 10 || count(corrected04, "COMMIT") !== 10) {
@@ -267,7 +267,7 @@ jobs:
           }
           if (trailingCommit < 0) throw new Error("Bundle 05 trailing COMMIT was not found");
           expected05.splice(trailingCommit, 1);
-          if (lines(corrected05).slice(3).join("\\n") !== expected05.join("\\n")) {
+          if (lines(corrected05).slice(3).join("\n") !== expected05.join("\n")) {
             throw new Error("Corrected bundle 05 contains changes beyond the documented trailing COMMIT removal");
           }
           if (count(corrected05, "BEGIN") !== 1 || count(corrected05, "COMMIT") !== 1) {
