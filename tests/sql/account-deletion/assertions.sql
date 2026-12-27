@@ -1,6 +1,12 @@
 -- Assertions for 20261216_account_deletion_payment_retention_DRAFT.sql.
 \set ON_ERROR_STOP on
 
+-- Model the optional content-report target columns after the retention trigger
+-- has been installed; its dynamic cleanup must handle this later-added extension.
+ALTER TABLE public.member_reports
+  ADD COLUMN IF NOT EXISTS target_type text,
+  ADD COLUMN IF NOT EXISTS target_id uuid;
+
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-0000-0000-000000000001'),
   ('10000000-0000-0000-0000-000000000002'),
@@ -20,6 +26,34 @@ VALUES
   ('10000000-0000-0000-0000-000000000001', 'plus', 299, 'retain-membership-success', 'successful', now()),
   ('10000000-0000-0000-0000-000000000001', 'vip', 499, 'late-membership-after-delete', 'pending', null);
 
+-- A captured provider charge with no surviving member link must appear in the
+-- owner-only reconciliation queue without exposing any account identifier.
+INSERT INTO public.membership_payments
+  (user_id,plan,amount_kes,currency,provider,reference,status,paid_at)
+VALUES
+  (null,'plus',299,'KES','paystack','captured-deleted-member','captured_unapplied',now());
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+DO $captured_admin_queue$
+DECLARE v_count integer; v_amount integer; v_membership integer; v_skin integer;
+BEGIN
+ SELECT count(*),coalesce(sum(amount_kes),0),
+   count(*) FILTER (WHERE payment_kind='membership' AND reference='captured-deleted-member'),
+   count(*) FILTER (WHERE payment_kind='skin' AND reference='fixture-skin-captured')
+ INTO v_count,v_amount,v_membership,v_skin
+ FROM public.admin_list_captured_unapplied_payments()
+ WHERE reference IN ('captured-deleted-member','fixture-skin-captured');
+ IF v_count<>2 OR v_amount<>369 OR v_membership<>1 OR v_skin<>1 THEN
+  RAISE EXCEPTION 'Owner reconciliation queue missing expected deleted-member records: count=%, amount=%, membership=%, skin=%',v_count,v_amount,v_membership,v_skin;
+ END IF;
+END
+$captured_admin_queue$;
+RESET ROLE;
+RESET request.jwt.claim.role;
+RESET request.jwt.claim.sub;
+
 -- Legacy skin payment summaries are also retained, but no longer grant a deleted account an entitlement.
 INSERT INTO public.profile_skin_purchases
   (user_id, skin_id, amount_kes, reference, status, paid_at)
@@ -29,19 +63,32 @@ VALUES
 
 -- A participant deletion anonymizes the entire report, not just the deleted side.
 INSERT INTO public.member_reports
-  (id, reporter_id, reported_user_id, reason, details, status, reviewed_at, reviewed_by, review_note)
+  (id, reporter_id, reported_user_id, reason, details, status, reviewed_at, reviewed_by, review_note, target_type, target_id)
 VALUES
   ('20000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000001',
    '10000000-0000-0000-0000-000000000002',
    'harassment', 'private details that must be erased', 'reviewing', now(),
-   '10000000-0000-0000-0000-000000000003', 'moderator note containing PII'),
-  -- Reviewer-only deletion preserves the report participants but clears reviewer-authored text.
+   '10000000-0000-0000-0000-000000000003', 'moderator note containing PII',
+   'community_post','30000000-0000-0000-0000-000000000001'),
+  -- Reviewer-only deletion preserves the report participants and content target.
   ('20000000-0000-0000-0000-000000000002',
    '10000000-0000-0000-0000-000000000002',
    '10000000-0000-0000-0000-000000000003',
    'spam', 'keep report details', 'reviewing', null,
-   '10000000-0000-0000-0000-000000000001', 'reviewer private note');
+   '10000000-0000-0000-0000-000000000001', 'reviewer private note',
+   'event','30000000-0000-0000-0000-000000000002');
+
+-- Private review history may remain, but free-text notes are also erased.
+INSERT INTO public.member_report_reviews
+  (report_id, reviewer_id, previous_status, new_status, review_note)
+VALUES
+  ('20000000-0000-0000-0000-000000000001',
+   '10000000-0000-0000-0000-000000000003',
+   'pending', 'reviewing', 'private audit note containing PII'),
+  ('20000000-0000-0000-0000-000000000002',
+   '10000000-0000-0000-0000-000000000001',
+   'pending', 'reviewing', 'reviewer-only private audit note');
 
 DELETE FROM auth.users
 WHERE id IN (
@@ -104,6 +151,8 @@ BEGIN
      OR v_report.details <> ''
      OR v_report.review_note IS NOT NULL
      OR v_report.reviewed_by IS NOT NULL
+     OR v_report.target_type IS NOT NULL
+     OR v_report.target_id IS NOT NULL
      OR v_report.anonymized_at IS NULL
      OR v_report.reason <> 'harassment'
      OR v_report.status <> 'reviewing'
@@ -121,8 +170,40 @@ BEGIN
      OR v_report.reviewed_by IS NOT NULL
      OR v_report.review_note IS NOT NULL
      OR v_report.details <> 'keep report details'
+     OR v_report.target_type <> 'event'
+     OR v_report.target_id <> '30000000-0000-0000-0000-000000000002'
      OR v_report.anonymized_at IS NOT NULL THEN
     RAISE EXCEPTION 'Reviewer-only deletion should clear reviewer data but preserve report participants';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id IN (
+      '20000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000002'
+    ) AND review_note IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Private moderator free-text notes must be erased on participant or reviewer deletion';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id='20000000-0000-0000-0000-000000000001'
+      AND reviewer_id='10000000-0000-0000-0000-000000000003'
+      AND previous_status='pending' AND new_status='reviewing'
+      AND review_note IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Participant deletion must preserve non-identifying private review event metadata';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_report_reviews
+    WHERE report_id='20000000-0000-0000-0000-000000000002'
+      AND reviewer_id IS NULL
+      AND previous_status='pending' AND new_status='reviewing'
+      AND review_note IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Reviewer deletion must preserve the audit event while unlinking reviewer identity';
   END IF;
 END
 $assert$;

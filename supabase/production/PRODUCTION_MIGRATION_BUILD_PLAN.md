@@ -453,3 +453,53 @@ The following production-specific drafts and design reviews were added after a f
 ### Validation status
 
 All new items above are static source/catolog reconciliation and draft preparation only. No DDL, Storage, Auth, Edge Function or migration-history changes were applied to production or development. Runtime validation remains blocked until an isolated production-baseline staging database is available. Do not use the current development database as a substitute.
+
+## Superseding dependency order — 2026-12-24
+
+The earlier proposed P30 account-deletion / P40 TURN sequence above is superseded. Account-deletion retention must not precede the membership/payment foundation: it changes payment owner links to nullable and depends on the verified late-payment no-entitlement path, the payment status lifecycle and report moderation compatibility. Use this corrected high-level order when assembling the production release bundle; do not execute the drafts as one batch.
+
+1. **P00 — Production baseline and recovery gate.** Fresh encrypted schema/catalog snapshot, row-count and object inventory, recovery/restore proof, and owner confirmation of rollback path. No DDL.
+2. **P05 — Shared schema compatibility.** Shared columns, notification type/target compatibility and other cross-feature columns required by later RPCs/triggers. Widen notification CHECK constraints before installing producers.
+3. **P10 — Trusted admin authorization root.** Empty owner registry, is_amora_admin(), staff primitives and verified owner bootstrap as a separate trusted action. Never copy a development owner identity.
+4. **P15 — Member/profile foundations.** Preferences, profile visibility and member helper contracts required by later feature policies.
+5. **P20 — Messaging, verification and private media foundations.** Install match/block helpers before private media policies; complete upload bucket inventory and actor tests.
+6. **P25 — Social feature data foundations.** Create referenced community, group-date, event, music and other target tables before notification FKs or feature-gate policies.
+7. **P30 — Safety and report moderation.** Report metadata, moderator queue/review RPCs and admin report permissions. Keep reporter-facing RLS separate from internal review notes/audit.
+8. **P35 — Notifications and push.** Only after target tables, event columns/FKs, indexes, CHECK compatibility, preferences and notification RLS are in place.
+9. **P40 — Membership, payment lifecycle and entitlements.** Renewal/expiry processing, one-pending-checkout safeguards, server-side entitlement enforcement, payment callback state handling, and member-scoped get_amora_membership_payment_status(text). Install the payment ledger ACL draft only after its RPC and matching client are ready. Preserve service_role server access and keep payment processing functions inaccessible to browser roles.
+10. **P45 — Owner analytics and staff operations.** Apply staff-role and aggregate reporting drafts only after P10 authorization and all referenced payment, activity, match, like and message tables exist. Support scope bridge follows staff role creation. Audit actor/target links must be nullable/SET NULL for account deletion compatibility.
+11. **P50 — Feature and maintenance gates.** Apply only after all referenced tables, helper functions and member/owner policies exist; reconcile existing public feature flags before enabling unavailable features.
+12. **P60 — Account deletion, payment/report retention and Storage cleanup.** Apply after P30 moderation and P40 payment safeguards. Payment and skin purchase audit rows become nullable/SET NULL; reports are anonymized; late verified payment for a NULL/deleted owner is recorded as captured_unapplied and must never create membership or skin entitlements. Include staff audit actor/target FK handling and the renewable Storage upload lock. Run disposable deletion tests across payments, reports, staff audit, support content, profiles, Storage and delayed callbacks.
+13. **P70 — Final hardening and release.** Reconcile grants/RLS/Storage/Realtime, regenerate DB contract types, run full actor/client compatibility matrix, deploy matching client and Edge Functions as a compatible set, then run controlled production smoke checks.
+
+**Current specific sequencing constraints:**
+- The 20261224_group_5_membership_payment_grants_DRAFT.sql must follow installation of get_amora_membership_payment_status(text) and a client build that calls it; do not revoke browser ledger access first.
+- 20261216_group_5_renewal_expiry_DRAFT.sql and 20261216_group_5_payment_attempt_safeguards_DRAFT.sql must be validated before account-deletion retention. The renewal routine now explicitly rejects pending payments whose user_id is NULL.
+- 20261216_account_deletion_payment_retention_DRAFT.sql follows report moderation metadata/RPCs because it replaces the report-list routine with a NULL-aware anonymized queue.
+- 20261224_admin_staff_management_DRAFT.sql now uses SET NULL for staff grantor and audit actor/target references; its disposable test verifies that staff membership is removed while audit history survives account deletion.
+- The old six-item order above is retained as historical context only; this section is authoritative for future release assembly.
+
+All items remain drafts/source until the full production-shaped Supabase baseline, migration replay, Auth/Storage integration and owner approval gates pass. No production changes are authorized by this documentation update.
+
+## Production baseline refresh — 2026-12-24 (read-only Supabase inspection)
+
+Live Supabase inspection supersedes earlier baseline counts in this plan:
+- Project `jxhisqoyacqxpgcadsom` is ACTIVE_HEALTHY on PostgreSQL 17.12.
+- Supabase migration history has 22 applied rows (first `20261212074634`, latest `20261224072218`), not the previously recorded 18.
+- Public schema has 20 tables with RLS enabled, including `amora_admins`, `amora_global_settings`, and `member_report_reviews`.
+- Applied migration history includes `20261224072204` `amora_admin_helper_foundation` and `20261224072218` `amora_admin_dashboard_core`. Their exact migration SQL files are absent from the repo's main migration directory; do not replay the similarly named drafts. Reconcile live catalog definitions and treat these as already applied.
+- `amora_admin_staff` and `is_amora_staff(text)` are not yet present; the new staff-management layer remains a candidate step after the live admin root/dashboard.
+- Production payment renewal, member-scoped payment-status RPC, payment ledger grants, and account-deletion retention are still pending. The live payment processor retains the early-renewal reset defect and lacks a NULL-owner guard.
+- The current live app source on `main` still reads `membership_payments` directly; the release branch app calls the member-scoped RPC. The production initializer/webhook are versions 7/6 and are older than the current hardened release source.
+
+### Updated order from the actual live baseline
+1. P00 — Complete a schema/catalog + Auth/Storage/Realtime inventory and recovery proof. Read-only MCP inventory is now available; continue filling the gaps without changing production.
+2. P05 — Apply only missing shared compatibility changes after checking the live catalog; do not reapply the already-applied admin helper/dashboard migrations.
+3. P10 — Admin root/dashboard are already in migration history. Verify owner roster and live RPC definitions; then apply the owner-managed staff-role layer as a separate reviewed step.
+4. P15–P35 — Complete member, messaging, social, safety and notification foundations in dependency order, only where absent from the live schema.
+5. P40 — Install validated payment renewal/expiry and pending-attempt safeguards, then member-scoped payment-status RPC, then least-privilege payment grants. Keep app and Edge Function source aligned with these changes.
+6. P45 — Install staff scope bridge, owner analytics/activity, and staff operations after all dependencies exist. The dashboard core is already live; avoid duplicate CREATE/REPLACE assumptions without verifying signatures.
+7. P60 — Install account deletion/payment/report retention after payment safeguards, staff roles and report-review dependencies. The retention draft must clear private review-note text from both report tables and preserve moderator queue access.
+8. P70 — Reconcile ACLs/RLS/Storage/Realtime, remove verified duplicate indexes, regenerate types, run full actor matrix, then owner-approved matching app/Edge Function deployment.
+
+Production changes remain blocked on faithful replay/actor validation and explicit owner approval. Read-only inspection is not authorization to apply DDL, deploy functions or run live payments.

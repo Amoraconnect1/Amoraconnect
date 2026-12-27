@@ -5,6 +5,68 @@ INSERT INTO public.amora_admins(user_id)
 VALUES ('00000000-0000-0000-0000-000000000005')
 ON CONFLICT (user_id) DO NOTHING;
 
+-- The helper foundation must not replace or weaken existing public settings objects.
+DO $existing_settings_contract$
+DECLARE v_view_options text[]; v_rpc_security_definer boolean; v_rpc_config text[];
+BEGIN
+  SELECT reloptions INTO v_view_options
+  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+  WHERE n.nspname='public' AND c.relname='amora_public_feature_flags';
+  IF NOT (coalesce(v_view_options,'{}') @> ARRAY['security_invoker=true']) THEN
+    RAISE EXCEPTION 'Existing public feature view must remain invoker-secure';
+  END IF;
+  SELECT prosecdef,proconfig INTO v_rpc_security_definer,v_rpc_config
+  FROM pg_proc WHERE oid='public.get_amora_public_settings()'::regprocedure;
+  IF v_rpc_security_definer IS DISTINCT FROM false
+     OR NOT (coalesce(v_rpc_config,'{}') @> ARRAY['search_path=""']) THEN
+    RAISE EXCEPTION 'Existing public settings RPC must remain SECURITY INVOKER with empty search_path';
+  END IF;
+  IF NOT has_table_privilege('anon','public.amora_public_feature_flags','SELECT')
+     OR NOT has_function_privilege('anon','public.get_amora_public_settings()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.get_amora_public_settings()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.get_amora_public_settings()','EXECUTE') THEN
+    RAISE EXCEPTION 'Existing public settings view/RPC grants were changed';
+  END IF;
+END
+$existing_settings_contract$;
+
+-- New security-definer helpers have a locked search_path and least-privilege ACLs.
+DO $helper_security_contract$
+DECLARE item record;
+BEGIN
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_class
+       WHERE oid='public.amora_admins'::regclass AND relrowsecurity=true
+     )
+     OR has_table_privilege('anon','public.amora_admins','SELECT')
+     OR has_table_privilege('authenticated','public.amora_admins','SELECT')
+     OR NOT has_table_privilege('service_role','public.amora_admins','SELECT') THEN
+    RAISE EXCEPTION 'Admin registry RLS/grants are not least-privilege';
+  END IF;
+  FOR item IN
+    SELECT p.proname,p.prosecdef,p.proconfig,p.oid::regprocedure AS signature
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname IN ('is_amora_admin','is_amora_feature_enabled','is_amora_app_available')
+  LOOP
+    IF item.prosecdef IS DISTINCT FROM true
+       OR NOT (coalesce(item.proconfig,'{}') @> ARRAY['search_path=""']) THEN
+      RAISE EXCEPTION 'Helper % must be SECURITY DEFINER with empty search_path',item.signature;
+    END IF;
+  END LOOP;
+  IF has_function_privilege('anon','public.is_amora_admin()','EXECUTE')
+     OR has_function_privilege('anon','public.is_amora_feature_enabled(text)','EXECUTE')
+     OR has_function_privilege('anon','public.is_amora_app_available()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.is_amora_admin()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.is_amora_feature_enabled(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.is_amora_app_available()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.is_amora_admin()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.is_amora_feature_enabled(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.is_amora_app_available()','EXECUTE') THEN
+    RAISE EXCEPTION 'Admin/feature helper function ACLs are incorrect';
+  END IF;
+END
+$helper_security_contract$;
+
 -- Public settings view is invoker-safe and exposes only the allowlisted fields.
 SET ROLE anon;
 DO $anon$

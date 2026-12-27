@@ -7,7 +7,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = [
   "https://amoraconnect1.github.io",
   "https://amoraconnect.vercel.app",
-  "https://amoraconnect-git-amora-prelaunch-amoraconnect.vercel.app",
 ];
 const corsHeaders = (origin: string) => ({
   "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : "https://amoraconnect1.github.io",
@@ -78,13 +77,56 @@ Deno.serve(async (req) => {
     const reference = `AMORA-${crypto.randomUUID()}`;
     const { data: pendingPayment, error: pendingPaymentError } = await admin
       .from("membership_payments")
-      .select("id,reference,plan")
+      .select("id,reference,plan,amount_kes,currency,status")
       .eq("user_id", userData.user.id)
       .eq("status", "pending")
       .maybeSingle();
     if (pendingPaymentError) throw pendingPaymentError;
     if (pendingPayment) {
-      return json({ error: "You already have a membership payment awaiting confirmation. Please finish or reconcile it before starting another checkout." }, 409);
+      // Reconcile the exact existing reference before deciding whether another
+      // checkout may be created. Never clear a pending row based only on age or
+      // on a local HTTP/network error.
+      const verifyResponse = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(pendingPayment.reference)}`,
+        { headers: { Authorization: `Bearer ${paystackKey}` } },
+      );
+      if (!verifyResponse.ok) {
+        return json({ error: "Your previous payment is still being checked. Please try again later or contact support if it remains pending." }, 409);
+      }
+      const verified = await verifyResponse.json();
+      if (!verified.status || !verified.data ||
+          String(verified.data.reference || "") !== pendingPayment.reference) {
+        return json({ error: "Your previous payment could not yet be confirmed. Please try again later." }, 409);
+      }
+
+      const providerStatus = String(verified.data.status || "").toLowerCase();
+      if (providerStatus === "failed" || providerStatus === "abandoned") {
+        const { data: released, error: releaseError } = await admin
+          .from("membership_payments")
+          .update({ status: "failed" })
+          .eq("id", pendingPayment.id)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        if (releaseError) throw releaseError;
+        if (!released) {
+          return json({ error: "Your previous payment is already being reconciled. Please try again shortly." }, 409);
+        }
+      } else if (providerStatus === "success") {
+        const expectedKobo = Number(pendingPayment.amount_kes) * 100;
+        if (verified.data.currency !== "KES" || Number(verified.data.amount) !== expectedKobo ||
+            String(verified.data.customer?.email || "").toLowerCase() !== userData.user.email.toLowerCase()) {
+          return json({ error: "The previous payment needs support review before another checkout can start." }, 409);
+        }
+        const { error: processError } = await admin.rpc("process_amora_membership_payment", {
+          p_reference: pendingPayment.reference,
+          p_paid_at: verified.data.paid_at || new Date().toISOString(),
+        });
+        if (processError) throw processError;
+        return json({ error: "Your previous payment was confirmed. Refresh your membership before starting another checkout." }, 409);
+      } else {
+        return json({ error: "You already have a payment awaiting Paystack confirmation. Please finish it before starting another checkout." }, 409);
+      }
     }
 
     const { error: insertError } = await admin.from("membership_payments").insert({
@@ -117,12 +159,47 @@ Deno.serve(async (req) => {
         metadata: { user_id: userData.user.id, plan, platform: "Amora" },
       }),
     });
-    const result = await response.json();
-    if (!response.ok || !result.status || !result.data?.authorization_url) {
-      await admin.from("membership_payments").update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
-      return json({ error: result.message || "Could not start payment. Please try again." }, 502);
+    let result: Record<string, unknown> = {};
+    try {
+      const parsedResult: unknown = await response.json();
+      if (parsedResult && typeof parsedResult === "object" && !Array.isArray(parsedResult)) {
+        result = parsedResult as Record<string, unknown>;
+      }
+    } catch {
+      // A malformed provider response is ambiguous; verify the exact reference below.
     }
-    return json({ authorization_url: result.data.authorization_url, reference });
+
+    const resultData = result.data && typeof result.data === "object" && !Array.isArray(result.data)
+      ? result.data as Record<string, unknown> : {};
+    if (!response.ok || result.status !== true || typeof resultData.authorization_url !== "string") {
+      // Never free the user's pending slot based only on an initialization HTTP
+      // error. Ask Paystack about this exact reference; only provider-confirmed
+      // terminal failure can release it. Success/unknown remains pending for
+      // the webhook or the next explicit reconciliation attempt.
+      try {
+        const verifyResponse = await fetch(
+          `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+          { headers: { Authorization: `Bearer ${paystackKey}` } },
+        );
+        if (verifyResponse.ok) {
+          const verified = await verifyResponse.json();
+          const verifiedReference = String(verified.data?.reference || "");
+          const providerStatus = String(verified.data?.status || "").toLowerCase();
+          if (verified.status && verifiedReference === reference &&
+              (providerStatus === "failed" || providerStatus === "abandoned")) {
+            await admin.from("membership_payments")
+              .update({ status: "failed" }).eq("reference", reference).eq("status", "pending");
+          }
+        }
+      } catch {
+        // Keep pending: the provider outcome is still ambiguous.
+      }
+      return json({
+        error: "We could not confirm whether checkout started. Your payment is being checked; please wait before trying again.",
+        reference,
+      }, 502);
+    }
+    return json({ authorization_url: resultData.authorization_url, reference });
   } catch (error) {
     console.error("initialize-paystack-payment:", error);
     return json({ error: "Unable to start payment. Please try again." }, 500);

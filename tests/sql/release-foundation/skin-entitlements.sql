@@ -92,7 +92,7 @@ DO $visible$
 DECLARE v_skin text;
 BEGIN
   SELECT skin_id INTO v_skin
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   );
   IF v_skin IS DISTINCT FROM 'obsidian-diamond' THEN
@@ -123,7 +123,7 @@ DO $shared_skin_context$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   )
   WHERE skin_id='obsidian-diamond';
@@ -144,7 +144,7 @@ DO $shared_skin_disabled$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   );
   IF v_count <> 0 THEN
@@ -178,7 +178,7 @@ BEGIN
     RAISE EXCEPTION 'Incognito member tier must remain hidden from unrelated viewers';
   END IF;
   SELECT count(*) INTO v_count
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   );
   IF v_count <> 0 THEN
@@ -203,7 +203,7 @@ DO $blocked_skin$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   );
   IF v_count <> 0 THEN
@@ -254,7 +254,7 @@ DO $hidden$
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
-  FROM public.get_amora_visible_profile_skin_selections(
+  FROM public.get_amora_visible_profile_skins(
     ARRAY['00000000-0000-0000-0000-000000000004'::uuid]
   );
   IF v_count <> 0 THEN

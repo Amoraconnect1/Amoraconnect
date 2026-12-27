@@ -4,9 +4,19 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE service_role NOLOGIN BYPASSRLS;
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  END IF;
+END
+$roles$;
 
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (
@@ -92,6 +102,12 @@ LANGUAGE sql
 STABLE
 AS $is_admin$ SELECT true $is_admin$;
 
+CREATE OR REPLACE FUNCTION public.is_amora_staff(p_permission text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $is_staff$ SELECT p_permission='reports' $is_staff$;
+
 CREATE OR REPLACE FUNCTION public.admin_list_member_reports()
 RETURNS TABLE(
   report_id uuid,
@@ -113,6 +129,17 @@ AS $admin_stub$
   FROM public.member_reports r
   WHERE false
 $admin_stub$;
+
+CREATE TABLE public.member_report_reviews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  report_id uuid NOT NULL REFERENCES public.member_reports(id) ON DELETE CASCADE,
+  reviewer_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  previous_status text NOT NULL CHECK (previous_status IN ('pending','reviewing')),
+  new_status text NOT NULL CHECK (new_status IN ('reviewing','resolved','dismissed')),
+  review_note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+GRANT ALL ON public.member_report_reviews TO service_role;
 
 CREATE TABLE public.membership_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
