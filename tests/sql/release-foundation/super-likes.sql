@@ -39,6 +39,23 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000020','super_target_20','Super Target 20'),
 ('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21');
 
+-- Earlier release-foundation checks use the same synthetic sender IDs.
+-- Reset only their disposable like rows so quota assertions start from zero.
+DELETE FROM public.profile_super_likes
+WHERE from_user_id IN (
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004'
+);
+DELETE FROM public.profile_likes
+WHERE from_user_id IN (
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003',
+  '00000000-0000-0000-0000-000000000004'
+);
+
 -- Free receives one Super Like per UTC day.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
