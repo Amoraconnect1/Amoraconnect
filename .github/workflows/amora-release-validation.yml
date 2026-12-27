@@ -225,3 +225,55 @@ jobs:
           test -s /tmp/amora-priority-like-function.sql
       - name: Assert Priority Like entitlements, quotas and privacy
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/priority-likes.sql
+
+  migration-bundle-boundary-static:
+    name: Verify corrected migration bundle boundaries and exact diffs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Verify corrected copies remove only the identified boundary markers
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+
+          const read = path => readFileSync(path, "utf8").replace(/\\r\\n/g, "\\n");
+          const lines = text => text.split("\\n");
+          const count = (text, marker) => (text.match(new RegExp("^\\\\s*" + marker + "\\\\s*;\\\\s*$", "gim")) || []).length;
+
+          const original04 = read("supabase/production/drafts/20261216_candidate_bundle_04_DRAFT.sql");
+          const corrected04 = read("supabase/production/drafts/20261216_candidate_bundle_04_TX_BOUNDARIES_CORRECTED_DRAFT.sql");
+          const expected04 = lines(original04);
+          const outerBegin = expected04.findIndex(line => line.trim().toUpperCase() === "BEGIN;");
+          if (outerBegin < 0) throw new Error("Bundle 04 synthetic outer BEGIN was not found");
+          expected04.splice(outerBegin, 1);
+          if (lines(corrected04).slice(3).join("\\n") !== expected04.join("\\n")) {
+            throw new Error("Corrected bundle 04 contains changes beyond the documented outer BEGIN removal");
+          }
+          if (count(corrected04, "BEGIN") !== 10 || count(corrected04, "COMMIT") !== 10) {
+            throw new Error("Corrected bundle 04 must have exactly 10 BEGIN and 10 COMMIT markers");
+          }
+
+          const original05 = read("supabase/production/drafts/20261216_candidate_bundle_05_DRAFT.sql");
+          const corrected05 = read("supabase/production/drafts/20261216_candidate_bundle_05_TX_BOUNDARIES_CORRECTED_DRAFT.sql");
+          const expected05 = lines(original05);
+          let trailingCommit = -1;
+          for (let i = expected05.length - 1; i >= 0; i--) {
+            if (expected05[i].trim()) {
+              if (expected05[i].trim().toUpperCase() !== "COMMIT;") throw new Error("Bundle 05 does not end with the expected unmatched COMMIT");
+              trailingCommit = i;
+              break;
+            }
+          }
+          if (trailingCommit < 0) throw new Error("Bundle 05 trailing COMMIT was not found");
+          expected05.splice(trailingCommit, 1);
+          if (lines(corrected05).slice(3).join("\\n") !== expected05.join("\\n")) {
+            throw new Error("Corrected bundle 05 contains changes beyond the documented trailing COMMIT removal");
+          }
+          if (count(corrected05, "BEGIN") !== 1 || count(corrected05, "COMMIT") !== 1) {
+            throw new Error("Corrected bundle 05 must have exactly 1 BEGIN and 1 COMMIT marker");
+          }
+
+          console.log("Corrected bundle 04/05 are exact one-marker boundary corrections.");
+          console.log("Static marker checks passed; this job does not execute migration SQL.");
+          NODE
