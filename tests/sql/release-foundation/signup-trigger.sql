@@ -88,4 +88,8 @@ BEGIN
 END
 $malformed_signup$;
 
+-- Remove the auth.users trigger from the disposable fixture after its focused
+-- signup assertions so unrelated synthetic users in later tests need no metadata.
+DROP TRIGGER on_auth_user_created_amora ON auth.users;
+
 SELECT 'signup trigger ISO date and age-gate assertions passed' AS result;
