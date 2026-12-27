@@ -7,7 +7,7 @@
 
 ## Finding: non-empty search paths
 
-A static pass over the seven ordered candidate bundles identified 82 latest-definition `SECURITY DEFINER` routines. Fifteen latest definitions do not use an empty `search_path`.
+A static pass over the seven ordered candidate bundles identified 81 latest-definition `SECURITY DEFINER` routines. Fifteen latest definitions do not use an empty `search_path`.
 
 Fourteen routines use `search_path = public, auth` (or equivalent). One helper uses `search_path = pg_catalog, storage, public`.
 
@@ -50,20 +50,20 @@ A targeted static review of the affected function bodies found identity/ownershi
 2. Schema-qualify all referenced objects and helpers, including `auth.uid()`, `storage.objects`, `public.*`, and built-ins where needed.
 3. Review dynamic SQL separately; safely quote identifiers and restrict them to intended schemas.
 4. Preserve and verify the existing least-privilege ACLs: authenticated-only for the 14 member-facing routines; service-role-only for the storage-object helper.
-5. Review authorization, ownership/membership checks, feature gates, row exposure, and caller roles across all 82 routines.
+5. Review authorization, ownership/membership checks, feature gates, row exposure, and caller roles across all 81 routines.
 6. Re-run a catalog audit on the final staged schema to confirm function configuration and effective EXECUTE privileges.
 
 ## Release gate
 
 - [ ] Correct all 15 definitions in candidate source.
-- [ ] Review all 82 `SECURITY DEFINER` routines for authorization and least-privilege EXECUTE grants.
+- [ ] Review all 81 `SECURITY DEFINER` routines for authorization and least-privilege EXECUTE grants.
 - [ ] Staging tests cover member, unrelated member, anon, staff, owner, and service-role access as appropriate.
 - [ ] Review Supabase security advisors after staging application.
 - [ ] Do not roll out until the full sequence is tested against a production-shaped database and explicitly approved.
 
 ## Method and limitations
 
-The review concatenated the seven candidate bundles in execution order and retained the latest definition for each routine name, then inspected the function header for `SECURITY DEFINER` and `SET search_path`. A separate corrected text scan checked ACL statements for each of the 15 affected routines. These are static source scans. They do not parse PL/pgSQL, prove runtime exploitability, establish effective catalog privileges, or replace staging tests.
+The review concatenated the seven candidate bundles in execution order and retained the latest definition for each routine name before filtering for `SECURITY DEFINER` and inspecting `SET search_path`. This matters because `get_amora_public_settings()` is later replaced as `SECURITY INVOKER` and is therefore excluded from the final count. A separate corrected text scan checked ACL statements for each of the 15 affected routines. These are static source scans. They do not parse PL/pgSQL, prove runtime exploitability, establish effective catalog privileges, or replace staging tests.
 
 The non-empty paths should be hardened to an empty path with all objects explicitly qualified. This is defense in depth against object-name resolution through schemas that may be writable or become writable under future grants; this finding alone is not evidence of an exploitable production vulnerability.
 
