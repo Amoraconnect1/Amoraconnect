@@ -44,6 +44,10 @@ The first pass searched only for statements written as `REVOKE EXECUTE` and ther
 
 A static scan of the seven bundles found 33 `CREATE TABLE` statements representing 32 unique candidate-created public tables (because `profile_super_likes` is declared in both bundles 01 and 02). All 32 unique tables have an explicit `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` statement in the candidate sequence. No candidate-created table has an explicit `FORCE ROW LEVEL SECURITY` statement. This confirms presence of RLS enablement in source only; it does not prove that the final policies are restrictive, that table grants are least-privilege, or that owners/SECURITY DEFINER functions cannot bypass the policies. Effective RLS, grants, policies, and actor access still require final catalog and staging tests.
 
+## Client access to restricted tables
+
+A static scan of the current `amora-prelaunch` `app.js` found no direct Supabase `.from(...)` calls for the ten candidate tables that have no explicit member-facing policies in the candidate bundles: `amora_admins`, `amora_risk_flags`, `member_entitlement_usage`, `amora_profile_boosts`, `amora_push_subscriptions`, `amora_support_ticket_audit`, `amora_admin_activity_log`, `amora_admin_staff_permissions`, `amora_admin_staff_permission_audit`, and `amora_speed_date_queue`. The app appears to use RPC/Edge Function paths rather than direct browser table access for these records. This is a static literal-call scan only; it does not prove that no dynamic query path exists or that the RPC/Edge Function authorization is correct.
+
 ## Authorization and object-access review
 
 A targeted static review of the affected function bodies found identity/ownership or membership checks on the principal mutating and roster-access operations: group-date creation/cancellation/response/roster, community creation/join/leave/posting, event creation/RSVP/leave/cancellation, and the storage helper's service-role claim check. Count helpers require a non-null authenticated identity and return aggregate counts. This is a source-level review only; it does not prove runtime behavior or replace actor-matrix tests.
