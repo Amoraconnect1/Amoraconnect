@@ -159,6 +159,11 @@ $premium_limit$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
+-- Privacy assertions use the same disposable Plus actor after quota tests.
+-- Clear only that actor's synthetic likes so privacy checks reach visibility/block guards.
+DELETE FROM public.profile_super_likes WHERE from_user_id='00000000-0000-0000-0000-000000000002';
+DELETE FROM public.profile_likes WHERE from_user_id='00000000-0000-0000-0000-000000000002';
+
 -- Incognito profiles and blocked pairs cannot receive Super Likes.
 UPDATE public.profiles SET incognito_enabled=true
 WHERE id='00000000-0000-0000-0000-000000000019';
