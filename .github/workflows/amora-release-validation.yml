@@ -181,6 +181,12 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Build release foundation fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/bootstrap.sql
+      - name: Build verified production signup-trigger baseline
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/signup-trigger-production-baseline.sql
+      - name: Apply isolated signup DOB regex correction
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261227_signup_dob_regex_fix_DRAFT.sql
+      - name: Verify signup DOB correction and trigger security
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/release-foundation/signup-trigger-production-patch.sql
       - name: Apply feature flag and admin helper foundation
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261217_feature_flag_admin_helper_foundation_DRAFT.sql
       - name: Apply private support ticket schema
