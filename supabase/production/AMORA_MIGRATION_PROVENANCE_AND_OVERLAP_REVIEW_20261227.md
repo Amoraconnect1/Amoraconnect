@@ -6,7 +6,7 @@ This review records source-level warnings and overlapping definitions found whil
 
 ## Critical provenance finding: bundles 01–03 contain development-only source migrations
 
-A scan of the bundled source comments found explicit instructions to use a separate development database, prelaunch branch, or isolated development project in 25 source-migration warning occurrences across bundles 01–03. The warning-bearing migrations are:
+A scan of the bundled source comments found explicit instructions to use a separate development database, prelaunch branch, or isolated development project in 30 source-migration warning occurrences across bundles 01–03. The warning-bearing migrations are:
 
 ### Candidate bundle 01
 
