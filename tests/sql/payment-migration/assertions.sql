@@ -1,5 +1,5 @@
 -- Assertions for the Group 5 membership payment safeguards draft.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 DO $$
 DECLARE
