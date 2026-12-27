@@ -93,4 +93,7 @@ BEGIN
 END
 $signup_security$;
 
+-- Remove the test-only trigger so later feature fixtures can create synthetic auth users.
+DROP TRIGGER on_auth_user_created_amora ON auth.users;
+
 SELECT 'production signup DOB patch regression checks passed' AS result;
