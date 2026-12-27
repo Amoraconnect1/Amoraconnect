@@ -21,7 +21,8 @@ INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000018'),
 ('00000000-0000-0000-0000-000000000019'),
 ('00000000-0000-0000-0000-000000000020'),
-('00000000-0000-0000-0000-000000000021');
+('00000000-0000-0000-0000-000000000021'),
+('00000000-0000-0000-0000-000000000022');
 INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000007','super_target_7','Super Target 7'),
 ('00000000-0000-0000-0000-000000000008','super_target_8','Super Target 8'),
@@ -37,12 +38,13 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000018','super_target_18','Super Target 18'),
 ('00000000-0000-0000-0000-000000000019','super_target_19','Super Target 19'),
 ('00000000-0000-0000-0000-000000000020','super_target_20','Super Target 20'),
-('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21');
+('00000000-0000-0000-0000-000000000021','super_target_21','Super Target 21'),
+('00000000-0000-0000-0000-000000000022','super_free_actor_22','Super Free Actor 22');
 
--- Free receives one Super Like per UTC day. Use an isolated target because
--- the earlier direct-write test intentionally created a normal Like to member 4.
+-- Free receives one Super Like per UTC day. Use a dedicated synthetic actor
+-- because the earlier direct-write test already consumed the baseline Free member's quota.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000022',false);
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000007');
 DO $free_limit$
 DECLARE v_denied boolean := false;
