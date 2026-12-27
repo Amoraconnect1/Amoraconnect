@@ -117,6 +117,13 @@ RESET request.jwt.claim.sub;
 -- Premium receives ten Super Likes per UTC day.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+DO $premium_plan$
+BEGIN
+  IF public.amora_current_membership_plan() IS DISTINCT FROM 'premium' THEN
+    RAISE EXCEPTION 'Premium quota fixture must have an active Premium subscription';
+  END IF;
+END
+$premium_plan$;
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000001');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000002');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000003');
