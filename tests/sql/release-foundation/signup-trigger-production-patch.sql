@@ -8,7 +8,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=v_id AND username='amora_valid_1') THEN
     RAISE EXCEPTION 'Valid ISO DOB did not create profile';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM private.private_user_details WHERE user_id=v_id AND date_of_birth=DATE '2000-12-27') THEN
+  IF NOT EXISTS (SELECT 1 FROM public.private_user_details WHERE user_id=v_id AND date_of_birth=DATE '2000-12-27') THEN
     RAISE EXCEPTION 'Valid ISO DOB did not create private user details';
   END IF;
 END
