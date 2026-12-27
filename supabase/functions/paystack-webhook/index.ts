@@ -71,12 +71,6 @@ Deno.serve(async (req) => {
         .select("id").maybeSingle();
       if (membershipFailError) throw membershipFailError;
 
-      const { data: failedSkinAttempt, error: skinAttemptFailError } = await admin.from("profile_skin_payment_attempts")
-        .update({ status: "failed" })
-        .eq("reference", reference).eq("status", "pending")
-        .select("id").maybeSingle();
-      if (skinAttemptFailError) throw skinAttemptFailError;
-
       // Legacy single-row skin checkouts are reconciled only if this exact
       // reference is still current. An older attempt can never fail a newer retry.
       const { error: legacySkinFailError } = await admin.from("profile_skin_purchases")
@@ -85,7 +79,7 @@ Deno.serve(async (req) => {
       if (legacySkinFailError) throw legacySkinFailError;
 
       return new Response(
-        failedMembership || failedSkinAttempt ? "Failed payment recorded" : "No pending attempt to fail",
+        failedMembership ? "Failed membership payment recorded" : "No pending membership attempt to fail",
         { status: 200 },
       );
     }
@@ -132,40 +126,8 @@ Deno.serve(async (req) => {
       return new Response(processed ? "Payment processed" : "Already processed", { status: 200 });
     }
 
-    // New immutable Obsidian attempt path. Every retry has its own reference.
-    const { data: skinAttempt, error: skinAttemptFindError } = await admin.from("profile_skin_payment_attempts")
-      .select("id,user_id,skin_id,amount_kes,currency,status")
-      .eq("reference", reference).maybeSingle();
-    if (skinAttemptFindError) throw skinAttemptFindError;
-
-    if (skinAttempt) {
-      const expectedKobo = Number(skinAttempt.amount_kes) * 100;
-      if (skinAttempt.skin_id !== "obsidian-diamond" || skinAttempt.amount_kes !== 70 ||
-          verified.data.currency !== "KES" || Number(verified.data.amount) !== expectedKobo ||
-          !verified.data.customer?.email) {
-        return new Response("Skin payment amount or currency mismatch", { status: 400 });
-      }
-      if (skinAttempt.status === "successful" || skinAttempt.status === "captured_unapplied") {
-        return new Response("Already reconciled", { status: 200 });
-      }
-
-      if (skinAttempt.user_id) {
-        const { data: skinOwner, error: skinOwnerError } = await admin.auth.admin.getUserById(skinAttempt.user_id);
-        if (skinOwnerError || !skinOwner.user?.email ||
-            skinOwner.user.email.toLowerCase() !== String(verified.data.customer.email).toLowerCase()) {
-          return new Response("Payment customer does not match account", { status: 400 });
-        }
-      }
-
-      const { data: skinProcessed, error: skinProcessError } = await admin.rpc("process_amora_skin_payment", {
-        p_reference: reference,
-        p_paid_at: verified.data.paid_at || new Date().toISOString(),
-      });
-      if (skinProcessError) throw skinProcessError;
-      return new Response(skinProcessed ? "Skin purchase processed" : "Skin payment reconciled without entitlement", { status: 200 });
-    }
-
-    // Backward compatibility for a pre-migration skin checkout already in flight.
+    // Legacy-only reconciliation: preserve callbacks for skin checkouts created
+    // before standalone purchases were disabled. No new attempt ledger or checkout path exists.
     const { data: legacySkin, error: legacySkinError } = await admin.from("profile_skin_purchases")
       .select("id,user_id,skin_id,amount_kes,currency,status")
       .eq("reference", reference).maybeSingle();
