@@ -237,9 +237,9 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
 
-          const read = path => readFileSync(path, "utf8").replace(/\\r\\n/g, "\\n");
-          const lines = text => text.split("\\n");
-          const count = (text, marker) => (text.match(new RegExp("^\\\\s*" + marker + "\\\\s*;\\\\s*$", "gim")) || []).length;
+          const read = path => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+          const lines = text => text.split("\n");
+          const count = (text, marker) => lines(text).filter(line => line.trim().toUpperCase() === marker + ";").length;
 
           const original04 = read("supabase/production/drafts/20261216_candidate_bundle_04_DRAFT.sql");
           const corrected04 = read("supabase/production/drafts/20261216_candidate_bundle_04_TX_BOUNDARIES_CORRECTED_DRAFT.sql");
