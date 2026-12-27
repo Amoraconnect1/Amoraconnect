@@ -1,7 +1,7 @@
 -- Reconstruct the verified production trigger baseline in disposable PostgreSQL.
 ALTER TABLE auth.users ADD COLUMN raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb;
 CREATE SCHEMA private;
-CREATE TABLE private.private_user_details (
+CREATE TABLE public.private_user_details (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   date_of_birth date NOT NULL
 );
@@ -47,7 +47,7 @@ BEGIN
   INSERT INTO public.profiles (id, username, display_name)
   VALUES (new.id, v_username, v_display_name);
 
-  INSERT INTO private.private_user_details (user_id, date_of_birth)
+  INSERT INTO public.private_user_details (user_id, date_of_birth)
   VALUES (new.id, v_dob);
 
   RETURN new;
