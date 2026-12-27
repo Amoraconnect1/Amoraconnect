@@ -43,3 +43,26 @@ The client references 17 PostgREST table/bucket names. The 16 database table nam
 ## Evidence limitation
 
 The inventory is read-only and reflects the live catalog at the time of inspection on 2026-12-27. Static transaction-marker counts and isolated CI tests are not a substitute for executing the complete candidate migration sequence against a production-shaped schema.
+
+
+## Additional candidate-branch contract comparison
+
+A fresh static extraction of RPC and `.from(...)` references from two larger candidate clients was compared against the same live catalog inventory (13 public functions, 20 public tables, Storage buckets `avatars` and `moments`):
+
+### `amora-prelaunch` client
+
+- `app.js` blob: `d1cb5451656901ef5d27adab6e72415b1c08bee3`
+- 56 distinct RPC names; 50 are absent from production.
+- 38 distinct `.from(...)` resource names; 18 database tables and 3 Storage buckets are absent.
+- Missing database tables: `amora_communities`, `amora_community_members`, `amora_community_posts`, `amora_event_rsvps`, `amora_events`, `amora_group_date_members`, `amora_group_dates`, `amora_music_shares`, `amora_support_tickets`, `member_date_plans`, `member_match_profiles`, `member_message_preferences`, `member_notification_preferences`, `member_profile_gallery`, `member_profile_public_details`, `member_safety_settings`, `message_reactions`, `verification_requests`.
+- Missing Storage buckets: `chat-media`, `profile-media`, `verification-selfies`.
+
+### `production-shaped-staging-harness` client
+
+- `app.js` blob: `e04da298c0c34dfedbe5ccd3b8fc24492f07bdbe`
+- 37 distinct RPC names; 31 are absent from production.
+- 30 distinct `.from(...)` resource names; 12 database tables and 2 Storage buckets are absent.
+- Missing database tables: `amora_communities`, `amora_community_members`, `amora_community_posts`, `amora_event_rsvps`, `amora_events`, `amora_group_date_members`, `amora_group_dates`, `amora_music_shares`, `amora_support_tickets`, `member_profile_gallery`, `member_profile_public_details`, `message_reactions`.
+- Missing Storage buckets: `chat-media`, `profile-media`.
+
+These are static client-to-live-catalog comparisons. A resource name can be used conditionally at runtime, but it still requires its schema/API/storage contract before the corresponding feature is enabled. The mismatches are sufficient to block deployment of either larger client branch as-is. The exact candidate migration and RPC/RLS/Storage package must be reviewed and installed as a coordinated release, or unavailable feature flags must be disabled only after explicit owner approval.
