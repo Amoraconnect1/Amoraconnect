@@ -32,6 +32,23 @@ INSERT INTO auth.users(id) VALUES
 ('00000000-0000-0000-0000-000000000029'),
 ('00000000-0000-0000-0000-000000000030'),
 ('00000000-0000-0000-0000-000000000031');
+-- Use fresh actor accounts: earlier fixture tests may have already consumed likes for IDs 1–4.
+INSERT INTO auth.users(id) VALUES
+('00000000-0000-0000-0000-000000000032'),
+('00000000-0000-0000-0000-000000000033'),
+('00000000-0000-0000-0000-000000000034'),
+('00000000-0000-0000-0000-000000000035');
+INSERT INTO public.profiles(id,username,display_name) VALUES
+('00000000-0000-0000-0000-000000000032','super_actor_free','Super Actor Free'),
+('00000000-0000-0000-0000-000000000033','super_actor_plus','Super Actor Plus'),
+('00000000-0000-0000-0000-000000000034','super_actor_vip','Super Actor VIP'),
+('00000000-0000-0000-0000-000000000035','super_actor_premium','Super Actor Premium');
+INSERT INTO public.membership_subscriptions(user_id,plan,status,current_period_start,current_period_end)
+VALUES
+('00000000-0000-0000-0000-000000000033','plus','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000034','vip','active',now()-interval '1 day',now()+interval '30 days'),
+('00000000-0000-0000-0000-000000000035','premium','active',now()-interval '1 day',now()+interval '30 days');
+
 INSERT INTO public.profiles(id,username,display_name) VALUES
 ('00000000-0000-0000-0000-000000000007','super_target_7','Super Target 7'),
 ('00000000-0000-0000-0000-000000000008','super_target_8','Super Target 8'),
@@ -61,7 +78,7 @@ INSERT INTO public.profiles(id,username,display_name) VALUES
 
 -- Free receives one Super Like per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000032',false);
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000007');
 DO $free_limit$
 DECLARE v_denied boolean := false;
@@ -83,7 +100,7 @@ RESET request.jwt.claim.sub;
 
 -- Plus receives three Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000009');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000010');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000011');
@@ -107,7 +124,7 @@ RESET request.jwt.claim.sub;
 
 -- VIP receives five Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000034',false);
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000013');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000014');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000015');
@@ -133,7 +150,7 @@ RESET request.jwt.claim.sub;
 
 -- Premium receives ten Super Likes per UTC day.
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000035',false);
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000019');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000020');
 SELECT public.send_amora_super_like('00000000-0000-0000-0000-000000000021');
@@ -166,7 +183,7 @@ RESET request.jwt.claim.sub;
 UPDATE public.profiles SET incognito_enabled=true
 WHERE id='00000000-0000-0000-0000-000000000030';
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
 DO $incognito_target$
 DECLARE v_denied boolean := false;
 BEGIN
@@ -185,9 +202,9 @@ UPDATE public.profiles SET incognito_enabled=false
 WHERE id='00000000-0000-0000-0000-000000000030';
 
 INSERT INTO public.user_blocks(blocker_id,blocked_user_id)
-VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000031');
+VALUES ('00000000-0000-0000-0000-000000000033','00000000-0000-0000-0000-000000000031');
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000033',false);
 DO $blocked_target$
 DECLARE v_denied boolean := false;
 BEGIN
