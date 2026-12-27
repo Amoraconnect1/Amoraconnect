@@ -44,6 +44,8 @@ The first pass searched only for statements written as `REVOKE EXECUTE` and ther
 
 A targeted static review of the affected function bodies found identity/ownership or membership checks on the principal mutating and roster-access operations: group-date creation/cancellation/response/roster, community creation/join/leave/posting, event creation/RSVP/leave/cancellation, and the storage helper's service-role claim check. Count helpers require a non-null authenticated identity and return aggregate counts. This is a source-level review only; it does not prove runtime behavior or replace actor-matrix tests.
 
+A broader ACL scan across the 81 latest `SECURITY DEFINER` definitions found explicit `REVOKE` statements for 80 routines. The one exception is `private.handle_new_amora_user()`, a trigger function attached to `auth.users`; no routine-specific revoke was found in the candidate bundles. Because it resides in the `private` schema and is invoked by a database trigger, this is not by itself evidence that clients can call it. Before staging sign-off, verify that `anon` and `authenticated` lack `USAGE` on `private`, and explicitly revoke function execution from `PUBLIC`, `anon`, and `authenticated` for defense in depth. Trigger execution should continue to work after this revoke because PostgreSQL does not require the triggering role to have direct EXECUTE privilege when the trigger fires.
+
 ## Required remediation before staging sign-off
 
 1. Rewrite each of the 15 affected `SECURITY DEFINER` definitions with `SET search_path = ''`.
@@ -51,7 +53,8 @@ A targeted static review of the affected function bodies found identity/ownershi
 3. Review dynamic SQL separately; safely quote identifiers and restrict them to intended schemas.
 4. Preserve and verify the existing least-privilege ACLs: authenticated-only for the 14 member-facing routines; service-role-only for the storage-object helper.
 5. Review authorization, ownership/membership checks, feature gates, row exposure, and caller roles across all 81 routines.
-6. Re-run a catalog audit on the final staged schema to confirm function configuration and effective EXECUTE privileges.
+6. Explicitly lock down `private.handle_new_amora_user()` and verify the `private` schema ACL.
+7. Re-run a catalog audit on the final staged schema to confirm function configuration and effective EXECUTE privileges.
 
 ## Release gate
 
