@@ -211,6 +211,10 @@ BEGIN
  OR NOT has_function_privilege('authenticated','public.get_amora_membership_payment_status(text)','EXECUTE') THEN
   RAISE EXCEPTION 'Payment status RPC execute grants are incorrect';
  END IF;
+ IF has_function_privilege('anon','public.admin_list_captured_unapplied_payments()','EXECUTE')
+ OR NOT has_function_privilege('authenticated','public.admin_list_captured_unapplied_payments()','EXECUTE') THEN
+  RAISE EXCEPTION 'Owner reconciliation RPC execute grants are incorrect';
+ END IF;
 END
 $rpc_acl$;
 
