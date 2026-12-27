@@ -65,3 +65,26 @@ The production catalog query also returned no `get_amora_membership_payment_stat
 ## Evidence boundary
 
 This review is based on live Edge Function source retrieval, live Edge Function inventory, a read-only production function-definition query, and repository source comparison. No Paystack transaction was initiated. No production function, database object, setting, secret, or payment record was changed.
+
+
+## Additional candidate-source review — 2026-12-27
+
+A second-pass review of the repository remediation candidates found a product-policy gap that must be resolved before treating them as deployable:
+
+- The candidate initializer correctly returns HTTP 410 for every non-empty `product` request, preventing new standalone skin checkout through that endpoint.
+- However, the candidate payment-attempt migration still creates `profile_skin_payment_attempts` with a KSh 70 Obsidian-only constraint and grants service-role access.
+- The candidate webhook still accepts successful payments against that attempt table and calls `process_amora_skin_payment`, which can create or update a successful standalone skin entitlement.
+- The webhook also retains a legacy `profile_skin_purchases` callback path.
+
+This may be intended only to reconcile historical or already-in-flight charges, but the current candidate does not itself enforce a cutoff proving that an attempt predates standalone checkout being disabled. The initializer's HTTP 410 response alone does not constrain other service-role writers or stale payment references.
+
+**Required correction:** align the policy before staging. Prefer removing the new standalone-attempt creation/processing path if no legitimate pre-cutover attempts exist; otherwise explicitly scope reconciliation to an audited, finite set of pre-cutover references/records and ensure it cannot create new checkout attempts. Preserve historical successful purchase rows as records, but do not grant new standalone entitlements after the policy cutoff. Legacy callback handling must be narrowly justified and tested.
+
+Additional candidate test requirements:
+1. Reject a newly created standalone skin attempt after the policy cutoff.
+2. Allow only explicitly grandfathered in-flight references, if any are identified from production records.
+3. Prove a random/new KSh 70 reference cannot create a skin purchase.
+4. Prove Premium membership entitlement grants Obsidian without a standalone payment.
+5. Verify the webhook's membership path remains idempotent under duplicate and concurrent callbacks.
+
+This is a repository-candidate finding, not a claim that the live system has changed. No production changes or Paystack transactions were made.
