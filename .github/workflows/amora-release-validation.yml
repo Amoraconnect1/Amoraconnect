@@ -116,6 +116,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Validate owner reconciliation for membership and legacy skin payments
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/membership-payment-grants.sql
+      - name: Validate legacy skin payment grants
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/skin-purchase-grants.sql
       - name: Prepare disposable subscription and skin-selection schema
         run: |
           psql -v ON_ERROR_STOP=1 -c "ALTER TABLE public.profiles ADD COLUMN is_discoverable boolean NOT NULL DEFAULT true, ADD COLUMN visibility text NOT NULL DEFAULT 'public'"
