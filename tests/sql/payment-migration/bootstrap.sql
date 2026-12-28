@@ -58,7 +58,9 @@ WITH CHECK (bucket_id='moments' AND (storage.foldername(name))[1]=(SELECT auth.u
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username text NOT NULL,
-  display_name text NOT NULL
+  display_name text NOT NULL,
+  is_discoverable boolean NOT NULL DEFAULT true,
+  visibility text NOT NULL DEFAULT 'public'
 );
 
 CREATE TABLE public.moments (
@@ -142,6 +144,23 @@ CREATE TABLE public.profile_skin_purchases (
   paid_at timestamptz NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, skin_id)
+);
+
+CREATE TABLE public.membership_subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  plan text NOT NULL CHECK (plan IN ('plus','vip','premium')),
+  status text NOT NULL DEFAULT 'active',
+  current_period_start timestamptz,
+  current_period_end timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.profile_skin_selections (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  skin_id text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- Model the minimum server-only grants required by the payment RPC.
