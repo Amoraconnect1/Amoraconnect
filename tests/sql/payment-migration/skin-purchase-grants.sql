@@ -65,12 +65,12 @@ END $$;
 -- Obsidian purchase. Use a second fixture user to test service_role writes
 -- without violating the production-shaped (user_id, skin_id) unique key.
 INSERT INTO auth.users (id)
-VALUES ('00000000-0000-0000-0000-000000000002')
+VALUES ('00000000-0000-0000-0000-000000000003')
 ON CONFLICT (id) DO NOTHING;
 
 SET ROLE service_role;
 INSERT INTO public.profile_skin_purchases(user_id,skin_id,amount_kes,reference,status)
-VALUES ('00000000-0000-0000-0000-000000000002','obsidian-diamond',70,'fixture-grants-check','pending');
+VALUES ('00000000-0000-0000-0000-000000000003','obsidian-diamond',70,'fixture-grants-check','pending');
 UPDATE public.profile_skin_purchases
 SET status='successful', paid_at=now()
 WHERE reference='fixture-grants-check';
