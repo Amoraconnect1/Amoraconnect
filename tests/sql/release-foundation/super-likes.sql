@@ -1,6 +1,10 @@
 \set ON_ERROR_STOP on
 
 -- Apply the exact candidate Super Like RPC extracted by the workflow.
+-- Earlier release-foundation assertions may seed ordinary likes. Clear only the
+-- disposable fixture's like ledgers so Super Like quota tests start independently.
+DELETE FROM public.profile_likes;
+DELETE FROM public.profile_super_likes;
 \i /tmp/amora-super-like-function.sql
 REVOKE ALL ON FUNCTION public.send_amora_super_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_amora_super_like(uuid) TO authenticated;
