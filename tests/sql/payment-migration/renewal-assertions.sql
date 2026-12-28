@@ -64,7 +64,7 @@ BEGIN
     RAISE EXCEPTION 'New subscription must start a fresh 30-day period';
   END IF;
 
-  INSERT INTO auth.users(id) VALUES (v_invalid_user);
+  INSERT INTO auth.users(id) VALUES (v_invalid_user) ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.membership_payments
     (user_id,plan,amount_kes,reference,status)
   VALUES (v_invalid_user,'plus',499,'fixture-invalid-plan-amount','pending');
