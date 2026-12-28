@@ -116,6 +116,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Apply membership renewal and expiry candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql
+      - name: Assert membership renewal, expiry, plan change and replay
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/renewal-assertions.sql
       - name: Apply account-deletion retention
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization
