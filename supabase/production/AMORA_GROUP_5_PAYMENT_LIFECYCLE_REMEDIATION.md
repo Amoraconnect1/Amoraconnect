@@ -123,3 +123,17 @@ The following candidate changes are present on `production-release-2026-12-16`; 
 ## Product scope correction — 2026-12-17
 
 The earlier candidate supported a standalone KSh 70 `obsidian-diamond` skin checkout. This is now disabled to preserve the original membership-tier skin model: Obsidian Diamond is treated as Premium-included, and the membership initializer rejects any standalone skin product request. The release client no longer calls `beginSkinCheckout` or queries paid ownership to unlock the skin; it applies the normal Premium entitlement check. The webhook retains legacy skin-payment reconciliation code only for already-created/in-flight historical references. No new standalone paid-skin checkout should be exposed. This aligns with the prior product decision to pause add-on skin purchases.
+
+
+## Premium-only Obsidian enforcement correction — 2026-12-27
+
+A second-pass review found that the earlier immutable standalone-skin attempt ledger and processor contradicted the final product decision. The initializer already rejects new standalone skin checkout, but the webhook and migration still allowed a KSh 70 attempt to create a skin entitlement.
+
+The corrected candidate now:
+- removes the new `profile_skin_payment_attempts` table and `process_amora_skin_payment` RPC entirely;
+- removes the webhook's new-attempt lookup/processing and failed-attempt updates;
+- keeps only the legacy `profile_skin_purchases` callback path so references created before the cutover can still be reconciled, including deleted-account captures as `captured_unapplied`;
+- preserves historical successful skin purchase rows without creating new standalone purchase paths;
+- adds CI source guards and disposable PostgreSQL assertions proving the standalone attempt table/processor are absent and historical successful skin records remain unchanged.
+
+The live production initializer remains active until an approved coordinated deployment. This candidate correction is not deployed. Production remains unchanged.

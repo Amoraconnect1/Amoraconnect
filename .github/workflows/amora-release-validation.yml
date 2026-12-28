@@ -50,6 +50,7 @@ jobs:
           if (payment.includes("isSkinPurchase") || payment.includes("profile_skin_purchases") || payment.includes("profile_skin_payment_attempts")) throw new Error("Dead standalone skin payment branch remains");
           if (!payment.includes("One-time paid skin purchases are paused") || !payment.includes("rawBody.length > 4096")) throw new Error("Membership initializer must reject standalone skin products and bound request payloads");
           if (!paystackWebhook.includes("rawBody.length > 32768") || !paystackWebhook.includes("charge.failed") || !paystackWebhook.includes("process_amora_membership_payment")) throw new Error("Paystack webhook must bound payloads and process verified success/failure events idempotently");
+          if (paystackWebhook.includes("profile_skin_payment_attempts") || paystackWebhook.includes("process_amora_skin_payment")) throw new Error("Standalone Obsidian payment attempt processing must remain disabled; only legacy references may be reconciled");
           if (!discoverSource.includes("and coalesce(p.incognito_enabled,false) = false")) throw new Error("Recommendation RPC must exclude incognito profiles");
           if (!speedDateSource.includes("and public.is_amora_app_available()\n    and (public.is_amora_admin() or public.is_amora_feature_enabled('discover_enabled'))")) throw new Error("Astrology compatibility RPC must respect Discover and maintenance gates");
           for (const gate of ["amora_is_active_speed_date_peer", "amora_is_shared_community_member", "amora_is_shared_group_date_member", "amora_is_shared_event_attendee", "not public.are_users_blocked"]) {
@@ -115,6 +116,19 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert payment constraints and idempotency
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/assertions.sql
+      - name: Validate owner reconciliation for membership and legacy skin payments
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/membership-payment-grants.sql
+      - name: Validate legacy skin payment grants
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/skin-purchase-grants.sql
+      - name: Prepare disposable subscription and skin-selection schema
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "ALTER TABLE public.profiles ADD COLUMN is_discoverable boolean NOT NULL DEFAULT true, ADD COLUMN visibility text NOT NULL DEFAULT 'public'"
+          psql -v ON_ERROR_STOP=1 -c "CREATE TABLE public.membership_subscriptions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, plan text NOT NULL CHECK (plan IN ('plus','vip','premium')), status text NOT NULL DEFAULT 'active', current_period_start timestamptz, current_period_end timestamptz, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())"
+          psql -v ON_ERROR_STOP=1 -c "CREATE TABLE public.profile_skin_selections (user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, skin_id text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())"
+      - name: Apply membership renewal and expiry candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_renewal_expiry_DRAFT.sql
+      - name: Assert membership renewal, expiry, plan change and replay
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/renewal-assertions.sql
       - name: Apply account-deletion retention
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_account_deletion_payment_retention_DRAFT.sql
       - name: Assert anonymous payment retention and report anonymization

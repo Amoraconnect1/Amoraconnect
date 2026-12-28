@@ -1,6 +1,19 @@
 \set ON_ERROR_STOP on
 
 -- Apply the exact candidate Super Like RPC extracted by the workflow.
+-- Earlier release-foundation assertions may seed ordinary likes. Clear only the
+-- disposable fixture's like ledgers so Super Like quota tests start independently.
+DELETE FROM public.profile_likes;
+DELETE FROM public.profile_super_likes;
+-- Earlier entitlement assertions may expire or change fixture subscriptions.
+-- Restore the tier fixture so these quota tests do not depend on test ordering.
+DELETE FROM public.membership_subscriptions;
+INSERT INTO public.membership_subscriptions
+  (user_id,plan,status,current_period_start,current_period_end)
+VALUES
+  ('00000000-0000-0000-0000-000000000002','plus','active',now()-interval '1 day',now()+interval '30 days'),
+  ('00000000-0000-0000-0000-000000000003','vip','active',now()-interval '1 day',now()+interval '30 days'),
+  ('00000000-0000-0000-0000-000000000004','premium','active',now()-interval '1 day',now()+interval '30 days');
 \i /tmp/amora-super-like-function.sql
 REVOKE ALL ON FUNCTION public.send_amora_super_like(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_amora_super_like(uuid) TO authenticated;

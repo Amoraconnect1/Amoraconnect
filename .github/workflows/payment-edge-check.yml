@@ -70,6 +70,14 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Build production-shaped disposable fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-migration/bootstrap.sql
+      - name: Enforce Premium-only Obsidian payment scope in webhook source
+        run: |
+          if grep -q 'profile_skin_payment_attempts\\|process_amora_skin_payment' supabase/functions/paystack-webhook/index.ts; then
+            echo "New standalone skin payment processing must remain disabled."
+            exit 1
+          fi
+          grep -q 'Legacy-only reconciliation' supabase/functions/paystack-webhook/index.ts
+          grep -q 'One-time paid skin purchases are paused' supabase/functions/initialize-paystack-payment/index.ts
       - name: Apply candidate migration to disposable database
         run: psql -v ON_ERROR_STOP=1 -f supabase/production/drafts/20261216_group_5_payment_attempt_safeguards_DRAFT.sql
       - name: Assert constraints, idempotency, deletion safety and grants
