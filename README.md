@@ -60,8 +60,20 @@ Before making changes intended for production, review the relevant documentation
 - Keep production secrets in the relevant provider's protected environment-variable or secret-management facility.
 - Do not include private member records or personal data in public repository files or buyer demonstrations.
 
+## Buyer modification and commercial-use rights
+
+The intended sale can grant the buyer the right to modify, extend, redesign, rebrand and commercially operate the transferred AmoraConnect project and assets. The final purchase agreement should expressly define the rights being transferred, and those rights apply only to materials the seller owns or is legally entitled to transfer. Third-party libraries, fonts, images, services and other licensed materials remain subject to their respective licence terms.
+
+The buyer may choose their own product direction, branding, features, pricing, hosting and backend after acquisition. Any migration or replacement of third-party services is the buyer's responsibility unless a separate written support arrangement is agreed.
+
+## Payment-provider handover
+
+Paystack integration code is included in the project, but the seller's Paystack merchant account, login, settlement bank details and private credentials are excluded from the sale. The buyer must use their own Paystack merchant account and configure their own credentials and webhook settings before accepting payments.
+
+The seller has reported removing the existing Paystack secret from the Supabase function configuration, but that removal has not been independently verified. Treat the current payment setup as requiring buyer-side configuration and testing; do not assume live payments are currently enabled.
+
 ## Acquisition and handover
 
 A buyer should perform technical, ownership and licence due diligence before acquisition. Transferable source code, brand assets and documentation can be handed over subject to verification of ownership and third-party licences. Hosting, backend and payment services may require a new owner account, provider-approved transfer or migration.
 
-Private member data and personal account credentials are not part of a standard source-code handover.
+Private member data and personal account credentials are not part of a standard source-code handover. The final handover should use secure provider-supported ownership transfers or fresh buyer-owned accounts, with credentials shared only through secure channels where strictly necessary.
