@@ -51,7 +51,7 @@ No independently verified active-user, installation, recurring-revenue or profit
 
 For acquisition review, treat the `main` branch and the live deployment as the current delivered baseline. Open pull requests, draft branches, proposed migrations and candidate fixes are not included in the live product unless they are merged and deployed. The buyer should review each outstanding change separately and decide whether to adopt it.
 
-The inspected main branch has no root-level `LICENSE` file. The sale agreement must therefore expressly state the rights being assigned or licensed in seller-owned code and assets; do not assume that the repository's public visibility grants a buyer or the public any particular reuse rights. Third-party materials remain subject to their own licences. See `SALE_HANDOVER_CHECKLIST.md` and `THIRD_PARTY_ASSET_AND_LICENCE_REGISTER.md` before closing.
+The inspected main branch has no root-level `LICENSE` file. The sale agreement must therefore expressly state the rights being assigned or licensed in seller-owned code and assets; do not assume that the repository's public visibility grants a buyer or the public any particular reuse rights. Third-party materials remain subject to their own licences. See `SALE_HANDOVER_CHECKLIST.md`, `THIRD_PARTY_ASSET_AND_LICENCE_REGISTER.md`, and `SALE_AGREEMENT_TERM_SHEET_TEMPLATE.md` before closing.
 
 ## Development and local preview
 
