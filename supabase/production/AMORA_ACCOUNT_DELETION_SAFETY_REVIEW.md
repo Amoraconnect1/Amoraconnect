@@ -132,3 +132,28 @@ Static source review found the following blockers:
 ### Next implementation boundary
 
 Do not copy the old candidate directly into the live branch. First reconcile payment retention with the current production webhook and FK schema; then replace the Storage ownership query with a fail-closed owner_id-first design; enumerate every active bucket/write policy and lock path; and add a dedicated disposable account-deletion test suite. The function's final success message must only state retention behavior that has been verified by database tests.
+
+
+### Required dedicated disposable test matrix
+
+Before any account-deletion code can be considered validated, the CI suite must exercise at least these cases with synthetic users A and B:
+
+| Area | Required assertion |
+|---|---|
+| Authentication | Missing, expired, malformed and wrong-user JWTs are rejected; no deletion occurs. |
+| Reauthentication | Missing, stale and future `auth_time` values are rejected. |
+| Confirmation | Wrong phrase, wrong email and malformed body are rejected without starting the upload lock. |
+| Authorization | A caller cannot supply or delete a target UID other than the verified caller. |
+| Storage owner isolation | User A's inventory includes only A-owned objects; B-owned objects are excluded even with deliberately inconsistent legacy metadata. |
+| Missing ownership metadata | Null owner metadata does not cause path-prefix guessing to delete another user's object. |
+| Pagination/batching | More than 500 owned objects and more than 100 objects per bucket are completely processed without duplicates or omissions. |
+| Partial failure | Inventory or Storage API failure stops before Auth deletion; the account remains active and lock release/recovery is verified. |
+| Upload serialization | Avatar, Moment, chat-media and every other active upload path reject writes while the deletion lease is held. |
+| Lease recovery | Expired lease can be reclaimed; an older request cannot renew or cancel a newer request's lock. |
+| Payment retention | Pending, failed, successful and late-success provider attempts remain in the immutable ledger/tombstone; deleting the Auth user does not cascade financial evidence. |
+| Entitlement safety | A late successful callback after deletion cannot recreate membership or skin entitlements. |
+| Shared content | Deleting A does not erase B's conversation history or moderation evidence; defined anonymization/tombstone rules are enforced. |
+| Idempotency | Retry after partial failure is safe; repeated completed request does not delete unrelated data or report success prematurely. |
+| Final response | Success is returned only after all required cleanup and Auth deletion succeed; retention wording matches tested database state. |
+
+A passing disposable PostgreSQL test alone is insufficient for Storage/Auth integration. The final suite also needs mocked Edge Function tests for request/response behavior and an isolated Supabase project or equivalent environment for a real synthetic-user end-to-end run.
