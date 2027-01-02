@@ -11,20 +11,25 @@ The production Supabase project was inspected read-only. No production schema, d
 1. Production does not currently have an active `delete-account` Edge Function.
 2. The older development project has an active `delete-account` function (version 9). Its source requires the RPC `amora_list_owned_storage_objects(p_user_id)`, then removes listed objects and calls Auth Admin `deleteUser`.
 3. The required Storage RPC was not found in the production database. Therefore the development function cannot safely be copied/deployed as-is.
-4. Production Storage has 9 objects. Both `owner_id` and the legacy `owner` fields are populated on all 9. No object was removed.
-5. `public.membership_payments.user_id` is NOT NULL and its foreign key to `auth.users(id)` uses `ON DELETE CASCADE`. Deleting a user would delete linked payment rows.
-6. Production `membership_payments` currently contains 0 rows. This does not remove the need to fix the retention design before launch.
-7. Multiple member-related tables cascade on user deletion, including profiles, private user details, subscriptions, profile likes, matches, notifications, messages (sender), moments, reports and skin purchases. The full cross-user impact must be reviewed before relying on cascades.
-8. Production has no matching function named `amora_list_owned_storage_objects` or `delete-account` in the database function catalog.
+4. Production Storage has 9 objects: 8 in `avatars`, 1 in `moments`. All 9 have a non-null `owner_id`, and in this current sample the owner matches the first folder segment of the object path. No object was removed.
+5. Supabase's current Storage documentation identifies `owner_id` as the supported ownership field and `owner` as deprecated. The deletion inventory should use `owner_id`, not infer ownership from path names. See [Supabase Storage ownership](https://supabase.com/docs/guides/storage/security/ownership).
+6. `public.membership_payments.user_id` is NOT NULL and its foreign key to `auth.users(id)` uses `ON DELETE CASCADE`. Deleting a user would delete linked payment rows.
+7. Production `membership_payments` currently contains 0 rows. This does not remove the need to fix the retention design before launch.
+8. Multiple member-related tables cascade on user deletion, including profiles, private user details, subscriptions, profile likes, matches, notifications, messages (sender), moments, reports and skin purchases. The full cross-user impact must be reviewed before relying on cascades.
+9. Production has no matching function named `amora_list_owned_storage_objects` or `delete-account` in the database function catalog.
+10. Existing Storage RLS policies use path-folder ownership checks for avatars and moments, while Supabase's current ownership guidance uses `owner_id`. Any new deletion service must be designed around verified `owner_id` and tested against the actual policies and upload flows; do not assume the folder and owner remain equivalent for all historical/future uploads.
+11. Existing `member_reports` policies allow a reporter to view their own submitted reports. Existing `messages` read policy depends on the match and conversation still existing. Deletion behavior must be designed with these visibility and shared-record effects in mind.
+12. The production security advisor currently reports two RLS-enabled tables without policies (`amora_admins`, `member_report_reviews`), nine SECURITY DEFINER functions executable by authenticated users, and leaked-password protection disabled. These are separate security review items; none was changed as part of this task.
 
 ## Required design decisions before implementation
 
 ### Storage ownership
-- Inventory objects using the supported Storage ownership fields and confirm the ownership semantics against actual upload paths and RLS policies.
+- Inventory objects using the supported Storage `owner_id` field and confirm ownership semantics against actual upload paths and RLS policies.
 - The inventory must return only objects owned by the authenticated target user, across the intended buckets.
 - Fail closed if the ownership query cannot complete; do not delete the Auth user while owned objects may remain.
 - The privileged inventory/deletion path must not be callable by anon or arbitrary authenticated users for another member's UUID.
 - Remove only objects positively proven to belong to the deleting member. Do not infer ownership from a filename prefix alone.
+- Delete objects through the Storage API, not direct SQL against `storage.objects`; Supabase warns that direct SQL deletion can leave underlying files behind. See [Supabase Storage schema](https://supabase.com/docs/guides/storage/schema/design).
 
 ### Payment and purchase retention
 - Coordinate with the existing Group 5 payment lifecycle remediation plan.
