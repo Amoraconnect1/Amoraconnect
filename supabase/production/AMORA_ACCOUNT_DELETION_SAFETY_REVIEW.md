@@ -109,3 +109,8 @@ The Group 5 remediation document and SQL draft are design candidates only. No pr
 ### Decision
 
 Account deletion remains **blocked from implementation/deployment** until the payment attempt ledger and tombstone behavior are implemented and tested, shared messages/reports have a defined retention model, and a safe isolated test environment is available. The Settings account-management UI remains a placeholder; no working delete action is being advertised or exposed.
+
+
+### Isolated test environment check
+
+The Supabase project list currently reports the older development project `lirnvuitsjiwpumaugev` as **INACTIVE**. Its database schema could not be inspected because the database endpoint returned an accessibility error. The project control plane still lists the development `delete-account` Edge Function, but that does not establish that its database dependencies work or that the project is a usable test environment. No attempt was made to restore/reactivate it, and no test account was created. The active production project remains untouched.
