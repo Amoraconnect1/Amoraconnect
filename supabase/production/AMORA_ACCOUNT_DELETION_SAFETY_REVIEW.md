@@ -72,3 +72,40 @@ The production Supabase project was inspected read-only. No production schema, d
 ## Current release decision
 
 **Not ready for production deployment.** The existing development Edge Function depends on a missing production RPC, and the financial-retention and cross-user data rules are not yet fully implemented or tested. No production change has been made.
+
+
+## Follow-up read-only audit — 2027-01-02
+
+A second inspection was completed after the initial review. It did not change production.
+
+### Current live payment functions (newly verified)
+
+The active production Edge Function versions are now:
+- `initialize-paystack-payment`: **version 8**
+- `paystack-webhook`: **version 7**
+
+This supersedes the older version numbers recorded in the Group 5 design baseline. The current live source was retrieved read-only and confirms that Group 5 issues still require correction:
+
+- The webhook processes only `charge.success`; other signed events are acknowledged as ignored, so failed/abandoned attempts are not reconciled.
+- Obsidian Diamond retries update the same `profile_skin_purchases` row with a new reference, overwriting the previous reference. There is no immutable per-attempt ledger in the current production source.
+- Membership initialization inserts a new pending `membership_payments` row for each request without a server-side single-pending-attempt guard.
+- The webhook verifies successful transactions with Paystack, but resolves them only through the current mutable membership/skin rows. There is no durable deleted-account tombstone or late-success handling for a deleted account.
+- The live webhook's membership success path calls `process_amora_membership_payment`; that function is SECURITY DEFINER and its current ACL is limited to postgres and service_role. It is therefore not directly executable by anon/authenticated, but its body and full transition behavior still require review.
+
+### Exact cross-table deletion effects
+
+A fresh production FK inspection confirmed the following cascade paths:
+- Deleting an Auth user cascades their profile, private details, subscription, membership payment rows, skin selections and purchases, moments, likes/comments, profile likes/passes, matches, notifications, messages authored by that user, reports where they are reporter or reported user, blocks, and admin membership.
+- Deleting a match cascades its conversation; deleting a conversation cascades all messages in it. Thus deleting one member can erase the other matched member's shared conversation history.
+- Deleting a member report cascades its review history. Deleting either the reporter or reported member currently cascades the report itself, potentially removing moderation evidence.
+- `membership_payments.user_id` is currently NOT NULL and ON DELETE CASCADE. `profile_skin_purchases.user_id` also cascades. The Group 5 retention design is therefore not implemented in production.
+
+The live RLS inspection also confirmed that messages are readable only through a still-existing match/conversation and that reports are readable by their reporter. A safe deletion design must preserve or deliberately anonymize shared content and moderation history, and then revise access policies to match.
+
+### Payment source and migration status
+
+The Group 5 remediation document and SQL draft are design candidates only. No production migration was applied during this review. Current live versions 8/7 differ from the historical source versions referenced by the original Group 5 baseline, so the candidate patch must be reconciled against the exact current production source before it can be considered deployable.
+
+### Decision
+
+Account deletion remains **blocked from implementation/deployment** until the payment attempt ledger and tombstone behavior are implemented and tested, shared messages/reports have a defined retention model, and a safe isolated test environment is available. The Settings account-management UI remains a placeholder; no working delete action is being advertised or exposed.
