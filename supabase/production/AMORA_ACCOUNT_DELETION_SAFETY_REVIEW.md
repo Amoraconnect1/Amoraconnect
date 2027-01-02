@@ -114,3 +114,21 @@ Account deletion remains **blocked from implementation/deployment** until the pa
 ### Isolated test environment check
 
 The Supabase project list currently reports the older development project `lirnvuitsjiwpumaugev` as **INACTIVE**. Its database schema could not be inspected because the database endpoint returned an accessibility error. The project control plane still lists the development `delete-account` Edge Function, but that does not establish that its database dependencies work or that the project is a usable test environment. No attempt was made to restore/reactivate it, and no test account was created. The active production project remains untouched.
+
+
+### Review of the pre-existing deletion candidate — 2027-01-02
+
+The older development branch `amora/remaining-work-2026-12-16` contains a candidate `supabase/functions/delete-account/index.ts` and a draft Storage inventory/upload-lock migration. These are useful starting points, not production-ready components.
+
+Static source review found the following blockers:
+
+1. **Payment-retention claim is not implemented by the deletion candidate itself.** The function calls `auth.admin.deleteUser(user.id, false)`, then reports that payment audit records were retained without an account link. In the production schema inspected above, payment rows have cascading Auth-user foreign keys. The companion Storage draft does not alter those payment constraints or create a tombstone/immutable payment-attempt ledger. Therefore the success response is not currently justified; deletion can erase the very payment history the response claims to retain.
+2. **Storage ownership predicate can over-match.** The draft inventory accepts `owner_id = target` OR deprecated `owner = target`. If metadata is inconsistent (owner_id identifies another user while legacy owner identifies the target), this can include another user's object. Current Supabase ownership guidance treats `owner_id` as authoritative and `owner` as deprecated. The legacy fallback must be limited to rows with no current owner_id and explicitly tested.
+3. **Path-prefix fallback is not a safe ownership authority.** For objects with both owner fields null, the draft infers ownership from bucket path conventions. That is not proof of ownership and risks deleting a different user's object if paths are malformed or legacy data is shared. Missing ownership metadata should fail closed or be handled through a separately verified mapping.
+4. **Upload lock coverage is incomplete.** The draft gates avatar and Moment uploads/updates and Moment row insertion. It does not demonstrate equivalent serialization for every bucket and upload path, notably chat media. A member could upload new content while the function is inventorying/removing objects unless all relevant write paths participate in the same lock.
+5. **No dedicated account-deletion automated test file was found in PR #1's changed-file list.** The broader disposable payment/Storage suite is useful, but it is not evidence that this function's auth-time, email/phrase confirmation, cross-account inventory isolation, partial Storage failure, lock lease recovery, payment retention, shared-message preservation and idempotency behavior have been tested together.
+6. **The candidate branch is heavily diverged and draft-only.** PR #1 is marked draft and non-mergeable, with a warning in its own discussion that it requires clean integration against live main. It must not be merged or deployed as a unit.
+
+### Next implementation boundary
+
+Do not copy the old candidate directly into the live branch. First reconcile payment retention with the current production webhook and FK schema; then replace the Storage ownership query with a fail-closed owner_id-first design; enumerate every active bucket/write policy and lock path; and add a dedicated disposable account-deletion test suite. The function's final success message must only state retention behavior that has been verified by database tests.
