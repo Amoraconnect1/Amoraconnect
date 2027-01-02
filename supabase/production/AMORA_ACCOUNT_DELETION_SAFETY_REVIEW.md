@@ -157,3 +157,30 @@ Before any account-deletion code can be considered validated, the CI suite must 
 | Final response | Success is returned only after all required cleanup and Auth deletion succeed; retention wording matches tested database state. |
 
 A passing disposable PostgreSQL test alone is insufficient for Storage/Auth integration. The final suite also needs mocked Edge Function tests for request/response behavior and an isolated Supabase project or equivalent environment for a real synthetic-user end-to-end run.
+
+
+### Current production payment RPC review — 2027-01-02
+
+The live `process_amora_membership_payment` function was inspected directly from the production catalog (read-only). Its current behavior confirms another material mismatch with the Group 5 draft:
+
+- It locks the payment row by reference, rejects non-pending states, checks the stored KES amount against the plan, and updates the payment and subscription in one database transaction. These are useful safeguards.
+- When an active subscription is found, it sets `current_period_start = paid_at` and `current_period_end = paid_at + 30 days`. It does **not** extend from the existing paid-through date. An early renewal therefore resets the period and can discard remaining paid time.
+- The function checks an active subscription using `current_period_end > paid_at`, but then resets the period from `paid_at`; this is not the renewal rule described in the older un-applied Group 5 draft.
+- It inserts a new subscription when no qualifying active row is found. The production function body does not itself check a deleted-account tombstone, and current payment FKs still cascade on Auth deletion.
+
+The current live schema inventory reconfirmed `membership_payments` fields (one mutable row per checkout reference) and `profile_skin_purchases` (one mutable summary row per user/skin). Neither table provides a separate immutable per-attempt ledger. `membership_payments.user_id` is required and cascades on Auth deletion; `profile_skin_purchases.user_id` also cascades.
+
+### Reconciliation decision
+
+The older Group 5 candidate SQL/function patch is **not compatible evidence for the current live deployment**: its baseline referred to older function versions and its proposed behavior has not been applied or tested. The current production versions 8/7 and current RPC body must be treated as the authoritative baseline.
+
+A safe future design must be additive and coordinated with deletion:
+1. Create an immutable row for every Paystack attempt, including membership and Obsidian Diamond, with a unique immutable provider reference and minimal financial fields.
+2. Keep mutable subscription/skin rows as entitlement summaries only; never use them as the sole lookup for delayed callbacks.
+3. Add a durable deletion/tombstone record and an atomic, guarded transition path so verified late payments can be retained as captured-but-unapplied without recreating access.
+4. Reconcile pending attempts with Paystack before allowing retry or account deletion. Never mark an attempt failed merely because it is old or because a non-success event arrived; verify terminal provider state first.
+5. Change Auth-user FK behavior only after the attempt ledger, anonymization policy, tombstone, webhook and reconciliation logic are tested together. Do not make a standalone `ON DELETE SET NULL` change.
+6. Correct renewal processing to extend from the later of the existing paid-through timestamp and verified payment timestamp, while preserving idempotency and preventing duplicate concurrent subscriptions.
+7. Build a production-shaped disposable environment and test concurrency, delayed success, late failure after success, retry references, deletion races, renewal boundaries, and shared-data preservation before any production migration or function deployment.
+
+**No production writes or deployments were performed.** PR #18 remains a review/documentation branch; it is not a production change.
